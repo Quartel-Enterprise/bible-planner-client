@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.episodes.testing.cue
 import com.quare.bibleplanner.core.episodes.testing.episode
 import com.quare.bibleplanner.core.episodes.testing.illustratedEpisode
+import com.quare.bibleplanner.core.episodes.testing.languageDetails
 import com.quare.bibleplanner.core.episodes.testing.media
 import com.quare.bibleplanner.core.episodes.testing.progress
 import com.quare.bibleplanner.core.episodes.testing.seriesProgress
@@ -20,7 +21,10 @@ import com.quare.bibleplanner.core.episodes.testing.thumbnailUrl
 import com.quare.bibleplanner.core.episodes.testing.timeline
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.watch.domain.model.WatchAudioDeviceModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchEpisodesModel
+import com.quare.bibleplanner.core.watch.fake.failedWatchEpisodes
+import com.quare.bibleplanner.core.watch.fake.headphones
 import com.quare.bibleplanner.core.watch.fake.watchEpisodes
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUnavailableReason
 import kotlin.test.Test
@@ -247,6 +251,11 @@ internal class WatchEpisodePlayerUiStateMapperTest {
                 isCaptionShown = true,
                 isCompleted = false,
                 chapterNumber = 1,
+                nextEpisode = WatchNextEpisodeModel(
+                    number = 2,
+                    title = "Episode 2",
+                ),
+                outputDevice = null,
             ),
             state,
         )
@@ -423,6 +432,155 @@ internal class WatchEpisodePlayerUiStateMapperTest {
     }
 
     @Test
+    fun `GIVEN a free account WHEN an episode plays before one that needs Pro THEN still names it`() {
+        // Given
+        val episodes = genesisEpisodes(isPro = false)
+
+        // When
+        val state = mapToPlayer(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+            episodes = episodes,
+        )
+
+        // Then
+        assertEquals(
+            WatchNextEpisodeModel(
+                number = 2,
+                title = "Episode 2",
+            ),
+            state.nextEpisode,
+        )
+    }
+
+    @Test
+    fun `GIVEN the next episode heard partway in another language WHEN one plays THEN names it in that one`() {
+        // Given
+        val episodes = watchEpisodes(
+            series = listOf(
+                seriesProgress(
+                    bookId = BookId.GEN,
+                    episodes = listOf(episode(1), episode(2)),
+                    progress = listOf(
+                        progress(
+                            episode = 2,
+                            language = Language.PORTUGUESE_BRAZIL,
+                            positionSeconds = 60.0,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        val state = mapToPlayer(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+            episodes = episodes,
+        )
+
+        // Then
+        assertEquals("Episodio 2", state.nextEpisode?.title)
+    }
+
+    @Test
+    fun `GIVEN an episode playing in another language than the app WHEN mapping THEN names the next in that one`() {
+        // Given
+        val session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING)
+            .copy(language = Language.PORTUGUESE_BRAZIL)
+
+        // When
+        val state = mapToPlayer(session)
+
+        // Then
+        assertEquals("Episodio 2", state.nextEpisode?.title)
+    }
+
+    @Test
+    fun `GIVEN a next episode not recorded in the language playing WHEN mapping THEN names it in the app language`() {
+        // Given
+        val session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING)
+            .copy(language = Language.PORTUGUESE_BRAZIL)
+        val nextEpisode = episode(
+            number = 2,
+            languages = listOf(Language.ENGLISH, Language.SPANISH).associateWith { language ->
+                languageDetails(
+                    title = "Episode 2 in ${language.name}",
+                    durationSeconds = 600,
+                )
+            },
+        )
+
+        // When
+        val state = mapToPlayer(
+            session = session,
+            episodes = watchEpisodes(
+                series = listOf(
+                    seriesProgress(
+                        bookId = BookId.GEN,
+                        episodes = listOf(episode(1), nextEpisode),
+                    ),
+                ),
+                language = Language.SPANISH,
+            ),
+        )
+
+        // Then
+        assertEquals("Episode 2 in SPANISH", state.nextEpisode?.title)
+    }
+
+    @Test
+    fun `GIVEN the last episode WHEN it plays THEN there is no next`() {
+        // Given
+        val session = genesisSession(
+            episode = 2,
+            status = EpisodePlaybackStatusModel.PLAYING,
+        )
+
+        // When
+        val state = mapToPlayer(
+            session = session,
+            episodeNumber = 2,
+        )
+
+        // Then
+        assertNull(state.nextEpisode)
+    }
+
+    @Test
+    fun `GIVEN series that could not be read WHEN an episode plays THEN there is no next`() {
+        // Given
+        val unreadSeries = listOf(null, failedWatchEpisodes(EpisodeFailureModel.NO_CONNECTION))
+
+        // When
+        val states = unreadSeries.map { episodes ->
+            mapToPlayer(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                episodes = episodes,
+            )
+        }
+
+        // Then
+        assertEquals(
+            List(2) { null },
+            states.map(WatchEpisodePlayerUiState.Player::nextEpisode),
+        )
+    }
+
+    @Test
+    fun `GIVEN a device the system names WHEN an episode plays THEN shows where the sound comes out`() {
+        // Given
+        val device = headphones
+
+        // When
+        val state = map(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+            outputDevice = device,
+        )
+
+        // Then
+        assertEquals(headphones, assertIs<WatchEpisodePlayerUiState.Player>(state).outputDevice)
+    }
+
+    @Test
     fun `GIVEN a paused episode with an output WHEN mapping THEN shows the player paused`() {
         // Given
         val session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED)
@@ -542,6 +700,7 @@ internal class WatchEpisodePlayerUiStateMapperTest {
         sleepTimer: ListeningSleepTimerModel = ListeningSleepTimerModel.Off,
         isOutputReady: Boolean = true,
         isSpeakerOffered: Boolean = true,
+        outputDevice: WatchAudioDeviceModel? = null,
     ): WatchEpisodePlayerUiState = mapper.map(
         bookId = BookId.GEN,
         localState = WatchEpisodePlayerLocalState(
@@ -549,6 +708,7 @@ internal class WatchEpisodePlayerUiStateMapperTest {
             request = request,
             isCaptionShown = isCaptionShown,
             countdownSeconds = countdownSeconds,
+            isNextRefused = false,
         ),
         playback = EpisodePlaybackStateModel(
             session = session,
@@ -559,6 +719,7 @@ internal class WatchEpisodePlayerUiStateMapperTest {
         bookProgress = bookProgress,
         isOutputReady = isOutputReady,
         isSpeakerOffered = isSpeakerOffered,
+        outputDevice = outputDevice,
     )
 
     private fun genesisSession(

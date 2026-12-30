@@ -28,11 +28,15 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
+import com.quare.bibleplanner.core.watch.domain.model.WatchAudioDeviceModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchEpisodesModel
 import com.quare.bibleplanner.core.watch.fake.FakeWatchEpisodesObserver
 import com.quare.bibleplanner.core.watch.fake.FakeWatchProStatusRepository
+import com.quare.bibleplanner.core.watch.fake.UnansweredDeviceAudioOutput
 import com.quare.bibleplanner.core.watch.fake.failedWatchEpisodes
+import com.quare.bibleplanner.core.watch.fake.headphones
 import com.quare.bibleplanner.core.watch.fake.watchEpisodes
+import com.quare.bibleplanner.core.watch.fake.watchSpeaker
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUnavailableReason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -1287,6 +1291,27 @@ internal class WatchEpisodePlayerPresenterTest {
     }
 
     @Test
+    fun `GIVEN an episode playing WHEN tapping next twice in a row THEN goes only to the next one`() = runTest {
+        // Given
+        prepareScenario(
+            episodeNumber = 0,
+            session = genesisSession(
+                episode = 0,
+                status = EpisodePlaybackStatusModel.PLAYING,
+            ),
+        )
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+        presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(1), startedEpisodes())
+    }
+
+    @Test
     fun `GIVEN the last episode WHEN tapping listen now THEN does nothing`() = runTest {
         // Given
         prepareScenario(
@@ -1306,6 +1331,281 @@ internal class WatchEpisodePlayerPresenterTest {
         // Then
         assertTrue(controller.startedRequests.isEmpty())
         assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the middle of an episode WHEN tapping next THEN the next one takes its place at once`() = runTest {
+        // Given
+        preparePlayingScenario()
+
+        // When
+        presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(2), startedEpisodes())
+        assertEquals(WatchEpisodePlayerUiState.Preparing("Episode 2"), presenter.uiState.value)
+        assertTrue(actions.isEmpty())
+        assertEquals(
+            listOf(
+                nextEvent(
+                    episodeNumber = 2,
+                    isLocked = false,
+                ),
+            ),
+            trackedEvents,
+        )
+    }
+
+    @Test
+    fun `GIVEN a screen that runs its work at once WHEN tapping next in the middle THEN plays it and stays open`() =
+        runTest {
+            // Given
+            prepareScenario(
+                session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+                isDispatchedAtOnce = true,
+            )
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(2), startedEpisodes())
+            assertEquals(WatchEpisodePlayerUiState.Preparing("Episode 2"), presenter.uiState.value)
+            assertTrue(actions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a free account in the middle of an episode WHEN tapping next THEN shows it locked and goes on`() =
+        runTest {
+            // Given
+            prepareScenario(
+                episodeNumber = 0,
+                session = genesisSession(
+                    episode = 0,
+                    status = EpisodePlaybackStatusModel.PLAYING,
+                ),
+                episodes = genesisEpisodes(isPro = false),
+                isProOnServer = false,
+            )
+            runCurrent()
+            val playbackBefore = controller.state.value
+
+            // When
+            presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+            runCurrent()
+
+            // Then
+            assertEquals(WatchEpisodePlayerUiState.Locked, presenter.uiState.value)
+            assertEquals(playbackBefore, controller.state.value)
+            assertEquals(0, controller.stopCount)
+            assertTrue(controller.startedRequests.isEmpty())
+            assertTrue(actions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the next episode refused WHEN the one still playing stops THEN closes the screen`() = runTest {
+        // Given
+        prepareRefusedNextScenario()
+
+        // When
+        player.stop()
+        runCurrent()
+
+        // Then
+        assertEquals(listOf<WatchEpisodePlayerUiAction>(WatchEpisodePlayerUiAction.Close), actions)
+    }
+
+    @Test
+    fun `GIVEN the next episode refused WHEN the account turns Pro THEN goes back to the one still playing`() =
+        runTest {
+            // Given
+            prepareRefusedNextScenario()
+
+            // When
+            observer.episodes.value = genesisEpisodes(isPro = true)
+            runCurrent()
+
+            // Then
+            assertEquals(0, playerState().episodeNumber)
+            assertTrue(controller.startedRequests.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the next episode refused WHEN the one still playing fails THEN shows why`() = runTest {
+        // Given
+        prepareRefusedNextScenario()
+
+        // When
+        controller.setSession(
+            genesisSession(
+                episode = 0,
+                status = EpisodePlaybackStatusModel.UNAVAILABLE,
+                failure = EpisodeFailureModel.NO_CONNECTION,
+            ),
+        )
+        runCurrent()
+
+        // Then
+        assertEquals(unavailable(WatchEpisodesUnavailableReason.NO_CONNECTION), presenter.uiState.value)
+    }
+
+    @Test
+    fun `GIVEN a server that takes long WHEN tapping next twice THEN stays on this episode and asks once`() = runTest {
+        // Given
+        prepareFreeScenario()
+        watchProStatusRepository.isAnswering.value = false
+
+        // When
+        repeat(2) {
+            presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+            runCurrent()
+        }
+
+        // Then
+        assertEquals(0, playerState().episodeNumber)
+        assertEquals(1, watchProStatusRepository.fetchCount)
+    }
+
+    @Test
+    fun `GIVEN the server asked about the next episode WHEN stopping before it answers THEN never plays it`() =
+        runTest {
+            // Given
+            prepareFreeScenario(isProOnServer = true)
+            watchProStatusRepository.isAnswering.value = false
+            presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchEpisodePlayerUiEvent.OnDismissClick)
+            runCurrent()
+            watchProStatusRepository.isAnswering.value = true
+            runCurrent()
+
+            // Then
+            assertTrue(controller.startedRequests.isEmpty())
+            assertEquals(listOf<WatchEpisodePlayerUiAction>(WatchEpisodePlayerUiAction.Close), actions)
+        }
+
+    @Test
+    fun `GIVEN an old answer that says not Pro WHEN tapping next and the server says it is THEN plays it`() = runTest {
+        // Given
+        prepareFreeScenario(isProOnServer = true)
+
+        // When
+        presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(1), startedEpisodes())
+    }
+
+    @Test
+    fun `GIVEN an episode playing in another language WHEN tapping next THEN goes on in that language`() = runTest {
+        // Given
+        prepareScenario(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING)
+                .copy(language = Language.PORTUGUESE_BRAZIL),
+        )
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(Language.PORTUGUESE_BRAZIL), startedLanguages())
+    }
+
+    @Test
+    fun `GIVEN an episode playing without a connection WHEN tapping next THEN does nothing`() = runTest {
+        // Given
+        prepareScenario(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+            episodes = failedWatchEpisodes(EpisodeFailureModel.NO_CONNECTION),
+        )
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+        runCurrent()
+
+        // Then
+        assertEquals(1, playerState().episodeNumber)
+        assertTrue(controller.startedRequests.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an episode playing WHEN the sound goes to another device THEN shows each one by itself`() = runTest {
+        // Given
+        preparePlayingScenario()
+
+        // When
+        val shownDevices = listOf(headphones, watchSpeaker, null).map { device ->
+            output.device.value = device
+            runCurrent()
+            playerState().outputDevice
+        }
+
+        // Then
+        assertEquals(listOf(headphones, watchSpeaker, null), shownDevices)
+    }
+
+    @Test
+    fun `GIVEN a system that never names the device WHEN an output connects THEN plays without waiting for it`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isOutputReady = false,
+                isDeviceAnswered = false,
+            )
+            runCurrent()
+
+            // When
+            output.isReady.value = true
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(1), startedEpisodes())
+        }
+
+    @Test
+    fun `GIVEN a system that never names the device WHEN an episode plays THEN shows its player`() = runTest {
+        // Given
+        prepareScenario(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+            isDeviceAnswered = false,
+        )
+
+        // When
+        runCurrent()
+
+        // Then
+        assertNull(playerState().outputDevice)
+    }
+
+    @Test
+    fun `GIVEN an episode playing WHEN tapping its output THEN opens the list of the system and tracks it`() = runTest {
+        // Given
+        preparePlayingScenario()
+
+        // When
+        presenter.onEvent(WatchEpisodePlayerUiEvent.OnOutputClick)
+
+        // Then
+        assertEquals(1, output.outputPickerCount)
+        assertEquals(
+            listOf(
+                event(
+                    "watch_audio_output_clicked",
+                    "output" to "picker",
+                ),
+            ),
+            trackedEvents,
+        )
     }
 
     @Test
@@ -1612,6 +1912,27 @@ internal class WatchEpisodePlayerPresenterTest {
         runCurrent()
     }
 
+    // The introduction plays, and the watch takes the account for a free one, which can't play episode 1.
+    private fun TestScope.prepareFreeScenario(isProOnServer: Boolean = false) {
+        prepareScenario(
+            episodeNumber = 0,
+            session = genesisSession(
+                episode = 0,
+                status = EpisodePlaybackStatusModel.PLAYING,
+            ),
+            episodes = genesisEpisodes(isPro = false),
+            isProOnServer = isProOnServer,
+        )
+        runCurrent()
+    }
+
+    private fun TestScope.prepareRefusedNextScenario() {
+        prepareFreeScenario()
+        presenter.onEvent(WatchEpisodePlayerUiEvent.OnNextClick)
+        runCurrent()
+        assertEquals(WatchEpisodePlayerUiState.Locked, presenter.uiState.value)
+    }
+
     private fun TestScope.prepareScenario(
         episodeNumber: Int = 1,
         session: EpisodePlaybackSessionModel? = null,
@@ -1620,6 +1941,7 @@ internal class WatchEpisodePlayerPresenterTest {
         isProOnServer: Boolean = true,
         isOutputReady: Boolean = true,
         isSpeakerOffered: Boolean = true,
+        isDeviceAnswered: Boolean = true,
         isPlayerAnswering: Boolean = true,
         openOnPhoneAnswer: OpenOnPhoneResult = OpenOnPhoneResult.OPENED,
         isDispatchedAtOnce: Boolean = false,
@@ -1644,7 +1966,7 @@ internal class WatchEpisodePlayerPresenterTest {
             bookId = BookId.GEN,
             coroutineScope = createPresenterScope(isDispatchedAtOnce),
             controller = player,
-            watchAudioOutput = output,
+            watchAudioOutput = if (isDeviceAnswered) output else UnansweredDeviceAudioOutput(output),
             observeWatchEpisodes = observer,
             watchProStatusRepository = watchProStatusRepository,
             episodeProgressRepository = FakeEpisodeProgressRepository().apply {
@@ -1726,12 +2048,17 @@ private class FakeWatchEpisodeAudioOutput(
     isReady: Boolean,
 ) : WatchAudioOutput {
     val isReady = MutableStateFlow(isReady)
+    val device = MutableStateFlow<WatchAudioDeviceModel?>(null)
     var headphoneSettingsCount = 0
         private set
     var speakerPickerCount = 0
         private set
+    var outputPickerCount = 0
+        private set
 
     override fun observeIsReady(): Flow<Boolean> = isReady
+
+    override fun observeDevice(): Flow<WatchAudioDeviceModel?> = device
 
     override fun openHeadphoneSettings() {
         headphoneSettingsCount++
@@ -1739,5 +2066,9 @@ private class FakeWatchEpisodeAudioOutput(
 
     override fun openSpeakerPicker() {
         speakerPickerCount++
+    }
+
+    override fun openOutputPicker() {
+        outputPickerCount++
     }
 }

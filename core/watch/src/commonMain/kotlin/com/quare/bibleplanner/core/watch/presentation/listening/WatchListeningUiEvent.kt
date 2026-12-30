@@ -30,6 +30,14 @@ sealed interface WatchListeningUiEvent {
         override val analytics: EventAnalytics = createControlAnalytics("next_verse")
     }
 
+    data object OnNextChapterClick : WatchListeningUiEvent {
+        override val analytics: EventAnalytics = createControlAnalytics("next_chapter")
+    }
+
+    data object OnOutputClick : WatchListeningUiEvent {
+        override val analytics: EventAnalytics = createOutputAnalytics("picker")
+    }
+
     data object OnRetryClick : WatchListeningUiEvent {
         override val analytics: EventAnalytics = createControlAnalytics("retry")
     }

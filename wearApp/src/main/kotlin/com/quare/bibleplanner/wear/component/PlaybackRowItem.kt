@@ -24,16 +24,13 @@ internal fun PlaybackRowItem(
     onPlayPauseClick: () -> Unit,
     onForwardClick: () -> Unit,
 ) {
-    // Why: at the bottom of a round screen, where the rows with a progress ring are, the edge would cut their background.
-    val hasStepBackground = playPauseStyle == PlayPauseStyle.Filled
     Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StepButton(
             icon = backwardIcon,
             description = backwardDescription,
-            hasBackground = hasStepBackground,
             onClick = onBackwardClick,
         )
         PlayPauseButton(
@@ -44,27 +41,21 @@ internal fun PlaybackRowItem(
         StepButton(
             icon = forwardIcon,
             description = forwardDescription,
-            hasBackground = hasStepBackground,
             onClick = onForwardClick,
         )
     }
 }
 
+// Why: with no background, which would weigh as much as the play button and hide more of a cover.
 @Composable
 private fun StepButton(
     icon: ImageVector,
     description: String,
-    hasBackground: Boolean,
     onClick: () -> Unit,
 ) {
     IconButton(
-        onClick = onClick,
+        onClick = withTapHaptics(onClick),
         modifier = Modifier.touchTargetAwareSize(IconButtonDefaults.SmallButtonSize),
-        colors = if (hasBackground) {
-            IconButtonDefaults.filledTonalIconButtonColors()
-        } else {
-            IconButtonDefaults.iconButtonColors()
-        },
     ) {
         Icon(
             imageVector = icon,

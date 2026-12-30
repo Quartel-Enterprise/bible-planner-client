@@ -66,8 +66,11 @@ day's reading, Pro and the stored audio. What is the Apple Watch's own is the au
 `iosAndWatchosMain` in `:core:chapter_listening` holds what the iPhone's session and this one have in common: how a call
 and lost headphones are reported, and the Now Playing picture. The Mac has no audio session.
 
-The screens differ from Wear OS's where the system does. The crown is the system's volume control, which takes it back
-after the finger scrolls the options (from watchOS 11, which tells when a scroll ends). The account's limit and the Pro
+The screens differ from Wear OS's where the system does. The players look like the system's own: the button at the top right
+opens the options (`WatchPlayerOptions`), a sheet that the crown scrolls, and the next chapter or episode is in it. On the
+player the crown is the system's volume control, which takes it back when the sheet closes and after the finger scrolls a
+long verse (from watchOS 11, which tells when a scroll ends). watchOS gives an app no list of outputs once it plays on one,
+so the output in the options opens the system's player (`NowPlayingView`), which has it. The account's limit and the Pro
 passage have no button, since the watch can't bring the iPhone to the front: they say where the subscription is made.
 Leaving the player doesn't stop it: the system's Now Playing controls it too.
 

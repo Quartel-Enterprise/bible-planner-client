@@ -9,14 +9,17 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepT
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningWordModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningWordTargetModel
+import com.quare.bibleplanner.core.chapterlistening.domain.model.listeningSpeedOptions
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningTimeUseCase
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.plan.data.mapper.ChaptersRangeMapper
+import com.quare.bibleplanner.core.watch.domain.model.WatchAudioDeviceModel
 import com.quare.bibleplanner.core.watch.fake.SESSION_VERSION_ID
 import com.quare.bibleplanner.core.watch.fake.chapterLocation
 import com.quare.bibleplanner.core.watch.fake.chaptersPassage
 import com.quare.bibleplanner.core.watch.fake.dayLocation
+import com.quare.bibleplanner.core.watch.fake.headphones
 import com.quare.bibleplanner.core.watch.fake.listeningSession
 import com.quare.bibleplanner.core.watch.fake.listeningState
 import com.quare.bibleplanner.core.watch.fake.listeningVerses
@@ -29,6 +32,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -261,6 +265,9 @@ internal class WatchListeningUiStateMapperTest {
                 readRange = null,
                 isPlaying = true,
                 remainingMinutes = 2,
+                progress = 0.33f,
+                nextTitle = null,
+                outputDevice = null,
                 settings = ChapterListeningSettingsModel(
                     speed = 1.5f,
                     isAutoNextEnabled = true,
@@ -418,6 +425,149 @@ internal class WatchListeningUiStateMapperTest {
     }
 
     @Test
+    fun `GIVEN three quarters of a chapter heard WHEN mapping THEN shows that progress`() = runTest {
+        // Given
+        val session = genesis2Session(ListeningStatusModel.PLAYING).copy(
+            verses = listeningVerses(count = 2),
+            verseIndex = 1,
+            verseProgress = 0.5f,
+        )
+
+        // When
+        val player = mapPlayer(listeningState(session))
+
+        // Then
+        assertEquals(0.75f, player.progress)
+    }
+
+    @Test
+    fun `GIVEN half of a chapter heard WHEN playing it at each speed THEN shows the same progress`() = runTest {
+        // Given
+        val session = genesis2Session(ListeningStatusModel.PLAYING).copy(
+            verses = listeningVerses(
+                count = 2,
+                verseDuration = 50.seconds,
+            ),
+            verseIndex = 1,
+        )
+
+        // When
+        val progressBySpeed = listeningSpeedOptions.associateWith { speed ->
+            mapPlayer(
+                listeningState(
+                    session = session,
+                    speed = speed,
+                ),
+            ).progress
+        }
+
+        // Then
+        assertEquals(listeningSpeedOptions.associateWith { 0.5f }, progressBySpeed)
+    }
+
+    @Test
+    fun `GIVEN a chapter of a hundred equal verses WHEN each one starts THEN the progress is one hundredth more`() =
+        runTest {
+            // Given
+            val session = genesis2Session(ListeningStatusModel.PLAYING).copy(verses = listeningVerses(count = 100))
+
+            // When
+            val progress = (0..99).map { index ->
+                mapPlayer(listeningState(session.copy(verseIndex = index))).progress
+            }
+
+            // Then
+            assertEquals((0..99).map { hundredths -> hundredths / 100f }, progress)
+        }
+
+    @Test
+    fun `GIVEN two moments of the same hundredth WHEN mapping THEN the screen stays the same`() = runTest {
+        // Given
+        val session = genesis2Session(ListeningStatusModel.PLAYING).copy(verses = listeningVerses(count = 1))
+
+        // When
+        val (earlier, later) = listOf(0.501f, 0.504f).map { verseProgress ->
+            mapPlayer(listeningState(session.copy(verseProgress = verseProgress)))
+        }
+
+        // Then
+        assertEquals(0.5f, earlier.progress)
+        assertEquals(earlier, later)
+    }
+
+    @Test
+    fun `GIVEN a chapter heard to its last word WHEN mapping at each speed THEN shows it whole`() = runTest {
+        // Given
+        val session = genesis2Session(ListeningStatusModel.PLAYING).copy(
+            verseIndex = 2,
+            verseProgress = 1f,
+        )
+
+        // When
+        val progress = listeningSpeedOptions.map { speed ->
+            mapPlayer(
+                listeningState(
+                    session = session,
+                    speed = speed,
+                ),
+            ).progress
+        }
+
+        // Then
+        assertEquals(listeningSpeedOptions.map { 1f }, progress)
+    }
+
+    @Test
+    fun `GIVEN a chapter with no length WHEN mapping THEN shows no progress`() = runTest {
+        // Given
+        val session = genesis2Session(ListeningStatusModel.PLAYING).copy(
+            verses = listeningVerses(
+                count = 3,
+                verseDuration = Duration.ZERO,
+            ),
+            verseIndex = 1,
+        )
+
+        // When
+        val player = mapPlayer(listeningState(session))
+
+        // Then
+        assertEquals(0f, player.progress)
+    }
+
+    @Test
+    fun `GIVEN a next chapter WHEN mapping the player THEN names it`() = runTest {
+        // Given
+        val nextChapters = listOf(jonah(1), null)
+
+        // When
+        val nextTitles = nextChapters.map { chapter ->
+            mapPlayer(
+                listeningState = listeningState(daySession(genesis2)),
+                nextChapter = chapter,
+            ).nextTitle
+        }
+
+        // Then
+        assertEquals(listOf("JON 1", null), nextTitles)
+    }
+
+    @Test
+    fun `GIVEN a device the system names WHEN a chapter plays THEN shows where the sound comes out`() = runTest {
+        // Given
+        val device = headphones
+
+        // When
+        val uiState = map(
+            listeningState = listeningState(genesis2Session(ListeningStatusModel.PLAYING)),
+            outputDevice = device,
+        )
+
+        // Then
+        assertEquals(headphones, assertIs<WatchListeningUiState.Player>(uiState).outputDevice)
+    }
+
+    @Test
     fun `GIVEN a paused chapter WHEN the output goes away THEN asks for one again`() = runTest {
         // Given
         val session = genesis2Session(ListeningStatusModel.PAUSED)
@@ -558,6 +708,12 @@ internal class WatchListeningUiStateMapperTest {
         status = status,
     )
 
+    private fun daySession(chapter: ChapterLocationModel): ListeningSessionModel = listeningSession(
+        chapter = chapter,
+        status = ListeningStatusModel.PLAYING,
+        day = listeningDay.listeningDay,
+    )
+
     private fun finishedSession(chapter: ChapterLocationModel): ListeningSessionModel = listeningSession(
         chapter = chapter,
         status = ListeningStatusModel.FINISHED,
@@ -582,8 +738,15 @@ internal class WatchListeningUiStateMapperTest {
         wordIndex = wordIndex,
     )
 
-    private suspend fun mapPlayer(listeningState: ChapterListeningStateModel): WatchListeningUiState.Player =
-        assertIs<WatchListeningUiState.Player>(map(listeningState = listeningState))
+    private suspend fun mapPlayer(
+        listeningState: ChapterListeningStateModel,
+        nextChapter: ChapterLocationModel? = null,
+    ): WatchListeningUiState.Player = assertIs<WatchListeningUiState.Player>(
+        map(
+            listeningState = listeningState,
+            nextChapter = nextChapter,
+        ),
+    )
 
     private suspend fun map(
         session: ListeningSessionModel?,
@@ -598,13 +761,20 @@ internal class WatchListeningUiStateMapperTest {
         listeningState: ChapterListeningStateModel = listeningState(session = null),
         isOutputReady: Boolean = true,
         isSpeakerOffered: Boolean = true,
+        outputDevice: WatchAudioDeviceModel? = null,
+        nextChapter: ChapterLocationModel? = null,
     ): WatchListeningUiState = mapper.map(
-        request = request,
+        localState = WatchListeningLocalState(
+            request = request,
+            refusedNext = null,
+        ),
         listeningState = listeningState,
         listeningDay = listeningDay,
         versionId = SELECTED_VERSION_ID,
         isOutputReady = isOutputReady,
         isSpeakerOffered = isSpeakerOffered,
+        outputDevice = outputDevice,
+        nextChapter = nextChapter,
     )
 
     private companion object {

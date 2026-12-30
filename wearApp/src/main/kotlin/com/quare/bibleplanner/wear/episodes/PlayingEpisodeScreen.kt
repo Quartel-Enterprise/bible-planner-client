@@ -2,33 +2,43 @@ package com.quare.bibleplanner.wear.episodes
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
-import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.SurfaceTransformation
-import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
-import androidx.wear.compose.material3.lazy.TransformationSpec
-import androidx.wear.compose.material3.lazy.transformedHeight
 import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiEvent
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiState
 import com.quare.bibleplanner.wear.R
+import com.quare.bibleplanner.wear.component.COVER_CLOCK_SHADE_ALPHA
+import com.quare.bibleplanner.wear.component.CoverImage
 import com.quare.bibleplanner.wear.component.PlayPauseStyle
+import com.quare.bibleplanner.wear.component.PlayerActionsRow
+import com.quare.bibleplanner.wear.component.PlayerOptionsDialog
+import com.quare.bibleplanner.wear.component.PlayerScaffold
+import com.quare.bibleplanner.wear.component.PlayerSoundDialog
 import com.quare.bibleplanner.wear.component.SecondaryText
-import com.quare.bibleplanner.wear.component.VolumePlayerScreen
-import com.quare.bibleplanner.wear.component.getSleepTimerLabel
 import com.quare.bibleplanner.wear.component.isAmbient
+import com.quare.bibleplanner.wear.component.isLargeScreen
 import com.quare.bibleplanner.wear.component.rememberCoverPainterOrNull
-import com.quare.bibleplanner.wear.component.toSpeedLabel
+import com.quare.bibleplanner.wear.component.rememberWearVolume
+
+private const val TITLE_MAX_LINES = 2
+private const val COVER_ALPHA = 0.38f
+private val textSpacing = 2.dp
 
 @Composable
 internal fun PlayingEpisodeScreen(
@@ -37,142 +47,125 @@ internal fun PlayingEpisodeScreen(
 ) {
     val coverPainter = rememberCoverPainterOrNull(state.coverUrl)
     val isAmbient = isAmbient()
-    VolumePlayerScreen(isTopEdgeToEdge = coverPainter != null) { transformationSpec ->
-        item {
-            if (coverPainter == null) {
-                EpisodeItem(
-                    state = state,
-                    isAmbient = isAmbient,
-                    onEvent = onEvent,
-                )
-            } else {
-                EpisodeCoverItem(
-                    state = state,
-                    coverPainter = coverPainter,
-                    isAmbient = isAmbient,
-                    onEvent = onEvent,
+    val isLargeScreen = isLargeScreen()
+    val volume = rememberWearVolume()
+    var isSoundShown by rememberSaveable { mutableStateOf(false) }
+    var areOptionsShown by rememberSaveable { mutableStateOf(false) }
+    PlayerScaffold(
+        volume = volume,
+        background = {
+            // Why: dark enough for the text to be read over a white picture (4.5:1).
+            if (coverPainter != null && !isAmbient) {
+                CoverImage(
+                    painter = coverPainter,
+                    alpha = COVER_ALPHA,
+                    topShadeAlpha = COVER_CLOCK_SHADE_ALPHA,
                 )
             }
-        }
-        optionItems(
+        },
+        playback = {
+            EpisodePlaybackRow(
+                isPlaying = state.isPlaying,
+                playPauseStyle = if (isAmbient) {
+                    PlayPauseStyle.Outlined
+                } else {
+                    PlayPauseStyle.WithProgress(state.progress)
+                },
+                onEvent = onEvent,
+            )
+        },
+        actions = {
+            PlayerActionsRow(
+                outputDevice = state.outputDevice,
+                isVisible = !isAmbient,
+                nextIcon = Icons.Default.SkipNext,
+                nextDescription = state.nextEpisode?.let { episode ->
+                    stringResource(R.string.wear_episode_next, episode.title)
+                },
+                onSoundClick = { isSoundShown = true },
+                onNextClick = { onEvent(WatchEpisodePlayerUiEvent.OnNextClick) },
+                onMoreClick = { areOptionsShown = true },
+            )
+        },
+    ) {
+        EpisodeText(
             state = state,
+            isCaptionShown = state.isCaptionShown && !isAmbient,
+            hasCover = coverPainter != null,
+        )
+    }
+    PlayerSoundDialog(
+        isVisible = isSoundShown,
+        volume = volume,
+        outputDevice = state.outputDevice,
+        onOutputClick = { onEvent(WatchEpisodePlayerUiEvent.OnOutputClick) },
+        onDismiss = { isSoundShown = false },
+    )
+    PlayerOptionsDialog(
+        isVisible = areOptionsShown,
+        title = state.title,
+        details = listOf(
+            state.getPositionLabel(),
+            state.getTimesLabel(),
+        ),
+        onDismiss = { areOptionsShown = false },
+    ) { transformationSpec ->
+        episodeOptions(
+            state = state,
+            isNextOffered = !isLargeScreen,
             transformationSpec = transformationSpec,
             onEvent = onEvent,
+            onLeave = { areOptionsShown = false },
         )
     }
 }
 
+/*
+ * Why: over a cover there is only the title, or the caption in its place, so the picture is still seen. Without one there are
+ * two texts, if a small watch with large letters has room for both. The options say the title and which episode it is.
+ */
 @Composable
-private fun EpisodeItem(
+private fun EpisodeText(
     state: WatchEpisodePlayerUiState.Player,
-    isAmbient: Boolean,
-    onEvent: (WatchEpisodePlayerUiEvent) -> Unit,
+    isCaptionShown: Boolean,
+    hasCover: Boolean,
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        SecondaryText(text = state.getPositionLabel())
-        Text(
-            text = state.title,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleMedium,
-        )
-        if (state.isCaptionShown) EpisodeCaptionText(state.caption)
-        EpisodePlaybackRow(
-            isPlaying = state.isPlaying,
-            playPauseStyle = if (isAmbient) {
-                PlayPauseStyle.Outlined(isRingPlaceKept = false)
-            } else {
-                PlayPauseStyle.Filled
-            },
-            onEvent = onEvent,
-        )
-        SecondaryText(text = state.getTimesLabel())
-    }
-}
-
-private fun TransformingLazyColumnScope.optionItems(
-    state: WatchEpisodePlayerUiState.Player,
-    transformationSpec: TransformationSpec,
-    onEvent: (WatchEpisodePlayerUiEvent) -> Unit,
-) {
-    item {
-        FilledTonalButton(
-            onClick = { onEvent(WatchEpisodePlayerUiEvent.OnSpeedClick) },
-            modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
-            transformation = SurfaceTransformation(transformationSpec),
-            secondaryLabel = { Text(text = state.speed.toSpeedLabel()) },
-        ) {
-            Text(text = stringResource(R.string.wear_listening_speed))
+    val typography = MaterialTheme.typography
+    val neededHeight = with(LocalDensity.current) {
+        if (isCaptionShown) {
+            typography.titleMedium.lineHeight.toDp() + typography.bodySmall.lineHeight.toDp() * CAPTION_LINES
+        } else {
+            typography.bodySmall.lineHeight.toDp() + typography.titleMedium.lineHeight.toDp() * TITLE_MAX_LINES
         }
-    }
-    item {
-        FilledTonalButton(
-            onClick = { onEvent(WatchEpisodePlayerUiEvent.OnSleepTimerClick) },
-            modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
-            transformation = SurfaceTransformation(transformationSpec),
-            secondaryLabel = {
-                Text(
-                    text = getSleepTimerLabel(
-                        option = state.sleepTimer,
-                        endLabel = stringResource(R.string.wear_episode_timer_end),
-                    ),
-                )
-            },
+    } + textSpacing
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val hasRoomForBoth = !hasCover && maxHeight >= neededHeight
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(textSpacing),
         ) {
-            Text(text = stringResource(R.string.wear_listening_sleep_timer))
-        }
-    }
-    item {
-        SwitchButton(
-            checked = state.isCaptionShown,
-            onCheckedChange = { isEnabled -> onEvent(WatchEpisodePlayerUiEvent.OnCaptionToggle(isEnabled)) },
-            modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
-            transformation = SurfaceTransformation(transformationSpec),
-        ) {
-            Text(text = stringResource(R.string.wear_episode_show_caption))
-        }
-    }
-    item {
-        FilledTonalButton(
-            onClick = { onEvent(WatchEpisodePlayerUiEvent.OnCompletedToggle) },
-            modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
-            transformation = SurfaceTransformation(transformationSpec),
-        ) {
-            Text(
-                text = stringResource(
-                    if (state.isCompleted) {
-                        R.string.wear_episode_mark_not_completed
-                    } else {
-                        R.string.wear_episode_mark_completed
-                    },
-                ),
-            )
-        }
-    }
-    state.chapterNumber?.let { chapterNumber ->
-        item {
-            FilledTonalButton(
-                onClick = { onEvent(WatchEpisodePlayerUiEvent.OnReadChapterClick) },
-                modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
-                transformation = SurfaceTransformation(transformationSpec),
-            ) {
-                Text(
-                    text = stringResource(
-                        R.string.wear_episode_read_chapter,
-                        state.bookId.getBookName(),
-                        chapterNumber,
-                    ),
+            if (!isCaptionShown && hasRoomForBoth) {
+                SecondaryText(
+                    text = state.getPositionLabel(),
+                    maxLines = 1,
                 )
             }
+            if (!isCaptionShown || hasRoomForBoth) {
+                Text(
+                    text = state.title,
+                    textAlign = TextAlign.Center,
+                    maxLines = if (isCaptionShown) 1 else TITLE_MAX_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                    style = typography.titleMedium,
+                )
+            }
+            if (isCaptionShown) EpisodeCaptionText(state.caption)
         }
     }
-    item { SecondaryText(text = stringResource(R.string.wear_listening_ai_voices)) }
 }
 
 @Composable
-internal fun WatchEpisodePlayerUiState.Player.getTimesLabel(): String = stringResource(
+private fun WatchEpisodePlayerUiState.Player.getTimesLabel(): String = stringResource(
     R.string.wear_episode_time,
     DateUtils.formatElapsedTime(positionSeconds),
     DateUtils.formatElapsedTime(durationSeconds),

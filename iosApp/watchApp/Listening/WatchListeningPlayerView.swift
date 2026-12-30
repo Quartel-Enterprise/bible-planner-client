@@ -9,7 +9,13 @@ struct WatchListeningPlayerView: View {
     var body: some View {
         WatchPlayerPage(
             title: state.title,
-            status: WatchText.text("listening_verse", Int(state.verseNumber), Int(state.lastVerseNumber))
+            details: [WatchText.text("listening_remaining_minutes", Int(state.remainingMinutes))],
+            status: WatchText.text(
+                "listening_position",
+                state.title,
+                Int(state.verseNumber),
+                Int(state.lastVerseNumber)
+            )
         ) { onScrollEnd in
             WatchReadVerseText(
                 text: state.verseText,
@@ -17,10 +23,10 @@ struct WatchListeningPlayerView: View {
                 isWordHighlighted: state.settings.isWordHighlightEnabled,
                 onScrollEnd: onScrollEnd
             )
+            Spacer(minLength: 0)
             WatchPlaybackControls(
                 isPlaying: state.isPlaying,
-                progress: nil,
-                isOutlined: false,
+                progress: Double(state.progress),
                 back: .init(symbol: "backward.end.fill", label: "listening_previous_verse") {
                     onEvent(WatchListeningUiEventOnPreviousVerseClick.shared)
                 },
@@ -29,16 +35,20 @@ struct WatchListeningPlayerView: View {
                 },
                 onPlayPause: { onEvent(WatchListeningUiEventOnPlayPauseClick.shared) }
             )
-            Text(WatchText.text("listening_remaining_minutes", Int(state.remainingMinutes)))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-        } options: {
-            options
+        } options: { close in
+            options(close: close)
         }
     }
 
-    @ViewBuilder private var options: some View {
+    /// `close` is for the next chapter, which is shown in the player.
+    @ViewBuilder private func options(close: @escaping () -> Void) -> some View {
+        if let next = state.nextTitle {
+            WatchValueButton(text: WatchText.text("player_next"), value: next) {
+                close()
+                onEvent(WatchListeningUiEventOnNextChapterClick.shared)
+            }
+        }
+        WatchOutputRow(device: state.outputDevice) { onEvent(WatchListeningUiEventOnOutputClick.shared) }
         WatchValueButton(text: WatchText.text("listening_speed"), value: WatchText.speed(state.settings.speed)) {
             onEvent(WatchListeningUiEventOnSpeedClick.shared)
         }

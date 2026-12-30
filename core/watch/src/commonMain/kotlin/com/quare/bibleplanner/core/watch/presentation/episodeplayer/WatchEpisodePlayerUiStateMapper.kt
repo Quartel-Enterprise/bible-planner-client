@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.watch.domain.model.WatchAudioDeviceModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchEpisodesModel
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUnavailableReason
 import com.quare.bibleplanner.core.watch.presentation.episodes.toUnavailableReason
@@ -28,6 +29,7 @@ internal class WatchEpisodePlayerUiStateMapper(
         bookProgress: List<EpisodeProgressModel>,
         isOutputReady: Boolean,
         isSpeakerOffered: Boolean,
+        outputDevice: WatchAudioDeviceModel?,
     ): WatchEpisodePlayerUiState = when (val request = localState.request) {
         WatchEpisodeRequest.Loading -> WatchEpisodePlayerUiState.Loading
 
@@ -50,6 +52,10 @@ internal class WatchEpisodePlayerUiStateMapper(
                             episodes = episodes,
                         )
 
+                        // Why: a subscription made meanwhile gives the episode playing its screen back.
+                        localState.isNextRefused && episodes?.isNextLocked(session) == true ->
+                            WatchEpisodePlayerUiState.Locked
+
                         !session.isPlaying && !isOutputReady -> WatchEpisodePlayerUiState.NoOutput(isSpeakerOffered)
 
                         session.isPlaying && session.media == null -> WatchEpisodePlayerUiState.Preparing(session.title)
@@ -60,6 +66,7 @@ internal class WatchEpisodePlayerUiStateMapper(
                             playback = playback,
                             episodes = episodes,
                             bookProgress = bookProgress,
+                            outputDevice = outputDevice,
                         )
                     }
                 } ?: WatchEpisodePlayerUiState.Loading
@@ -81,32 +88,20 @@ internal class WatchEpisodePlayerUiStateMapper(
         session: EpisodePlaybackSessionModel,
         localState: WatchEpisodePlayerLocalState,
         episodes: WatchEpisodesModel?,
-    ): WatchEpisodePlayerUiState {
-        val seriesProgress = episodes?.findSeriesOrNull(session.bookId)
-        val nextEpisode = seriesProgress?.series?.findEpisodeAfterOrNull(session.episode)
-        return if (nextEpisode?.isLocked(episodes.isPro) == true) {
-            WatchEpisodePlayerUiState.Locked
-        } else {
-            WatchEpisodePlayerUiState.Finished(
-                nextEpisode = nextEpisode?.let { episode ->
-                    languagePicker
-                        .findPlaybackLanguageOrNull(
-                            episode = episode,
-                            preferredLanguage = seriesProgress.findHeardLanguageOrNull(episode.number)
-                                ?: session.language,
-                            appLanguage = episodes.language,
-                        )?.let(episode.languages::getValue)
-                        ?.let { details ->
-                            WatchNextEpisodeModel(
-                                number = episode.number,
-                                title = details.title,
-                            )
-                        }
-                },
-                countdownSeconds = localState.countdownSeconds,
-            )
-        }
+    ): WatchEpisodePlayerUiState = if (episodes?.isNextLocked(session) == true) {
+        WatchEpisodePlayerUiState.Locked
+    } else {
+        WatchEpisodePlayerUiState.Finished(
+            nextEpisode = episodes?.findNextEpisodeOrNull(session),
+            countdownSeconds = localState.countdownSeconds,
+        )
     }
+
+    private fun WatchEpisodesModel.isNextLocked(session: EpisodePlaybackSessionModel): Boolean =
+        findSeriesOrNull(session.bookId)
+            ?.series
+            ?.findEpisodeAfterOrNull(session.episode)
+            ?.isLocked(isPro) == true
 
     private fun createPlayer(
         session: EpisodePlaybackSessionModel,
@@ -114,6 +109,7 @@ internal class WatchEpisodePlayerUiStateMapper(
         playback: EpisodePlaybackStateModel,
         episodes: WatchEpisodesModel?,
         bookProgress: List<EpisodeProgressModel>,
+        outputDevice: WatchAudioDeviceModel?,
     ): WatchEpisodePlayerUiState {
         val seriesProgress = episodes?.findSeriesOrNull(session.bookId)
         val episode = seriesProgress?.findEpisodeOrNull(session.episode)
@@ -142,6 +138,22 @@ internal class WatchEpisodePlayerUiStateMapper(
                 progress.episode == session.episode && progress.isFinished
             },
             chapterNumber = episode?.chapters?.first,
+            nextEpisode = episodes?.findNextEpisodeOrNull(session),
+            outputDevice = outputDevice,
+        )
+    }
+
+    private fun WatchEpisodesModel.findNextEpisodeOrNull(session: EpisodePlaybackSessionModel): WatchNextEpisodeModel? {
+        val seriesProgress = findSeriesOrNull(session.bookId) ?: return null
+        val episode = seriesProgress.series.findEpisodeAfterOrNull(session.episode) ?: return null
+        val playbackLanguage = languagePicker.findPlaybackLanguageOrNull(
+            episode = episode,
+            preferredLanguage = seriesProgress.findHeardLanguageOrNull(episode.number) ?: session.language,
+            appLanguage = language,
+        ) ?: return null
+        return WatchNextEpisodeModel(
+            number = episode.number,
+            title = episode.languages.getValue(playbackLanguage).title,
         )
     }
 

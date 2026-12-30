@@ -28,6 +28,8 @@ internal class FakeWatchListeningController(
 
     // The shared player only has a session a moment after it is asked to start.
     var isSessionHeldBack = false
+    var adjacentChapter: ChapterLocationModel? = null
+    val chapterMoves = mutableListOf<ChapterMove>()
     val startedSegments = mutableListOf<ListeningSegmentModel>()
     val startedDayReadings = mutableListOf<Pair<ListeningDayModel, ChapterLocationModel>>()
     var playPauseToggles = 0
@@ -120,9 +122,15 @@ internal class FakeWatchListeningController(
         direction: ChapterDirectionModel,
         chapter: ChapterLocationModel,
         shouldPlay: Boolean,
-    ): Unit = error("unused")
+    ) {
+        chapterMoves += ChapterMove(
+            direction = direction,
+            chapter = chapter,
+            shouldPlay = shouldPlay,
+        )
+    }
 
-    override suspend fun getAdjacentChapter(direction: ChapterDirectionModel): ChapterLocationModel? = error("unused")
+    override suspend fun getAdjacentChapter(direction: ChapterDirectionModel): ChapterLocationModel? = adjacentChapter
 
     fun setSession(session: ListeningSessionModel?) {
         state.update { current -> current.copy(session = session) }
@@ -131,6 +139,12 @@ internal class FakeWatchListeningController(
     fun updateSession(transform: (ListeningSessionModel) -> ListeningSessionModel) {
         state.update { current -> current.copy(session = current.session?.let(transform)) }
     }
+
+    data class ChapterMove(
+        val direction: ChapterDirectionModel,
+        val chapter: ChapterLocationModel,
+        val shouldPlay: Boolean,
+    )
 
     private fun play(
         segment: ListeningSegmentModel,

@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.watch.presentation.listening
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningSettingsModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
+import com.quare.bibleplanner.core.watch.domain.model.WatchAudioDeviceModel
 
 sealed interface WatchListeningUiState {
     data object Loading : WatchListeningUiState
@@ -14,6 +15,7 @@ sealed interface WatchListeningUiState {
         val title: String,
     ) : WatchListeningUiState
 
+    // Why: nextTitle is the day's next chapter, null at its end and for a chapter opened by itself.
     data class Player(
         val title: String,
         val verseNumber: Int,
@@ -22,6 +24,9 @@ sealed interface WatchListeningUiState {
         val readRange: IntRange?,
         val isPlaying: Boolean,
         val remainingMinutes: Int,
+        val progress: Float,
+        val nextTitle: String?,
+        val outputDevice: WatchAudioDeviceModel?,
         val settings: ChapterListeningSettingsModel,
         val sleepTimer: ListeningSleepTimerOption,
     ) : WatchListeningUiState
