@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUnav
 import com.quare.bibleplanner.wear.WearScreenTest
 import com.quare.bibleplanner.wear.playingChapter
 import org.junit.Test
+import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 
 class WearEpisodesScreenTest : WearScreenTest() {
@@ -35,6 +36,7 @@ class WearEpisodesScreenTest : WearScreenTest() {
 
         // Then
         compose.onNodeWithText("CONTINUE LISTENING").assertExists()
+        compose.onNodeWithText("Genesis · Ep. 2 · 13 min").assertExists()
         assertEquals(
             listOf(
                 WatchEpisodesUiEvent.OnListenClick,
@@ -65,6 +67,50 @@ class WearEpisodesScreenTest : WearScreenTest() {
     }
 
     @Test
+    fun `GIVEN the introduction of a book WHEN it is drawn THEN calls it by its name and fits the screen`() {
+        // Given
+        prepareScenario(
+            WatchEpisodesUiState.Loaded(
+                bookId = BookId.DEU,
+                episodeNumber = 0,
+                title = "Before We Begin",
+                minutes = 4,
+                kind = ContinueEpisodeKind.START,
+            ),
+        )
+
+        // When
+        compose.waitForIdle()
+
+        // Then
+        assertFitsRoundScreen("Deuteronomy · Introduction · 4 min")
+        assertKeepsItsText("Listen")
+    }
+
+    @Test
+    @Config(qualifiers = "pt-rBR-w192dp-h192dp-small-notlong-round-watch-xhdpi")
+    fun `GIVEN an introduction in Portuguese and the largest text WHEN it is drawn THEN the button keeps its text`() {
+        // Given
+        prepareScenario(
+            state = WatchEpisodesUiState.Loaded(
+                bookId = BookId.GEN,
+                episodeNumber = 0,
+                title = "Antes de começar",
+                minutes = 4,
+                kind = ContinueEpisodeKind.START,
+            ),
+            fontScale = LARGEST_FONT_SCALE,
+        )
+
+        // When
+        compose.waitForIdle()
+
+        // Then
+        compose.onNodeWithText("Introdução · 4 min", substring = true).assertExists()
+        assertKeepsItsText("Ouvir")
+    }
+
+    @Test
     fun `GIVEN a chapter playing and the largest text WHEN tapping its name THEN asks for its player`() {
         // Given
         prepareScenario(
@@ -84,6 +130,28 @@ class WearEpisodesScreenTest : WearScreenTest() {
 
         // Then
         assertEquals(1, nowPlayingClicks)
+        assertKeepsItsText("Listen")
+    }
+
+    @Test
+    fun `GIVEN an introduction under a chapter playing WHEN the text is the largest THEN the button keeps its own`() {
+        // Given
+        prepareScenario(
+            state = WatchEpisodesUiState.Loaded(
+                bookId = BookId.DEU,
+                episodeNumber = 0,
+                title = "Before We Begin",
+                minutes = 4,
+                kind = ContinueEpisodeKind.START,
+            ),
+            nowPlaying = playingChapter(),
+            fontScale = LARGEST_FONT_SCALE,
+        )
+
+        // When
+        compose.waitForIdle()
+
+        // Then
         assertKeepsItsText("Listen")
     }
 

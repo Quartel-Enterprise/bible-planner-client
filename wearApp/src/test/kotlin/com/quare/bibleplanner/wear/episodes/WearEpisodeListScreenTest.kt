@@ -64,6 +64,45 @@ class WearEpisodeListScreenTest : WearScreenTest() {
     }
 
     @Test
+    fun `GIVEN a series with an introduction WHEN it is drawn THEN calls only that one by its name`() {
+        // Given
+        prepareScenario(
+            WatchEpisodeListUiState.Loaded(
+                listOf(
+                    WatchEpisodeSeriesModel(
+                        bookId = BookId.GEN,
+                        coverUrl = null,
+                        completedCount = 1,
+                        episodeCount = 16,
+                        rows = listOf(
+                            WatchEpisodeRowModel(
+                                number = 0,
+                                title = "Before We Begin",
+                                minutes = 4,
+                                status = WatchEpisodeRowStatus.COMPLETED,
+                            ),
+                            WatchEpisodeRowModel(
+                                number = 1,
+                                title = "In the Beginning",
+                                minutes = 13,
+                                status = WatchEpisodeRowStatus.TO_LISTEN,
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        // When
+        scrollTo("Introduction · 4 min")
+
+        // Then
+        compose.onNodeWithText("Introduction · 4 min").assertIsDisplayed()
+        scrollTo("Ep. 1 · 13 min")
+        compose.onNodeWithText("Ep. 1 · 13 min").assertIsDisplayed()
+    }
+
+    @Test
     fun `GIVEN a series cover that fails to download WHEN it is drawn THEN shows the header with its text alone`() {
         // Given
         setCover(null)

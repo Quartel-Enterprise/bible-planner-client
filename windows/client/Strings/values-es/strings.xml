@@ -55,6 +55,7 @@
     <string name="windows_report_subject">Denuncia de contenido de la IA</string>
     <string name="windows_report_question">¿Qué tiene de malo y en qué parte?</string>
     <string name="windows_chat_welcome">¡Hola! Puedo ayudarte a entender la lectura de hoy (%1$s). Pregunta lo que quieras o haz clic en una sugerencia.</string>
+    <string name="windows_chat_now">Ahora</string>
     <string name="windows_update_description">Microsoft Store descarga la nueva versión. Bible Planner se cierra para instalarla y luego se vuelve a abrir.</string>
     <string name="windows_update_waiting">Descargada. Se instalará cuando no se esté reproduciendo ni generando nada.</string>
     <string name="windows_update_installing">Instalando la actualización\u2026</string>
