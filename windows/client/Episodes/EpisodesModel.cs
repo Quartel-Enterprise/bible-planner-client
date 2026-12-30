@@ -140,9 +140,9 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
 
     public Task DismissSortAsync() => send(EpisodesEvents.DismissSort);
 
-    /// <param name="sortOrder">Null for the Bible's own, which the shared code goes back to when the one in use is picked again.</param>
-    public Task SelectSortOrderAsync(NameSortOrder? sortOrder) => (sortOrder ?? SortOrder) is { } picked && sortOrder != SortOrder
-        ? send(EpisodesEvents.SelectSortOrder(picked))
+    /// <param name="sortOrder">Null for the Bible's own.</param>
+    public Task SelectSortOrderAsync(NameSortOrder? sortOrder) => SortPick.Of(sortOrder, SortOrder) is { } pick
+        ? send(EpisodesEvents.SelectSortOrder(pick))
         : DismissSortAsync();
 
     public Task ContinueAsync() => send(EpisodesEvents.Continue);

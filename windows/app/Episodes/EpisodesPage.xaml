@@ -149,9 +149,9 @@
                     </Grid>
                     <DropDownButton.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <RadioMenuFlyoutItem x:Name="BibleOrderItem" Click="OnSortClick" GroupName="Sort" />
-                            <RadioMenuFlyoutItem x:Name="AscendingItem" Click="OnSortClick" GroupName="Sort" />
-                            <RadioMenuFlyoutItem x:Name="DescendingItem" Click="OnSortClick" GroupName="Sort" />
+                            <RadioMenuFlyoutItem x:Name="BibleOrderItem" Click="OnSortClick" GroupName="EpisodesSort" />
+                            <RadioMenuFlyoutItem x:Name="AscendingItem" Click="OnSortClick" GroupName="EpisodesSort" />
+                            <RadioMenuFlyoutItem x:Name="DescendingItem" Click="OnSortClick" GroupName="EpisodesSort" />
                         </MenuFlyout>
                     </DropDownButton.Flyout>
                 </DropDownButton>

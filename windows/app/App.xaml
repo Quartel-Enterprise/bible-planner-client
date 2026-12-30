@@ -68,8 +68,9 @@
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
             <!--
-              A button that looks like the row or the icon it holds until the pointer is over it. The template is Windows' own, but for
-              Disabled: only its content fades there, with no box around it.
+              A button that looks like the row or the icon it holds until the pointer is over it. The template is Windows' own, but
+              Disabled only fades its content, with no box around it. It also leaves out what these buttons don't use: the colors of a
+              border and the state of an AnimatedIcon.
             -->
             <Style x:Key="RowButtonStyle" BasedOn="{StaticResource DefaultButtonStyle}" TargetType="Button">
                 <Setter Property="Background" Value="Transparent" />

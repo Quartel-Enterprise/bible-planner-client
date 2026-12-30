@@ -263,14 +263,14 @@
                         </Grid>
                         <DropDownButton.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                <RadioMenuFlyoutItem x:Name="ListItem" Click="OnLayoutClick" GroupName="Layout" />
-                                <RadioMenuFlyoutItem x:Name="GridItem" Click="OnLayoutClick" GroupName="Layout" />
-                                <RadioMenuFlyoutItem x:Name="GridMediumItem" Click="OnLayoutClick" GroupName="Layout" />
-                                <RadioMenuFlyoutItem x:Name="GridDenseItem" Click="OnLayoutClick" GroupName="Layout" />
+                                <RadioMenuFlyoutItem x:Name="ListItem" Click="OnLayoutClick" GroupName="BooksLayout" />
+                                <RadioMenuFlyoutItem x:Name="GridItem" Click="OnLayoutClick" GroupName="BooksLayout" />
+                                <RadioMenuFlyoutItem x:Name="GridMediumItem" Click="OnLayoutClick" GroupName="BooksLayout" />
+                                <RadioMenuFlyoutItem x:Name="GridDenseItem" Click="OnLayoutClick" GroupName="BooksLayout" />
                                 <MenuFlyoutSeparator />
-                                <RadioMenuFlyoutItem x:Name="BibleOrderItem" Click="OnSortClick" GroupName="Sort" />
-                                <RadioMenuFlyoutItem x:Name="AscendingItem" Click="OnSortClick" GroupName="Sort" />
-                                <RadioMenuFlyoutItem x:Name="DescendingItem" Click="OnSortClick" GroupName="Sort" />
+                                <RadioMenuFlyoutItem x:Name="BibleOrderItem" Click="OnSortClick" GroupName="BooksSort" />
+                                <RadioMenuFlyoutItem x:Name="AscendingItem" Click="OnSortClick" GroupName="BooksSort" />
+                                <RadioMenuFlyoutItem x:Name="DescendingItem" Click="OnSortClick" GroupName="BooksSort" />
                             </MenuFlyout>
                         </DropDownButton.Flyout>
                     </DropDownButton>
