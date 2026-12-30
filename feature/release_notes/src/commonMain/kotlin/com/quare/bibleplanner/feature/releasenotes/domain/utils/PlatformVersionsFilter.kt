@@ -26,5 +26,5 @@ class PlatformVersionsFilter(
         VersionComparator.compare(version, firstWindowsVersion) > 0
 }
 
-// Why: the version the Microsoft Store publishes first. If another one goes up in its place, it has to be that one.
+// Why: the version the Microsoft Store publishes first. Another one that goes up in its place has to set it to itself.
 internal const val FIRST_WINDOWS_VERSION = "2.18.0"
