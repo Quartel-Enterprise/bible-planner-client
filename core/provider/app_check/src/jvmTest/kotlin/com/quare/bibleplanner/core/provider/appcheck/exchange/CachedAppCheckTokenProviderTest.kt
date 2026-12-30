@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.windows.bridge.appcheck
+package com.quare.bibleplanner.core.provider.appcheck.exchange
 
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi

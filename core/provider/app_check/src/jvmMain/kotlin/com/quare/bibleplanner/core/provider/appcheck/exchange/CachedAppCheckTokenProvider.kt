@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.windows.bridge.appcheck
+package com.quare.bibleplanner.core.provider.appcheck.exchange
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.provider.appcheck.domain.service.AppCheckTokenProvider
@@ -13,8 +13,8 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-// Why: Firebase has no App Check for Windows, so no SDK keeps the token here as it does on the other platforms.
-internal class CachedAppCheckTokenProvider(
+// Why: Firebase has no App Check SDK for the JVM (the Windows app's process, the agent CLI), so none keeps the token.
+class CachedAppCheckTokenProvider(
     private val loadToken: LoadAppCheckToken,
     // Why: every edge function call asks for a token, and one that can't be had must not hold each of them back again.
     private val retryDelay: Duration,
@@ -34,7 +34,7 @@ internal class CachedAppCheckTokenProvider(
     override suspend fun getToken(): String? {
         /*
          * Why: in a scope of its own, since a caller that gives up (the episodes after ten seconds) must neither lose what
-         * the Microsoft Store is about to answer nor make the next caller start over.
+         * the loader is about to answer (the Microsoft Store, Firebase) nor make the next caller start over.
          */
         val currentRenewal = mutex.withLock {
             renewal?.takeIf(Job::isActive) ?: startRenewalOrNull().also { started -> renewal = started }

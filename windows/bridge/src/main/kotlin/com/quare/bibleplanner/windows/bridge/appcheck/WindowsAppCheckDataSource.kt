@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.appcheck
 
+import com.quare.bibleplanner.core.provider.appcheck.exchange.AppCheckToken
+
 internal interface WindowsAppCheckDataSource {
     suspend fun fetchTicket(): String
 

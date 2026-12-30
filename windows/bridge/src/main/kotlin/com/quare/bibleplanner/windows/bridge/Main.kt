@@ -5,6 +5,7 @@ import com.quare.bibleplanner.AppViewModel
 import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
+import com.quare.bibleplanner.core.provider.appcheck.exchange.AppCheckDebugConfig
 import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
 import com.quare.bibleplanner.core.provider.language.di.jvmLanguageProviderModule
 import com.quare.bibleplanner.core.provider.language.di.languageProviderModule
@@ -15,7 +16,6 @@ import com.quare.bibleplanner.di.initializeInProcessKoin
 import com.quare.bibleplanner.feature.applanguage.di.jvmAppLanguageModule
 import com.quare.bibleplanner.feature.applanguage.presentation.initAppLocale
 import com.quare.bibleplanner.feature.login.di.jvmLoginModule
-import com.quare.bibleplanner.windows.bridge.appcheck.AppCheckDebugConfig
 import com.quare.bibleplanner.windows.bridge.connection.BridgeConnection
 import com.quare.bibleplanner.windows.bridge.di.createScreenFactories
 import com.quare.bibleplanner.windows.bridge.di.createWindowsAppCheckModule

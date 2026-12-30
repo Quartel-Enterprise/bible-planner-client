@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.windows.bridge.appcheck
+package com.quare.bibleplanner.core.provider.appcheck.exchange
 
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header

@@ -102,7 +102,7 @@ jobs:
         shell: bash
         run: >
           ./gradlew :windows:bridge:jvmTest :windows:bridge:bridgeRuntime :windows:bridge:javaRuntime :core:utils:jvmTest
-          :core:episodes:jvmTest :core:provider:data_store:jvmTest --continue
+          :core:episodes:jvmTest :core:provider:data_store:jvmTest :core:provider:app_check:jvmTest --continue
 
       - name: Test the client library
         working-directory: windows

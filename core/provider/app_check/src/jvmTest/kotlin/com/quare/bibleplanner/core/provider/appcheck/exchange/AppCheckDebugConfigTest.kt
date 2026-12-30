@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.windows.bridge.appcheck
+package com.quare.bibleplanner.core.provider.appcheck.exchange
 
 import java.io.File
 import java.util.Properties

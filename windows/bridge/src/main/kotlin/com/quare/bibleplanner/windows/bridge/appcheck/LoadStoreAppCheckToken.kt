@@ -1,5 +1,8 @@
 package com.quare.bibleplanner.windows.bridge.appcheck
 
+import com.quare.bibleplanner.core.provider.appcheck.exchange.AppCheckToken
+import com.quare.bibleplanner.core.provider.appcheck.exchange.LoadAppCheckToken
+
 /*
  * Why: the app from the Microsoft Store proves itself by a key only the Store gives. The key lasts for weeks and a
  * token for an hour, so the next tokens come from the same key until the Store no longer vouches for it.
