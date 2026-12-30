@@ -127,6 +127,12 @@ public sealed class RouteHost(
     /// <summary>How much of the bottom of the page in view is taken by what it suggests there.</summary>
     public double BannerHeight => (_pages.LastOrDefault()?.Page as ReaderPage)?.BannerHeight ?? 0;
 
+    /// <summary>The page in view, over the main screen; null without one.</summary>
+    public FrameworkElement? PageInView => _pages.LastOrDefault()?.View;
+
+    /// <summary>How much of the end of the page in view something of its own stands over.</summary>
+    public double CoveredHeight => (_pages.LastOrDefault()?.Page as ReaderPage)?.CoveredHeight ?? 0;
+
     /// <summary>Whether the page in view is the player, which has all that its bar has.</summary>
     public bool IsPlayerInView => _pages.LastOrDefault()?.Page is PlayerPage;
 
@@ -210,6 +216,7 @@ public sealed class RouteHost(
             var isTop = page == top;
             if (!isTop && page.View.Visibility == Visibility.Visible) page.Focused = FocusWithin.Find(page.View);
             page.View.Visibility = isTop ? Visibility.Visible : Visibility.Collapsed;
+            if (page.Page is DayPage day) _ = day.Study.ShowInViewAsync(isTop);
         }
         onPageChanged(top is not null);
         if (top?.Focused is not { } focused) return;
@@ -249,7 +256,7 @@ public sealed class RouteHost(
                 extra = card = bridge.OpenAsync<DayStudyCardState>(
                     "dayStudyCard",
                     route.Id,
-                    day.Study.Update,
+                    async state => await day.Study.UpdateAsync(state),
                     action =>
                     {
                         // The study's page follows the same generation, and says it itself.

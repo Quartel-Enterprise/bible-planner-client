@@ -13,6 +13,8 @@ public sealed class DayStudyCardModel(Func<object, Task> send) : Observable
     private string _button = "";
     private string _longestSubtitle = "";
     private string _longestButton = "";
+    private bool _isInView;
+    private bool _wasSeen;
 
     public PendingStudyModel Study { get; } = new(Wording);
 
@@ -35,16 +37,34 @@ public sealed class DayStudyCardModel(Func<object, Task> send) : Observable
         Draw();
     }
 
-    public void Update(DayStudyCardState state)
+    public async Task UpdateAsync(DayStudyCardState state)
     {
         _state = state;
         Draw();
+        await TellSeenAsync();
+    }
+
+    /// <summary>Whether the day's page is the one in view, and not under another.</summary>
+    public async Task ShowInViewAsync(bool isInView)
+    {
+        _isInView = isInView;
+        await TellSeenAsync();
     }
 
     /// <summary>The day goes on without the card.</summary>
     public void Fail() => IsShown = false;
 
     public Task OpenAsync() => Study.IsBusy ? Task.CompletedTask : send(StudyEvents.Open);
+
+    // Once for each time it gets ready, so nothing else goes on saying what the person saw here.
+    private async Task TellSeenAsync()
+    {
+        var isReady = _state is { Offer.Kind: StudyOfferKind.View, Phase: null };
+        if (!isReady) _wasSeen = false;
+        if (!isReady || !_isInView || _wasSeen) return;
+        _wasSeen = true;
+        await send(StudyEvents.Seen);
+    }
 
     private static string Longest(IEnumerable<string> texts) => texts.MaxBy(text => text.Length) ?? "";
 

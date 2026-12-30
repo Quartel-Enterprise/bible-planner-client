@@ -2,8 +2,10 @@ using System.Globalization;
 using System.Text.Json;
 using BiblePlanner.App.Audio;
 using BiblePlanner.App.Dialogs;
+using BiblePlanner.App.EditProfile;
 using BiblePlanner.App.Profile;
 using BiblePlanner.App.Reminders;
+using BiblePlanner.App.Studies;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Audio;
 using BiblePlanner.Client.Books;
@@ -37,6 +39,7 @@ public sealed partial class MainWindow : Window
     private const double NoticeMargin = 24;
     private readonly DispatcherTimer _noticeTimer = new() { Interval = NoticeTime };
     private readonly WindowPlace _place;
+    private readonly NoticePlace _studiesPlace;
     private readonly RouteHost _routes;
     private readonly DialogQueue _dialogs;
     // What stands for an account without a photo, and for no account.
@@ -88,6 +91,12 @@ public sealed partial class MainWindow : Window
             OnPageChanged,
             ShowNotice,
             SetFullScreen);
+        _studiesPlace = new NoticePlace(
+            PageHost,
+            BackgroundStudies,
+            PageUnderStudies,
+            () => _routes.CoveredHeight,
+            () => BackgroundStudies.Model.Studies.Count > 0);
         _routes.CloseRequested += route => _ = _navigationScreen?.SendAsync(NavigationEvents.Close(route));
         _routes.ReportTold += (report, step) =>
             _ = _navigationScreen?.SendAsync(NavigationEvents.ReportAiContent(report.Source, step));
@@ -400,6 +409,19 @@ public sealed partial class MainWindow : Window
         Navigation.IsPaneVisible = !isOn;
     }
 
+    // Null for the video on the whole screen, and for the photo being cut, whose buttons are at the bottom.
+    private FrameworkElement? PageUnderStudies()
+    {
+        if (!Navigation.IsPaneVisible || _routes.PageInView is CropPhotoPage) return null;
+        return _routes.PageInView ?? SelectedTab switch
+        {
+            MainTab.Books => BooksPage,
+            MainTab.Episodes => EpisodesPage,
+            MainTab.Profile => ProfilePage,
+            _ => PlanPage,
+        };
+    }
+
     private MainTab SelectedTab =>
         ReferenceEquals(Navigation.SelectedItem, BooksItem) ? MainTab.Books
         : ReferenceEquals(Navigation.SelectedItem, EpisodesItem) ? MainTab.Episodes
@@ -495,7 +517,7 @@ public sealed partial class MainWindow : Window
             _ => InfoBarSeverity.Informational,
         };
         // Over what the page suggests at its bottom, which the notice may be about.
-        Notice.Margin = new Thickness(NoticeMargin, NoticeMargin, NoticeMargin, NoticeMargin + _routes.BannerHeight);
+        Notice.Margin = new Thickness(NoticeMargin, NoticeMargin, NoticeMargin, Math.Max(NoticeMargin + _routes.BannerHeight, _studiesPlace.Height));
         Notice.IsOpen = true;
         _noticeTimer.Start();
     }
