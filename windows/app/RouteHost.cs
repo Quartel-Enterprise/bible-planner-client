@@ -125,10 +125,12 @@ public sealed class RouteHost(
     }
 
     /// <summary>How much of the bottom of the page in view is taken by what it suggests there.</summary>
-    public double BannerHeight => (_pages.LastOrDefault()?.Page as ReaderPage)?.BannerHeight ?? 0;
+    public double BannerHeight => ReaderInView?.BannerHeight ?? 0;
 
     /// <summary>Gives the focus to the text of the chapter in view, if it is one.</summary>
-    public void FocusText() => (_pages.LastOrDefault()?.Page as ReaderPage)?.FocusText();
+    public void FocusText() => ReaderInView?.FocusText();
+
+    private ReaderPage? ReaderInView => _pages.LastOrDefault()?.Page as ReaderPage;
 
     /// <summary>Whether the page in view is the player, which has all that its bar has.</summary>
     public bool IsPlayerInView => _pages.LastOrDefault()?.Page is PlayerPage;
@@ -496,7 +498,7 @@ public sealed class RouteHost(
                 var appearance = new AppearanceMenu(strings, Send);
                 screen = bridge.OpenAsync<AppearanceState>("readerAppearance", route.Id, appearance.Update, _ => { }, Fail);
                 _overlay = appearance;
-                appearance.ShowAt((_pages.LastOrDefault()?.Page as ReaderPage)?.AppearanceAnchor ?? pages);
+                appearance.ShowAt(ReaderInView?.AppearanceAnchor ?? pages);
                 break;
             case RouteKind.VerseNote:
                 var note = new VerseNoteDialog(texts, Send);
