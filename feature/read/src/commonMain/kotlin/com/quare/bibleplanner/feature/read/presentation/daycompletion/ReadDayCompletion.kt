@@ -23,6 +23,9 @@ internal class ReadDayCompletion(
     private val scope: CoroutineScope,
     observeStudySuggestionSettings: ObserveStudySuggestionSettings,
 ) {
+    // Why: unmarking the last chapter and marking it again completes nothing new.
+    private val daysAskedAbout = mutableSetOf<PlanDayLocationModel>()
+
     val banner: StateFlow<PlanDayLocationModel?>
         field = MutableStateFlow<PlanDayLocationModel?>(null)
 
@@ -64,7 +67,7 @@ internal class ReadDayCompletion(
             settings == null -> openSheet(day)
 
             // Why: with the suggestion turned off nothing is shown to close, so the day itself is the moment.
-            !settings.isEnabled -> scope.launch { reviewRequester.request() }
+            !settings.isEnabled -> requestReviewOnce(day) { reviewRequester.request() }
 
             settings.mode == StudySuggestionMode.BANNER -> banner.update { day }
 
@@ -73,15 +76,23 @@ internal class ReadDayCompletion(
     }
 
     fun dismissBanner() {
+        val day = banner.value ?: return
         banner.update { null }
-        scope.launch { reviewRequester.request() }
+        requestReviewOnce(day) { reviewRequester.request() }
     }
 
     private fun openSheet(day: PlanDayLocationModel) {
         val route = day.toDayReadingCompleteRoute()
         navigator.navigate(route)
         // Why: the sheet can be closed without its ViewModel knowing (a swipe, the back gesture).
-        scope.launch { reviewRequester.requestAfterClosing(route) }
+        requestReviewOnce(day) { reviewRequester.requestAfterClosing(route) }
+    }
+
+    private fun requestReviewOnce(
+        day: PlanDayLocationModel,
+        request: suspend () -> Unit,
+    ) {
+        if (daysAskedAbout.add(day)) scope.launch { request() }
     }
 
     private fun PlanDayLocationModel.toDayReadingCompleteRoute(): DayReadingCompleteNavRoute =

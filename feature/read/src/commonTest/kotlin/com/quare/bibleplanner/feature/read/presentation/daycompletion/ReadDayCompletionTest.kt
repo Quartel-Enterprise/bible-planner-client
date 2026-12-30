@@ -8,12 +8,23 @@ import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
+import com.quare.bibleplanner.core.model.route.DayStudyNavRoute
+import com.quare.bibleplanner.core.model.route.MainNavRoute
+import com.quare.bibleplanner.core.model.route.PaywallEntrySource
+import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionMode
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
+import com.quare.bibleplanner.core.review.domain.model.ReviewTrigger
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -45,10 +56,31 @@ internal class ReadDayCompletionTest {
         isEnabled = true,
         mode = StudySuggestionMode.BANNER,
     )
+    private val disabledSettings = StudySuggestionSettingsModel(
+        isEnabled = false,
+        mode = StudySuggestionMode.BANNER,
+    )
+    private val readRoute = ReadNavRoute(
+        bookId = "GEN",
+        chapterNumber = 3,
+        isChapterRead = false,
+        isFromBookDetails = false,
+        targetVerseNumbers = emptyList(),
+    )
+    private val dayStudyRoute = DayStudyNavRoute(
+        dayNumber = 2,
+        weekNumber = 1,
+        readingPlanType = "CHRONOLOGICAL",
+    )
 
     private lateinit var dayCompletion: ReadDayCompletion
     private lateinit var commands: List<NavigationCommand>
     private lateinit var lookedUpChapters: List<ChapterLocationModel>
+    private lateinit var navigator: Navigator
+    private lateinit var appBackStack: AppBackStack
+    private lateinit var readerScope: CoroutineScope
+    private lateinit var readDaysCount: MutableStateFlow<Int>
+    private lateinit var reviewTriggers: List<ReviewTrigger>
 
     @Test
     fun `GIVEN the suggestion settings not loaded yet WHEN presenting a day THEN opens the day-complete sheet`() =
@@ -71,14 +103,7 @@ internal class ReadDayCompletionTest {
     @Test
     fun `GIVEN the suggestion disabled WHEN presenting a day THEN keeps quiet about the finished day`() = runTest {
         // Given
-        prepareScenario(
-            studySuggestionSettings = flowOf(
-                StudySuggestionSettingsModel(
-                    isEnabled = false,
-                    mode = StudySuggestionMode.BANNER,
-                ),
-            ),
-        )
+        prepareScenario(studySuggestionSettings = flowOf(disabledSettings))
 
         // When
         dayCompletion.present(completedDay)
@@ -189,13 +214,235 @@ internal class ReadDayCompletionTest {
         assertNull(dayCompletion.banner.value)
     }
 
+    @Test
+    fun `GIVEN the suggestion in dialog mode WHEN the sheet opens THEN asks for no review yet`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(dialogSettings))
+
+        // When
+        dayCompletion.present(completedDay)
+        runCurrent()
+
+        // Then
+        assertTrue(reviewTriggers.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the day-complete sheet open WHEN a back gesture closes it THEN asks for a review`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(dialogSettings))
+        dayCompletion.present(completedDay)
+        runCurrent()
+
+        // When
+        appBackStack.navigateBack()
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(ReviewTrigger.DAY_COMPLETED), reviewTriggers)
+    }
+
+    @Test
+    fun `GIVEN a sheet opened before the settings loaded WHEN it closes THEN asks for a review`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = emptyFlow())
+        dayCompletion.present(completedDay)
+        runCurrent()
+
+        // When
+        appBackStack.navigateBack()
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(ReviewTrigger.DAY_COMPLETED), reviewTriggers)
+    }
+
+    @Test
+    fun `GIVEN the sheet open WHEN its button opens the study of the day THEN asks for no review`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(dialogSettings))
+        dayCompletion.present(completedDay)
+        runCurrent()
+
+        // When
+        navigator.navigateReplacingTop(dayStudyRoute)
+        runCurrent()
+
+        // Then
+        assertTrue(reviewTriggers.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN one day presented twice with its sheet open WHEN the sheet closes THEN asks for a single review`() =
+        runTest {
+            // Given
+            prepareScenario(studySuggestionSettings = flowOf(dialogSettings))
+            dayCompletion.present(completedDay)
+            runCurrent()
+            dayCompletion.present(completedDay)
+            runCurrent()
+
+            // When
+            appBackStack.navigateBack()
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(ReviewTrigger.DAY_COMPLETED), reviewTriggers)
+        }
+
+    @Test
+    fun `GIVEN the suggestion in banner mode WHEN the banner shows THEN asks for no review yet`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(bannerSettings))
+
+        // When
+        dayCompletion.present(completedDay)
+        runCurrent()
+
+        // Then
+        assertTrue(reviewTriggers.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a shown banner WHEN dismissing it THEN asks for a review`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(bannerSettings))
+        dayCompletion.present(completedDay)
+        runCurrent()
+
+        // When
+        dayCompletion.dismissBanner()
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(ReviewTrigger.DAY_COMPLETED), reviewTriggers)
+    }
+
+    @Test
+    fun `GIVEN a shown banner WHEN dismissing it twice THEN asks for a single review`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(bannerSettings))
+        dayCompletion.present(completedDay)
+        runCurrent()
+
+        // When
+        repeat(2) { dayCompletion.dismissBanner() }
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(ReviewTrigger.DAY_COMPLETED), reviewTriggers)
+    }
+
+    @Test
+    fun `GIVEN a shown banner WHEN its button opens the study of the day THEN asks for no review`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(bannerSettings))
+        dayCompletion.present(completedDay)
+        runCurrent()
+
+        // When
+        navigator.navigate(dayStudyRoute)
+        dayCompletion.dismissBanner()
+        runCurrent()
+
+        // Then
+        assertTrue(reviewTriggers.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a shown banner WHEN its button opens the paywall THEN asks for no review`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(bannerSettings))
+        dayCompletion.present(completedDay)
+        runCurrent()
+
+        // When
+        navigator.navigate(PaywallNavRoute(PaywallEntrySource.DAY_STUDY))
+        dayCompletion.dismissBanner()
+        runCurrent()
+
+        // Then
+        assertTrue(reviewTriggers.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the suggestion disabled WHEN presenting a day THEN asks for a review right away`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(disabledSettings))
+
+        // When
+        dayCompletion.present(completedDay)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(ReviewTrigger.DAY_COMPLETED), reviewTriggers)
+    }
+
+    @Test
+    fun `GIVEN the suggestion disabled WHEN presenting the same day twice THEN asks for a single review`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(disabledSettings))
+
+        // When
+        repeat(2) { dayCompletion.present(completedDay) }
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(ReviewTrigger.DAY_COMPLETED), reviewTriggers)
+    }
+
+    @Test
+    fun `GIVEN the sheet open WHEN the reader goes away before it closes THEN asks for no review`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(dialogSettings))
+        dayCompletion.present(completedDay)
+        runCurrent()
+
+        // When
+        readerScope.cancel()
+        appBackStack.navigateBack()
+        runCurrent()
+
+        // Then
+        assertTrue(reviewTriggers.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a dismissed banner WHEN the reader goes away before the day is saved THEN asks for no review`() =
+        runTest {
+            // Given
+            prepareScenario(
+                studySuggestionSettings = flowOf(bannerSettings),
+                initialReadDays = 2,
+            )
+            dayCompletion.present(completedDay)
+            dayCompletion.dismissBanner()
+            runCurrent()
+
+            // When
+            readerScope.cancel()
+            readDaysCount.value = 3
+            runCurrent()
+
+            // Then
+            assertTrue(reviewTriggers.isEmpty())
+        }
+
     private fun TestScope.prepareScenario(
         studySuggestionSettings: Flow<StudySuggestionSettingsModel>,
         completedDayForChapter: PlanDayLocationModel? = null,
+        initialReadDays: Int = 3,
     ) {
         val recordedLookups = mutableListOf<ChapterLocationModel>()
         lookedUpChapters = recordedLookups
-        val navigator = Navigator()
+        val recordedTriggers = mutableListOf<ReviewTrigger>()
+        reviewTriggers = recordedTriggers
+        navigator = Navigator()
+        appBackStack = AppBackStack().apply { restore(listOf(MainNavRoute, readRoute)) }
+        readDaysCount = MutableStateFlow(initialReadDays)
+        readerScope = CoroutineScope(
+            backgroundScope.coroutineContext + Job(parent = backgroundScope.coroutineContext[Job]),
+        )
         dayCompletion = ReadDayCompletionFactory(
             navigator = navigator,
             getCompletedDayForChapter = { bookId, chapterNumber ->
@@ -207,13 +454,15 @@ internal class ReadDayCompletionTest {
             },
             observeStudySuggestionSettings = { studySuggestionSettings },
             reviewRequester = DayCompletionReviewRequester(
-                appBackStack = AppBackStack(),
-                observeReadDaysCount = { flowOf(0) },
-                requestReviewIfNeeded = {},
+                appBackStack = appBackStack,
+                observeReadDaysCount = { readDaysCount },
+                requestReviewIfNeeded = { trigger -> recordedTriggers += trigger },
             ),
-        ).create(backgroundScope)
+        ).create(readerScope)
         commands = mutableListOf<NavigationCommand>().also { collected ->
-            backgroundScope.launch { navigator.commands.collect { command -> collected += command } }
+            backgroundScope.launch {
+                appBackStack.follow(navigator.commands.onEach { command -> collected += command })
+            }
         }
         runCurrent()
     }
