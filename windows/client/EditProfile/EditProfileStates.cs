@@ -23,7 +23,7 @@ public enum EditProfileMessage
 public sealed record PhotoAction(string Type, EditProfileMessage Message)
 {
     public AppNotice ToNotice(AppStrings strings) =>
-        IsRefused ? AppNotice.Error(TextOf(Message, strings)) : AppNotice.Success(TextOf(Message, strings));
+        new(IsRefused ? NoticeKind.Error : NoticeKind.Success, TextOf(Message, strings));
 
     /// <summary>The picked photo can't be used.</summary>
     public bool IsRefused => Message is EditProfileMessage.PHOTO_UNREADABLE or EditProfileMessage.PHOTO_TOO_LARGE;
