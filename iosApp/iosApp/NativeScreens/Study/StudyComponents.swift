@@ -106,12 +106,14 @@ struct StudyCenteredScroll<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        GeometryReader { proxy in
-            ScrollView {
-                content
-                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+        StudyFoldSide {
+            GeometryReader { proxy in
+                ScrollView {
+                    content
+                        .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
     }
 }
@@ -257,6 +259,9 @@ struct StudyDisclaimer: View {
 
 /// A heading over a study's section: a small bold label in capitals.
 struct StudySectionLabel: View {
+    /// The room over a label that follows another section.
+    static let topSpacing: CGFloat = 12
+
     let text: String
     var isFirst = false
 
@@ -266,7 +271,7 @@ struct StudySectionLabel: View {
             .textCase(.uppercase)
             .kerning(0.6)
             .foregroundStyle(.secondary)
-            .padding(.top, isFirst ? 0 : 12)
+            .padding(.top, isFirst ? 0 : Self.topSpacing)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }

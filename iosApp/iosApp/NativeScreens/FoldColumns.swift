@@ -53,3 +53,35 @@ extension View {
             .frame(maxWidth: columns == nil ? .infinity : nil)
     }
 }
+
+/// The side of the fold a screen's title goes to.
+enum FoldTitleSide {
+    case leading
+    case trailing
+}
+
+extension View {
+    /// Keeps `offset` on how far a bar's centered title moves to stand in the middle of one side of an iPhone Duo's
+    /// fold, which would run through it; zero where no fold runs down the screen. Set on the screen, not on the title.
+    func readsFoldTitleOffset(_ offset: Binding<CGFloat>, side: FoldTitleSide) -> some View {
+        background {
+            GeometryReader { proxy in
+                FoldColumnsReader { columns in
+                    Color.clear
+                        .onChange(of: columns?.titleOffset(side: side, width: proxy.size.width) ?? 0, initial: true) {
+                            offset.wrappedValue = $1
+                        }
+                }
+            }
+        }
+    }
+}
+
+private extension FoldColumns {
+    func titleOffset(side: FoldTitleSide, width: CGFloat) -> CGFloat {
+        switch side {
+        case .leading: (leadingWidth - width) / 2
+        case .trailing: (leadingWidth + gap) / 2
+        }
+    }
+}

@@ -14,19 +14,21 @@ struct StudySkeleton: View {
     let label: String
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                switch kind {
-                case .day: day
-                case .chapter: chapter
+        StudyFoldSide {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    switch kind {
+                    case .day: day
+                    case .chapter: chapter
+                    }
                 }
+                .padding(.horizontal, Self.horizontalPadding)
+                .padding(.top, 8)
+                .frame(maxWidth: studyContentMaxWidth)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, Self.horizontalPadding)
-            .padding(.top, 8)
-            .frame(maxWidth: studyContentMaxWidth)
-            .frame(maxWidth: .infinity)
+            .scrollDisabled(true)
         }
-        .scrollDisabled(true)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
     }

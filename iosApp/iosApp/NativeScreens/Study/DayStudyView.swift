@@ -94,6 +94,8 @@ private struct DayStudyContent: View {
 }
 
 private struct DayStudyTabsView: View {
+    private let tabsHorizontalPadding: CGFloat = 16
+
     let study: DayStudyModel
     let strings: StudyText
     let reportedTabs: Set<DayStudyTab>
@@ -107,7 +109,7 @@ private struct DayStudyTabsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 12) {
+            StudyFoldSide(maxWidth: studyContentMaxWidth - 2 * tabsHorizontalPadding) {
                 Picker(strings.text("day_title"), selection: $selectedTab) {
                     ForEach(DayStudyTabKind.allCases, id: \.self) { tab in
                         Text(strings.tabTitle(tab)).tag(tab)
@@ -115,32 +117,32 @@ private struct DayStudyTabsView: View {
                 }
                 .pickerStyle(.segmented)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, tabsHorizontalPadding)
             .padding(.top, 4)
             .padding(.bottom, 8)
-            .frame(maxWidth: studyContentMaxWidth)
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                StudyColumns(spacing: 14) {
                     switch selectedTab {
                     case .summary: summary
                     case .context: context
                     case .questions: questions
                     }
+                } trailing: {
+                    switch selectedTab {
+                    case .summary: takeaways
+                    case .context: facts
+                    case .questions: askAboutReadingCard
+                    }
                     StudyDisclaimer(strings: strings)
-                        .padding(.top, 14)
                     AiReportButton(
                         isReported: reportedTabs.contains(selectedTab.sharedTab),
                         strings: ReportText(localization: strings.localization),
                         isOutlined: true,
                         action: { onReportClick(selectedTab.sharedTab) }
                     )
-                    .padding(.top, 14)
                 }
-                .padding(.horizontal, 16)
                 .padding(.top, 8)
                 .padding(.bottom, 24)
-                .frame(maxWidth: studyContentMaxWidth)
-                .frame(maxWidth: .infinity)
             }
             // Each tab starts at its top; what is open on it lives in `expandedKeys`, which this doesn't reset.
             .id(selectedTab)
@@ -161,7 +163,6 @@ private struct DayStudyTabsView: View {
                     isExpanded: isExpanded(Self.chapterSummaryKey(index))
                 )
             }
-            takeaways
         }
     }
 
@@ -188,23 +189,27 @@ private struct DayStudyTabsView: View {
         VStack(alignment: .leading, spacing: 14) {
             tabTitle(strings.text("day_context_title"), systemImage: "scroll")
             StudyExpandableText(text: study.context.body, strings: strings, isExpanded: isExpanded("context"))
-            if !study.context.facts.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(Array(study.context.facts.enumerated()), id: \.offset) { _, fact in
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(fact.label)
-                                .font(.body.bold())
-                                .foregroundStyle(Color.accentColor)
-                                .frame(minWidth: 72, alignment: .leading)
-                            Text(fact.value)
-                                .font(.body)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .accessibilityElement(children: .combine)
+        }
+    }
+
+    @ViewBuilder
+    private var facts: some View {
+        if !study.context.facts.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(Array(study.context.facts.enumerated()), id: \.offset) { _, fact in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(fact.label)
+                            .font(.body.bold())
+                            .foregroundStyle(Color.accentColor)
+                            .frame(minWidth: 72, alignment: .leading)
+                        Text(fact.value)
+                            .font(.body)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .accessibilityElement(children: .combine)
                 }
-                .studyCard()
             }
+            .studyCard()
         }
     }
 
@@ -218,7 +223,6 @@ private struct DayStudyTabsView: View {
                     isExpanded: isExpanded("question-\(index)")
                 )
             }
-            askAboutReadingCard
         }
     }
 
