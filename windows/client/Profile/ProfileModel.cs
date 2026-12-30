@@ -126,7 +126,7 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
         ProfileNotice.LogoutRequiresInternet => "profile_logout_requires_internet",
         ProfileNotice.DeleteAccountRequiresInternet => "profile_delete_account_requires_internet",
         ProfileNotice.UpToDate => "profile_up_to_date_message",
-        ProfileNotice.UpdateCheckFailed => "profile_updateStatus_check_failed_message",
+        ProfileNotice.UpdateCheckFailed => "profile_update_check_failed_message",
         _ => "profile_no_progress_to_delete_message",
     });
 
@@ -160,9 +160,9 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
         HasInstagram = state.HasInstagram;
         (CanBecomePro, IsPro, CanDonate) = (state.CanBecomePro, state.IsPro, state.CanDonate);
         Version = strings.Get("profile_app_version_disclaimer", state.AppVersion);
-        UpdateStatus = IsDownloadingUpdate ? strings.Get("in_app_updateStatus_downloading")
-            : state.IsCheckingForUpdate ? strings.Get("profile_check_for_updateStatuss_checking")
-            : strings.Get("profile_check_for_updateStatuss_subtitle", state.AppVersion);
+        UpdateStatus = IsDownloadingUpdate ? strings.Get("in_app_update_downloading")
+            : state.IsCheckingForUpdate ? strings.Get("profile_check_for_updates_checking")
+            : strings.Get("profile_check_for_updates_subtitle", state.AppVersion);
         IsBusyWithUpdate = IsDownloadingUpdate || state.IsCheckingForUpdate;
         IsLoaded = true;
     }
