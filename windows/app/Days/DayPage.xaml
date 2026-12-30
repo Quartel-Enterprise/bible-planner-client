@@ -50,6 +50,26 @@
                 </Button>
             </Grid>
         </DataTemplate>
+        <!-- One over the other, so they take the room of the largest. -->
+        <ItemsPanelTemplate x:Key="SamePlacePanel">
+            <Grid />
+        </ItemsPanelTemplate>
+        <DataTemplate x:Key="TitleRoomTemplate" x:DataType="x:String">
+            <TextBlock
+                AutomationProperties.AccessibilityView="Raw"
+                Style="{StaticResource BodyStrongTextBlockStyle}"
+                Text="{x:Bind}" />
+        </DataTemplate>
+        <DataTemplate x:Key="SubtitleRoomTemplate" x:DataType="x:String">
+            <TextBlock
+                AutomationProperties.AccessibilityView="Raw"
+                Style="{StaticResource SecondaryTextStyle}"
+                Text="{x:Bind}"
+                TextWrapping="Wrap" />
+        </DataTemplate>
+        <DataTemplate x:Key="ButtonRoomTemplate" x:DataType="x:String">
+            <TextBlock AutomationProperties.AccessibilityView="Raw" Text="{x:Bind}" />
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid>
@@ -134,10 +154,10 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Loads apart from the rest of the day, and stays out until it has. -->
+                        <!-- Loads apart from the rest of the day, with its place kept: what comes after it stays where it was. -->
                         <Border
                             Style="{StaticResource CardStyle}"
-                            Visibility="{x:Bind app:Visible.When(Study.IsLoaded), Mode=OneWay}">
+                            Visibility="{x:Bind app:Visible.When(Study.IsShown), Mode=OneWay}">
                             <Grid ColumnSpacing="16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -148,6 +168,36 @@
                                     Width="20"
                                     Height="20"
                                     IsLocked="{x:Bind Study.Study.IsLocked, Mode=OneWay}" />
+                                <!-- The room of the most it says, whatever it says now. -->
+                                <StackPanel
+                                    Grid.Column="1"
+                                    Opacity="0"
+                                    Spacing="2">
+                                    <ItemsControl
+                                        IsTabStop="False"
+                                        ItemTemplate="{StaticResource TitleRoomTemplate}"
+                                        ItemsPanel="{StaticResource SamePlacePanel}"
+                                        ItemsSource="{x:Bind Study.Titles, Mode=OneWay}" />
+                                    <TextBlock
+                                        AutomationProperties.AccessibilityView="Raw"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Text=" " />
+                                    <ItemsControl
+                                        IsTabStop="False"
+                                        ItemTemplate="{StaticResource SubtitleRoomTemplate}"
+                                        ItemsPanel="{StaticResource SamePlacePanel}"
+                                        ItemsSource="{x:Bind Study.Subtitles, Mode=OneWay}" />
+                                </StackPanel>
+                                <Border
+                                    Grid.Column="2"
+                                    Padding="12,0"
+                                    Opacity="0">
+                                    <ItemsControl
+                                        IsTabStop="False"
+                                        ItemTemplate="{StaticResource ButtonRoomTemplate}"
+                                        ItemsPanel="{StaticResource SamePlacePanel}"
+                                        ItemsSource="{x:Bind Study.Buttons, Mode=OneWay}" />
+                                </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                     <TextBlock
                                         AutomationProperties.HeadingLevel="Level2"
@@ -170,6 +220,7 @@
                                 <Button
                                     x:Name="StudyButton"
                                     Grid.Column="2"
+                                    HorizontalAlignment="Right"
                                     VerticalAlignment="Center"
                                     Click="OnStudyClick"
                                     Content="{x:Bind Study.Button, Mode=OneWay}"

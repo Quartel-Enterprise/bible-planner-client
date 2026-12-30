@@ -256,7 +256,11 @@ public sealed class RouteHost(
                         if (_pages.LastOrDefault()?.Page is DayStudyPage) return;
                         day.Handle(action.Deserialize<StudyNotice>(BridgeJson.Options)!);
                     },
-                    message => AppLog.Write($"The day's study card didn't open: {message}"));
+                    message =>
+                    {
+                        day.Study.Fail();
+                        AppLog.Write($"The day's study card didn't open: {message}");
+                    });
                 screen = bridge.OpenAsync<DayScreenState>(
                     "day",
                     route.Id,
