@@ -381,28 +381,27 @@ internal class EpisodesViewModelSearchTest {
         }
 
     @Test
-    fun `GIVEN a signed out user WHEN clicking a Pro search episode THEN opens the paywall`() =
-        viewModelStore.runTest {
-            // Given
-            prepareScenario(userId = null)
+    fun `GIVEN a signed out user WHEN clicking a Pro search episode THEN opens the paywall`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(userId = null)
 
-            // When
-            viewModel.onEvent(
-                EpisodesUiEvent.OnSearchEpisodeClick(
-                    bookId = BookId.GEN,
-                    episodeNumber = 2,
-                ),
-            )
+        // When
+        viewModel.onEvent(
+            EpisodesUiEvent.OnSearchEpisodeClick(
+                bookId = BookId.GEN,
+                episodeNumber = 2,
+            ),
+        )
 
-            // Then
-            assertTrue(controller.startedRequests.isEmpty())
-            assertEquals(
-                listOf<NavigationCommand>(
-                    NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
-                ),
-                commands,
-            )
-        }
+        // Then
+        assertTrue(controller.startedRequests.isEmpty())
+        assertEquals(
+            listOf<NavigationCommand>(
+                NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
+            ),
+            commands,
+        )
+    }
 
     @Test
     fun `GIVEN a free user WHEN clicking the free introduction THEN plays it and tracks it unlocked`() =
