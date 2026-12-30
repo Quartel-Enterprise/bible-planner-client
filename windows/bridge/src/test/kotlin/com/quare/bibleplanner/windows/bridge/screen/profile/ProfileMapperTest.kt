@@ -421,6 +421,7 @@ internal class ProfileMapperTest {
                 ProfileItem.Watch to ProfileUiEvent.OnItemClick(ProfileOptionItemType.CONNECT_WATCH),
                 ProfileItem.MobileApp to ProfileUiEvent.OnItemClick(ProfileOptionItemType.GET_MOBILE_APP),
                 ProfileItem.Support to ProfileUiEvent.OnItemClick(ProfileOptionItemType.CONTACT_SUPPORT),
+                ProfileItem.RateApp to ProfileUiEvent.OnItemClick(ProfileOptionItemType.RATE_APP),
                 ProfileItem.ReleaseNotes to ProfileUiEvent.OnItemClick(ProfileOptionItemType.RELEASE_NOTES),
                 ProfileItem.Privacy to ProfileUiEvent.OnItemClick(ProfileOptionItemType.PRIVACY_POLICY),
                 ProfileItem.Terms to ProfileUiEvent.OnItemClick(ProfileOptionItemType.TERMS),
