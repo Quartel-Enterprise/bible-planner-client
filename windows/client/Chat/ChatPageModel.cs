@@ -281,7 +281,7 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
         ];
     }
 
-    // A conversation has a time, where a device says that it is active.
+    // "Active now" is what a device says; a conversation of this minute has a time, "Now".
     private static string TimeOf(RelativeTimeState time, AppTexts texts) =>
         time.Kind == RelativeTimeKind.Now ? texts.Strings.Get("windows_chat_now") : RelativeTimeTexts.Of(time, texts);
 

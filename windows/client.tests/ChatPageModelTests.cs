@@ -239,7 +239,7 @@ public sealed class ChatPageModelTests
     [InlineData("en", "Now")]
     [InlineData("pt-BR", "Agora")]
     [InlineData("es", "Ahora")]
-    public void Says_when_a_conversation_going_on_was_as_a_time(string language, string time)
+    public void Says_now_for_a_conversation_of_this_minute_not_active_now(string language, string time)
     {
         _model.UpdateTexts(Recorder.Texts(language));
 
