@@ -127,6 +127,7 @@ internal class ObserveReleaseNotesUseCaseTest {
             },
             platformVersionsFilter = PlatformVersionsFilter(
                 platform = platform,
+                installed = "2.20.0",
                 firstWindowsVersion = firstWindowsVersion,
             ),
         )
