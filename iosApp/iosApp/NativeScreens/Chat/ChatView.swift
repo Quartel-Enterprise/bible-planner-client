@@ -17,8 +17,8 @@ struct ChatView: View {
     /// doesn't cross the threshold doesn't redraw the screen. It starts from the screen's or the window's width, so
     /// the first frame already has the layout the first measure confirms.
     @State private var isWideEnoughForHistoryColumn = WideLayout.isLikely(atLeast: ChatLayout.historyColumnMinWidth)
-    /// Moves the title over the thread where a fold would run through it.
-    @State private var titleOffset: CGFloat = 0
+    /// Puts the title over the thread where a fold would run through it.
+    @State private var titlePlacement: FoldTitlePlacement?
     /// Lora's PostScript name for the words the answers quote, loaded while the thread loads so the bubbles open in
     /// it rather than switching from the system serif, which would change their height under the scroll position.
     @State private var quotePostScriptName: String?
@@ -64,7 +64,7 @@ struct ChatView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ChatLayout.background)
-        .readsFoldTitleOffset($titleOffset, side: .trailing)
+        .readsFoldTitle($titlePlacement, side: showsHistoryColumn ? .trailing : .leading)
         .readsWidth(atLeast: ChatLayout.historyColumnMinWidth, $isWideEnoughForHistoryColumn)
         .task {
             quotePostScriptName = await ReaderFontRegistry.shared.postScriptName(for: ReaderFaces.displayFontName)
@@ -111,7 +111,7 @@ struct ChatView: View {
             Text(strings.text("title"))
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-                .offset(x: titleOffset)
+                .foldTitle(titlePlacement)
         }
         ToolbarItemGroup(placement: .trailingBar) {
             Button {

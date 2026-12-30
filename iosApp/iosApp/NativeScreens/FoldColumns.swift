@@ -60,28 +60,46 @@ enum FoldTitleSide {
     case trailing
 }
 
-extension View {
-    /// Keeps `offset` on how far a bar's centered title moves to stand in the middle of one side of an iPhone Duo's
-    /// fold, which would run through it; zero where no fold runs down the screen. Set on the screen, not on the title.
-    func readsFoldTitleOffset(_ offset: Binding<CGFloat>, side: FoldTitleSide) -> some View {
-        background {
-            GeometryReader { proxy in
-                FoldColumnsReader { columns in
-                    Color.clear
-                        .onChange(of: columns?.titleOffset(side: side, width: proxy.size.width) ?? 0, initial: true) {
-                            offset.wrappedValue = $1
-                        }
-                }
-            }
+/// Where a bar's centered title goes to stand in the middle of one side of an iPhone Duo's fold.
+struct FoldTitlePlacement: Equatable {
+    /// How far the title moves from the middle of the bar.
+    let offset: CGFloat
+    /// The side's width, which a long title is cut to rather than running over the fold.
+    let maxWidth: CGFloat
+
+    fileprivate init(columns: FoldColumns, side: FoldTitleSide, width: CGFloat) {
+        switch side {
+        case .leading:
+            offset = (columns.leadingWidth - width) / 2
+            maxWidth = columns.leadingWidth
+        case .trailing:
+            offset = (columns.leadingWidth + columns.gap) / 2
+            maxWidth = max(width - columns.leadingWidth - columns.gap, 0)
         }
     }
 }
 
-private extension FoldColumns {
-    func titleOffset(side: FoldTitleSide, width: CGFloat) -> CGFloat {
-        switch side {
-        case .leading: (leadingWidth - width) / 2
-        case .trailing: (leadingWidth + gap) / 2
+extension View {
+    /// Keeps `placement` on where the bar's title goes, nil where no fold runs down the screen. Set on the screen, not on
+    /// the title, which takes it with `foldTitle(_:)`.
+    func readsFoldTitle(_ placement: Binding<FoldTitlePlacement?>, side: FoldTitleSide) -> some View {
+        background {
+            GeometryReader { proxy in
+                FoldColumnsReader { columns in
+                    let newPlacement = columns.map {
+                        FoldTitlePlacement(columns: $0, side: side, width: proxy.size.width)
+                    }
+                    Color.clear
+                        .onChange(of: newPlacement, initial: true) { placement.wrappedValue = $1 }
+                }
+            }
         }
+    }
+
+    /// Puts a bar's title on its side of the fold.
+    func foldTitle(_ placement: FoldTitlePlacement?) -> some View {
+        lineLimit(placement == nil ? nil : 1)
+            .frame(maxWidth: placement?.maxWidth)
+            .offset(x: placement?.offset ?? 0)
     }
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The width a study's text column keeps on an iPad or in landscape.
+/// The width a study's page keeps on an iPad or in landscape, its horizontal padding included.
 let studyContentMaxWidth: CGFloat = 680
 
 /// The room at both ends of a study's page, inside `studyContentMaxWidth`.

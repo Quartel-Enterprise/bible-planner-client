@@ -109,7 +109,7 @@ private struct DayStudyTabsView: View {
     var body: some View {
         VStack(spacing: 0) {
             StudyFoldSide(maxWidth: studyTextMaxWidth) {
-                Picker(strings.text("day_title"), selection: $selectedTab) {
+                Picker(strings.text("day_title"), selection: tabSelection) {
                     ForEach(DayStudyTabKind.allCases, id: \.self) { tab in
                         Text(strings.tabTitle(tab)).tag(tab)
                     }
@@ -146,7 +146,6 @@ private struct DayStudyTabsView: View {
             // Each tab starts at its top. Not with a new identity per tab, which would draw every tab in one column
             // first, until the fold of an iPhone Duo is read again.
             .scrollPosition($scrollPosition)
-            .onChange(of: selectedTab) { scrollPosition.scrollTo(edge: .top) }
         }
         .frame(maxWidth: .infinity)
     }
@@ -225,6 +224,17 @@ private struct DayStudyTabsView: View {
                 )
             }
         }
+    }
+
+    /// Goes back to the top with the change of tab, not after it, or the new tab would show at the old one's place first.
+    private var tabSelection: Binding<DayStudyTabKind> {
+        Binding(
+            get: { selectedTab },
+            set: { tab in
+                selectedTab = tab
+                scrollPosition.scrollTo(edge: .top)
+            }
+        )
     }
 
     private static func chapterSummaryKey(_ index: Int) -> String {
