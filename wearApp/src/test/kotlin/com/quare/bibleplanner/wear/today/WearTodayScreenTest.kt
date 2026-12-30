@@ -6,7 +6,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.TextUnit
@@ -14,11 +16,14 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PlanMode
+import com.quare.bibleplanner.core.watch.domain.model.WatchNowPlayingModel
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiEvent
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import com.quare.bibleplanner.wear.WearScreenTest
 import com.quare.bibleplanner.wear.passage
 import com.quare.bibleplanner.wear.planDay
+import com.quare.bibleplanner.wear.playingChapter
+import com.quare.bibleplanner.wear.playingEpisode
 import com.quare.bibleplanner.wear.reading
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -27,6 +32,7 @@ import kotlin.test.assertTrue
 
 class WearTodayScreenTest : WearScreenTest() {
     private val events = mutableListOf<WatchTodayUiEvent>()
+    private var nowPlayingClicks = 0
     private val manyPassages = (3..7).map { number -> passage(chapterNumber = number) }
 
     @Test
@@ -99,7 +105,9 @@ class WearTodayScreenTest : WearScreenTest() {
             key(drawnState.value) {
                 WearTodayScreen(
                     uiState = drawnState.value,
+                    nowPlaying = null,
                     onEvent = events::add,
+                    onNowPlayingClick = {},
                 )
             }
         }
@@ -128,7 +136,9 @@ class WearTodayScreenTest : WearScreenTest() {
             largeSize = MaterialTheme.typography.titleLarge.fontSize
             WearTodayScreen(
                 uiState = reading(PlanMode.OnTrack).copy(passages = passages),
+                nowPlaying = null,
                 onEvent = events::add,
+                onNowPlayingClick = {},
             )
         }
 
@@ -272,14 +282,134 @@ class WearTodayScreenTest : WearScreenTest() {
         assertEquals(listOf<WatchTodayUiEvent>(WatchTodayUiEvent.OnOpenOnPhoneClick), events)
     }
 
+    @Test
+    fun `GIVEN nothing playing WHEN it is drawn THEN offers no player`() {
+        // Given
+        prepareScenario(reading(PlanMode.OnTrack))
+
+        // When
+        compose.waitForIdle()
+
+        // Then
+        compose.onNodeWithContentDescription("Playing").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Paused").assertDoesNotExist()
+    }
+
+    @Test
+    fun `GIVEN an episode playing WHEN tapping its name THEN asks for its player`() {
+        // Given
+        prepareScenario(
+            state = reading(PlanMode.OnTrack),
+            nowPlaying = playingEpisode(),
+        )
+
+        // When
+        clickOn("The fall")
+
+        // Then
+        assertEquals(1, nowPlayingClicks)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a chapter paused WHEN it is drawn THEN says it is paused`() {
+        // Given
+        prepareScenario(
+            state = reading(PlanMode.OnTrack).copy(passages = listOf(passage(chapterNumber = 4))),
+            nowPlaying = playingChapter(isPlaying = false),
+        )
+
+        // When
+        compose.waitForIdle()
+
+        // Then
+        compose.onNodeWithText("Genesis 3").assertIsDisplayed()
+        compose.onNode(hasContentDescription("Paused")).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a long title playing and the largest text WHEN it is drawn THEN all of it fits the screen`() {
+        // Given
+        val title = "The Book of the Covenant and the mountain"
+        val states = listOf(
+            reading(PlanMode.OnTrack),
+            reading(PlanMode.Behind).copy(passages = manyPassages),
+            reading(PlanMode.OnTrack).copy(queuedMarks = 2),
+        )
+        val drawnState = mutableStateOf(states.first())
+        setScreen(LARGEST_FONT_SCALE) {
+            key(drawnState.value) {
+                WearTodayScreen(
+                    uiState = drawnState.value,
+                    nowPlaying = playingEpisode(title),
+                    onEvent = events::add,
+                    onNowPlayingClick = {},
+                )
+            }
+        }
+
+        states.forEach { state ->
+            // When
+            drawnState.value = state
+            compose.waitForIdle()
+
+            // Then
+            assertKeepsItsText("Mark read")
+            assertFitsRoundScreen(title)
+        }
+    }
+
+    @Test
+    fun `GIVEN nothing left to read and the largest text WHEN something is playing THEN offers its player`() {
+        // Given
+        val states = listOf(
+            WatchTodayUiState.UpToDate(
+                mode = PlanMode.CaughtUp,
+                nextDay = planDay(),
+                nextDayIndex = 88,
+                nextPassages = listOf(passage(chapterNumber = 4)),
+                streakDays = 5,
+                queuedMarks = null,
+            ) to "Read ahead",
+            WatchTodayUiState.PlanDone(
+                totalDays = 365,
+                queuedMarks = null,
+            ) to "Open on phone",
+        )
+        val drawnState = mutableStateOf<WatchTodayUiState>(states.first().first)
+        setScreen(LARGEST_FONT_SCALE) {
+            key(drawnState.value) {
+                WearTodayScreen(
+                    uiState = drawnState.value,
+                    nowPlaying = playingEpisode(),
+                    onEvent = events::add,
+                    onNowPlayingClick = {},
+                )
+            }
+        }
+
+        states.forEach { (state, buttonText) ->
+            // When
+            drawnState.value = state
+            compose.waitForIdle()
+
+            // Then
+            compose.onNodeWithText("The fall").assertIsDisplayed()
+            assertKeepsItsText(buttonText)
+        }
+    }
+
     private fun prepareScenario(
         state: WatchTodayUiState,
         fontScale: Float = 1f,
+        nowPlaying: WatchNowPlayingModel? = null,
     ) {
         setScreen(fontScale) {
             WearTodayScreen(
                 uiState = state,
+                nowPlaying = nowPlaying,
                 onEvent = events::add,
+                onNowPlayingClick = { nowPlayingClicks++ },
             )
         }
     }

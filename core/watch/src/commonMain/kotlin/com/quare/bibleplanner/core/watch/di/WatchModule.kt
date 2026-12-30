@@ -37,6 +37,8 @@ import com.quare.bibleplanner.core.watch.domain.usecase.ObserveUpcomingChapters
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveUpcomingChaptersUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchEpisodes
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchEpisodesUseCase
+import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchNowPlaying
+import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchNowPlayingUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlanUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.RefreshWatchData
@@ -50,6 +52,7 @@ import com.quare.bibleplanner.core.watch.domain.usecase.SyncStaleWatchDataUseCas
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreenUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.WatchDataLock
+import com.quare.bibleplanner.core.watch.domain.usecase.WatchListeningOriginHolder
 import com.quare.bibleplanner.core.watch.presentation.chapter.WatchChapterPresenter
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectPresenter
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
@@ -66,6 +69,7 @@ import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimeline
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningDayMapper
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiStateMapper
+import com.quare.bibleplanner.core.watch.presentation.nowplaying.WatchNowPlayingPresenter
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchChapterTextLoader
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
@@ -106,6 +110,8 @@ val watchModule = module {
     // Why: a chapter opened by itself stops at its end here; the day's reading goes on through its own chapters.
     factory<GetAdjacentListeningChapter> { GetAdjacentListeningChapter { _, _, _ -> null } }
     factoryOf(::IsWatchListeningActiveUseCase).bind<IsWatchListeningActive>()
+    singleOf(::WatchListeningOriginHolder)
+    factoryOf(::ObserveWatchNowPlayingUseCase).bind<ObserveWatchNowPlaying>()
     // Why: the shared player writes the book's name with it, and the rest of dayStudyModule is for the AI studies.
     factoryOf(::BookIdWireNameMapper)
     factoryOf(::WatchListeningDayMapper)
@@ -122,6 +128,7 @@ val watchModule = module {
     factoryOf(::WatchEpisodePlayerPresenter)
     factoryOf(::WatchChapterPresenter)
     factoryOf(::WatchTodayPresenter)
+    factoryOf(::WatchNowPlayingPresenter)
     factoryOf(::WatchGlancePresenter)
     factoryOf(::WatchGlanceTimelinePresenter)
     factoryOf(::WatchDayPresenter)
@@ -160,6 +167,7 @@ val watchModule = module {
             observeWatchPlan = get(),
             booksRepository = get(),
             watchListeningDayMapper = get(),
+            watchListeningOriginHolder = get(),
         )
     }
 }

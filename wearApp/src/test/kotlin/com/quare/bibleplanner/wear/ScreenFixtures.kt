@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.core.watch.domain.model.WatchNowPlayingModel
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 
 internal fun passage(
@@ -40,4 +41,18 @@ internal fun reading(mode: PlanMode): WatchTodayUiState.Reading = WatchTodayUiSt
     passages = listOf(passage(chapterNumber = 3)),
     streakDays = 12,
     queuedMarks = null,
+)
+
+internal fun playingChapter(isPlaying: Boolean = true): WatchNowPlayingModel = WatchNowPlayingModel.Listening(
+    title = "Genesis 3",
+    isPlaying = isPlaying,
+    day = planDay(),
+    rowIndex = null,
+)
+
+internal fun playingEpisode(title: String = "The fall"): WatchNowPlayingModel = WatchNowPlayingModel.Episode(
+    title = title,
+    isPlaying = true,
+    bookId = BookId.GEN,
+    episodeNumber = 2,
 )

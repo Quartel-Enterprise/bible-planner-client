@@ -43,7 +43,9 @@ internal class WearKickerTest(
             key(drawnMode.value) {
                 WearTodayScreen(
                     uiState = reading(drawnMode.value),
+                    nowPlaying = null,
                     onEvent = {},
+                    onNowPlayingClick = {},
                 )
             }
         }

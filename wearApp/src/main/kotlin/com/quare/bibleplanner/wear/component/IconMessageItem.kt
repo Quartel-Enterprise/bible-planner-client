@@ -13,7 +13,7 @@ import androidx.wear.compose.material3.Text
 
 @Composable
 internal fun IconMessageItem(
-    icon: ImageVector,
+    icon: ImageVector?,
     title: String,
     message: String?,
 ) {
@@ -21,11 +21,13 @@ internal fun IconMessageItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-        )
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
         Text(
             text = title,
             textAlign = TextAlign.Center,

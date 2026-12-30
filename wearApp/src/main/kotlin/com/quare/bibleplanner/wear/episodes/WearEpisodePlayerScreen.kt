@@ -54,6 +54,7 @@ internal fun WearEpisodePlayerScreen(
             noConnectionMessage = stringResource(R.string.wear_episode_no_connection_message),
             unavailableTitle = stringResource(R.string.wear_episode_unavailable_title),
             isCrownScrollEnabled = true,
+            topItem = null,
             onRetryClick = { onEvent(WatchEpisodePlayerUiEvent.OnRetryClick) },
         )
     }

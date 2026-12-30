@@ -116,6 +116,31 @@ is no screen to cancel the countdown on. If the next episode looks locked, the s
 There is no download: an episode needs a connection. The passage an episode talks about opens as text only
 (`WatchChapterPresenter`), with no mark, since it isn't a day of the plan.
 
+## Going back to the player
+
+Leaving a player doesn't stop it, so there are two ways back, to the chapter's or to the episode's. Both ask
+`ObserveWatchNowPlaying` what the shared player has on: a session that is loading, playing, paused or interrupted. One that
+ended, failed or stopped at the free limit has nothing to go on with, and opening its screen would start it over.
+
+- **On the home pages**, a compact button with the title takes the place of the first line (the kicker or "Offline"), since
+  on a small watch another line leaves the button at the bottom no room for its text. Its icon tells playing from paused.
+- **On the watch face and in the recents**, the [Ongoing Activity](https://developer.android.com/training/wearables/notifications/ongoing-activity),
+  which Google's [quality list](https://developer.android.com/docs/quality-guidelines/wear-app-quality) asks for (WO-V4).
+  It is there only while something plays, as Google advises for media. A paused session keeps the button and the system's
+  media notification.
+
+The media service is the phone's, so the Ongoing Activity comes through `ListeningServiceExtension`, which only
+`wearApp` binds (`WearListeningServiceExtension`). Without one, the service builds its notification as it always did. The
+same extension makes the system's media controls open the player instead of the home.
+
+Neither tap says which player to open: `WearActivity` only passes the request on, and the app looks at what is playing at
+that moment. With nothing playing anymore, the home opens. `openPlayer` never opens a second player: it goes back to the one
+already open, or puts the one playing in its place.
+
+An episode opened this way stays paused if it was paused (`shouldResume` in `WearRoute.EpisodePlayer`), while one tapped to
+listen to resumes. A chapter played by itself doesn't say which day of the plan it was opened from, so
+`WatchListeningOriginHolder` remembers it.
+
 ## Tile and complications
 
 `TodayTileService` and `TodayComplicationService` (`wearApp/.../glance`) both draw what `WatchGlancePresenter` in

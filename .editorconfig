@@ -101,12 +101,12 @@ ktlint = disabled
 # Java, Kotlin/Native C and Objective-C and JS functions, and vararg functions of another file. Names match by simple
 # name, so each list stays in the source sets where the interop calls are. EditorConfig merges no property across
 # sections, and has no continuation lines.
-[{src/androidMain/**,**/src/androidMain/**,src/androidTest/**,**/src/androidTest/**}]
-ktlint_quare_named_arguments_ignored_callees = ForegroundInfo NotificationChannel Rect addAll compress createBitmap decodeByteArray drawBitmap fromParts getActivity getUriForFile load newApplication obtain onProvideKeyboardShortcuts onStartCommand postScale registerReceiver requestConsentInfoUpdate setProgress startUpdateFlow w
+[{src/androidMain/**,**/src/androidMain/**,src/androidHostTest/**,**/src/androidHostTest/**,src/androidTest/**,**/src/androidTest/**}]
+ktlint_quare_named_arguments_ignored_callees = ForegroundInfo NotificationChannel Rect addAll addNotificationActions compress createBitmap decodeByteArray drawBitmap fromParts getActivity getUriForFile load newApplication obtain onProvideKeyboardShortcuts onStartCommand postScale registerReceiver requestConsentInfoUpdate setProgress startUpdateFlow w
 
 # Android modules, the agent CLI and the Windows app's bridge
 [{src/main/**,**/src/main/**}]
-ktlint_quare_named_arguments_ignored_callees = KeyboardShortcutInfo NotificationChannel PrintStream RemoteAction StackTraceElement addAction adjustStreamVolume compress createBitmap decodeByteArray drawBitmap formatDateTime fromParts getActivity getBroadcast getCapability getHistoricalAxisValue getQuantityString registerReceiver registerRouteCallback sendRequest set setAndAllowWhileIdle
+ktlint_quare_named_arguments_ignored_callees = Builder KeyboardShortcutInfo NotificationChannel PrintStream RemoteAction StackTraceElement addAction adjustStreamVolume compress createBitmap decodeByteArray drawBitmap formatDateTime fromParts getActivity getBroadcast getCapability getHistoricalAxisValue getQuantityString registerReceiver registerRouteCallback sendRequest set setAndAllowWhileIdle
 
 [{src/jvmMain/**,**/src/jvmMain/**,src/jvmTest/**,**/src/jvmTest/**,src/test/**,**/src/test/**}]
 ktlint_quare_named_arguments_ignored_callees = AudioFormat BufferedImage PrintStream compress drawImage fillRect getPixels getSubimage inflateAsync write

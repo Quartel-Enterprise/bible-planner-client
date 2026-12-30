@@ -8,11 +8,17 @@ import com.quare.bibleplanner.wear.theme.WearTheme
 
 // Why: one AppScaffold for the whole app, which keeps the time in place while the screens inside it change.
 @Composable
-internal fun WearAppRoot() {
+internal fun WearAppRoot(
+    isPlayerRequested: Boolean,
+    onPlayerRequestHandled: () -> Unit,
+) {
     WearTheme {
         AppScaffold {
             WearAccountRoot {
-                WearNavigationRoot()
+                WearNavigationRoot(
+                    isPlayerRequested = isPlayerRequested,
+                    onPlayerRequestHandled = onPlayerRequestHandled,
+                )
             }
         }
     }

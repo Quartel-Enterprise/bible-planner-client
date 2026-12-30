@@ -21,6 +21,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.quare.bibleplanner.core.chapterlistening.R
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningRemoteCommand
+import org.koin.android.ext.android.getKoin
 import org.koin.android.ext.android.inject
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -29,6 +30,7 @@ internal class ChapterListeningService :
     MediaSessionService(),
     MediaSession.Callback {
     private val player: ListeningPlayer by inject()
+    private val extension: ListeningServiceExtension? by lazy { getKoin().getOrNull() }
     private val previousChapterCommand = SessionCommand(PREVIOUS_CHAPTER_ACTION, Bundle.EMPTY)
     private val nextChapterCommand = SessionCommand(NEXT_CHAPTER_ACTION, Bundle.EMPTY)
     private var mediaSession: MediaSession? = null
@@ -64,14 +66,14 @@ internal class ChapterListeningService :
     override fun onCreate() {
         super.onCreate()
         setMediaNotificationProvider(
-            DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_listening_notification) },
+            createNotificationProvider().apply { setSmallIcon(R.drawable.ic_listening_notification) },
         )
         mediaSession = MediaSession
             .Builder(this, player)
             .setId(SESSION_ID)
             .setCallback(this)
             .setMediaButtonPreferences(createButtons())
-            .apply { createLaunchIntent()?.let(::setSessionActivity) }
+            .apply { createSessionActivity()?.let(::setSessionActivity) }
             .build()
             .also(::addSession)
         player.addListener(buttonsListener)
@@ -206,6 +208,16 @@ internal class ChapterListeningService :
         .setCommand()
         .setSlots(slot)
         .build()
+
+    private fun createNotificationProvider(): DefaultMediaNotificationProvider = extension
+        ?.let { serviceExtension ->
+            ExtendedMediaNotificationProvider(
+                context = this,
+                extension = serviceExtension,
+            )
+        } ?: DefaultMediaNotificationProvider(this)
+
+    private fun createSessionActivity(): PendingIntent? = extension?.createSessionActivity() ?: createLaunchIntent()
 
     private fun createLaunchIntent(): PendingIntent? {
         val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return null

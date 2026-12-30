@@ -163,4 +163,7 @@
     <string name="wear_open">Abrir</string>
     <string name="wear_complication_up_to_date_tomorrow">Em dia · amanhã Dia %1$d</string>
     <string name="wear_complication_up_to_date_next">Em dia · próxima Dia %1$d</string>
+    <string name="wear_now_playing">Tocando</string>
+    <string name="wear_now_playing_paused">Em pausa</string>
+    <string name="wear_now_playing_open">Abrir o player</string>
 </resources>

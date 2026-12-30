@@ -18,11 +18,14 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
+import com.quare.bibleplanner.core.watch.domain.model.WatchNowPlayingModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchScreen
 import com.quare.bibleplanner.core.watch.domain.usecase.TrackWatchScreen
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayUiAction
 import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayCompleteUiAction
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiAction
+import com.quare.bibleplanner.core.watch.presentation.nowplaying.WatchNowPlayingUiAction
+import com.quare.bibleplanner.core.watch.presentation.nowplaying.WatchNowPlayingUiEvent
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiAction
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiAction
 import com.quare.bibleplanner.wear.component.OpenOnPhoneResultDialog
@@ -34,6 +37,7 @@ import com.quare.bibleplanner.wear.home.WearHomePage
 import com.quare.bibleplanner.wear.home.WearHomeScreen
 import com.quare.bibleplanner.wear.listening.WearListeningScreen
 import com.quare.bibleplanner.wear.listening.WearListeningViewModel
+import com.quare.bibleplanner.wear.nowplaying.WearNowPlayingViewModel
 import com.quare.bibleplanner.wear.reader.WearReaderScreen
 import com.quare.bibleplanner.wear.reader.WearReaderViewModel
 import com.quare.bibleplanner.wear.today.WearTodayScreen
@@ -43,8 +47,14 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-internal fun WearNavigationRoot() {
+internal fun WearNavigationRoot(
+    isPlayerRequested: Boolean,
+    onPlayerRequestHandled: () -> Unit,
+) {
     val backStack = rememberNavBackStack(WearRoute.Home)
+    val nowPlayingPresenter = koinViewModel<WearNowPlayingViewModel>().presenter
+    val nowPlaying by nowPlayingPresenter.uiState.collectAsStateWithLifecycle()
+    val onNowPlayingClick = { nowPlayingPresenter.onEvent(WatchNowPlayingUiEvent.OnClick) }
     val pagerState = rememberPagerState(pageCount = { WearHomePage.entries.size })
     val trackWatchScreen = koinInject<TrackWatchScreen>()
     val visibleScreen = when (backStack.lastOrNull()) {
@@ -58,6 +68,19 @@ internal fun WearNavigationRoot() {
         else -> WearHomePage.entries[pagerState.settledPage].toWatchScreen()
     }
     LaunchedEffect(visibleScreen) { trackWatchScreen(visibleScreen) }
+    LaunchedEffect(nowPlayingPresenter) {
+        nowPlayingPresenter.uiAction.collect { action ->
+            when (action) {
+                is WatchNowPlayingUiAction.OpenPlayer -> backStack.openPlayer(action.nowPlaying)
+            }
+        }
+    }
+    LaunchedEffect(isPlayerRequested) {
+        if (isPlayerRequested) {
+            nowPlayingPresenter.onEvent(WatchNowPlayingUiEvent.OnSystemRequest)
+            onPlayerRequestHandled()
+        }
+    }
     NavDisplay(
         backStack = backStack,
         entryDecorators = listOf(
@@ -69,8 +92,17 @@ internal fun WearNavigationRoot() {
             entry<WearRoute.Home> {
                 WearHomeScreen(pagerState) { page ->
                     when (page) {
-                        WearHomePage.TODAY -> TodayRoot(backStack)
-                        WearHomePage.EPISODES -> EpisodesRoot(backStack)
+                        WearHomePage.TODAY -> TodayRoot(
+                            backStack = backStack,
+                            nowPlaying = nowPlaying,
+                            onNowPlayingClick = onNowPlayingClick,
+                        )
+
+                        WearHomePage.EPISODES -> EpisodesRoot(
+                            backStack = backStack,
+                            nowPlaying = nowPlaying,
+                            onNowPlayingClick = onNowPlayingClick,
+                        )
                     }
                 }
             }
@@ -111,7 +143,11 @@ internal fun WearNavigationRoot() {
 }
 
 @Composable
-private fun TodayRoot(backStack: NavBackStack<NavKey>) {
+private fun TodayRoot(
+    backStack: NavBackStack<NavKey>,
+    nowPlaying: WatchNowPlayingModel?,
+    onNowPlayingClick: () -> Unit,
+) {
     val presenter = koinViewModel<WearTodayViewModel>().presenter
     val uiState by presenter.uiState.collectAsStateWithLifecycle()
     var openOnPhoneResult by remember { mutableStateOf<OpenOnPhoneResult?>(null) }
@@ -128,7 +164,9 @@ private fun TodayRoot(backStack: NavBackStack<NavKey>) {
     }
     WearTodayScreen(
         uiState = uiState,
+        nowPlaying = nowPlaying,
         onEvent = presenter::onEvent,
+        onNowPlayingClick = onNowPlayingClick,
     )
     OpenOnPhoneResultDialog(
         result = openOnPhoneResult,
