@@ -13,9 +13,11 @@ import com.quare.bibleplanner.core.inappupdate.domain.model.UpdateAvailability
 import com.quare.bibleplanner.core.inappupdate.domain.model.UpdateDownloadState
 import com.quare.bibleplanner.core.provider.platform.CurrentActivityProvider
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import com.google.android.play.core.install.model.UpdateAvailability as PlayUpdateAvailability
@@ -76,13 +78,16 @@ internal class AndroidInAppUpdater(
         }
     }
 
-    fun complete() {
-        appUpdateManager.completeUpdate().addOnFailureListener { throwable ->
-            Logger.w(
-                tag = TAG,
-                throwable = throwable,
-                messageString = "Failed to install in-app update",
-            )
+    // Why: Play Core doesn't say it can be called off the main thread, and the background install runs off it.
+    suspend fun complete() {
+        withContext(Dispatchers.Main) {
+            appUpdateManager.completeUpdate().addOnFailureListener { throwable ->
+                Logger.w(
+                    tag = TAG,
+                    throwable = throwable,
+                    messageString = "Failed to install in-app update",
+                )
+            }
         }
     }
 

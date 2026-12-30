@@ -6,5 +6,8 @@ data class PromptedVersionModel(
     val versionId: String,
     val promptCount: Int,
 ) {
-    fun isOlderThan(otherVersionId: String): Boolean = VersionComparator.compare(otherVersionId, versionId) > 0
+    fun isOlderThan(otherVersionId: String): Boolean = VersionComparator.compare(
+        v1 = otherVersionId,
+        v2 = versionId,
+    ) > 0
 }
