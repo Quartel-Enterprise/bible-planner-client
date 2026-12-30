@@ -5,7 +5,6 @@ import { CheckDot } from '@/components/CheckDot'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMessages } from '@/i18n/I18nProvider'
-import type { EpisodePlayerMessages, EpisodesMessages } from '@/i18n/messages'
 import { cn } from '@/lib/utils'
 import { EpisodePlayerTranscript } from './EpisodePlayerTranscript'
 import { EpisodeTile } from './EpisodeArt'
@@ -13,9 +12,23 @@ import type { EpisodePlayer, EpisodePlayerEvents, EpisodeRow } from './model'
 import { chaptersText } from './playerFormat'
 import { rowStateText } from './format'
 
-/** What a row says under its title: the chapters it covers, or that it introduces the book. */
-function rowDetails(row: EpisodeRow, bookName: string, player: EpisodePlayerMessages, episodes: EpisodesMessages) {
-  return chaptersText(bookName, row.firstChapter, row.lastChapter, player) ?? episodes.partIntroduction
+/**
+ * "Genesis 3–5 · 15 min", or "Introduction · 4 min" for an episode that covers no chapter. A long book's line wraps in
+ * the narrow card, and there the chapters go down whole with the length: left alone, the browser splits "3–5" or
+ * "15 min" in two.
+ */
+function RowDetails({ row, bookName }: { row: EpisodeRow; bookName: string }) {
+  const { episodePlayer: strings, episodes } = useMessages()
+  const passage = chaptersText(bookName, row.firstChapter, row.lastChapter, strings) ?? episodes.partIntroduction
+  const chaptersStart = passage.lastIndexOf(' ') + 1
+  return (
+    <span className="text-[13px] wrap-anywhere text-muted-foreground">
+      {passage.slice(0, chaptersStart)}
+      <span className="inline-block">
+        {`${passage.slice(chaptersStart)} · ${episodes.durationMinutes(row.durationMinutes)}`}
+      </span>
+    </span>
+  )
 }
 
 /** The three bars of the row that plays, as the board draws "Playing". */
@@ -40,7 +53,7 @@ const SeriesRow = memo(function SeriesRow({
   isCurrent: boolean
   events: EpisodePlayerEvents
 }) {
-  const { episodePlayer: strings, episodes } = useMessages()
+  const { episodes } = useMessages()
   // Why: the current row says how it plays in its kicker (playing or paused), so its state doesn't say it twice.
   const kicker = !isCurrent ? null : row.playback === 'playing' ? episodes.statePlaying : row.playback === 'paused' ? episodes.statePaused : null
   const state = rowStateText(kicker === null ? row : { ...row, playback: 'none' }, episodes)
@@ -57,19 +70,14 @@ const SeriesRow = memo(function SeriesRow({
           events.handleEpisodeRowClick(row.number)
         }}
       >
-        <span className="relative flex-none">
-          <EpisodeTile
-            episodeNumber={row.number}
-            progressPercent={row.isFinished ? 0 : row.progressPercent}
-            isFinished={false}
-            isLocked={row.isLocked}
-            imageUrl={row.thumbnailUrl}
-            className="aspect-video w-26 rounded-md"
-          />
-          <span className="absolute right-1 bottom-1.5 rounded bg-black/70 px-1.5 text-[11px] leading-[14px] font-semibold text-white">
-            {episodes.durationMinutes(row.durationMinutes)}
-          </span>
-        </span>
+        <EpisodeTile
+          episodeNumber={row.number}
+          progressPercent={row.isFinished ? 0 : row.progressPercent}
+          isFinished={false}
+          isLocked={row.isLocked}
+          imageUrl={row.thumbnailUrl}
+          className="w-26 rounded-md"
+        />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {kicker !== null && (
             <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase">
@@ -78,9 +86,7 @@ const SeriesRow = memo(function SeriesRow({
             </span>
           )}
           <span className="line-clamp-2 text-[15px] leading-5 font-semibold">{`${String(row.number)}. ${row.title}`}</span>
-          <span className="truncate text-[13px] text-muted-foreground">
-            {rowDetails(row, bookName, strings, episodes)}
-          </span>
+          <RowDetails row={row} bookName={bookName} />
           {state !== '' && <span className="sr-only">{state}</span>}
         </span>
         {row.isFinished && !row.isLocked && <CheckDot className="size-5" />}

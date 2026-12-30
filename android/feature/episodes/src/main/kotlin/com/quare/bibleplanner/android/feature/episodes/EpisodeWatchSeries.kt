@@ -1,8 +1,6 @@
 package com.quare.bibleplanner.android.feature.episodes
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +27,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeTile
@@ -36,11 +35,9 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDown
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 
-private const val DURATION_BADGE_ALPHA = 0.7f
 private val rowShape = RoundedCornerShape(16.dp)
 private val rowMinHeight = 79.dp
 private val thumbnailWidth = 112.dp
-private val durationBadgeShape = RoundedCornerShape(4.dp)
 
 // Why: the book's name and how many of its episodes are completed, above the whole series.
 @Composable
@@ -116,25 +113,14 @@ internal fun EpisodeWatchRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(modifier = Modifier.width(thumbnailWidth)) {
-                EpisodeTile(
-                    episodeNumber = row.number,
-                    progressPercent = row.progressPercent,
-                    isFinished = row.isFinished,
-                    isLocked = row.isLocked,
-                    imageUrl = row.thumbnailUrl,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                DurationBadge(
-                    durationMinutes = row.durationMinutes,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(
-                            end = 4.dp,
-                            bottom = 7.dp,
-                        ),
-                )
-            }
+            EpisodeTile(
+                episodeNumber = row.number,
+                progressPercent = row.progressPercent,
+                isFinished = row.isFinished,
+                isLocked = row.isLocked,
+                imageUrl = row.thumbnailUrl,
+                modifier = Modifier.width(thumbnailWidth),
+            )
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -152,12 +138,9 @@ internal fun EpisodeWatchRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = chaptersText(
-                        bookName = bookName,
-                        firstChapter = row.firstChapter,
-                        lastChapter = row.lastChapter,
-                    ) ?: stringResource(R.string.episodes_part_introduction),
-                    style = MaterialTheme.typography.bodySmall,
+                    text = row.toPassageMetaText(bookName),
+                    // Why: a long book's line wraps on a small phone, and a plain break leaves "min" alone below it.
+                    style = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Heading),
                     color = if (isCurrent) {
                         MaterialTheme.colorScheme.onSecondaryContainer
                     } else {
@@ -203,26 +186,17 @@ private fun CurrentEpisodeKickerRow(playback: EpisodeRowPlayback) {
     }
 }
 
+// Why: the drawings fill their whole frame, so the length goes in the text ("Genesis 3–5 · 15 min"), not over them.
 @Composable
-private fun DurationBadge(
-    durationMinutes: Int,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = stringResource(
-            R.string.episodes_duration_minutes,
-            durationMinutes,
-        ),
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = onStage,
-        modifier = modifier
-            .background(
-                color = Color.Black.copy(alpha = DURATION_BADGE_ALPHA),
-                shape = durationBadgeShape,
-            ).padding(
-                horizontal = 5.dp,
-                vertical = 1.dp,
-            ),
+private fun EpisodeRowUiModel.toPassageMetaText(bookName: String): String {
+    val passage = chaptersText(
+        bookName = bookName,
+        firstChapter = firstChapter,
+        lastChapter = lastChapter,
+    ) ?: stringResource(R.string.episodes_part_introduction)
+    val duration = stringResource(
+        R.string.episodes_duration_minutes,
+        durationMinutes,
     )
+    return "$passage$META_SEPARATOR$duration"
 }

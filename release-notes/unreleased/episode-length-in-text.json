@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "text": {
+        "en": "In the player's list of episodes, the length now sits next to the chapters instead of covering part of the picture.",
+        "pt": "Na lista de episódios do player, a duração agora fica ao lado dos capítulos, em vez de cobrir parte da imagem.",
+        "es": "En la lista de episodios del reproductor, la duración ahora aparece junto a los capítulos, en lugar de tapar parte de la imagen."
+      }
+    }
+  ]
+}

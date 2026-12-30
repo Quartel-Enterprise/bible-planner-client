@@ -346,7 +346,7 @@ struct EpisodeWatchEpisodeList: View {
     }
 }
 
-/// An episode of the series: its thumbnail with its length, title, passage and download. A tap plays it here (or opens
+/// An episode of the series: its thumbnail, title, passage with its length and download. A tap plays it here (or opens
 /// the paywall for a Pro episode); the one on the player is marked.
 private struct EpisodeWatchRow: View {
     let row: EpisodeRowUiModel
@@ -372,21 +372,12 @@ private struct EpisodeWatchRow: View {
                         imageUrl: row.thumbnailUrl
                     )
                     .frame(width: thumbnailWidth)
-                    .overlay(alignment: .bottomTrailing) {
-                        Text(strings.format("duration_minutes", Int(row.durationMinutes)))
-                            .font(.caption2.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 2)
-                            .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 4))
-                            .padding(4)
-                    }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(strings.format("row_title", Int(row.number), row.title))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(isCurrent ? Color.accentColor : Color.primary)
                             .lineLimit(2)
-                        Text(strings.rowPassage(row, bookName: bookName))
+                        Text(strings.rowDetails(row, bookName: bookName))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
