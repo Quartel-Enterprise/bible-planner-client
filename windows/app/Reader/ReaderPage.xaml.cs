@@ -128,9 +128,6 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         var appearance = strings.Get("read_reader_appearance");
         AutomationProperties.SetName(AppearanceButton, appearance);
         ToolTipService.SetToolTip(AppearanceButton, appearance);
-        var study = strings.Get("read_chapter_study_card_title");
-        AutomationProperties.SetName(StudyButton, study);
-        ToolTipService.SetToolTip(StudyButton, study);
         var annotations = strings.Get("annotations_title");
         AutomationProperties.SetName(AnnotationsButton, annotations);
         ToolTipService.SetToolTip(AnnotationsButton, annotations);
