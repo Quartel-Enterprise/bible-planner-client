@@ -9,12 +9,20 @@ namespace BiblePlanner.App.Listening;
 /// <summary>The chapter being listened to, under whichever page is in view.</summary>
 public sealed partial class MiniPlayerBar : UserControl
 {
-    public MiniPlayerBar() => InitializeComponent();
+    public MiniPlayerBar()
+    {
+        // Before the bar's own bindings hide it, or the focus would already be out of it.
+        Model.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(Model.IsShown) && !Model.IsShown && FocusWithin.Find(this) is not null) FocusLost?.Invoke();
+        };
+        InitializeComponent();
+    }
 
     public MiniPlayerModel Model { get; } = new();
 
-    /// <summary>The person stopped listening, which takes the bar away with the focus in it.</summary>
-    public event Action? Stopped;
+    /// <summary>The bar leaves with the focus in it, which would fall to the top of the window.</summary>
+    public event Action? FocusLost;
 
     public void ApplyTexts(AppTexts texts)
     {
@@ -47,10 +55,5 @@ public sealed partial class MiniPlayerBar : UserControl
 
     private async void OnNextClick(object sender, RoutedEventArgs e) => await Model.NextVerseAsync();
 
-    // Told before the bar leaves, or the focus would fall to the top of the window.
-    private async void OnCloseClick(object sender, RoutedEventArgs e)
-    {
-        Stopped?.Invoke();
-        await Model.CloseAsync();
-    }
+    private async void OnCloseClick(object sender, RoutedEventArgs e) => await Model.CloseAsync();
 }

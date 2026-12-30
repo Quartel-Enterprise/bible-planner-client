@@ -127,8 +127,8 @@ public sealed class RouteHost(
     /// <summary>How much of the bottom of the page in view is taken by what it suggests there.</summary>
     public double BannerHeight => ReaderInView?.BannerHeight ?? 0;
 
-    /// <summary>Gives the focus to the text of the chapter in view, if it is one.</summary>
-    public void FocusText() => ReaderInView?.FocusText();
+    /// <summary>Gives the focus to the long text of the page in view. False without one to read.</summary>
+    public bool FocusText() => _pages.LastOrDefault()?.Page.FocusText() == true;
 
     private ReaderPage? ReaderInView => _pages.LastOrDefault()?.Page as ReaderPage;
 

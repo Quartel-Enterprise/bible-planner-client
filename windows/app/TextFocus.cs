@@ -73,6 +73,14 @@ internal sealed class TextFocus
         if (!HasTaken) Want();
     }
 
+    /// <summary>What had the focus is gone, and the text takes it back. False while there is none to read.</summary>
+    public bool TakeBack()
+    {
+        if (!HasTaken || _text.Visibility != Visibility.Visible) return false;
+        Want();
+        return true;
+    }
+
     /// <summary>The app changed language with the page open. Not for the reader, whose title follows the scroll.</summary>
     public void Rename()
     {

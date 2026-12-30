@@ -12,6 +12,9 @@ public interface IRoutePage
 
     Task GoBackAsync();
 
+    /// <summary>Gives its long text the focus, and the keys that scroll it. False without one to read.</summary>
+    bool FocusText() => false;
+
     /// <summary>Whether the page had something of its own to leave first, such as the full screen.</summary>
     bool LeaveInner() => false;
 }
