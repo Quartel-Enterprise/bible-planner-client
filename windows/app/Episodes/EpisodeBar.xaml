@@ -42,7 +42,7 @@
             <Button
                 Grid.Column="1"
                 MinWidth="40"
-                MinHeight="32"
+                MinHeight="{StaticResource ClickableSize}"
                 VerticalAlignment="Center"
                 AutomationProperties.Name="{x:Bind Model.PlayText, Mode=OneWay}"
                 Click="OnPlayClick"
@@ -65,8 +65,6 @@
             <Button
                 x:Name="CloseButton"
                 Grid.Column="2"
-                MinWidth="32"
-                MinHeight="32"
                 VerticalAlignment="Center"
                 Click="OnCloseClick"
                 Style="{StaticResource RowButtonStyle}">
