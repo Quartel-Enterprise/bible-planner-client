@@ -30,8 +30,11 @@
                     Style="{StaticResource RowButtonStyle}"
                     Tag="{x:Bind}">
                     <Grid>
-                        <StackPanel VerticalAlignment="Center" Opacity="{x:Bind app:Visible.DimWhen(IsRead), Mode=OneWay}">
-                            <TextBlock Text="{x:Bind Title, Mode=OneWay}" TextWrapping="Wrap" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock
+                                Opacity="{x:Bind app:Visible.DimWhen(IsRead), Mode=OneWay}"
+                                Text="{x:Bind Title, Mode=OneWay}"
+                                TextWrapping="Wrap" />
                             <TextBlock
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Style="{StaticResource CaptionTextBlockStyle}"
