@@ -1,5 +1,8 @@
 package com.quare.bibleplanner.core.watch.presentation.connect
 
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
+import com.quare.bibleplanner.core.devsignin.domain.usecase.IsTestSignInAvailable
+import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccount
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -49,6 +52,8 @@ class WatchConnectPresenter internal constructor(
     private val refreshWatchData: RefreshWatchData,
     private val openOnPhone: OpenOnPhone,
     private val trackEvent: TrackEvent,
+    private val signInToTestAccount: SignInToTestAccount,
+    isTestSignInAvailable: IsTestSignInAvailable,
 ) {
     val uiState: StateFlow<WatchConnectUiState>
         field = MutableStateFlow<WatchConnectUiState>(WatchConnectUiState.Loading)
@@ -67,6 +72,12 @@ class WatchConnectPresenter internal constructor(
     private var connectionJob: Job? = null
     private var lastMethod = WatchConnectMethod.PAIRED_PHONE
 
+    // Why: empty in every build but a debug one made with the secret, so no shipped watch offers a test account.
+    private val testAccounts: List<TestAccount> = if (isTestSignInAvailable()) TestAccount.entries else emptyList()
+
+    // Why: "Try again" repeats the test sign-in that failed, and it is null once a real connection is asked for.
+    private var lastTestAccount: TestAccount? = null
+
     init {
         observeState()
     }
@@ -75,9 +86,10 @@ class WatchConnectPresenter internal constructor(
         when (event) {
             WatchConnectUiEvent.OnConnectClick -> connect(WatchConnectMethod.PAIRED_PHONE)
             WatchConnectUiEvent.OnUseCodeClick -> connect(WatchConnectMethod.CODE)
-            WatchConnectUiEvent.OnRetryClick -> connect(lastMethod)
+            WatchConnectUiEvent.OnRetryClick -> retry()
             WatchConnectUiEvent.OnLogInOnPhoneClick -> openLoginOnPhone()
             WatchConnectUiEvent.OnInstallOnPhoneClick -> openStoreOnPhone()
+            is WatchConnectUiEvent.OnTestAccountClick -> onTestAccountClick(event.account)
             WatchConnectUiEvent.OnBack -> leave()
         }
     }
@@ -129,13 +141,19 @@ class WatchConnectPresenter internal constructor(
 
         isSignedIn != false || accountState == WatchAccountState.ENDING -> WatchConnectUiState.Loading
 
-        accountState == WatchAccountState.ENDED -> WatchConnectUiState.SessionEnded
+        accountState == WatchAccountState.ENDED -> WatchConnectUiState.SessionEnded(testAccounts)
 
-        else -> WatchConnectUiState.Welcome
+        else -> WatchConnectUiState.Welcome(testAccounts)
+    }
+
+    private fun retry() {
+        val testAccount = lastTestAccount
+        if (testAccount == null) connect(lastMethod) else signInTo(testAccount)
     }
 
     private fun connect(method: WatchConnectMethod) {
         lastMethod = method
+        lastTestAccount = null
         connectionJob?.cancel()
         connectionState.value = method.waitingState
         trackEvent(
@@ -250,6 +268,27 @@ class WatchConnectPresenter internal constructor(
         connectionState.value = null
     }
 
+    private fun onTestAccountClick(account: TestAccount) {
+        // Why: the buttons only leave the screen a frame after the click, and a second one would sign in twice.
+        if (connectionState.value == null && account in testAccounts) signInTo(account)
+    }
+
+    /*
+     * Why: it ends as a connection through the phone does. KeepWatchAccount saves the session it leaves as connected,
+     * as it does any other, and the plan is downloaded before the reading shows. Nothing is tracked: what a developer
+     * does in a debug build says nothing about the people who use the app.
+     */
+    private fun signInTo(account: TestAccount) {
+        lastTestAccount = account
+        connectionJob?.cancel()
+        connectionState.value = WatchConnectUiState.Connecting
+        connectionJob = coroutineScope.launch {
+            signInToTestAccount(account)
+                .onSuccess { downloadPlan() }
+                .onFailure { connectionState.value = WatchConnectUiState.Failed }
+        }
+    }
+
     private fun finish(state: WatchConnectUiState) {
         trackResult(state.toAnalyticsResult())
         connectionState.value = state
@@ -308,6 +347,7 @@ class WatchConnectPresenter internal constructor(
 
     private fun leave() {
         connectionJob?.cancel()
+        lastTestAccount = null
         connectionState.value = null
         trackEvent(
             name = AnalyticsEventNames.WATCH_LINK_DISMISSED,

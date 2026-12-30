@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectUiEvent
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectUiState
 import com.quare.bibleplanner.wear.WearScreenTest
@@ -17,13 +18,28 @@ class WearConnectScreenTest : WearScreenTest() {
     @Test
     fun `GIVEN a watch nobody connected WHEN tapping connect THEN asks for the account of the phone`() {
         // Given
-        prepareScenario(WatchConnectUiState.Welcome)
+        prepareScenario(WatchConnectUiState.Welcome(testAccounts = emptyList()))
 
         // When
         clickOn("Connect")
 
         // Then
         assertEquals(listOf<WatchConnectUiEvent>(WatchConnectUiEvent.OnConnectClick), events)
+    }
+
+    @Test
+    fun `GIVEN a debug build with the secret WHEN tapping a test account THEN asks to sign in to it`() {
+        // Given
+        prepareScenario(WatchConnectUiState.Welcome(testAccounts = TestAccount.entries))
+
+        // When
+        clickOn("Test: Pro")
+
+        // Then
+        assertEquals(
+            listOf<WatchConnectUiEvent>(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO)),
+            events,
+        )
     }
 
     @Test

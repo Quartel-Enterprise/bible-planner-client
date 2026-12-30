@@ -27,6 +27,8 @@
 "face_caught_up" = "Você está em dia";
 "face_ahead" = "Você está adiantado";
 "connect" = "Conectar";
+"test_account_free" = "Teste: Free";
+"test_account_pro" = "Teste: Pro";
 "connect_note" = "O relógio usa a conta do Bible Planner do iPhone.";
 "connecting" = "Pegando a conta no iPhone…";
 "getting_code" = "Gerando um código…";

@@ -506,7 +506,7 @@
 				A3A7C0000000000000000031 /* Frameworks */,
 				A3A7C0000000000000000032 /* Resources */,
 				A3A7C0000000000000000023 /* Embed Foundation Extensions */,
-				AC0DEB0C0000000000000003 /* Add App Check debug token */,
+				AC0DEB0C0000000000000003 /* Add debug secrets */,
 				A3A7C0000000000000000076 /* Upload Crashlytics dSYMs */,
 			);
 			buildRules = (
@@ -799,7 +799,7 @@
 			shellPath = /bin/sh;
 			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n";
 		};
-		AC0DEB0C0000000000000003 /* Add App Check debug token */ = {
+		AC0DEB0C0000000000000003 /* Add debug secrets */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -810,15 +810,16 @@
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 				"$(SRCROOT)/../scripts/add-app-check-debug-token.sh",
+				"$(SRCROOT)/../scripts/add-dev-sign-in-secret.sh",
 			);
-			name = "Add App Check debug token";
+			name = "Add debug secrets";
 			outputFileListPaths = (
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n";
+			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n\"$SRCROOT/../scripts/add-dev-sign-in-secret.sh\"\n";
 		};
 		A3A7C0000000000000000024 /* Compile Kotlin Framework */ = {
 			isa = PBXShellScriptBuildPhase;

@@ -16,12 +16,11 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 // Why: a swipe on these leaves the app, and on the others it goes back to the start of the flow.
-private val firstScreens: Set<WatchConnectUiState> = setOf(
-    WatchConnectUiState.Loading,
-    WatchConnectUiState.Welcome,
-    WatchConnectUiState.SessionEnded,
-    WatchConnectUiState.DownloadingPlan,
-)
+private val WatchConnectUiState.isFirstScreen: Boolean
+    get() = this == WatchConnectUiState.Loading ||
+        this is WatchConnectUiState.Welcome ||
+        this is WatchConnectUiState.SessionEnded ||
+        this == WatchConnectUiState.DownloadingPlan
 
 // Why: every screen of the watch belongs to an account, so without one the app is the connect flow and nothing else.
 @Composable
@@ -46,7 +45,7 @@ private fun ConnectRoot(
     val trackWatchScreen = koinInject<TrackWatchScreen>()
     val isLoading = uiState == WatchConnectUiState.Loading
     LaunchedEffect(isLoading) { if (!isLoading) trackWatchScreen(WatchScreen.CONNECT) }
-    if (uiState in firstScreens) {
+    if (uiState.isFirstScreen) {
         WearConnectScreen(
             uiState = uiState,
             onEvent = onEvent,

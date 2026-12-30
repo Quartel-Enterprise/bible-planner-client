@@ -145,6 +145,11 @@ and use cases. What changes is the channel to the paired phone, WatchConnectivit
    between an app and its own watch app. An iPad pairs with no watch, so it doesn't listen.
 3. The watch polls the server and gets its own session. Tokens never go through WatchConnectivity.
 
+**A test account.** As on [Wear OS](wear-app.md#the-account), a Debug build made with `DEV_SIGN_IN_SECRET` lists the
+test accounts on Connect, and signs in to the one named by the `-TestAccount free|pro` launch argument. The secret is
+the `DevSignInSecret` key of the built `Info.plist`, which `scripts/add-dev-sign-in-secret.sh` writes in the watch
+app's "Add debug secrets" build phase, in Debug only, and `watchPlatformModule` reads.
+
 **Opening something on the iPhone.** watchOS brings nothing to the front of the iPhone. `OpenOnIphone` sends the link Wear OS
 opens, the iPhone app goes to that screen in the background, and the watch asks the person to open the app there. The
 sign-in and the App Store page are left out of it: the watch says what to do on the iPhone and offers to try again.

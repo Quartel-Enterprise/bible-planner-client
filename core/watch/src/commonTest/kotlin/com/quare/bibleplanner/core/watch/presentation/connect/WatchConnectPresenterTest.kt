@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.watch.presentation.connect
 
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import com.quare.bibleplanner.core.sync.domain.model.SyncOnceResult
 import com.quare.bibleplanner.core.user.domain.model.SettledSession
 import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
@@ -52,6 +53,7 @@ internal class WatchConnectPresenterTest {
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var codesSentToPhone: MutableList<String>
     private lateinit var openedDestinations: MutableList<PhoneDestination>
+    private lateinit var testSignIns: MutableList<TestAccount>
     private var startedLinks = 0
     private var cancelledWaits = 0
     private var downloads = 0
@@ -77,7 +79,7 @@ internal class WatchConnectPresenterTest {
         runCurrent()
 
         // Then
-        assertEquals(WatchConnectUiState.Welcome, presenter.uiState.value)
+        assertEquals(WatchConnectUiState.Welcome(testAccounts = emptyList()), presenter.uiState.value)
     }
 
     @Test
@@ -89,7 +91,7 @@ internal class WatchConnectPresenterTest {
         runCurrent()
 
         // Then
-        assertEquals(WatchConnectUiState.SessionEnded, presenter.uiState.value)
+        assertEquals(WatchConnectUiState.SessionEnded(testAccounts = emptyList()), presenter.uiState.value)
     }
 
     @Test
@@ -156,7 +158,10 @@ internal class WatchConnectPresenterTest {
             runCurrent()
 
             // Then
-            assertEquals(listOf(WatchConnectUiState.Loading, WatchConnectUiState.SessionEnded), states)
+            assertEquals(
+                listOf(WatchConnectUiState.Loading, WatchConnectUiState.SessionEnded(testAccounts = emptyList())),
+                states,
+            )
         }
 
     @Test
@@ -175,8 +180,8 @@ internal class WatchConnectPresenterTest {
         runCurrent()
 
         // Then
-        assertEquals(WatchConnectUiState.SessionEnded, presenter.uiState.value)
-        assertFalse(WatchConnectUiState.Welcome in states)
+        assertEquals(WatchConnectUiState.SessionEnded(testAccounts = emptyList()), presenter.uiState.value)
+        assertFalse(WatchConnectUiState.Welcome(testAccounts = emptyList()) in states)
     }
 
     @Test
@@ -210,7 +215,7 @@ internal class WatchConnectPresenterTest {
         // Then
         assertEquals(
             listOf(
-                WatchConnectUiState.Welcome,
+                WatchConnectUiState.Welcome(testAccounts = emptyList()),
                 WatchConnectUiState.Connecting,
                 WatchConnectUiState.DownloadingPlan,
                 WatchConnectUiState.SignedIn,
@@ -252,7 +257,7 @@ internal class WatchConnectPresenterTest {
             // Then
             assertEquals(
                 listOf(
-                    WatchConnectUiState.Welcome,
+                    WatchConnectUiState.Welcome(testAccounts = emptyList()),
                     WatchConnectUiState.Connecting,
                     WatchConnectUiState.DownloadingPlan,
                     WatchConnectUiState.SignedIn,
@@ -307,7 +312,7 @@ internal class WatchConnectPresenterTest {
         // Then
         assertEquals(
             listOf(
-                WatchConnectUiState.SessionEnded,
+                WatchConnectUiState.SessionEnded(testAccounts = emptyList()),
                 WatchConnectUiState.Connecting,
                 WatchConnectUiState.DownloadingPlan,
                 WatchConnectUiState.SignedIn,
@@ -330,7 +335,7 @@ internal class WatchConnectPresenterTest {
         runCurrent()
 
         // Then
-        assertEquals(WatchConnectUiState.SessionEnded, presenter.uiState.value)
+        assertEquals(WatchConnectUiState.SessionEnded(testAccounts = emptyList()), presenter.uiState.value)
     }
 
     @Test
@@ -479,7 +484,7 @@ internal class WatchConnectPresenterTest {
         // Then
         assertEquals(
             listOf(
-                WatchConnectUiState.Welcome,
+                WatchConnectUiState.Welcome(testAccounts = emptyList()),
                 WatchConnectUiState.GettingCode,
                 WatchConnectUiState.Code(
                     code = "K7M 2QD",
@@ -808,7 +813,7 @@ internal class WatchConnectPresenterTest {
 
         // Then
         assertEquals(1, cancelledWaits)
-        assertEquals(WatchConnectUiState.Welcome, presenter.uiState.value)
+        assertEquals(WatchConnectUiState.Welcome(testAccounts = emptyList()), presenter.uiState.value)
         assertEquals(listOf(startedEvent(CODE_METHOD), dismissedEvent), trackedEvents)
     }
 
@@ -827,7 +832,7 @@ internal class WatchConnectPresenterTest {
         runCurrent()
 
         // Then
-        assertEquals(WatchConnectUiState.SessionEnded, presenter.uiState.value)
+        assertEquals(WatchConnectUiState.SessionEnded(testAccounts = emptyList()), presenter.uiState.value)
     }
 
     @Test
@@ -909,7 +914,7 @@ internal class WatchConnectPresenterTest {
         runCurrent()
 
         // Then
-        assertEquals(WatchConnectUiState.Welcome, presenter.uiState.value)
+        assertEquals(WatchConnectUiState.Welcome(testAccounts = emptyList()), presenter.uiState.value)
     }
 
     @Test
@@ -924,6 +929,512 @@ internal class WatchConnectPresenterTest {
         assertEquals(WatchConnectUiState.Loading, presenter.uiState.value)
     }
 
+    @Test
+    fun `GIVEN a build with the test accounts WHEN opening the app THEN offers each of them`() = runTest {
+        // Given
+        prepareScenario(isTestSignInAvailable = true)
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(
+            WatchConnectUiState.Welcome(testAccounts = listOf(TestAccount.FREE, TestAccount.PRO)),
+            presenter.uiState.value,
+        )
+    }
+
+    @Test
+    fun `GIVEN a build with the test accounts WHEN the session ended THEN offers each of them there too`() = runTest {
+        // Given
+        prepareScenario(
+            accountState = WatchAccountState.ENDED,
+            isTestSignInAvailable = true,
+        )
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(
+            WatchConnectUiState.SessionEnded(testAccounts = listOf(TestAccount.FREE, TestAccount.PRO)),
+            presenter.uiState.value,
+        )
+    }
+
+    @Test
+    fun `GIVEN a test sign-in still running WHEN choosing a test account THEN signs in to it and says it connects`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignIn = { awaitCancellation() },
+            )
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+            runCurrent()
+
+            // Then
+            assertEquals(WatchConnectUiState.Connecting, presenter.uiState.value)
+            assertEquals(listOf(TestAccount.PRO), testSignIns)
+            assertEquals(0, startedLinks)
+        }
+
+    @Test
+    fun `GIVEN a test sign-in that works WHEN choosing a test account THEN downloads the plan and opens the reading`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignIn = ::signInToTestAccountInOneSecond,
+                download = ::downloadInTwoSeconds,
+            )
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.FREE))
+            advanceTimeBy(4.seconds)
+
+            // Then
+            assertEquals(
+                listOf(
+                    WatchConnectUiState.Welcome(testAccounts = TestAccount.entries),
+                    WatchConnectUiState.Connecting,
+                    WatchConnectUiState.DownloadingPlan,
+                    WatchConnectUiState.SignedIn,
+                ),
+                states.withoutLoading(),
+            )
+            assertEquals(listOf(TestAccount.FREE), testSignIns)
+            assertEquals(1, downloads)
+        }
+
+    @Test
+    fun `GIVEN a test sign-in that works WHEN it ends THEN tracks nothing and starts no connection by the phone`() =
+        runTest {
+            // Given
+            prepareScenario(isTestSignInAvailable = true)
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+            runCurrent()
+
+            // Then
+            assertEquals(WatchConnectUiState.SignedIn, presenter.uiState.value)
+            assertEquals(emptyList(), trackedEvents)
+            assertEquals(0, startedLinks)
+            assertEquals(emptyList(), codesSentToPhone)
+        }
+
+    @Test
+    fun `GIVEN an account known a moment after the test sign-in WHEN signing in THEN waits for it downloading`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignIn = {
+                    backgroundScope.launch {
+                        delay(2.seconds)
+                        connectAccount()
+                    }
+                    Result.success(Unit)
+                },
+            )
+            runCurrent()
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+            advanceTimeBy(1.seconds)
+            val stateBeforeTheAccount = presenter.uiState.value
+            val downloadsBeforeTheAccount = downloads
+
+            // When
+            advanceTimeBy(2.seconds)
+
+            // Then
+            assertEquals(WatchConnectUiState.DownloadingPlan, stateBeforeTheAccount)
+            assertEquals(0, downloadsBeforeTheAccount)
+            assertEquals(WatchConnectUiState.SignedIn, presenter.uiState.value)
+            assertEquals(1, downloads)
+        }
+
+    @Test
+    fun `GIVEN a slow first download after a test sign-in WHEN it takes over 20 seconds THEN goes to the reading`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                download = { awaitCancellation() },
+            )
+            runCurrent()
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+            advanceTimeBy(19.seconds)
+            val stateWhileWaiting = presenter.uiState.value
+
+            // When
+            advanceTimeBy(2.seconds)
+
+            // Then
+            assertEquals(WatchConnectUiState.DownloadingPlan, stateWhileWaiting)
+            assertEquals(WatchConnectUiState.SignedIn, presenter.uiState.value)
+        }
+
+    @Test
+    fun `GIVEN a session that ended WHEN signing in to a test account THEN the end is not shown anymore`() = runTest {
+        // Given
+        prepareScenario(
+            accountState = WatchAccountState.ENDED,
+            isTestSignInAvailable = true,
+            testSignIn = ::signInToTestAccountInOneSecond,
+            download = ::downloadInTwoSeconds,
+        )
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+        advanceTimeBy(4.seconds)
+
+        // Then
+        assertEquals(
+            listOf(
+                WatchConnectUiState.SessionEnded(testAccounts = TestAccount.entries),
+                WatchConnectUiState.Connecting,
+                WatchConnectUiState.DownloadingPlan,
+                WatchConnectUiState.SignedIn,
+            ),
+            states.withoutLoading(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a test sign-in that fails WHEN choosing a test account THEN says it failed and tracks nothing`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignIn = ::failTestSignIn,
+            )
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+            runCurrent()
+
+            // Then
+            assertEquals(WatchConnectUiState.Failed, presenter.uiState.value)
+            assertEquals(emptyList(), trackedEvents)
+            assertEquals(0, downloads)
+        }
+
+    @Test
+    fun `GIVEN a test sign-in that failed WHEN trying again THEN signs in to the same account and not by the phone`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignIn = ::failFirstTestSignIn,
+            )
+            runCurrent()
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.FREE))
+            runCurrent()
+            val stateAfterTheFailure = presenter.uiState.value
+
+            // When
+            presenter.onEvent(WatchConnectUiEvent.OnRetryClick)
+            runCurrent()
+
+            // Then
+            assertEquals(WatchConnectUiState.Failed, stateAfterTheFailure)
+            assertEquals(listOf(TestAccount.FREE, TestAccount.FREE), testSignIns)
+            assertEquals(WatchConnectUiState.SignedIn, presenter.uiState.value)
+            assertEquals(0, startedLinks)
+            assertEquals(emptyList(), trackedEvents)
+        }
+
+    @Test
+    fun `GIVEN a test sign-in that failed WHEN trying again THEN says it connects while it runs`() = runTest {
+        // Given
+        prepareScenario(
+            isTestSignInAvailable = true,
+            testSignIn = { if (testSignIns.size == 1) failTestSignIn() else awaitCancellation() },
+        )
+        runCurrent()
+        presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchConnectUiEvent.OnRetryClick)
+        runCurrent()
+
+        // Then
+        assertEquals(WatchConnectUiState.Connecting, presenter.uiState.value)
+    }
+
+    @Test
+    fun `GIVEN a test sign-in that failed WHEN using a code THEN starts a connection by the phone and tracks it`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignIn = ::failTestSignIn,
+                connection = ::waitForApproval,
+            )
+            runCurrent()
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchConnectUiEvent.OnUseCodeClick)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                WatchConnectUiState.Code(
+                    code = "K7M 2QD",
+                    validMinutes = 10,
+                ),
+                presenter.uiState.value,
+            )
+            assertEquals(1, startedLinks)
+            assertEquals(listOf(startedEvent(CODE_METHOD)), trackedEvents)
+            assertEquals(listOf(TestAccount.PRO), testSignIns)
+        }
+
+    @Test
+    fun `GIVEN a code attempt that failed after a failed test sign-in WHEN trying again THEN gets a code again`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignIn = ::failTestSignIn,
+                startResults = listOf(
+                    WatchLinkStartResult.Failed,
+                    WatchLinkStartResult.Started(link(FIRST_CODE)),
+                ),
+                connection = ::waitForApproval,
+            )
+            runCurrent()
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+            runCurrent()
+            presenter.onEvent(WatchConnectUiEvent.OnUseCodeClick)
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchConnectUiEvent.OnRetryClick)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(TestAccount.PRO), testSignIns)
+            assertEquals(2, startedLinks)
+            assertEquals(
+                WatchConnectUiState.Code(
+                    code = "K7M 2QD",
+                    validMinutes = 10,
+                ),
+                presenter.uiState.value,
+            )
+            assertEquals(emptyList(), codesSentToPhone)
+        }
+
+    @Test
+    fun `GIVEN a phone attempt that failed after a failed test sign-in WHEN trying again THEN asks the phone again`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignIn = ::failTestSignIn,
+                startResults = listOf(
+                    WatchLinkStartResult.Failed,
+                    WatchLinkStartResult.Started(link(FIRST_CODE)),
+                ),
+                phoneAnswer = { awaitCancellation() },
+                connection = ::waitForApproval,
+            )
+            runCurrent()
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+            runCurrent()
+            presenter.onEvent(WatchConnectUiEvent.OnConnectClick)
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchConnectUiEvent.OnRetryClick)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(TestAccount.PRO), testSignIns)
+            assertEquals(listOf(FIRST_CODE), codesSentToPhone)
+            assertEquals(WatchConnectUiState.Connecting, presenter.uiState.value)
+        }
+
+    @Test
+    fun `GIVEN a build without the test accounts WHEN a test account click arrives THEN signs in to nothing`() =
+        runTest {
+            // Given
+            prepareScenario()
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+            runCurrent()
+
+            // Then
+            assertEquals(emptyList(), testSignIns)
+            assertEquals(listOf(WatchConnectUiState.Welcome(testAccounts = emptyList())), states.withoutLoading())
+            assertEquals(emptyList(), trackedEvents)
+            assertEquals(0, downloads)
+        }
+
+    @Test
+    fun `GIVEN a test sign-in still running WHEN the test account is chosen again THEN signs in only once`() = runTest {
+        // Given
+        prepareScenario(
+            isTestSignInAvailable = true,
+            testSignIn = { awaitCancellation() },
+        )
+        runCurrent()
+        presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(TestAccount.PRO), testSignIns)
+        assertEquals(WatchConnectUiState.Connecting, presenter.uiState.value)
+    }
+
+    @Test
+    fun `GIVEN two clicks before the screen changes WHEN choosing a test account THEN signs in only once`() = runTest {
+        // Given
+        prepareScenario(isTestSignInAvailable = true)
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+        presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.FREE))
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(TestAccount.PRO), testSignIns)
+        assertEquals(1, downloads)
+    }
+
+    @Test
+    fun `GIVEN a code on screen WHEN a test account click arrives THEN keeps the code and signs in to nothing`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                connection = ::waitForApproval,
+            )
+            presenter.onEvent(WatchConnectUiEvent.OnUseCodeClick)
+            runCurrent()
+            val stateWithTheCode = presenter.uiState.value
+
+            // When
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+            runCurrent()
+
+            // Then
+            assertEquals(emptyList(), testSignIns)
+            assertEquals(stateWithTheCode, presenter.uiState.value)
+            assertEquals(0, cancelledWaits)
+        }
+
+    @Test
+    fun `GIVEN a test sign-in that failed WHEN going back THEN returns to the start with the test accounts`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignIn = ::failTestSignIn,
+            )
+            runCurrent()
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchConnectUiEvent.OnBack)
+            runCurrent()
+
+            // Then
+            assertEquals(WatchConnectUiState.Welcome(testAccounts = TestAccount.entries), presenter.uiState.value)
+            assertEquals(listOf(dismissedEvent), trackedEvents)
+        }
+
+    @Test
+    fun `GIVEN a session that ended and a test sign-in that failed WHEN going back THEN still says it ended`() =
+        runTest {
+            // Given
+            prepareScenario(
+                accountState = WatchAccountState.ENDED,
+                isTestSignInAvailable = true,
+                testSignIn = ::failTestSignIn,
+            )
+            runCurrent()
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchConnectUiEvent.OnBack)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                WatchConnectUiState.SessionEnded(testAccounts = TestAccount.entries),
+                presenter.uiState.value,
+            )
+        }
+
+    @Test
+    fun `GIVEN a failed test sign-in that was left WHEN trying again THEN connects through the phone`() = runTest {
+        // Given
+        prepareScenario(
+            isTestSignInAvailable = true,
+            testSignIn = ::failTestSignIn,
+            phoneAnswer = { awaitCancellation() },
+            connection = ::waitForApproval,
+        )
+        runCurrent()
+        presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+        runCurrent()
+        presenter.onEvent(WatchConnectUiEvent.OnBack)
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchConnectUiEvent.OnRetryClick)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(TestAccount.PRO), testSignIns)
+        assertEquals(1, startedLinks)
+        assertEquals(listOf(FIRST_CODE), codesSentToPhone)
+        assertEquals(listOf(dismissedEvent, startedEvent(PAIRED_PHONE_METHOD)), trackedEvents)
+    }
+
+    @Test
+    fun `GIVEN a test sign-in still running WHEN going back THEN returns to the start and its answer is ignored`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignIn = ::signInToTestAccountInOneSecond,
+            )
+            runCurrent()
+            presenter.onEvent(WatchConnectUiEvent.OnTestAccountClick(TestAccount.PRO))
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchConnectUiEvent.OnBack)
+            advanceTimeBy(2.seconds)
+
+            // Then
+            assertEquals(WatchConnectUiState.Welcome(testAccounts = TestAccount.entries), presenter.uiState.value)
+            assertEquals(0, downloads)
+        }
+
     private fun List<WatchConnectUiState>.withoutLoading(): List<WatchConnectUiState> =
         filterNot { state -> state == WatchConnectUiState.Loading }
 
@@ -935,6 +1446,25 @@ internal class WatchConnectPresenterTest {
     private fun connectAccount() {
         userId.value = USER_ID
         accountRepository.state.value = WatchAccountState.CONNECTED
+    }
+
+    // KeepWatchAccount saves the account as connected once the session exists.
+    private fun signInToTestAccount(): Result<Unit> {
+        connectAccount()
+        return Result.success(Unit)
+    }
+
+    private suspend fun signInToTestAccountInOneSecond(): Result<Unit> {
+        delay(1.seconds)
+        return signInToTestAccount()
+    }
+
+    private fun failTestSignIn(): Result<Unit> = Result.failure(IllegalStateException("no test account"))
+
+    private fun failFirstTestSignIn(): Result<Unit> = if (testSignIns.size == 1) {
+        failTestSignIn()
+    } else {
+        signInToTestAccount()
     }
 
     private suspend fun waitForApproval(): WatchLinkConnectionResult = try {
@@ -990,6 +1520,8 @@ internal class WatchConnectPresenterTest {
         connection: suspend () -> WatchLinkConnectionResult = { signIn() },
         download: suspend () -> SyncOnceResult = { SyncOnceResult.COMPLETED },
         openOnPhoneAnswer: () -> OpenOnPhoneResult = { OpenOnPhoneResult.OPENED },
+        isTestSignInAvailable: Boolean = false,
+        testSignIn: suspend () -> Result<Unit> = { signInToTestAccount() },
     ) {
         startedLinks = 0
         cancelledWaits = 0
@@ -999,6 +1531,7 @@ internal class WatchConnectPresenterTest {
         trackedEvents = mutableListOf()
         codesSentToPhone = mutableListOf()
         openedDestinations = mutableListOf()
+        testSignIns = mutableListOf()
         screenScope = CoroutineScope(
             backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext.job),
         )
@@ -1021,6 +1554,11 @@ internal class WatchConnectPresenterTest {
                 openOnPhoneAnswer()
             },
             trackEvent = { name, params -> trackedEvents += name to params },
+            signInToTestAccount = { account ->
+                testSignIns += account
+                testSignIn()
+            },
+            isTestSignInAvailable = { isTestSignInAvailable },
         )
         states = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { presenter.uiState.collect(states::add) }

@@ -13,6 +13,13 @@ struct WatchApp: App {
         }
         #endif
         WatchKoinKt.initializeKoinForWatch(firebaseServices: WatchFirebase.start())
+        #if DEBUG
+        // `-TestAccount free|pro` starts a Debug build signed in to that test account (docs/getting-started.md). A launch
+        // without the argument only reads one default, and the shared code ignores a build without the developers' secret.
+        if let accountName = UserDefaults.standard.string(forKey: "TestAccount") {
+            WatchKoinKt.signInToTestAccountAtLaunch(accountName: accountName)
+        }
+        #endif
         WatchGlancePublisher.start()
     }
 
