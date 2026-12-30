@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesCompletedBadge
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesTile
+import com.quare.bibleplanner.android.designsystem.episode.continueEpisodeLabel
 import com.quare.bibleplanner.android.designsystem.episode.episodeProgressLabel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiState
 
@@ -89,7 +90,7 @@ internal fun EpisodeSeriesHeader(
                     modifier = Modifier.padding(end = 8.dp),
                 )
                 Text(
-                    text = continueLabel(
+                    text = continueEpisodeLabel(
                         kind = continueAction.kind,
                         episodeNumber = continueAction.episodeNumber,
                     ),

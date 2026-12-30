@@ -2,6 +2,7 @@ package com.quare.bibleplanner.android.feature.books
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 
 // Why: the narrowest card across a hinge that still holds its icon beside the favorite button.
@@ -15,7 +16,7 @@ private val minFoldCardWidth = 72.dp
 internal fun getBooksColumnCount(
     layoutFormat: BookLayoutFormat,
     isWide: Boolean,
-    foldColumns: BooksFoldColumns?,
+    foldColumns: FoldListColumns?,
     gridSpacing: Dp,
 ): Int {
     val phoneGridColumns = when (layoutFormat) {
@@ -39,7 +40,7 @@ internal fun getBooksColumnCount(
 
 // Why: the grid has one gap for every column, as wide as the hinge when the hinge takes more room than the spacing.
 private fun getCardsPerHalf(
-    foldColumns: BooksFoldColumns,
+    foldColumns: FoldListColumns,
     gridSpacing: Dp,
     phoneGridColumns: Int,
 ): Int {

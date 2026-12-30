@@ -1,3 +1,4 @@
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Localization;
 
 namespace BiblePlanner.Client.EditProfile;
@@ -21,7 +22,11 @@ public enum EditProfileMessage
 
 public sealed record PhotoAction(string Type, EditProfileMessage Message)
 {
-    public string Text(AppStrings strings) => TextOf(Message, strings);
+    public AppNotice ToNotice(AppStrings strings) =>
+        new(IsRefused ? NoticeKind.Error : NoticeKind.Success, TextOf(Message, strings));
+
+    /// <summary>The picked photo can't be used.</summary>
+    public bool IsRefused => Message is EditProfileMessage.PHOTO_UNREADABLE or EditProfileMessage.PHOTO_TOO_LARGE;
 
     public static string TextOf(EditProfileMessage message, AppStrings strings) =>
         strings.Get($"edit_profile_{message.ToString().ToLowerInvariant()}");

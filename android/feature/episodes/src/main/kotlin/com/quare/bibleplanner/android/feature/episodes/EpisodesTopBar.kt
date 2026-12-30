@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CheckCircle
@@ -31,6 +29,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
+import com.quare.bibleplanner.android.designsystem.fold.foldListSidePadding
+import com.quare.bibleplanner.android.designsystem.fold.foldListTopBarInsets
+import com.quare.bibleplanner.android.designsystem.fold.foldListTopBarWidth
 import com.quare.bibleplanner.android.designsystem.search.ListFilterButton
 import com.quare.bibleplanner.android.designsystem.search.ListMenuGroup
 import com.quare.bibleplanner.android.designsystem.search.ListMenuOption
@@ -42,15 +44,14 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterT
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 
-private val topBarMaxWidth = 800.dp
 private val topBarMinTopPadding = 16.dp
-private val barSidePadding = 16.dp
 
 // Why: the tab has no title, like Books: the search field is its top bar.
 @Composable
 internal fun EpisodesTopBar(
     state: EpisodesUiState,
     isScrolled: Boolean,
+    foldColumns: FoldListColumns?,
     isVoiceSearchAvailable: Boolean,
     onEvent: (EpisodesUiEvent) -> Unit,
 ) {
@@ -65,19 +66,18 @@ internal fun EpisodesTopBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-            contentAlignment = Alignment.Center,
+                .foldListTopBarInsets(foldColumns),
+            contentAlignment = if (foldColumns == null) Alignment.Center else Alignment.CenterStart,
         ) {
             val loaded = state as? EpisodesUiState.Loaded
             Row(
                 modifier = Modifier
-                    .widthIn(max = topBarMaxWidth)
-                    .fillMaxWidth()
+                    .foldListTopBarWidth(foldColumns)
                     .background(MaterialTheme.colorScheme.background)
                     .padding(
-                        start = barSidePadding,
+                        start = foldListSidePadding,
                         top = statusBarTop.coerceAtLeast(topBarMinTopPadding),
-                        end = barSidePadding,
+                        end = if (foldColumns == null) foldListSidePadding else 0.dp,
                         bottom = 8.dp,
                     ),
                 verticalAlignment = Alignment.CenterVertically,

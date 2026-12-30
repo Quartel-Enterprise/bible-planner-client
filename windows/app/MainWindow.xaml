@@ -26,7 +26,12 @@
             BackRequested="OnBackRequested"
             IsBackButtonVisible="False">
             <TitleBar.IconSource>
-                <ImageIconSource ImageSource="ms-appx:///Assets/AppIcon.ico" />
+                <ImageIconSource>
+                    <ImageIconSource.ImageSource>
+                        <!-- A picture of its own: from the .ico it takes the smallest one, whatever the display's scale. -->
+                        <BitmapImage UriSource="ms-appx:///Assets/TitleIcon.png" />
+                    </ImageIconSource.ImageSource>
+                </ImageIconSource>
             </TitleBar.IconSource>
         </TitleBar>
 
@@ -100,10 +105,14 @@
                         <ResourceDictionary>
                             <ResourceDictionary.ThemeDictionaries>
                                 <ResourceDictionary x:Key="Light">
+                                    <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
                                     <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
+                                    <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
                                 </ResourceDictionary>
                                 <ResourceDictionary x:Key="Default">
+                                    <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
                                     <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
+                                    <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
                                 </ResourceDictionary>
                             </ResourceDictionary.ThemeDictionaries>
                         </ResourceDictionary>

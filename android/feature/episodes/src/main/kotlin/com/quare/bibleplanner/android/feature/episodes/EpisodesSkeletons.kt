@@ -21,6 +21,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
+import com.quare.bibleplanner.android.designsystem.fold.foldListColumnSpacing
+import com.quare.bibleplanner.android.designsystem.fold.foldListSidePadding
+import com.quare.bibleplanner.android.designsystem.fold.toArrangement
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
 import com.quare.bibleplanner.android.designsystem.skeleton.SkeletonBox
@@ -32,6 +36,7 @@ private const val ART_ASPECT_RATIO = 16f / 9f
 private const val SERIES_ROW_COUNT = 6
 private const val EPISODE_ROW_COUNT = 5
 private val skeletonMaxWidth = 800.dp
+private val seriesThumbnailWidth = 88.dp
 private val artShape = RoundedCornerShape(12.dp)
 private val lineShape = RoundedCornerShape(4.dp)
 private val lineHeight = 12.dp
@@ -39,8 +44,19 @@ private val titleLineHeight = 16.dp
 
 // Why: blocks where the series rows will be, so the tab keeps its shape while the catalog loads instead of a spinner.
 @Composable
-internal fun EpisodesListSkeleton(modifier: Modifier = Modifier) {
-    EpisodesSkeletonColumn(modifier = modifier) {
+internal fun EpisodesListSkeleton(
+    foldColumns: FoldListColumns?,
+    modifier: Modifier = Modifier,
+) {
+    EpisodesSkeletonColumn(
+        modifier = if (foldColumns == null) {
+            modifier.widthIn(max = skeletonMaxWidth)
+        } else {
+            modifier
+        },
+        startPadding = foldColumns?.startPadding ?: foldListSidePadding,
+        endPadding = foldColumns?.endPadding ?: foldListSidePadding,
+    ) {
         SkeletonBox(
             shape = lineShape,
             modifier = Modifier
@@ -48,17 +64,33 @@ internal fun EpisodesListSkeleton(modifier: Modifier = Modifier) {
                 .width(96.dp)
                 .height(lineHeight),
         )
-        SkeletonRowsColumn(
-            count = SERIES_ROW_COUNT,
-            thumbnailWidth = 88.dp,
-        )
+        if (foldColumns == null) {
+            SkeletonRowsColumn(
+                count = SERIES_ROW_COUNT,
+                thumbnailWidth = seriesThumbnailWidth,
+            )
+        } else {
+            Row(horizontalArrangement = foldColumns.toArrangement(foldListColumnSpacing)) {
+                repeat(FOLD_COLUMN_COUNT) {
+                    SkeletonRowsColumn(
+                        modifier = Modifier.weight(1f),
+                        count = SERIES_ROW_COUNT,
+                        thumbnailWidth = seriesThumbnailWidth,
+                    )
+                }
+            }
+        }
     }
 }
 
 // Why: the header and the first episode rows of a series page, where they will be once it loads.
 @Composable
 internal fun EpisodeSeriesSkeleton(modifier: Modifier = Modifier) {
-    EpisodesSkeletonColumn(modifier = modifier) {
+    EpisodesSkeletonColumn(
+        modifier = modifier.widthIn(max = skeletonMaxWidth),
+        startPadding = foldListSidePadding,
+        endPadding = foldListSidePadding,
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -91,17 +123,18 @@ internal fun EpisodeSeriesSkeleton(modifier: Modifier = Modifier) {
 @Composable
 private fun EpisodesSkeletonColumn(
     modifier: Modifier,
+    startPadding: Dp,
+    endPadding: Dp,
     content: @Composable () -> Unit,
 ) {
     val shimmer = rememberShimmer(shimmerBounds = ShimmerBounds.Window)
     Column(
         modifier = modifier
-            .widthIn(max = skeletonMaxWidth)
             .fillMaxWidth()
             .padding(
-                start = 16.dp,
+                start = startPadding,
                 top = 8.dp,
-                end = 16.dp,
+                end = endPadding,
             ).shimmer(customShimmer = shimmer)
             .clearAndSetSemantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -114,8 +147,12 @@ private fun EpisodesSkeletonColumn(
 private fun SkeletonRowsColumn(
     count: Int,
     thumbnailWidth: Dp,
+    modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(segmentedListGap)) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(segmentedListGap),
+    ) {
         repeat(count) { index ->
             // Why: the row's own container, so the blocks sit on the same surface the loaded rows will.
             Row(

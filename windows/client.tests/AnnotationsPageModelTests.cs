@@ -180,6 +180,7 @@ public sealed class AnnotationsPageModelTests
         var empty = Content with { TotalCount = 0, ShownCount = 0, Groups = [] };
         Update(empty);
         Assert.Equal((true, "Nothing marked yet", ""), (_model.IsEmpty, _model.EmptyTitle, _model.NoResultsTitle));
+        Assert.StartsWith("While reading, click a verse", _model.EmptyMessage, StringComparison.Ordinal);
 
         Update(empty with { OtherVersions = [new("NAA", "NAA", 2)] });
         Assert.Equal((true, "Nothing marked in this version"), (_model.IsEmpty, _model.EmptyTitle));

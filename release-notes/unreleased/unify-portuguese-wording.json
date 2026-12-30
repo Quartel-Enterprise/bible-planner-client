@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "text": {
+        "en": "The app's texts in Portuguese now use the same words on every screen, such as \"Excluir\", \"Buscar\" and \"Anotações\".",
+        "pt": "Os textos do app agora usam as mesmas palavras em todas as telas, como \"Excluir\", \"Buscar\" e \"Anotações\".",
+        "es": "Los textos de la app en portugués ahora usan las mismas palabras en todas las pantallas, como \"Excluir\", \"Buscar\" y \"Anotações\"."
+      }
+    }
+  ]
+}

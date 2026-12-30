@@ -2,7 +2,9 @@ package com.quare.bibleplanner.core.episodes.data.datasource
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
+import com.quare.bibleplanner.core.episodes.data.model.EpisodeFileUrlsModel
 import com.quare.bibleplanner.core.episodes.data.repository.EpisodeGrant
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import io.ktor.http.decodeURLPart
 
 // Why: the transfer of an episode's files into its version folder, which the download repository keeps track of.
@@ -18,26 +20,34 @@ internal class EpisodeFilesDownloader(
      * pictures fill the first tenth of the progress and the audio the rest.
      */
     suspend fun downloadAll(
-        files: List<String>,
-        audio: String,
+        files: EpisodeFileUrlsModel,
+        drawingUrl: String?,
+        languageTag: String,
         baseUrl: String,
         basePath: String,
         grant: EpisodeGrant,
         onProgress: (Float) -> Unit,
     ): Long {
-        var sizeBytes = 0L
         onProgress(0f)
-        files.forEachIndexed { index, url ->
+        var sizeBytes = downloadDrawing(
+            drawingUrl = drawingUrl,
+            thumbnailUrl = files.thumbnail,
+            languageTag = languageTag,
+            baseUrl = baseUrl,
+            basePath = basePath,
+        )
+        val smallFiles = listOfNotNull(files.thumbnail) + files.others
+        smallFiles.forEachIndexed { index, url ->
             sizeBytes += downloadFile(
                 url = url,
                 baseUrl = baseUrl,
                 basePath = basePath,
                 grant = grant,
             )
-            onProgress(SMALL_FILES_SHARE * (index + 1) / files.size)
+            onProgress(SMALL_FILES_SHARE * (index + 1) / smallFiles.size)
         }
         sizeBytes += downloadAudio(
-            url = audio,
+            url = files.audio,
             baseUrl = baseUrl,
             basePath = basePath,
             grant = grant,
@@ -83,6 +93,41 @@ internal class EpisodeFilesDownloader(
         return fileStore.sizeOf(path)
     }
 
+    /*
+     * Why: the drawing is public and sits outside the episode's folder, so it is fetched with no grant and kept in the
+     * place of the painted thumbnail the timeline names, which is then on the device already: the system player shows the
+     * drawing offline too. When it can't be fetched, the painted one is downloaded next. One the timeline names outside
+     * the language's folder is shared with the other languages or the scenes, so it is left as the timeline names it.
+     */
+    private suspend fun downloadDrawing(
+        drawingUrl: String?,
+        thumbnailUrl: String?,
+        languageTag: String,
+        baseUrl: String,
+        basePath: String,
+    ): Long {
+        val relativePath = thumbnailUrl
+            ?.let { url ->
+                toRelativePathOrNull(
+                    url = url,
+                    baseUrl = baseUrl,
+                )
+            }?.takeIf { path -> path.startsWith("$languageTag/") }
+        if (drawingUrl == null || relativePath == null) return 0L
+        val path = "$basePath/$relativePath"
+        // Why: the picture is the language's own, so one a stopped download already brought still counts.
+        if (fileStore.hasFile(path)) return fileStore.sizeOf(path)
+        return suspendRunCatching {
+            writeFile(
+                url = drawingUrl,
+                path = path,
+            )
+        }.getOrElse { throwable ->
+            logger.w(throwable) { "Could not download the episode's drawing, keeping its painted thumbnail" }
+            0L
+        }
+    }
+
     // Why: a file the timeline places outside the episode's folder isn't covered by its grant.
     private fun toRelativePathOrNull(
         url: String,
@@ -105,18 +150,27 @@ internal class EpisodeFilesDownloader(
             logger.w { "Skipping the episode file $url outside its folder" }
             return 0L
         }
-        val path = "$basePath/$relativePath"
-        /*
-         * Why: a versioned file never changes, so one already on disk (a picture another language shares) is kept,
-         * and counted only in the size of the download that brought it, so the list's total counts it once.
-         */
+        return writeFile(
+            url = sign(
+                url = url,
+                grant = grant,
+            ),
+            path = "$basePath/$relativePath",
+        )
+    }
+
+    /*
+     * Why: a versioned file never changes, so one already on disk (a picture another language shares) is kept,
+     * and counted only in the size of the download that brought it, so the list's total counts it once.
+     */
+    private suspend fun writeFile(
+        url: String,
+        path: String,
+    ): Long {
         if (fileStore.hasFile(path)) return 0L
         fileStore.writeFile(path) { sink ->
             remoteDataSource.downloadFile(
-                url = sign(
-                    url = url,
-                    grant = grant,
-                ),
+                url = url,
                 destination = sink,
                 onBytes = { _, _ -> },
             )

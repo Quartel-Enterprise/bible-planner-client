@@ -21,6 +21,8 @@ sealed interface ReadContentUiState {
             val selectedBibleVersionName: String,
             val downloadStatus: DownloadStatusModel,
             val versionSizeInBytes: Long?,
+            // Why: a download without a connection keeps trying for minutes before it stops, with nothing to show for it.
+            val isDownloadStalled: Boolean,
         ) : Error
     }
 }

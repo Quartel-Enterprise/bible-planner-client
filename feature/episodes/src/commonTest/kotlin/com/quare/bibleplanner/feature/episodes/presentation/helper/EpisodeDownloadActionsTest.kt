@@ -4,8 +4,6 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
-import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -99,7 +97,7 @@ internal class EpisodeDownloadActionsTest {
         }
 
     @Test
-    fun `GIVEN a signed-out user WHEN downloading THEN opens the paywall and the login warning without downloading`() =
+    fun `GIVEN a signed-out user WHEN downloading THEN opens the paywall without downloading`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(userId = null)
@@ -115,7 +113,6 @@ internal class EpisodeDownloadActionsTest {
             assertEquals(
                 listOf<NavigationCommand>(
                     NavigationCommand.Navigate(PaywallNavRoute(PaywallEntrySource.EPISODES)),
-                    NavigationCommand.Navigate(LoginWarningNavRoute(LoginWarningReason.Episodes.key)),
                 ),
                 commands,
             )

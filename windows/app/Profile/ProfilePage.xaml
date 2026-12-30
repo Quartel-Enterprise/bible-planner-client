@@ -141,13 +141,13 @@
                         Subtitle="{x:Bind Model.ReadingReminder, Mode=OneWay}" />
                     <local:ProfileRow
                         x:Name="StudySuggestionRow"
-                        Glyph="&#xE945;"
+                        Drawing="Sparkle"
                         Item="StudySuggestion"
                         Opened="OnOpened"
                         Subtitle="{x:Bind Model.StudySuggestion, Mode=OneWay}" />
                     <local:ProfileRow
                         x:Name="WatchRow"
-                        Glyph="&#xE916;"
+                        Drawing="Watch"
                         Item="Watch"
                         Opened="OnOpened"
                         Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
@@ -180,7 +180,7 @@
                         Opened="OnOpened" />
                     <local:ProfileRow
                         x:Name="UpdateRow"
-                        Glyph="&#xE777;"
+                        Glyph="&#xE895;"
                         IsBusy="{x:Bind Model.IsBusyWithUpdate, Mode=OneWay}"
                         Item="CheckForUpdate"
                         Opened="OnOpened"

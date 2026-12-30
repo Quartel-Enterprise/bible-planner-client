@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.SubscriptionDetailsNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
+import com.quare.bibleplanner.core.provider.ads.domain.service.RewardedAdService
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -30,6 +31,7 @@ import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.Pen
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanChangeMessage
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanSwitchTiming
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanSwitchUiModel
+import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.ProPerk
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsDialog
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsUiAction
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsUiEvent
@@ -64,8 +66,14 @@ class SubscriptionDetailsViewModel(
     observePendingPlanChange: ObservePendingPlanChange,
     observeSystemTimeZone: ObserveSystemTimeZone,
     networkConnectivityObserver: NetworkConnectivityObserver,
+    rewardedAdService: RewardedAdService,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<SubscriptionDetailsUiEvent>(trackEvent) {
+    // Why: having no ads is only something to gain, or to lose, where there are ads.
+    private val perks: List<ProPerk> = ProPerk.entries.filter { perk ->
+        perk != ProPerk.AD_FREE || rewardedAdService.isSupported
+    }
+
     private val interaction = MutableStateFlow(
         SubscriptionDetailsInteraction(
             isBusy = false,
@@ -177,7 +185,7 @@ class SubscriptionDetailsViewModel(
         if (status == null) return SubscriptionDetailsUiState.Loading
         if (status !is SubscriptionStatus.Pro) {
             current = null
-            return SubscriptionDetailsUiState.Free
+            return SubscriptionDetailsUiState.Free(perks = perks)
         }
         val management = managementOf(status)
         current = CurrentSubscription(
@@ -227,6 +235,7 @@ class SubscriptionDetailsViewModel(
             isOffline = !isOnline,
             isBusy = interaction.isBusy,
             dialog = dialog,
+            perks = perks,
         )
     }
 

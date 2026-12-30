@@ -27,6 +27,9 @@ public static class Visible
     /// <summary>A filled check on what is read, a plain one on what can be marked.</summary>
     public static string ReadGlyph(bool isRead) => isRead ? "\uE930" : "\uE73E";
 
+    /// <summary>Alone, with no text to say what it does: a circle to fill, and the same one with a check once it is finished.</summary>
+    public static string FinishedGlyph(bool isFinished) => isFinished ? "\uE930" : "\uEA3A";
+
     public static string HeartGlyph(bool isFavorite) => isFavorite ? "\uEB52" : "\uEB51";
 
     /// <summary>Pause while a voice reads, play while it doesn't.</summary>
@@ -35,5 +38,12 @@ public static class Visible
     /// <summary>Every line when expanded, or the first few.</summary>
     public static int LinesWhen(bool isExpanded) => isExpanded ? 0 : 4;
 
-    public static double DimWhen(bool isRead) => isRead ? 0.6 : 1;
+    /// <summary>
+    /// Softer once it is read, and still over the 4.5:1 a text needs. Only for the text in the main color: the secondary
+    /// one is this soft already, and any softer would be hard to read.
+    /// </summary>
+    public static double DimWhen(bool isRead) => isRead ? 0.65 : 1;
+
+    /// <summary>For a picture or a color, which has no text to read.</summary>
+    public static double FadeWhen(bool isFaded) => isFaded ? 0.6 : 1;
 }

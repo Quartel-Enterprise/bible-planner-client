@@ -9,7 +9,7 @@
 "connecting" = "Conectando";
 "connected" = "%@ conectado à sua conta";
 "invalid_code" = "Código errado ou vencido. Confira o código no relógio.";
-"too_many_attempts" = "Muitas tentativas. Espere alguns minutos e tente de novo.";
+"too_many_attempts" = "Muitas tentativas. Espere alguns minutos e tente novamente.";
 "account_without_email" = "Sua conta não tem e-mail, então não dá para conectá-la a um relógio.";
-"failed" = "Não foi possível conectar o relógio. Tente de novo.";
+"failed" = "Não foi possível conectar o relógio. Tente novamente.";
 "offline" = "Sem internet. Conecte-se para continuar.";

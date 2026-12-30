@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.tools.agentcli.command
 
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -311,6 +312,96 @@ internal class CommandParserTest {
         // Then
         assertEquals(
             expected = "--limit takes a number",
+            actual = error.message,
+        )
+    }
+
+    @Test
+    fun `GIVEN sign-in free WHEN parsing THEN names the free test account`() {
+        // Given
+        val line = "sign-in free"
+
+        // When
+        val command = parser.parse(line)
+
+        // Then
+        assertEquals(
+            expected = Command.SignIn(account = TestAccount.FREE),
+            actual = command,
+        )
+    }
+
+    @Test
+    fun `GIVEN sign-in pro WHEN parsing THEN names the Pro test account`() {
+        // Given
+        val line = "sign-in pro"
+
+        // When
+        val command = parser.parse(line)
+
+        // Then
+        assertEquals(
+            expected = Command.SignIn(account = TestAccount.PRO),
+            actual = command,
+        )
+    }
+
+    @Test
+    fun `GIVEN sign-in with the account in another case WHEN parsing THEN still names that account`() {
+        // Given
+        val line = "sign-in PRO"
+
+        // When
+        val command = parser.parse(line)
+
+        // Then
+        assertEquals(
+            expected = Command.SignIn(account = TestAccount.PRO),
+            actual = command,
+        )
+    }
+
+    @Test
+    fun `GIVEN sign-in without an account WHEN parsing THEN explains its usage with the accounts that exist`() {
+        // Given
+        val line = "sign-in"
+
+        // When
+        val error = assertFailsWith<IllegalArgumentException> { parser.parse(line) }
+
+        // Then
+        assertEquals(
+            expected = "usage: sign-in <free|pro>",
+            actual = error.message,
+        )
+    }
+
+    @Test
+    fun `GIVEN sign-in with a name that is no test account WHEN parsing THEN explains its usage`() {
+        // Given
+        val line = "sign-in admin"
+
+        // When
+        val error = assertFailsWith<IllegalArgumentException> { parser.parse(line) }
+
+        // Then
+        assertEquals(
+            expected = "usage: sign-in <free|pro>",
+            actual = error.message,
+        )
+    }
+
+    @Test
+    fun `GIVEN sign-in with words after the account WHEN parsing THEN explains its usage`() {
+        // Given
+        val line = "sign-in pro now"
+
+        // When
+        val error = assertFailsWith<IllegalArgumentException> { parser.parse(line) }
+
+        // Then
+        assertEquals(
+            expected = "usage: sign-in <free|pro>",
             actual = error.message,
         )
     }

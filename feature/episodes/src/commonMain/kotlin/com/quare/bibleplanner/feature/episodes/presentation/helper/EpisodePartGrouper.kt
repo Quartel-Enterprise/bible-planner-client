@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.helper
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesPartModel
+import com.quare.bibleplanner.core.episodes.domain.model.isIntroduction
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.isPortugueseBrazil
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePartGroupModel
@@ -18,12 +19,12 @@ internal class EpisodePartGrouper {
         val episodes = series.episodes.distinctBy(EpisodeModel::number).sortedBy(EpisodeModel::number)
         val parts = series.parts.sortedBy(EpisodeSeriesPartModel::firstEpisode)
         val introduction = episodes.filter { episode ->
-            episode.number == INTRODUCTION_NUMBER || parts.none { part -> episode.number in part.toRange() }
+            isIntroduction(episode.number) || parts.none { part -> episode.number in part.toRange() }
         }
         val assignedNumbers = mutableSetOf<Int>()
         val partGroups = parts.mapNotNull { part ->
             episodes
-                .filter { episode -> episode.number != INTRODUCTION_NUMBER && episode.number in part.toRange() }
+                .filter { episode -> !isIntroduction(episode.number) && episode.number in part.toRange() }
                 .filter { episode -> assignedNumbers.add(episode.number) }
                 .takeIf(List<EpisodeModel>::isNotEmpty)
                 ?.let { partEpisodes ->
@@ -53,8 +54,4 @@ internal class EpisodePartGrouper {
                 lastEpisode = lastEpisode,
             )
         }
-
-    private companion object {
-        const val INTRODUCTION_NUMBER = 0
-    }
 }

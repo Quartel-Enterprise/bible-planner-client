@@ -92,6 +92,9 @@ private struct ReadContent: View {
         )
         text(style: style)
             #if os(iOS)
+            // Why: `marginPageInset` grows with `readerWidth`, so the width measured is the room the reader is given, never
+            // its content's: content wider than that would widen the inset, which would widen the content, without end.
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { readerWidth = $0 }
             .background { ReadFoldReader(fold: $verticalFold) }
             #endif
@@ -980,10 +983,7 @@ private struct ReadSkeleton: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 24)
                 ForEach(Array(Self.lineWidths.enumerated()), id: \.offset) { _, width in
-                    SkeletonBlock(height: 16)
-                        .containerRelativeFrame(.horizontal, alignment: .leading) { length, _ in
-                            max((min(length, maxWidth) - 40) * width, 0)
-                        }
+                    SkeletonLine(fraction: width, height: 16)
                 }
             }
             .padding(.horizontal, 20)

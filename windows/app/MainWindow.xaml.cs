@@ -31,13 +31,12 @@ namespace BiblePlanner.App;
 
 public sealed partial class MainWindow : Window
 {
-    private static readonly SizeInt32 InitialSize = new(1180, 800);
-    private static readonly SizeInt32 MinimumSize = new(480, 480);
     // Far longer than a cold start takes, so only a process that hangs meets it.
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(5);
     private const double NoticeMargin = 24;
     private readonly DispatcherTimer _noticeTimer = new() { Interval = NoticeTime };
+    private readonly WindowPlace _place;
     private readonly RouteHost _routes;
     private readonly DialogQueue _dialogs;
     // What stands for an account without a photo, and for no account.
@@ -73,8 +72,6 @@ public sealed partial class MainWindow : Window
     private bool _isClosing;
     private bool _isWantedAgain;
     private bool? _isForeground;
-    // The window's own, back after the full screen with its minimum size and whether it was maximized.
-    private AppWindowPresenter? _windowedPresenter;
 
     public MainWindow()
     {
@@ -82,8 +79,7 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon("Assets/AppIcon.ico");
-        // Placed before it first shows, so it never flashes on another monitor.
-        if (TestArea is { } area) AppWindow.Move(new PointInt32(area.X, area.Y));
+        _place = new WindowPlace(AppWindow, TestArea);
         _dialogs = new DialogQueue(Root);
         _routes = new RouteHost(
             PageHost,
@@ -140,27 +136,12 @@ public sealed partial class MainWindow : Window
     // An automated run must not take the focus from what the person is doing.
     public void Present()
     {
+        _place.Present();
         if (TestArea is null) Activate();
         else AppWindow.Show(activateWindow: false);
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
-    {
-        // AppWindow counts physical pixels, so a scaled display needs more of them.
-        var scale = Root.XamlRoot.RasterizationScale;
-        var area = TestArea ?? DisplayArea.GetFromWindowId(
-            AppWindow.Id,
-            DisplayAreaFallback.Nearest).WorkArea;
-        AppWindow.Resize(new SizeInt32(
-            Math.Min((int)(InitialSize.Width * scale), area.Width),
-            Math.Min((int)(InitialSize.Height * scale), area.Height)));
-        if (AppWindow.Presenter is OverlappedPresenter presenter)
-        {
-            presenter.PreferredMinimumWidth = (int)(MinimumSize.Width * scale);
-            presenter.PreferredMinimumHeight = (int)(MinimumSize.Height * scale);
-        }
-        await StartAsync();
-    }
+    private async void OnLoaded(object sender, RoutedEventArgs e) => await StartAsync();
 
     private async Task StartAsync()
     {
@@ -307,7 +288,8 @@ public sealed partial class MainWindow : Window
         _isDownloadingUpdate = false;
         var isWaiting = download == StoreUpdateDownload.Downloaded && screen == _storeScreen;
         ProfilePage.Model.UpdateStep = isWaiting ? StoreUpdateStep.Waiting : StoreUpdateStep.None;
-        if (download == StoreUpdateDownload.Failed && !_isClosing) ShowNotice(_strings.Get("in_app_update_download_failed"));
+        if (download == StoreUpdateDownload.Failed && !_isClosing)
+            ShowNotice(AppNotice.Error(_strings.Get("in_app_update_download_failed")));
         await RouteHost.SendAsync(screen, StoreAnswers.Update(request, download));
     }
 
@@ -331,7 +313,7 @@ public sealed partial class MainWindow : Window
         var hasFailed = await MicrosoftStore.InstallUpdateAsync(WindowNative.GetWindowHandle(this));
         if (_isClosing || _bridge is not null) return;
         await StartAsync();
-        if (hasFailed) ShowNotice(_strings.Get("windows_update_install_failed"));
+        if (hasFailed) ShowNotice(AppNotice.Error(_strings.Get("windows_update_install_failed")));
     }
 
     /// <summary>Opens what a notification is about, now or once the shared code is there.</summary>
@@ -385,7 +367,7 @@ public sealed partial class MainWindow : Window
     {
         if (json.Deserialize<ReadingPlanAction>(BridgeJson.Options)?.Type == ReadingPlanAction.NoProgressToDelete)
         {
-            ShowNotice(_strings.Get("reading_plan_no_progress_to_delete_message"));
+            ShowNotice(AppNotice.Information(_strings.Get("reading_plan_no_progress_to_delete_message")));
         }
     }
 
@@ -393,7 +375,7 @@ public sealed partial class MainWindow : Window
     {
         if (json.Deserialize<MiniPlayerAction>(BridgeJson.Options)?.Type == MiniPlayerAction.SleepTimerEnded)
         {
-            ShowNotice(_strings.Get("read_listening_sleep_timer_ended"));
+            ShowNotice(AppNotice.Information(_strings.Get("read_listening_sleep_timer_ended")));
         }
     }
 
@@ -413,21 +395,7 @@ public sealed partial class MainWindow : Window
     // The page has the whole screen, with nothing of the app around it.
     private void SetFullScreen(bool isOn)
     {
-        if (isOn)
-        {
-            _windowedPresenter = AppWindow.Presenter;
-            AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
-        }
-        else if (_windowedPresenter is { } presenter)
-        {
-            // A presenter of the kind alone would be a new one, without the minimum size set as the window loaded.
-            AppWindow.SetPresenter(presenter);
-            _windowedPresenter = null;
-        }
-        else
-        {
-            AppWindow.SetPresenter(AppWindowPresenterKind.Default);
-        }
+        _place.SetFullScreen(isOn);
         AppTitleBar.Visibility = BiblePlanner.App.Visible.WhenNot(isOn);
         Navigation.IsPaneVisible = !isOn;
     }
@@ -516,10 +484,16 @@ public sealed partial class MainWindow : Window
         ProfileItem.Icon = icon;
     }
 
-    private void ShowNotice(string message)
+    private void ShowNotice(AppNotice notice)
     {
         CloseNotice();
-        Notice.Message = message;
+        Notice.Message = notice.Text;
+        Notice.Severity = notice.Kind switch
+        {
+            NoticeKind.Error => InfoBarSeverity.Error,
+            NoticeKind.Success => InfoBarSeverity.Success,
+            _ => InfoBarSeverity.Informational,
+        };
         // Over what the page suggests at its bottom, which the notice may be about.
         Notice.Margin = new Thickness(NoticeMargin, NoticeMargin, NoticeMargin, NoticeMargin + _routes.BannerHeight);
         Notice.IsOpen = true;
@@ -669,6 +643,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
+        _place.Save();
         if (_isClosing || (_bridge is null && _notifications is null && _lastSaves.IsCompleted)) return;
         _isClosing = true;
         // The window goes at once, and the app after it, once the shared code saved what was on screen.

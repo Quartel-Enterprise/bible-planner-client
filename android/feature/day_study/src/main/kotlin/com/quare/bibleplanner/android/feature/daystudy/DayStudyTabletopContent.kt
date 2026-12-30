@@ -61,7 +61,6 @@ internal fun DayStudyTabletopContent(
             Column(modifier = Modifier.fillMaxSize()) {
                 DayStudyHeader(
                     passageLabel = openStudy?.passageLabel ?: passageLabel,
-                    showIcon = true,
                     modifier = Modifier.padding(
                         start = halfPadding,
                         top = 16.dp,
@@ -75,14 +74,10 @@ internal fun DayStudyTabletopContent(
                         .weight(1f),
                 ) {
                     if (openStudy != null) {
-                        val tab = DayStudyTab.entries[pagerState.currentPage]
-                        // Why: each tab's text starts at its top instead of where the previous one was scrolled to.
-                        key(tab) {
-                            DayStudyTabletopReadingColumn(
-                                study = openStudy,
-                                tab = tab,
-                            )
-                        }
+                        DayStudyTabReadingContent(
+                            study = openStudy,
+                            pagerState = pagerState,
+                        )
                     } else if (isPendingRead) {
                         pendingContent()
                     }
@@ -107,10 +102,11 @@ internal fun DayStudyTabletopContent(
                     .weight(1f),
             ) {
                 if (openStudy != null) {
-                    DayStudyTabletopControlsColumn(
+                    DayStudyControlsColumn(
                         study = openStudy,
                         pagerState = pagerState,
                         reportedTabs = reportedTabs,
+                        isSummaryInColumns = true,
                         onAskAiClick = onAskAiClick,
                         onReportClick = onReportClick,
                     )
@@ -122,8 +118,24 @@ internal fun DayStudyTabletopContent(
     )
 }
 
+// Why: the text of the tab in view, for the upright half of a laptop and for the first page of a book.
 @Composable
-private fun DayStudyTabletopReadingColumn(
+internal fun DayStudyTabReadingContent(
+    study: DayStudyModel,
+    pagerState: PagerState,
+) {
+    val tab = DayStudyTab.entries[pagerState.currentPage]
+    // Why: each tab's text starts at its top instead of where the previous one was scrolled to.
+    key(tab) {
+        DayStudyReadingColumn(
+            study = study,
+            tab = tab,
+        )
+    }
+}
+
+@Composable
+private fun DayStudyReadingColumn(
     study: DayStudyModel,
     tab: DayStudyTab,
 ) {
@@ -162,11 +174,13 @@ private fun ReadingText(text: String) {
     )
 }
 
+// Why: half a book has no room for the summary in two columns, so there the takeaways follow the chapters.
 @Composable
-private fun DayStudyTabletopControlsColumn(
+internal fun DayStudyControlsColumn(
     study: DayStudyModel,
     pagerState: PagerState,
     reportedTabs: Set<DayStudyTab>,
+    isSummaryInColumns: Boolean,
     onAskAiClick: () -> Unit,
     onReportClick: (DayStudyTab) -> Unit,
 ) {
@@ -184,9 +198,15 @@ private fun DayStudyTabletopControlsColumn(
                 .weight(1f),
         ) { tab ->
             when (tab) {
-                DayStudyTab.SUMMARY -> Row(horizontalArrangement = Arrangement.spacedBy(columnSpacing)) {
-                    Column(modifier = Modifier.weight(1f)) { ChapterSummariesColumn(study = study) }
-                    Column(modifier = Modifier.weight(1f)) { TakeawaysSurface(takeaways = study.takeaways) }
+                DayStudyTab.SUMMARY -> if (isSummaryInColumns) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(columnSpacing)) {
+                        Column(modifier = Modifier.weight(1f)) { ChapterSummariesColumn(study = study) }
+                        Column(modifier = Modifier.weight(1f)) { TakeawaysSurface(takeaways = study.takeaways) }
+                    }
+                } else {
+                    ChapterSummariesColumn(study = study)
+                    Spacer(modifier = Modifier.height(14.dp))
+                    TakeawaysSurface(takeaways = study.takeaways)
                 }
 
                 DayStudyTab.CONTEXT -> FactsSurface(facts = study.context.facts)
@@ -197,7 +217,7 @@ private fun DayStudyTabletopControlsColumn(
                     onAskAiClick = onAskAiClick,
                 )
             }
-            // Why: on the questions tab the disclaimer is already what the upright half shows.
+            // Why: on the questions tab the disclaimer is already what the other half shows.
             if (tab != DayStudyTab.QUESTIONS) {
                 Spacer(modifier = Modifier.height(14.dp))
                 AiDisclaimerText()

@@ -98,10 +98,7 @@ internal fun EpisodeRow(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = stringResource(
-                        R.string.episodes_episode_number,
-                        row.number,
-                    ),
+                    text = episodeNumberLabel(row.number),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

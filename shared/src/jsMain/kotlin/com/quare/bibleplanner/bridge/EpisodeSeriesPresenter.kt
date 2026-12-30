@@ -82,7 +82,7 @@ class JsEpisodeRow internal constructor(
 /*
  * Why: a book's series, the route the Episodes tab and a book's series card open. React reaches its ViewModel through
  * this presenter, which maps its state to exported types and clears its ViewModelHolder on dispose(). The ViewModel
- * navigates through the shared back stack itself (back, the paywall and the login warning of a locked episode).
+ * navigates through the shared back stack itself (back, and the paywall of a locked episode).
  */
 class EpisodeSeriesPresenter(
     route: JsEpisodeSeriesRoute,

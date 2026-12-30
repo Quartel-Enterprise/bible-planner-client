@@ -1,3 +1,4 @@
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Account;
 using BiblePlanner.Client.EditProfile;
 using Xunit;
@@ -70,7 +71,7 @@ public sealed class AccountDetailsModelTests
 
         Assert.Equal("2 active", _model.DeviceCount);
         Assert.Equal(["PC", "Phone"], _model.Devices.Select(device => device.Name));
-        Assert.Equal(["THIS DEVICE", ""], _model.Devices.Select(device => device.Current));
+        Assert.Equal(["THIS PC", ""], _model.Devices.Select(device => device.Current));
         Assert.Equal(["Active now", "Recife, Brazil · Active now"], _model.Devices.Select(device => device.Detail));
         Assert.Equal("Device options, Phone", _model.Devices[1].MoreName);
     }
@@ -132,11 +133,22 @@ public sealed class AccountDetailsModelTests
     }
 
     [Theory]
-    [InlineData(EditProfileMessage.PHOTO_SYNCED)]
-    [InlineData(EditProfileMessage.PHOTO_REMOVED)]
-    [InlineData(EditProfileMessage.PHOTO_UPDATED)]
-    [InlineData(EditProfileMessage.PHOTO_UNREADABLE)]
-    [InlineData(EditProfileMessage.PHOTO_TOO_LARGE)]
-    public void Has_a_text_for_every_message_about_the_photo(EditProfileMessage message) =>
-        Assert.NotEmpty(PhotoAction.TextOf(message, Recorder.Texts().Strings));
+    [InlineData(EditProfileMessage.PHOTO_SYNCED, NoticeKind.Success)]
+    [InlineData(EditProfileMessage.PHOTO_REMOVED, NoticeKind.Success)]
+    [InlineData(EditProfileMessage.PHOTO_UPDATED, NoticeKind.Success)]
+    [InlineData(EditProfileMessage.PHOTO_UNREADABLE, NoticeKind.Error)]
+    [InlineData(EditProfileMessage.PHOTO_TOO_LARGE, NoticeKind.Error)]
+    public void Says_what_became_of_the_photo(EditProfileMessage message, NoticeKind kind)
+    {
+        var notice = new PhotoAction("notify", message).ToNotice(Recorder.Texts().Strings);
+
+        Assert.Equal(kind, notice.Kind);
+        Assert.NotEmpty(notice.Text);
+    }
+
+    [Theory]
+    [InlineData(AccountDetailsMessage.DEVICE_SIGNED_OUT, NoticeKind.Success)]
+    [InlineData(AccountDetailsMessage.ACTION_ERROR, NoticeKind.Error)]
+    public void Says_whether_the_device_was_signed_out(AccountDetailsMessage message, NoticeKind kind) =>
+        Assert.Equal(kind, AccountDetailsModel.NoticeOf(message, Recorder.Texts().Strings).Kind);
 }

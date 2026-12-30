@@ -76,7 +76,7 @@ struct SubscriptionCancelConfirmation: View {
         ) {
             Text(strings.format("subscription_cancel_body", until))
                 .font(.subheadline)
-            ForEach(strings.proPerks, id: \.self) { perk in
+            ForEach(strings.proPerks(loaded.perks), id: \.self) { perk in
                 Label {
                     Text(perk)
                 } icon: {

@@ -174,9 +174,9 @@ private fun ConfirmCancelDialog(
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            proPerkRes.forEach { perkRes ->
+            state.perks.forEach { perk ->
                 PerkLine(
-                    text = stringResource(perkRes),
+                    text = stringResource(perk.toTextRes()),
                     isKept = false,
                 )
             }

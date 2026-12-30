@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="delete_account_title">Excluir sua conta?</string>
-    <string name="delete_account_message">Esta ação é permanente e não pode ser desfeita. Serão apagados:</string>
+    <string name="delete_account_message">Esta ação é permanente e não pode ser desfeita. Serão excluídos:</string>
     <string name="delete_account_removes_progress">Progresso, sequência e planos de leitura</string>
-    <string name="delete_account_removes_notes">Destaques, notas e conversas com a IA</string>
+    <string name="delete_account_removes_notes">Destaques, anotações e conversas com a IA</string>
     <string name="delete_account_removes_preferences">Preferências e dados sincronizados</string>
     <string name="delete_account_subscription_warning">Sua assinatura Pro não é cancelada automaticamente. Cancele %1$s antes de excluir a conta.</string>
     <string name="delete_account_store_google_play">na Google Play</string>
