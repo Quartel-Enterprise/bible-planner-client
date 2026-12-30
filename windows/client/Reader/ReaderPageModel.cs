@@ -146,12 +146,20 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
     public Task MarkHeardAsync(ChapterLinkState chapter) =>
         send(ReaderEvents.MarkHeard(chapter.BookId, chapter.ChapterNumber));
 
-    /// <summary>Selects a verse, or takes it out of the selection.</summary>
-    public Task ClickVerseAsync(ReaderChapterModel chapter, int verseNumber) =>
-        send(ReaderEvents.ClickVerse(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, verseNumber));
+    /// <summary>What a click does to the selection, as in the lists of Windows; null for a finger, which has no keys to hold.</summary>
+    public static VersePick? PickOf(bool isTouch, bool isControlHeld, bool isShiftHeld) => (isTouch, isShiftHeld, isControlHeld) switch
+    {
+        (true, _, _) => null,
+        (_, true, _) => VersePick.RANGE,
+        (_, _, true) => VersePick.TOGGLE,
+        _ => VersePick.ONLY,
+    };
 
-    public Task ClickWordAsync(ReaderChapterModel chapter, WordPosition position) =>
-        send(ReaderEvents.ClickWord(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, position));
+    public Task ClickVerseAsync(ReaderChapterModel chapter, int verseNumber, VersePick? pick) =>
+        send(ReaderEvents.ClickVerse(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, verseNumber, pick));
+
+    public Task ClickWordAsync(ReaderChapterModel chapter, WordPosition position, VersePick? pick) =>
+        send(ReaderEvents.ClickWord(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, position, pick));
 
     public Task HoldWordAsync(ReaderChapterModel chapter, WordPosition position) =>
         send(ReaderEvents.HoldWord(chapter.Chapter.BookId, chapter.Chapter.ChapterNumber, position));

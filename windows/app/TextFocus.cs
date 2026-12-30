@@ -122,6 +122,6 @@ internal sealed class TextFocus
         _text.ChangeView(null, Math.Clamp(top, 0, _text.ScrollableHeight), null);
     }
 
-    private static bool IsHeld(VirtualKey key) =>
+    public static bool IsHeld(VirtualKey key) =>
         InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
 }

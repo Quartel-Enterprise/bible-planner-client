@@ -40,6 +40,17 @@ internal class FakeVerseSelectionStore {
         return selection.value
     }
 
+    fun selectVerses(
+        chapter: ChapterRef,
+        verseNumbers: List<Int>,
+    ) {
+        selection.value = VerseSelection(
+            chapter = chapter,
+            verseNumbers = verseNumbers,
+            phrase = emptyList(),
+        )
+    }
+
     fun selectPhrase(phrase: List<PhraseFragment>) {
         if (phrase.isEmpty()) return
         selection.value = VerseSelection(

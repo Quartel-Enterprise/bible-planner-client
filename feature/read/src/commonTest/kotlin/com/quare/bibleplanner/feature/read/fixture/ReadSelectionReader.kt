@@ -14,7 +14,9 @@ import com.quare.bibleplanner.feature.read.presentation.model.PhraseHandle
 import com.quare.bibleplanner.feature.read.presentation.model.PhrasePromptsUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
+import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.VerseHighlightRangeUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.VersePick
 import com.quare.bibleplanner.feature.read.presentation.selection.ReadSelectionHandlerFactory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -95,6 +97,40 @@ internal class ReadSelectionReader(
         handler.toggleVerse(
             chapter = chapter,
             verseNumber = verseNumber,
+        )
+    }
+
+    fun pickNumber(
+        verseNumber: Int,
+        pick: VersePick,
+        pickedChapter: ChapterRef = chapter,
+        shownChapters: List<ReadChapterUiModel> = chapters,
+    ) {
+        handler.pickVerse(
+            event = ReadUiEvent.OnVersePick(
+                chapter = pickedChapter,
+                verseNumber = verseNumber,
+                pick = pick,
+            ),
+            chapters = shownChapters,
+        )
+    }
+
+    fun pickWord(
+        verseNumber: Int,
+        word: String,
+        pick: VersePick,
+        pickedChapter: ChapterRef = chapter,
+    ) {
+        onEvent(
+            ReadPhraseUiEvent.OnVerseTextPick(
+                chapter = pickedChapter,
+                position = positionInside(
+                    verseNumber = verseNumber,
+                    word = word,
+                ),
+                pick = pick,
+            ),
         )
     }
 

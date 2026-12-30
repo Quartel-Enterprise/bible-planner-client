@@ -10,7 +10,7 @@ The user holds a word, drags over the text with a mouse, or taps a phrase that i
 
 ## Trigger source
 
-`feature/read/.../presentation/selection/ReadSelectionHandler.kt` — `ReadPhraseUiEvent.OnVerseTextHold`, `OnPhraseDrag`, `OnVerseTextClick`
+`feature/read/.../presentation/selection/ReadSelectionHandler.kt` — `ReadPhraseUiEvent.OnVerseTextHold`, `OnPhraseDrag`, `OnVerseTextClick`, and `OnVerseTextPick` on Windows
 
 ## Parameters
 

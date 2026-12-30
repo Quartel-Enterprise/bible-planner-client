@@ -52,6 +52,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
             Offset = () => Offset,
             LineHeight = () => Model.Style.LineHeight,
         };
+        WatchPresses();
         ApplyTexts(texts);
         ApplyStyle();
         ApplyReadButton();

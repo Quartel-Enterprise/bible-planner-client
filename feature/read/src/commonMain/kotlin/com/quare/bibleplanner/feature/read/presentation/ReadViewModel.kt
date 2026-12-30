@@ -33,6 +33,7 @@ import com.quare.bibleplanner.feature.read.presentation.daycompletion.ReadDayCom
 import com.quare.bibleplanner.feature.read.presentation.download.ReadVersionDownloader
 import com.quare.bibleplanner.feature.read.presentation.factory.ObserveReadData
 import com.quare.bibleplanner.feature.read.presentation.mapper.ReadUiStateMapper
+import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
@@ -364,9 +365,14 @@ class ReadViewModel internal constructor(
                 verseNumber = event.verseNumber,
             )
 
+            is ReadUiEvent.OnVersePick -> selectionHandler.pickVerse(
+                event = event,
+                chapters = getLoadedChapters(),
+            )
+
             is ReadPhraseUiEvent -> selectionHandler.onEvent(
                 event = event,
-                chapters = (uiState.value.content as? ReadContentUiState.Success)?.chapters.orEmpty(),
+                chapters = getLoadedChapters(),
             )
 
             is ReadUiEvent.OnNoteIconClick -> openNote(event)
@@ -405,6 +411,9 @@ class ReadViewModel internal constructor(
             }
         }
     }
+
+    private fun getLoadedChapters(): List<ReadChapterUiModel> =
+        (uiState.value.content as? ReadContentUiState.Success)?.chapters.orEmpty()
 
     private fun showStudyOfVisibleChapter() {
         observe(studyPane.observeChapterToShow(visibleChapter)) { chapter ->
