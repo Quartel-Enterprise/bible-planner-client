@@ -54,6 +54,8 @@ internal class InitializeAppContentUseCase(
     private val remoteConfig: RemoteConfigService,
 ) : InitializeAppContent {
     override operator fun invoke(coroutineScope: CoroutineScope) {
+        // Why: on its own, so a step below that stalls or fails doesn't keep the first opening from being recorded.
+        coroutineScope.launch { startReviewGracePeriod() }
         coroutineScope.launch {
             // Why: legacy DataStore plan preferences must reach the synced store before anything reads them.
             migratePlanPreferencesToSyncStore()
@@ -82,7 +84,6 @@ internal class InitializeAppContentUseCase(
             launch { applyKeptEpisodeVote() }
             launch { prefetchLegalDocuments() }
             launch { readingReminderScheduler.onAppOpen() }
-            launch { startReviewGracePeriod() }
             // Why: launched after book rows exist so remote favorites can be applied to them.
             launch { observeSync() }
             observeSelectedVersion()

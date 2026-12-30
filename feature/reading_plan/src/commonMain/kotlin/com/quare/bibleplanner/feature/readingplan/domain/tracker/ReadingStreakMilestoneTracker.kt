@@ -33,8 +33,8 @@ internal class ReadingStreakMilestoneTracker(
         previousReadDays = readDays
 
         /*
-         * Why: only deleting the progress, which empties every plan, starts over; unmarking a day and marking it
-         * again earns nothing new.
+         * Why: a plan left with no day read, as deleting the progress leaves both, starts over; unmarking a day and
+         * marking it again earns nothing new.
          */
         if (isSamePlan && readDays == 0) highestReachedThresholds.clear()
 

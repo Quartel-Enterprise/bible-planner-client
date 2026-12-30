@@ -6,7 +6,7 @@ Derived milestone: the user's consecutive-day reading streak hit a notable lengt
 
 ## When it fires
 
-When the person reads the day that takes the streak of the selected plan to 7, 30, 100 or 365 consecutive days — at most once per threshold per plan, until the progress is deleted.
+When the person reads the day that takes the streak of the selected plan to 7, 30, 100 or 365 consecutive days — at most once per threshold per plan, until no day is read.
 
 It does not fire when the streak grows for any other reason, since none is a habit the person just reached:
 
@@ -26,7 +26,7 @@ It does not fire when the streak grows for any other reason, since none is a hab
 
 ## Notes
 
-- The tracker keeps, in memory, the highest threshold each plan reached. Only deleting the progress resets it: unmarking a day and marking it again fires nothing. A threshold crossed for one of the reasons above counts as reached, so the next day read doesn't fire it late.
+- The tracker keeps, in memory, the highest threshold each plan reached. It starts over only when the plan is left with no day read, as deleting the progress does: unmarking a day and marking it again fires nothing. A threshold crossed for one of the reasons above counts as reached, so the next day read doesn't fire it late.
 - After the app restarts, the first streak seen is only the starting point.
 - Once the plan screen has been shown, its ViewModel observes the days for as long as the app is open, so a day finished in the reader or in the day screen fires it too. A day finished from a reminder or from the watch while the app is closed doesn't.
 - Up to 2.17.0 the event also fired on plan switches, syncs and bulk marks, several times per threshold, so older numbers are inflated.

@@ -98,7 +98,8 @@ class BookDetailsViewModel internal constructor(
 
             // Why: a sync can complete the book while its screen is open, and that is no achievement of this moment.
             if (justCompletedBook && ownReadingMarks.hasJustMarked()) {
-                requestReviewIfNeeded(ReviewTrigger.BOOK_COMPLETED)
+                // Why: the store takes its time to answer, and the book must not wait for it to show the next change.
+                viewModelScope.launch { requestReviewIfNeeded(ReviewTrigger.BOOK_COMPLETED) }
             }
         }
     }
