@@ -142,3 +142,14 @@ reaches `ObserveAuthenticatedSession` as any login does. The signed in phone, co
 code with `ApproveWatchLink` (`feature/connect_watch`). The token is handed out once: a sign-in that fails for a
 passing reason is tried again with the same token, never by asking for another. The server only gives a code to a
 watch, so `GetCurrentDevice` has to report the platform as `wearos` or `watchos`.
+
+### Test accounts
+
+`core/dev_sign_in` signs a debug build in to a [test account](../getting-started.md#test-accounts) without Google's or
+Apple's page. `SignInToTestAccount` asks the `dev-sign-in` edge function of the `bible-planner-api` repo for a one-time
+token of the `FREE` or the `PRO` account and verifies it (`verifyEmailOtp`), so the session reaches
+`ObserveAuthenticatedSession` as any login does. `IsTestSignInAvailable` is true only in a debug build whose
+`DevSignInSecretProvider` gives a secret. The shared module binds one that gives none, and no build has the secret baked
+in, since whoever has a build can read it: a development host binds a provider that reads it when it runs, as the agent
+CLI does from the `DEV_SIGN_IN_SECRET` variable its script takes from the untracked `local.properties`. Nothing in the
+app makes an account Pro: the `PRO` one has a promotional entitlement in RevenueCat.

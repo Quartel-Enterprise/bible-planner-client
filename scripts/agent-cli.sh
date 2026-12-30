@@ -27,10 +27,20 @@ build_launcher() {
   "$root/gradlew" -p "$root" -q :tools:agent-cli:agentCliLauncher
 }
 
+# What `sign-in` needs (docs/getting-started.md): the variable, else the key of local.properties, else nothing.
+dev_sign_in_secret() {
+  if [[ -n "${DEV_SIGN_IN_SECRET:-}" ]]; then
+    printf '%s' "$DEV_SIGN_IN_SECRET"
+  elif [[ -f "$root/local.properties" ]]; then
+    sed -n 's/^DEV_SIGN_IN_SECRET=//p' "$root/local.properties" | head -n 1 | tr -d '\r'
+  fi
+}
+
 # The app prefers XDG_DATA_HOME (Linux) and APPDATA (Windows) over user.home for its database, so
 # both are pointed inside the data directory too.
 java_command() {
   java_args=(env "XDG_DATA_HOME=$data/home/.local/share" "APPDATA=$data/home/AppData/Roaming"
+    "DEV_SIGN_IN_SECRET=$(dev_sign_in_secret)"
     "$(cat "$launcher/java")" -Djava.awt.headless=true -cp "$(cat "$launcher/classpath")" "$main_class"
     --data-dir "$data")
 }

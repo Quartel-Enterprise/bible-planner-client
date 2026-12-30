@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.datastore.di.dataStoreProviderModule
 import com.quare.bibleplanner.core.date.di.dateModule
 import com.quare.bibleplanner.core.daystudy.di.dayStudyModule
 import com.quare.bibleplanner.core.devices.di.devicesModule
+import com.quare.bibleplanner.core.devsignin.di.devSignInModule
 import com.quare.bibleplanner.core.di.modelModule
 import com.quare.bibleplanner.core.episodes.di.episodesModule
 import com.quare.bibleplanner.core.image.di.imageModule
@@ -157,6 +158,7 @@ object CommonKoinUtils {
         accountDetailsModule,
         devicesModule,
         watchLinkModule,
+        devSignInModule,
         aiContentReportModule,
         installAttributionModule,
         profileModule,

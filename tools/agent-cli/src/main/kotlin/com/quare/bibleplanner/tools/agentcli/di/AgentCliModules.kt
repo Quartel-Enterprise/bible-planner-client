@@ -2,6 +2,7 @@ package com.quare.bibleplanner.tools.agentcli.di
 
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
+import com.quare.bibleplanner.core.devsignin.domain.provider.DevSignInSecretProvider
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
 import com.quare.bibleplanner.core.provider.language.di.jvmLanguageProviderModule
 import com.quare.bibleplanner.core.provider.language.di.languageProviderModule
@@ -16,6 +17,8 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
+private const val DEV_SIGN_IN_SECRET_VARIABLE = "DEV_SIGN_IN_SECRET"
+
 // Why: the JVM modules no shared module includes, with in-process stand-ins for notifications and analytics.
 fun createAgentCliModules(log: SessionLog): List<Module> = listOf(
     jvmAppLanguageModule,
@@ -28,5 +31,9 @@ fun createAgentCliModules(log: SessionLog): List<Module> = listOf(
         singleOf(::InProcessBibleVersionDownloader)
         singleOf(::InProcessBibleVersionDownloaderFacade).bind<BibleVersionDownloaderFacade>()
         single<AnalyticsService> { RecordingAnalyticsService(log) }
+        // Why: read when it runs, from what scripts/agent-cli.sh takes from local.properties, so no build holds it.
+        factory<DevSignInSecretProvider> {
+            DevSignInSecretProvider { System.getenv(DEV_SIGN_IN_SECRET_VARIABLE).orEmpty() }
+        }
     },
 )

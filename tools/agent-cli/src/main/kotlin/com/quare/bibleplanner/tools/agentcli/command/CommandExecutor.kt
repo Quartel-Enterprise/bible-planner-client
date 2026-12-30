@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.tools.agentcli.command
 
 import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccount
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.tools.agentcli.catalog.RouteCatalog
 import com.quare.bibleplanner.tools.agentcli.catalog.ScreenCatalog
@@ -29,6 +30,7 @@ class CommandExecutor(
     private val encoder: StateEncoder,
     private val timeSource: TimeSource,
     private val initialRoute: NavKey,
+    private val signInToTestAccount: SignInToTestAccount,
 ) {
     private val waitInterval = 50.milliseconds
     private val help = listOf(
@@ -45,6 +47,7 @@ class CommandExecutor(
         "call ViewModel.function [{json}]     call a public ViewModel function with named arguments",
         "wait <path>[ = json] [--timeout ms]  wait until a state path exists, or equals a value",
         "settle [ms]                          wait until nothing changed for ms (default 300)",
+        "sign-in <free|pro>                   sign in to a test account (needs DEV_SIGN_IN_SECRET in local.properties)",
         "log                                  only the navigation, actions, analytics and logs since the last command",
         "quit                                 stop the agent CLI",
     )
@@ -90,6 +93,11 @@ class CommandExecutor(
         )
 
         is Command.Wait -> awaitState(command)
+
+        is Command.SignIn -> {
+            signInToTestAccount(command.account).getOrThrow()
+            getScreen()
+        }
 
         Command.Log -> JsonArray(emptyList())
 

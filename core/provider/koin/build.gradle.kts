@@ -40,6 +40,7 @@ kotlin {
             implementation(projects.core.user)
             implementation(projects.core.devices)
             implementation(projects.core.watchLink)
+            implementation(projects.core.devSignIn)
             implementation(projects.core.aiContentReport)
             implementation(projects.core.installAttribution)
             implementation(projects.core.mobileApp)
