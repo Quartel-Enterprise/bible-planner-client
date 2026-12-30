@@ -683,7 +683,7 @@ private class RecordingSynchronizer(
         if (shouldFailFetch) {
             error("fetch failed")
         }
-        return FetchedSnapshot {
+        return FetchedSnapshot { _ ->
             if (shouldFailApply) {
                 error("apply failed")
             }

@@ -61,7 +61,7 @@ class FakeSynchronizer(
         val fetched = remote.value
         isFetchGateOpen.first { isOpen -> isOpen }
         fetchError?.let { error -> throw error }
-        return FetchedSnapshot {
+        return FetchedSnapshot { _ ->
             applyError?.let { error -> throw error }
             local.value = (local.value + fetched).distinct()
         }

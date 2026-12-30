@@ -266,7 +266,7 @@ private class RecordingSynchronizer : Synchronizer {
 
     override suspend fun fetchSnapshot(): FetchedSnapshot {
         calls += "fetchSnapshot"
-        return FetchedSnapshot {}
+        return FetchedSnapshot { _ -> }
     }
 
     override suspend fun clearLocal() {

@@ -78,7 +78,7 @@ internal class NoteDrawingSynchronizer(
         awaitCancellation()
     }
 
-    override suspend fun fetchSnapshot(): FetchedSnapshot = FetchedSnapshot {}
+    override suspend fun fetchSnapshot(): FetchedSnapshot = FetchedSnapshot { _ -> }
 
     override suspend fun clearLocal() {
         requests.clearNotes()

@@ -65,9 +65,12 @@ Room is the source of truth the UI observes; `OfflineFirstSynchronizer` (`core/s
   sign-in (`AuthenticatedSession.isSignIn`: Supabase's `SignIn` or `External` source of an account created more than
   10 seconds before, so not a new account, a restored session or a refresh) it also pulls at once, without waiting for realtime to connect, since the device has none of
   the account's data yet. All pulls take turns (a session's and `SyncOnce`'s), so the
-  `CONNECTED` one still covers what changed meanwhile. `SnapshotPuller` applies each dataset inside one transaction
-  (`DatabaseTransactionRunner`), so the screens that observe the database read it again once per dataset, not once per
-  row: a row at a time took a watch minutes after a sign-in. A `FetchedSnapshot` therefore only writes to the database.
+  `CONNECTED` one still covers what changed meanwhile. `SnapshotPuller` hands each `FetchedSnapshot`
+  the transaction to write in (`DatabaseTransactionRunner`), and `OfflineFirstSynchronizer` writes its rows 500 to a
+  transaction, so the screens that observe the database read it again once per chunk, not once per row: a row at a time
+  took a watch minutes after a sign-in. A chunk keeps a write made meanwhile waiting for it alone, lets a sync cut short
+  keep what it wrote, and undoes only itself when one of its rows fails. Inside the transaction a snapshot only writes
+  to the database.
   That first sync is `InitialSyncStatus` (`ObserveInitialSyncStatus`): `BRINGING_DATA` while it runs, then
   `COMPLETED`, or `FAILED` until a later pull of the same session completes it; signing out or switching accounts
   sets it back to `IDLE`. `SyncStatusViewModel` (`feature/sync_status`) turns it into the root's discreet note

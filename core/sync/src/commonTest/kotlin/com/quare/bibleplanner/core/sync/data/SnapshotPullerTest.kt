@@ -388,39 +388,40 @@ internal class SnapshotPullerTest {
     }
 
     @Test
-    fun `GIVEN two snapshots WHEN pulling THEN each one is applied inside a transaction of its own`() = runTest {
-        // Given
-        val events = mutableListOf<String>()
-        prepareScenario(
-            ScriptedSynchronizer(
-                name = "first",
+    fun `GIVEN two snapshots WHEN pulling THEN each one writes through the database transaction it is handed`() =
+        runTest {
+            // Given
+            val events = mutableListOf<String>()
+            prepareScenario(
+                ScriptedSynchronizer(
+                    name = "first",
+                    events = events,
+                ),
+                ScriptedSynchronizer(
+                    name = "second",
+                    events = events,
+                ),
                 events = events,
-            ),
-            ScriptedSynchronizer(
-                name = "second",
-                events = events,
-            ),
-            events = events,
-        )
+            )
 
-        // When
-        puller.fetchAndApplyAll()
+            // When
+            puller.fetchAndApplyAll()
 
-        // Then
-        assertEquals(
-            listOf(
-                "fetched:first",
-                "fetched:second",
-                "transaction began",
-                "applied:first",
-                "transaction ended",
-                "transaction began",
-                "applied:second",
-                "transaction ended",
-            ),
-            events,
-        )
-    }
+            // Then
+            assertEquals(
+                listOf(
+                    "fetched:first",
+                    "fetched:second",
+                    "transaction began",
+                    "applied:first",
+                    "transaction ended",
+                    "transaction began",
+                    "applied:second",
+                    "transaction ended",
+                ),
+                events,
+            )
+        }
 
     private fun prepareScenario(
         vararg synchronizers: ScriptedSynchronizer,
@@ -471,15 +472,17 @@ private class ScriptedSynchronizer(
             error("fetch failed")
         }
         events += "fetched:$name"
-        return FetchedSnapshot {
-            if (shouldTimeOutApply) {
-                timeOut()
+        return FetchedSnapshot { runInTransaction ->
+            runInTransaction {
+                if (shouldTimeOutApply) {
+                    timeOut()
+                }
+                if (shouldFailApply) {
+                    error("apply failed")
+                }
+                events += "applied:$name"
+                appliedNames += name
             }
-            if (shouldFailApply) {
-                error("apply failed")
-            }
-            events += "applied:$name"
-            appliedNames += name
         }
     }
 
