@@ -8,7 +8,9 @@ struct WatchBibleVersionScreen: View {
     var body: some View {
         WatchPresenterView(
             createHolder: { try WatchScreens.shared.createBibleVersion() },
-            onAction: { (_: any WatchBibleVersionUiAction) in onClose() }
+            onAction: { (action: any WatchBibleVersionUiAction) in
+                if action is WatchBibleVersionUiActionClose { onClose() }
+            }
         ) { uiState, presenter in
             content(uiState, onEvent: presenter.onEvent)
         }
