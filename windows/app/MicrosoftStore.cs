@@ -16,7 +16,7 @@ internal static class MicrosoftStore
 
     private static bool _isAskingForReview;
 
-    // What the last check found.
+    // What the last check that found an update found.
     private static IReadOnlyList<StorePackageUpdate> _found = [];
 
     // What was downloaded, which the install then takes: a check made meanwhile may find something else, or nothing.
@@ -85,9 +85,12 @@ internal static class MicrosoftStore
         if (!PackageIdentity.IsPackaged) return StoreAnswers.CheckForUpdate(id, StoreUpdateCheck.Failed, null);
         try
         {
-            _found = await GetStore(window).GetAppAndOptionalStorePackageUpdatesAsync();
-            if (_found.Count == 0) return StoreAnswers.CheckForUpdate(id, StoreUpdateCheck.UpToDate, null);
-            var version = StoreUpdate.VersionOf(ToVersion(_found[0].Package), ToVersion(Package.Current));
+            var found = await GetStore(window).GetAppAndOptionalStorePackageUpdatesAsync();
+            if (found.Count == 0) return StoreAnswers.CheckForUpdate(id, StoreUpdateCheck.UpToDate, null);
+            // Only one that finds something replaces it: right after a release the Store may answer either way, and a prompt
+            // already up would then have nothing to download.
+            _found = found;
+            var version = StoreUpdate.VersionOf(ToVersion(found[0].Package), ToVersion(Package.Current));
             return StoreAnswers.CheckForUpdate(id, StoreUpdateCheck.Available, version);
         }
         catch (Exception exception)

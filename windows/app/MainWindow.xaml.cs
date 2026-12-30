@@ -312,8 +312,9 @@ public sealed partial class MainWindow : Window
                 ProfilePage.Model.UpdateStep = StoreUpdateStep.Waiting;
                 while (!_isClosing && (IsMinimized || _audio.IsPlaying)) await Task.Delay(InstallRetry);
             }
-            // Before the install, which ends the process that hears it.
-            await RouteHost.SendAsync(screen, StoreAnswers.Update(request, download));
+            // Before the install, which ends the process that hears it. A window closed meanwhile installs nothing.
+            var told = _isClosing && download == StoreUpdateDownload.Downloaded ? StoreUpdateDownload.Declined : download;
+            await RouteHost.SendAsync(screen, StoreAnswers.Update(request, told));
             if (_isClosing) return;
             if (download == StoreUpdateDownload.Failed) ShowNotice(_strings.Get("in_app_update_download_failed"));
             if (download == StoreUpdateDownload.Downloaded) await InstallUpdateAsync();
