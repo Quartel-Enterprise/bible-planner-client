@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -47,12 +48,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.fold.BookTopBarEndSpacer
 import com.quare.bibleplanner.android.designsystem.fold.WindowFold
 import com.quare.bibleplanner.android.designsystem.fold.WindowFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.bookEndHalf
-import com.quare.bibleplanner.android.designsystem.fold.bookStartHalfTitle
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
@@ -119,12 +121,17 @@ internal fun DayStudyContent(
         }
     } else {
         // Why: CMP-10789 crashes on unattached insets when Nav3 moves a screen between scenes.
-        val topBarInsets = TopAppBarDefaults.windowInsets.asStable()
         Scaffold(
             snackbarHost = {
                 SnackbarHost(
                     hostState = snackbarHostState,
-                    modifier = Modifier.bookEndHalf(bookSplit),
+                    modifier = Modifier.bookEndHalf(
+                        split = bookSplit,
+                        startInset = ScaffoldDefaults.contentWindowInsets
+                            .asStable()
+                            .asPaddingValues()
+                            .calculateStartPadding(LocalLayoutDirection.current),
+                    ),
                 )
             },
             topBar = {
@@ -133,10 +140,8 @@ internal fun DayStudyContent(
                         DayStudyHeader(
                             passageLabel = state.passageLabel,
                             showIcon = false,
-                            modifier = Modifier.bookStartHalfTitle(
-                                split = bookSplit,
-                                windowInsets = topBarInsets,
-                            ),
+                            // Why: half a bar has no room for a title that wraps, and its height is fixed.
+                            maxLines = if (bookSplit == null) Int.MAX_VALUE else 1,
                         )
                     },
                     navigationIcon = {
@@ -147,7 +152,8 @@ internal fun DayStudyContent(
                             )
                         }
                     },
-                    windowInsets = topBarInsets,
+                    actions = { bookSplit?.let { split -> BookTopBarEndSpacer(split) } },
+                    windowInsets = TopAppBarDefaults.windowInsets.asStable(),
                 )
             },
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets.asStable(),
@@ -361,6 +367,7 @@ internal fun DayStudyHeader(
     passageLabel: String?,
     showIcon: Boolean,
     modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     Column(modifier = modifier) {
         Row(
@@ -375,7 +382,10 @@ internal fun DayStudyHeader(
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
-            AiStudyTitleText(text = stringResource(R.string.day_study_title))
+            AiStudyTitleText(
+                text = stringResource(R.string.day_study_title),
+                maxLines = maxLines,
+            )
         }
         passageLabel?.let { label ->
             Text(
@@ -383,6 +393,8 @@ internal fun DayStudyHeader(
                 modifier = Modifier.padding(start = if (showIcon) 30.dp else 0.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = maxLines,
             )
         }
     }

@@ -75,7 +75,7 @@ internal fun DayStudyTabletopContent(
                         .weight(1f),
                 ) {
                     if (openStudy != null) {
-                        DayStudyTabReading(
+                        DayStudyTabReadingContent(
                             study = openStudy,
                             pagerState = pagerState,
                         )
@@ -121,7 +121,7 @@ internal fun DayStudyTabletopContent(
 
 // Why: the text of the tab in view, for the upright half of a laptop and for the first page of a book.
 @Composable
-internal fun DayStudyTabReading(
+internal fun DayStudyTabReadingContent(
     study: DayStudyModel,
     pagerState: PagerState,
 ) {

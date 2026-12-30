@@ -26,8 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.quare.bibleplanner.android.designsystem.fold.BookHalvesLayout
-import com.quare.bibleplanner.android.designsystem.fold.bookStartHalfTitle
+import com.quare.bibleplanner.android.designsystem.fold.BookTopBarEndSpacer
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
@@ -72,24 +73,25 @@ internal fun ChapterStudyContent(
     val bookSplit = rememberFoldPaneSplit(windowWidthPx = LocalWindowInfo.current.containerSize.width)
         ?.takeUnless { isBesideReader }
     // Why: CMP-10789 crashes on unattached insets when Nav3 moves a screen between scenes.
-    val topBarInsets = TopAppBarDefaults.windowInsets.asStable()
     Scaffold(
         topBar = {
             // Why: beside the reader the chapter is already in sight and back leaves both panes.
             if (!isBesideReader) {
                 TopAppBar(
                     title = {
-                        Column(
-                            modifier = Modifier.bookStartHalfTitle(
-                                split = bookSplit,
-                                windowInsets = topBarInsets,
-                            ),
-                        ) {
-                            AiStudyTitleText(text = stringResource(R.string.chapter_study_title))
+                        // Why: half a bar has no room for a title that wraps, and its height is fixed.
+                        val titleMaxLines = if (bookSplit == null) Int.MAX_VALUE else 1
+                        Column {
+                            AiStudyTitleText(
+                                text = stringResource(R.string.chapter_study_title),
+                                maxLines = titleMaxLines,
+                            )
                             Text(
                                 text = chapterLabel,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                overflow = TextOverflow.Ellipsis,
+                                maxLines = titleMaxLines,
                             )
                         }
                     },
@@ -101,7 +103,8 @@ internal fun ChapterStudyContent(
                             )
                         }
                     },
-                    windowInsets = topBarInsets,
+                    actions = { bookSplit?.let { split -> BookTopBarEndSpacer(split) } },
+                    windowInsets = TopAppBarDefaults.windowInsets.asStable(),
                 )
             }
         },

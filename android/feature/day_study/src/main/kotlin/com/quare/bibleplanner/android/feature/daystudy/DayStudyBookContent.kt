@@ -48,7 +48,7 @@ internal fun DayStudyBookContent(
             pendingContent()
         } else {
             Box(modifier = Modifier.padding(top = readingTopPadding)) {
-                DayStudyTabReading(
+                DayStudyTabReadingContent(
                     study = openStudy,
                     pagerState = pagerState,
                 )
