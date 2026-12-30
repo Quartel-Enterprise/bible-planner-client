@@ -3,6 +3,12 @@ import SwiftUI
 /// The width a study's text column keeps on an iPad or in landscape.
 let studyContentMaxWidth: CGFloat = 680
 
+/// The room at both ends of a study's page, inside `studyContentMaxWidth`.
+let studyHorizontalPadding: CGFloat = 16
+
+/// The width the text itself keeps in that column.
+let studyTextMaxWidth: CGFloat = studyContentMaxWidth - 2 * studyHorizontalPadding
+
 /// The corner radius of a study's cards.
 let studyCardCornerRadius: CGFloat = 20
 

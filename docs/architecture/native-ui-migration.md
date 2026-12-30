@@ -496,8 +496,8 @@ name:
   safe area is not the fold: the system's bar at one side moves it. On the fold the profile's account and legal links
   go in a column, since across both they would lie on it.
   A study's one column of sections turns into two there (`StudyColumns`), and what it shows in one piece (its tabs, its
-  offer, its skeleton) goes to the leading side (`StudyFoldSide`). The system centers a bar's title on the fold, so the
-  study's and the chat's move over one of the sides (`readsFoldTitleOffset`).
+  offer, its skeleton) goes to the leading side (`StudyFoldSide`). The system centers a bar's title in the safe area, where the
+  fold runs through its end, so the study's and the chat's move over one of the sides (`readsFoldTitleOffset`).
 - A list row doesn't stretch across a wide screen: from 600 points the Books list lays each group out as two cards
   side by side, read down the first and then the second (`BookColumns`), in a scroll view, since two `List`s would
   scroll apart. A card drawn by hand takes `GroupedCard.cornerRadius`, the system's own for a grouped section, and a

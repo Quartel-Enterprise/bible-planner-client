@@ -8,8 +8,6 @@ enum StudySkeletonKind {
 
 /// A study while it loads: blocks in the shape of the study it becomes, labelled once for VoiceOver.
 struct StudySkeleton: View {
-    private static let horizontalPadding: CGFloat = 16
-
     let kind: StudySkeletonKind
     let label: String
 
@@ -22,7 +20,7 @@ struct StudySkeleton: View {
                     case .chapter: chapter
                     }
                 }
-                .padding(.horizontal, Self.horizontalPadding)
+                .padding(.horizontal, studyHorizontalPadding)
                 .padding(.top, 8)
                 .frame(maxWidth: studyContentMaxWidth)
                 .frame(maxWidth: .infinity)
@@ -78,7 +76,7 @@ struct StudySkeleton: View {
             ForEach(Array(widths.enumerated()), id: \.offset) { _, width in
                 SkeletonBlock(height: 14, cornerRadius: 7)
                     .containerRelativeFrame(.horizontal, alignment: .leading) { length, _ in
-                        max((min(length, studyContentMaxWidth) - 2 * Self.horizontalPadding) * width, 0)
+                        max((min(length, studyContentMaxWidth) - 2 * studyHorizontalPadding) * width, 0)
                     }
             }
         }

@@ -94,8 +94,6 @@ private struct DayStudyContent: View {
 }
 
 private struct DayStudyTabsView: View {
-    private let tabsHorizontalPadding: CGFloat = 16
-
     let study: DayStudyModel
     let strings: StudyText
     let reportedTabs: Set<DayStudyTab>
@@ -103,13 +101,14 @@ private struct DayStudyTabsView: View {
     let onReportClick: (DayStudyTab) -> Void
 
     @State private var selectedTab: DayStudyTabKind = .summary
+    @State private var scrollPosition = ScrollPosition(edge: .top)
     /// The chapters, questions and texts open on each tab, kept here so they stay open when their tab shows again, as
     /// the shared pager keeps its pages. The first chapter starts open.
     @State private var expandedKeys: Set<String> = [DayStudyTabsView.chapterSummaryKey(0)]
 
     var body: some View {
         VStack(spacing: 0) {
-            StudyFoldSide(maxWidth: studyContentMaxWidth - 2 * tabsHorizontalPadding) {
+            StudyFoldSide(maxWidth: studyTextMaxWidth) {
                 Picker(strings.text("day_title"), selection: $selectedTab) {
                     ForEach(DayStudyTabKind.allCases, id: \.self) { tab in
                         Text(strings.tabTitle(tab)).tag(tab)
@@ -117,7 +116,7 @@ private struct DayStudyTabsView: View {
                 }
                 .pickerStyle(.segmented)
             }
-            .padding(.horizontal, tabsHorizontalPadding)
+            .padding(.horizontal, studyHorizontalPadding)
             .padding(.top, 4)
             .padding(.bottom, 8)
             ScrollView {
@@ -144,8 +143,10 @@ private struct DayStudyTabsView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
-            // Each tab starts at its top; what is open on it lives in `expandedKeys`, which this doesn't reset.
-            .id(selectedTab)
+            // Each tab starts at its top. Not with a new identity per tab, which would draw every tab in one column
+            // first, until the fold of an iPhone Duo is read again.
+            .scrollPosition($scrollPosition)
+            .onChange(of: selectedTab) { scrollPosition.scrollTo(edge: .top) }
         }
         .frame(maxWidth: .infinity)
     }

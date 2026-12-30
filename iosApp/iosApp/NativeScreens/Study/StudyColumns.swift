@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// Both ends of a study's page.
-private let studyHorizontalPadding: CGFloat = 16
-
 /// A study's sections in the one readable column, or on an open iPhone Duo held on its side in two, one on either side
 /// of its fold, so no text crosses it.
 struct StudyColumns<Leading: View, Trailing: View>: View {
@@ -24,7 +21,7 @@ struct StudyColumns<Leading: View, Trailing: View>: View {
                     .padding(.top, foldColumns == nil ? 0 : -trailingTopInset)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: foldColumns == nil ? studyContentMaxWidth - 2 * studyHorizontalPadding : .infinity)
+            .frame(maxWidth: foldColumns == nil ? studyTextMaxWidth : .infinity)
             .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, studyHorizontalPadding)
