@@ -80,38 +80,6 @@ internal class SyncedPreferenceLocalStoreTest {
     }
 
     @Test
-    fun `GIVEN a local change waiting WHEN applying a whole pull THEN stores the others and keeps the change`() =
-        runTest {
-            // Given
-            dao.setLocal(
-                key = "theme",
-                value = "dark",
-                updatedAt = 1_000L,
-            )
-
-            // When
-            store.applyRemoteSnapshot(
-                listOf("theme", "language").map { key ->
-                    UserPreferenceDto(
-                        userId = "user-1",
-                        key = key,
-                        value = "remote",
-                        updatedAt = "1970-01-01T00:00:02Z",
-                    )
-                },
-            )
-
-            // Then
-            assertEquals(
-                mapOf(
-                    "theme" to "dark",
-                    "language" to "remote",
-                ),
-                dao.rows.value.mapValues { (_, row) -> row.value },
-            )
-        }
-
-    @Test
     fun `GIVEN a preference WHEN converting it THEN builds the remote row for the user`() {
         // When
         val dto = store.toDto(

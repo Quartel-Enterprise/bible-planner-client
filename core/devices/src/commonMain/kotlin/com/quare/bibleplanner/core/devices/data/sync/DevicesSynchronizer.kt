@@ -86,11 +86,13 @@ internal class DevicesSynchronizer(
     }
 
     override suspend fun fetchSnapshot(): FetchedSnapshot {
-        val userId = getAuthenticatedUserId() ?: return FetchedSnapshot {}
+        val userId = getAuthenticatedUserId() ?: return FetchedSnapshot { _ -> }
         val dtos = remoteStore.fetch(userId)
-        return FetchedSnapshot {
-            dtos.forEach { localStore.applyRemote(it) }
-            localStore.retainOnly(dtos.map { it.id })
+        return FetchedSnapshot { runInTransaction ->
+            runInTransaction {
+                dtos.forEach { localStore.applyRemote(it) }
+                localStore.retainOnly(dtos.map { it.id })
+            }
         }
     }
 

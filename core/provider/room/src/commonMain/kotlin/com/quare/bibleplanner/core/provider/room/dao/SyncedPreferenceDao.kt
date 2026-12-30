@@ -59,17 +59,6 @@ abstract class SyncedPreferenceDao {
         }
     }
 
-    @Transaction
-    open suspend fun applyRemoteSnapshot(rows: List<SyncedPreferenceEntity>) {
-        rows.forEach { row ->
-            applyRemote(
-                key = row.key,
-                value = row.value,
-                remoteUpdatedAt = row.updatedAt,
-            )
-        }
-    }
-
     /*
      * Why: updatedAt = 0 marks the row provisional, so any remote value wins over it and
      * adoptProvisional later promotes rows still at 0 to pending.

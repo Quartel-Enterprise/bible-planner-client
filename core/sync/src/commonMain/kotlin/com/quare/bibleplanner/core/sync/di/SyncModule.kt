@@ -19,6 +19,7 @@ val syncModule = module {
     single {
         SnapshotPuller(
             synchronizers = getAll(),
+            runInTransaction = get(),
             trackEvent = get(),
         )
     }

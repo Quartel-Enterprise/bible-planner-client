@@ -514,6 +514,7 @@ internal class SyncOnceUseCaseTest {
             synchronizers = synchronizers,
             snapshotPuller = SnapshotPuller(
                 synchronizers = synchronizers,
+                runInTransaction = { block -> block() },
                 trackEvent = { name, _ -> trackedEvents += name },
             ),
         )
