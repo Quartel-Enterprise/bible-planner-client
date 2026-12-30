@@ -47,6 +47,9 @@ public sealed partial class MainWindow : Window
     private AppStrings _strings = new(DeviceLocale());
     private BridgeClient? _bridge;
     private BridgeProcess? _process;
+    // The end of the process an update stopped, with what it still saves.
+    private Task _lastSaves = Task.CompletedTask;
+    private bool _isUpdating;
     private BridgeScreen? _planScreen;
     private BridgeScreen? _navigationScreen;
     // Opened once the plan is there, so starting the app doesn't wait for them: the books with their tab.
@@ -167,6 +170,7 @@ public sealed partial class MainWindow : Window
     private async Task StartAsync()
     {
         StoppedPanel.Visibility = Visibility.Collapsed;
+        InstallingText.Visibility = Visibility.Collapsed;
         Loading.IsActive = true;
         BridgeClient? bridge = null;
         try
@@ -291,20 +295,34 @@ public sealed partial class MainWindow : Window
 
     private async Task UpdateAsync(Task<BridgeScreen>? screen, int request)
     {
-        ProfilePage.Model.UpdateStep = StoreUpdateStep.Downloading;
-        var download = await MicrosoftStore.DownloadUpdateAsync(WindowNative.GetWindowHandle(this));
-        if (download == StoreUpdateDownload.Downloaded)
+        // Asked by a process that started meanwhile, while the update the one before asked for is still on its way.
+        if (_isUpdating)
         {
-            // Installing closes the app and the download took minutes, so the person may be listening or somewhere else by now.
-            ProfilePage.Model.UpdateStep = StoreUpdateStep.Waiting;
-            while (!_isClosing && (IsMinimized || _audio.IsPlaying)) await Task.Delay(InstallRetry);
+            await RouteHost.SendAsync(screen, StoreAnswers.Update(request, StoreUpdateDownload.Declined));
+            return;
         }
-        ProfilePage.Model.UpdateStep = StoreUpdateStep.None;
-        // Before the install, which ends the process that hears it.
-        await RouteHost.SendAsync(screen, StoreAnswers.Update(request, download));
-        if (_isClosing) return;
-        if (download == StoreUpdateDownload.Failed) ShowNotice(_strings.Get("in_app_update_download_failed"));
-        if (download == StoreUpdateDownload.Downloaded) await InstallUpdateAsync();
+        _isUpdating = true;
+        try
+        {
+            ProfilePage.Model.UpdateStep = StoreUpdateStep.Downloading;
+            var download = await MicrosoftStore.DownloadUpdateAsync(WindowNative.GetWindowHandle(this));
+            if (download == StoreUpdateDownload.Downloaded)
+            {
+                // Installing closes the app and the download took minutes, so the person may be listening or somewhere else by now.
+                ProfilePage.Model.UpdateStep = StoreUpdateStep.Waiting;
+                while (!_isClosing && (IsMinimized || _audio.IsPlaying)) await Task.Delay(InstallRetry);
+            }
+            // Before the install, which ends the process that hears it.
+            await RouteHost.SendAsync(screen, StoreAnswers.Update(request, download));
+            if (_isClosing) return;
+            if (download == StoreUpdateDownload.Failed) ShowNotice(_strings.Get("in_app_update_download_failed"));
+            if (download == StoreUpdateDownload.Downloaded) await InstallUpdateAsync();
+        }
+        finally
+        {
+            ProfilePage.Model.UpdateStep = StoreUpdateStep.None;
+            _isUpdating = false;
+        }
     }
 
     // Windows closes the app to install and may not wait for the shared code's process, so everything is saved first, as
@@ -318,14 +336,14 @@ public sealed partial class MainWindow : Window
         Navigation.Visibility = Visibility.Collapsed;
         Loading.IsActive = true;
         InstallingText.Visibility = Visibility.Visible;
-        if (bridge is not null) await bridge.DisposeAsync();
+        _lastSaves = bridge?.DisposeAsync().AsTask() ?? Task.CompletedTask;
+        await _lastSaves;
         if (_notifications is { } notifications) await notifications.WhenPlannedAsync();
-        // Its window was closed meanwhile, so the app is ending.
-        if (_isClosing) return;
+        // The window was closed meanwhile, so the app is ending, or was opened again since and has a process of its own.
+        if (_isClosing || _bridge is not null) return;
         AppRestart.Register();
         var hasFailed = await MicrosoftStore.InstallUpdateAsync(WindowNative.GetWindowHandle(this));
-        InstallingText.Visibility = Visibility.Collapsed;
-        if (_isClosing) return;
+        if (_isClosing || _bridge is not null) return;
         await StartAsync();
         if (hasFailed) ShowNotice(_strings.Get("windows_update_install_failed"));
     }
@@ -665,13 +683,14 @@ public sealed partial class MainWindow : Window
 
     private async void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
-        if (_isClosing || (_bridge is null && _notifications is null)) return;
+        if (_isClosing || (_bridge is null && _notifications is null && _lastSaves.IsCompleted)) return;
         _isClosing = true;
         // The window goes at once, and the app after it, once the shared code saved what was on screen.
         args.Cancel = true;
         sender.Hide();
         _audio.Stop();
         if (_bridge is { } bridge) await bridge.DisposeAsync();
+        await _lastSaves;
         // Or a plan cut halfway would leave days without their reminder, also after the process stopped by itself.
         if (_notifications is { } notifications) await notifications.WhenPlannedAsync();
         if (!_isWantedAgain)
@@ -689,7 +708,7 @@ public sealed partial class MainWindow : Window
     // Without telling the process, which is gone or going.
     private void ForgetBridge()
     {
-        (_bridge, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null);
+        (_bridge, _process, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null, null);
         (_booksScreen, _episodesScreen, _profileScreen) = (null, null, null);
         (_studiesScreen, _miniPlayerScreen, _episodeBarScreen) = (null, null, null);
         (_remindersScreen, _reminders, _audioScreen, _storeScreen) = (null, null, null, null);

@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.windows.bridge.store
 
-import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -29,7 +28,7 @@ internal class StartStoreUpdateTest {
         queue = StoreRequestQueue()
         startStoreUpdate = StartStoreUpdate(
             queue = queue,
-            trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
+            trackEvent = { name, params -> trackedEvents += name to params },
             scope = testScope.backgroundScope,
         )
         testScope.backgroundScope.launch { queue.requests.collect(shownRequests::add) }
