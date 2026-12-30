@@ -521,7 +521,10 @@ class EpisodePlayerViewModel internal constructor(
         )
     }
 
-    // Why: a row of the series switches the episode without leaving the screen, in the language this one plays.
+    /*
+     * Why: a row of the series switches the episode without leaving the screen, in the language it was heard in partway
+     * or else in the one this one plays.
+     */
     private fun onEpisodeRowClick(episodeNumber: Int) {
         val latestInput = input.value ?: return
         val episode = latestInput.findEpisodeOrNull(episodeNumber) ?: return

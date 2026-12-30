@@ -8,8 +8,8 @@ import com.quare.bibleplanner.core.episodes.domain.model.publishedEpisodeNumbers
 import com.quare.bibleplanner.core.utils.locale.Language
 
 /*
- * Why: what counts as heard partway: an episode heard to the end in any language is done in all of them, and one
- * stopped at its very end starts over.
+ * Why: what counts as heard partway: an episode heard to the end in any language is done in all of them, one stopped at
+ * its very end starts over, and a place in a language it is no longer recorded in has nothing to go on with.
  */
 fun EpisodeSeriesProgressModel.getStartedProgress(): List<EpisodeProgressModel> {
     val finishedNumbers = progress.getFinishedNumbers()
@@ -29,13 +29,13 @@ fun List<EpisodeProgressModel>.findStartedOrNull(episode: EpisodeModel): Episode
     val episodeProgress = filter { progress -> progress.episode == episode.number }
     if (episodeProgress.any(EpisodeProgressModel::isFinished)) return null
     return episodeProgress
-        .filter { progress -> progress.language in episode.languages && progress.isPartwayOf(episode) }
+        .filter { progress -> progress.isPartwayOf(episode) }
         .maxByOrNull(EpisodeProgressModel::updatedAtEpochMillis)
 }
 
 /*
  * Why: a place is saved for the language it was heard in, so an episode opened in another one would start over. Every
- * way to open an episode heard partway asks for this language first.
+ * list asks for this language first; only a share link doesn't, since it carries its own.
  */
 fun EpisodeSeriesProgressModel.findHeardLanguageOrNull(episodeNumber: Int): Language? = series.episodes
     .find { episode -> episode.number == episodeNumber }
@@ -43,7 +43,7 @@ fun EpisodeSeriesProgressModel.findHeardLanguageOrNull(episodeNumber: Int): Lang
     ?.language
 
 private fun EpisodeProgressModel.isPartwayOf(episode: EpisodeModel): Boolean =
-    positionSeconds > 0 && !isAtEndOf(episode)
+    language in episode.languages && positionSeconds > 0 && !isAtEndOf(episode)
 
 internal fun List<EpisodeProgressModel>.getFinishedNumbers(): Set<Int> = this
     .filter(EpisodeProgressModel::isFinished)

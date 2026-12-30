@@ -59,7 +59,7 @@ internal class EpisodeRowMapper(
         )
     }
 
-    // Why: an episode downloads in the language its row plays, the one its title is shown in.
+    // Why: an episode downloads in the language its row is shown in, even when it goes on in the one it was heard in.
     private fun toDownload(
         key: EpisodeDownloadKeyModel?,
         downloads: EpisodeDownloadsModel,

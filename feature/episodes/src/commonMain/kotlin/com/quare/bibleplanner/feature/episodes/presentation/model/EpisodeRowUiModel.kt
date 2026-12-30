@@ -4,7 +4,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.model
 data class EpisodeRowUiModel(
     val number: Int,
     val title: String,
-    // Why: the episode's thumbnail in the language its row plays; null shows the generic tile.
+    // Why: the episode's thumbnail in the language its row is shown in; null shows the generic tile.
     val thumbnailUrl: String?,
     val firstChapter: Int?,
     val lastChapter: Int?,

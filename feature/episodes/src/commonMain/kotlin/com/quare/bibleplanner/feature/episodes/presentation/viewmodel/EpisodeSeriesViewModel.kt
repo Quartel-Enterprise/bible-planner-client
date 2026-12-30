@@ -201,7 +201,7 @@ class EpisodeSeriesViewModel internal constructor(
         isListened: Boolean,
     ) {
         if (isListened) {
-            // Why: marked in the language the row plays, as hearing it to the end would.
+            // Why: marked in the language the row is shown in; heard to the end in one language counts for all.
             val language = findDownloadKeyOrNull(episodeNumber)?.language ?: return
             viewModelScope.launch {
                 listenedActions.markListened(
