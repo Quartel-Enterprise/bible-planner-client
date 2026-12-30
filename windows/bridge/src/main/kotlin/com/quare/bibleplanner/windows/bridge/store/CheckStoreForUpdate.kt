@@ -12,7 +12,7 @@ internal class CheckStoreForUpdate(
     private val timeout: Duration = 30.seconds
 
     override suspend fun invoke(): UpdateAvailability {
-        val answer = withTimeoutOrNull(timeout) { queue.request(StoreRequest::CheckForUpdate) }
+        val answer = withTimeoutOrNull(timeout) { queue.request(createRequest = StoreRequest::CheckForUpdate) }
             as? StoreAnswer.CheckForUpdate
         return when (answer?.result) {
             StoreUpdateCheck.Available -> UpdateAvailability.Available(

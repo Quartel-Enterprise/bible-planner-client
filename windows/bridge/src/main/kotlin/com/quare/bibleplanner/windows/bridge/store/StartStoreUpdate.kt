@@ -21,7 +21,7 @@ internal class StartStoreUpdate(
     override suspend fun invoke() {
         if (download?.isActive == true) return
         download = scope.launch {
-            val answer = queue.request(StoreRequest::Update) as? StoreAnswer.Update
+            val answer = queue.request(createRequest = StoreRequest::Update) as? StoreAnswer.Update
             when (answer?.result) {
                 StoreUpdateDownload.Downloaded -> track(AnalyticsEventNames.UPDATE_INSTALL_STARTED)
                 StoreUpdateDownload.Failed -> track(AnalyticsEventNames.UPDATE_DOWNLOAD_FAILED)
