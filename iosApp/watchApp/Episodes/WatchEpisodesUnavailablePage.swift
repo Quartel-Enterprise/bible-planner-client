@@ -10,8 +10,17 @@ struct WatchEpisodesUnavailablePage: View {
     var onOpenNowPlaying: () -> Void = {}
     let onRetryClick: () -> Void
 
+    private var isOffline: Bool {
+        reason == .noConnection
+    }
+
+    /// What is playing takes its place, for lack of room.
+    private var symbol: String? {
+        if nowPlaying != nil { return nil }
+        return isOffline ? "wifi.slash" : "exclamationmark.circle"
+    }
+
     var body: some View {
-        let isOffline = reason == .noConnection
         WatchButtonPage(
             buttonText: WatchText.text("try_again"),
             emphasis: .primary,
@@ -21,7 +30,7 @@ struct WatchEpisodesUnavailablePage: View {
                 WatchNowPlayingButton(nowPlaying: nowPlaying, onClick: onOpenNowPlaying)
             }
             WatchMessage(
-                symbol: isOffline ? "wifi.slash" : "exclamationmark.circle",
+                symbol: symbol,
                 title: WatchText.text(isOffline ? "no_connection_title" : unavailableTitle),
                 note: WatchText.text(isOffline ? noConnectionNote : "connect_failed_note")
             )

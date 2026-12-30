@@ -18,16 +18,18 @@ struct WatchMessagePage<Extra: View>: View {
 }
 
 struct WatchMessage: View {
-    let symbol: String
+    let symbol: String?
     let title: String
     let note: String?
 
     var body: some View {
-        Image(systemName: symbol)
-            .font(.title2)
-            .foregroundStyle(.secondary)
-            .padding(.bottom, 4)
-            .accessibilityHidden(true)
+        if let symbol {
+            Image(systemName: symbol)
+                .font(.title2)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 4)
+                .accessibilityHidden(true)
+        }
         Text(title)
             .font(.headline)
         if let note {
