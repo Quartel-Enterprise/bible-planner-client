@@ -50,6 +50,11 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         _seek = new SeekSlider(ProgressSlider, Model.SeekAsync);
         ApplyTexts(texts);
         SideBar.SelectedItem = EpisodesItem;
+        // The picture takes what they leave of the whole screen, and they are lower with the time beside the buttons.
+        Controls.SizeChanged += (_, _) =>
+        {
+            if (IsFullScreen) Arrange();
+        };
         Model.PropertyChanged += OnModelChanged;
         // Not before, since the screen the page tells is still opening.
         Loaded += OnLoaded;

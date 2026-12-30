@@ -135,6 +135,13 @@ the analytics.
 The shared code also opens routes only another app draws, such as the one that asks for the notifications. One of those
 leaves the stack at once (`ObserveNavigationState`). Don't draw a button that only leads to one.
 
+### A narrow window
+
+The window goes down to 480 units, and Windows breaks a word when its column is narrower than it. So where a title shares
+its row with buttons, the page moves the buttons under it by its own width: the day's (`PlaceButtons`) and the series' on a
+book's page (`PlaceButton`). The episode player moves its time under the slider, and the reader's bar keeps the picture of
+its read button and gives up the words.
+
 ### Signing in
 
 `JvmSignInStarter` asks for Google's or Apple's page and waits for its answer on a local port. The bridge is headless, where Java
@@ -227,9 +234,9 @@ drawn with them then takes at once. Windows locks its own, so App.xaml has them 
 the inside of Windows' controls names by itself, such as a button's text, keeps Windows' colors. Windows' contrast themes
 come first: they never read these brushes.
 
-A color of its own on a `Hyperlink` inside a text needs help: it isn't an element, so a `{ThemeResource}` on it follows
-Windows' theme and not the app's. The number of a verse takes it from its text block (`VerseInk.NumberBrush`). A link with
-the color it comes with is fine.
+The number of a verse is a `Hyperlink` inside a text, which isn't an element, so a `{ThemeResource}` on it follows Windows'
+theme and not the app's. Its color goes through its text block instead (`VerseInk.NumberBrush`). It is the only link with a
+color of its own: the others keep the one links come with, which follows the app.
 
 ### The episodes
 
