@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.appcheck
 
-import com.quare.bibleplanner.core.provider.appcheck.exchange.AppCheckToken
-import com.quare.bibleplanner.core.provider.appcheck.exchange.LoadAppCheckToken
+import com.quare.bibleplanner.core.provider.appcheck.domain.model.AppCheckToken
+import com.quare.bibleplanner.core.provider.appcheck.domain.service.LoadAppCheckToken
 
 /*
  * Why: the app from the Microsoft Store proves itself by a key only the Store gives. The key lasts for weeks and a

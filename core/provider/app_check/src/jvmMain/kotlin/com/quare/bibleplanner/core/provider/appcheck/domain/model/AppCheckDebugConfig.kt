@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.core.provider.appcheck.exchange
+package com.quare.bibleplanner.core.provider.appcheck.domain.model
 
 import co.touchlab.kermit.Logger
 import java.io.File

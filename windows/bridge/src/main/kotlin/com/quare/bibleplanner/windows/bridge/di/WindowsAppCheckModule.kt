@@ -1,9 +1,9 @@
 package com.quare.bibleplanner.windows.bridge.di
 
+import com.quare.bibleplanner.core.provider.appcheck.CachedAppCheckTokenProvider
 import com.quare.bibleplanner.core.provider.appcheck.di.createDebugTokenAppCheckModule
+import com.quare.bibleplanner.core.provider.appcheck.domain.model.AppCheckDebugConfig
 import com.quare.bibleplanner.core.provider.appcheck.domain.service.AppCheckTokenProvider
-import com.quare.bibleplanner.core.provider.appcheck.exchange.AppCheckDebugConfig
-import com.quare.bibleplanner.core.provider.appcheck.exchange.CachedAppCheckTokenProvider
 import com.quare.bibleplanner.windows.bridge.appcheck.LoadStoreAppCheckToken
 import com.quare.bibleplanner.windows.bridge.appcheck.WindowsAppCheckDataSourceImpl
 import com.quare.bibleplanner.windows.bridge.store.RequestStoreKey

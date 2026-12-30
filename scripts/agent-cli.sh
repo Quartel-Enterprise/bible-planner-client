@@ -13,6 +13,8 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=scripts/local-property.sh
+source "$root/scripts/local-property.sh"
 build="$root/tools/agent-cli/build"
 session="$build/agent-cli-session"
 launcher="$build/agent-cli-launcher"
@@ -32,9 +34,8 @@ local_secret() {
   local key="$1"
   if [[ -n "${!key:-}" ]]; then
     printf '%s' "${!key}"
-  elif [[ -f "$root/local.properties" ]]; then
-    # As Gradle reads the file: spaces around the key, `=` or `:`, and the last of two lines.
-    sed -n "s/^[[:space:]]*$key[[:space:]]*[=:]//p" "$root/local.properties" | tail -n 1 | tr -d '[:space:]'
+  else
+    read_local_property "$root/local.properties" "$key"
   fi
 }
 

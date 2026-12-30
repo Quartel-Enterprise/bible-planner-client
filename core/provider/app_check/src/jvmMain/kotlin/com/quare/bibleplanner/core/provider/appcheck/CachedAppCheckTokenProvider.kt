@@ -1,7 +1,8 @@
-package com.quare.bibleplanner.core.provider.appcheck.exchange
+package com.quare.bibleplanner.core.provider.appcheck
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.provider.appcheck.domain.service.AppCheckTokenProvider
+import com.quare.bibleplanner.core.provider.appcheck.domain.service.LoadAppCheckToken
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.Job

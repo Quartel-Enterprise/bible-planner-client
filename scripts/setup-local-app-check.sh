@@ -38,9 +38,11 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 project="bible-planner-98ad6"
 local_properties="$root/local.properties"
 
+# shellcheck source=scripts/local-property.sh
+source "$root/scripts/local-property.sh"
+
 read_property() {
-  [ -f "$local_properties" ] || return 0
-  sed -n "s/^[[:space:]]*$1[[:space:]]*[=:]//p" "$local_properties" | tail -n 1 | tr -d '[:space:]'
+  read_local_property "$local_properties" "$1"
 }
 
 # Why: an empty line of the key is filled in place rather than shadowed by a second one; the file is rewritten in the

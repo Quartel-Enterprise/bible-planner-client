@@ -5,7 +5,7 @@ import com.quare.bibleplanner.AppViewModel
 import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
-import com.quare.bibleplanner.core.provider.appcheck.exchange.AppCheckDebugConfig
+import com.quare.bibleplanner.core.provider.appcheck.domain.model.AppCheckDebugConfig
 import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
 import com.quare.bibleplanner.core.provider.language.di.jvmLanguageProviderModule
 import com.quare.bibleplanner.core.provider.language.di.languageProviderModule

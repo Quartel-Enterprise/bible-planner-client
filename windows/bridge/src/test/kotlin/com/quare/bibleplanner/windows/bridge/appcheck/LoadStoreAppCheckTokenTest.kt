@@ -1,6 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.appcheck
 
-import com.quare.bibleplanner.core.provider.appcheck.exchange.AppCheckToken
+import com.quare.bibleplanner.core.provider.appcheck.domain.model.AppCheckToken
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -5,7 +5,7 @@ import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
 import com.quare.bibleplanner.core.devsignin.domain.provider.DevSignInSecretProvider
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
 import com.quare.bibleplanner.core.provider.appcheck.di.createDebugTokenAppCheckModule
-import com.quare.bibleplanner.core.provider.appcheck.exchange.AppCheckDebugConfig
+import com.quare.bibleplanner.core.provider.appcheck.domain.model.AppCheckDebugConfig
 import com.quare.bibleplanner.core.provider.language.di.jvmLanguageProviderModule
 import com.quare.bibleplanner.core.provider.language.di.languageProviderModule
 import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder

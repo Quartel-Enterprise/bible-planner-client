@@ -58,7 +58,7 @@ To verify afterwards, relaunch the app: both warnings disappear, and the config 
 activated lands in `files/frc_<app id>_firebase_activate.json` inside the app's private storage
 (`adb shell run-as <package> ls files/`).
 
-### Register your App Check debug token, or edge functions are refused (Android, iOS, macOS, web)
+### Register your App Check debug token, or edge functions are refused (Android, iOS, macOS, web, Windows, agent CLI)
 
 Every Supabase edge function call carries three headers, added in one place (`EdgeFunctionHeaders`
 in `core/provider/supabase`): `x-firebase-appcheck` (a Firebase App Check token, left out when the

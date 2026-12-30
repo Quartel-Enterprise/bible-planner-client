@@ -1,5 +1,7 @@
-package com.quare.bibleplanner.core.provider.appcheck.exchange
+package com.quare.bibleplanner.core.provider.appcheck.data.datasource
 
+import com.quare.bibleplanner.core.provider.appcheck.domain.model.AppCheckDebugConfig
+import com.quare.bibleplanner.core.provider.appcheck.domain.model.AppCheckToken
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
