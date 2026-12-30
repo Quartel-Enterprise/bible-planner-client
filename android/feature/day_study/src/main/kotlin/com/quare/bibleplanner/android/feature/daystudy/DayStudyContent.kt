@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -43,10 +44,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.WindowFold
+import com.quare.bibleplanner.android.designsystem.fold.WindowFoldPaneSplit
+import com.quare.bibleplanner.android.designsystem.fold.bookEndHalf
+import com.quare.bibleplanner.android.designsystem.fold.bookStartHalfTitle
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
+import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.android.designsystem.insets.asStable
 import com.quare.bibleplanner.android.designsystem.study.AiStudyBadge
@@ -76,6 +84,7 @@ internal fun DayStudyContent(
     onNavigateBack: () -> Unit,
 ) {
     val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth)
+    val bookSplit = rememberFoldPaneSplit(windowWidthPx = LocalWindowInfo.current.containerSize.width)
     // Why: held above both branches, so the tab in view survives the fold moving between the two layouts.
     val pagerState = rememberPagerState(pageCount = { DayStudyTab.entries.size })
     // Why: a study that arrives after another left (a new generation) opens on its summary, not on the tab left behind.
@@ -96,6 +105,8 @@ internal fun DayStudyContent(
                 autoOpenAttempt = autoOpenAttempt,
                 onEvent = onEvent,
                 tabletopFold = tabletopFold,
+                bookSplit = null,
+                bookStartInset = 0.dp,
                 onNavigateBack = onNavigateBack,
             )
             // Why: the app draws edge to edge, so without this the snackbar sits under the navigation bar.
@@ -109,13 +120,19 @@ internal fun DayStudyContent(
     } else {
         // Why: CMP-10789 crashes on unattached insets when Nav3 moves a screen between scenes.
         Scaffold(
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.bookEndHalf(bookSplit),
+                )
+            },
             topBar = {
                 TopAppBar(
                     title = {
                         DayStudyHeader(
                             passageLabel = state.passageLabel,
                             showIcon = false,
+                            modifier = Modifier.bookStartHalfTitle(bookSplit),
                         )
                     },
                     navigationIcon = {
@@ -137,6 +154,8 @@ internal fun DayStudyContent(
                 autoOpenAttempt = autoOpenAttempt,
                 onEvent = onEvent,
                 tabletopFold = null,
+                bookSplit = bookSplit,
+                bookStartInset = paddingValues.calculateStartPadding(LocalLayoutDirection.current),
                 onNavigateBack = onNavigateBack,
                 modifier = Modifier.padding(paddingValues),
             )
@@ -151,6 +170,8 @@ private fun DayStudyPane(
     autoOpenAttempt: MutableState<Boolean>,
     onEvent: (DayStudyRouteUiEvent) -> Unit,
     tabletopFold: WindowFold?,
+    bookSplit: WindowFoldPaneSplit?,
+    bookStartInset: Dp,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -208,6 +229,20 @@ private fun DayStudyPane(
             onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) },
             onReportClick = { tab -> onEvent(DayStudyRouteUiEvent.OnReportClick(tab)) },
             onNavigateBack = onNavigateBack,
+        )
+        return
+    }
+    if (bookSplit != null) {
+        DayStudyBookContent(
+            split = bookSplit,
+            startInset = bookStartInset,
+            openStudy = openStudy.takeIf { generation == null },
+            pagerState = pagerState,
+            pendingContent = pendingContent,
+            reportedTabs = state.reportedTabs,
+            onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) },
+            onReportClick = { tab -> onEvent(DayStudyRouteUiEvent.OnReportClick(tab)) },
+            modifier = modifier,
         )
         return
     }

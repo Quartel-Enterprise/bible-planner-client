@@ -2,6 +2,7 @@ package com.quare.bibleplanner.android.feature.chapterstudy
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -22,8 +23,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import com.quare.bibleplanner.android.designsystem.fold.BookHalvesLayout
+import com.quare.bibleplanner.android.designsystem.fold.bookStartHalfTitle
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
+import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.android.designsystem.insets.asStable
 import com.quare.bibleplanner.android.designsystem.study.AiStudyBadge
@@ -62,6 +68,9 @@ internal fun ChapterStudyContent(
         )
         return
     }
+    // Why: beside the reader the study is already in one half, the other being the reader's.
+    val bookSplit = rememberFoldPaneSplit(windowWidthPx = LocalWindowInfo.current.containerSize.width)
+        ?.takeUnless { isBesideReader }
     // Why: CMP-10789 crashes on unattached insets when Nav3 moves a screen between scenes.
     Scaffold(
         topBar = {
@@ -69,7 +78,7 @@ internal fun ChapterStudyContent(
             if (!isBesideReader) {
                 TopAppBar(
                     title = {
-                        Column {
+                        Column(modifier = Modifier.bookStartHalfTitle(bookSplit)) {
                             AiStudyTitleText(text = stringResource(R.string.chapter_study_title))
                             Text(
                                 text = chapterLabel,
@@ -105,11 +114,38 @@ internal fun ChapterStudyContent(
                 .padding(paddingValues)
                 .fillMaxSize(),
         ) {
-            ChapterStudyStateContent(
-                state = state,
-                chapterLabel = chapterLabel,
-                onEvent = onEvent,
-            )
+            val loaded = state.content as? ChapterStudyContentUiState.Loaded
+            if (bookSplit == null) {
+                ChapterStudyStateContent(
+                    state = state,
+                    chapterLabel = chapterLabel,
+                    onEvent = onEvent,
+                )
+            } else {
+                BookHalvesLayout(
+                    split = bookSplit,
+                    startInset = paddingValues.calculateStartPadding(LocalLayoutDirection.current),
+                    end = {
+                        loaded?.let { content ->
+                            ChapterStudyBookSectionsColumn(
+                                state = state,
+                                content = content,
+                                onEvent = onEvent,
+                            )
+                        }
+                    },
+                ) {
+                    if (loaded == null) {
+                        ChapterStudyStateContent(
+                            state = state,
+                            chapterLabel = chapterLabel,
+                            onEvent = onEvent,
+                        )
+                    } else {
+                        ChapterStudyBookLeadColumn(study = loaded.study)
+                    }
+                }
+            }
         }
     }
 }
