@@ -267,8 +267,14 @@ function PerkLine({ text, isKept }: { text: string; isKept: boolean }) {
   )
 }
 
-function perks(strings: SubscriptionDetailsMessages): string[] {
-  return [strings.perkDayStudy, strings.perkChat, strings.perkListening, strings.perkAdFree]
+function perks(strings: SubscriptionDetailsMessages, state: SubscriptionDetailsState): string[] {
+  const texts: Record<string, string> = {
+    day_study: strings.perkDayStudy,
+    chat: strings.perkChat,
+    listening: strings.perkListening,
+    ad_free: strings.perkAdFree,
+  }
+  return state.perks.flatMap((perk) => texts[perk] ?? [])
 }
 
 function Confirmations({ state, strings, events }: SectionProps) {
@@ -331,7 +337,7 @@ function Confirmations({ state, strings, events }: SectionProps) {
         }}
       >
         <ul className="flex flex-col gap-2">
-          {perks(strings).map((perk) => (
+          {perks(strings, state).map((perk) => (
             <PerkLine key={perk} text={perk} isKept={false} />
           ))}
           <PerkLine text={strings.cancelKept} isKept />
@@ -345,14 +351,14 @@ function Confirmations({ state, strings, events }: SectionProps) {
   return null
 }
 
-function FreeCard({ strings, events }: Omit<SectionProps, 'state'>) {
+function FreeCard({ state, strings, events }: SectionProps) {
   return (
     <section aria-label={strings.freeTitle} className="flex flex-col items-start gap-2.5 rounded-xl border p-6">
       <span className="text-xs leading-4 font-medium text-muted-foreground">{strings.freeKicker}</span>
       <h3 className="text-2xl leading-8 font-semibold">{strings.freeTitle}</h3>
       <p className="text-sm leading-5 text-muted-foreground">{strings.freeSubtitle}</p>
       <ul className="flex flex-col gap-2">
-        {perks(strings).map((perk) => (
+        {perks(strings, state).map((perk) => (
           <PerkLine key={perk} text={perk} isKept />
         ))}
       </ul>
@@ -376,7 +382,7 @@ function DetailsBody({
   events: SubscriptionDetailsEvents
 }) {
   const { subscriptionDetails: strings } = useMessages()
-  if (state?.status === 'free') return <FreeCard strings={strings} events={events} />
+  if (state?.status === 'free') return <FreeCard state={state} strings={strings} events={events} />
   if (state?.status !== 'loaded') return <LoadingState />
   return (
     <div className="flex flex-col gap-4">

@@ -1,11 +1,18 @@
 package com.quare.bibleplanner.bridge
 
+import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.ProPerk
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsUiState
 
 internal fun SubscriptionDetailsUiState.toJs(): JsSubscriptionDetailsState = when (this) {
-    SubscriptionDetailsUiState.Loading -> createEmptyJsState(status = "loading")
+    SubscriptionDetailsUiState.Loading -> createEmptyJsState(
+        status = "loading",
+        perks = emptyList(),
+    )
 
-    SubscriptionDetailsUiState.Free -> createEmptyJsState(status = "free")
+    is SubscriptionDetailsUiState.Free -> createEmptyJsState(
+        status = "free",
+        perks = perks,
+    )
 
     is SubscriptionDetailsUiState.Loaded -> JsSubscriptionDetailsState(
         status = "loaded",
@@ -25,10 +32,16 @@ internal fun SubscriptionDetailsUiState.toJs(): JsSubscriptionDetailsState = whe
         isOffline = isOffline,
         isBusy = isBusy,
         dialog = dialog?.name?.lowercase(),
+        perks = perks.toJs(),
     )
 }
 
-private fun createEmptyJsState(status: String): JsSubscriptionDetailsState = JsSubscriptionDetailsState(
+private fun List<ProPerk>.toJs(): Array<String> = map { perk -> perk.name.lowercase() }.toTypedArray()
+
+private fun createEmptyJsState(
+    status: String,
+    perks: List<ProPerk>,
+): JsSubscriptionDetailsState = JsSubscriptionDetailsState(
     status = status,
     planType = null,
     purchaseDate = null,
@@ -46,4 +59,5 @@ private fun createEmptyJsState(status: String): JsSubscriptionDetailsState = JsS
     isOffline = false,
     isBusy = false,
     dialog = null,
+    perks = perks.toJs(),
 )

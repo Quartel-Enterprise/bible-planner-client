@@ -27,11 +27,19 @@ A model updates the rows it already has instead of making new ones, so a marked 
 focus. A `Hyperlink` in a template takes no event, name or `x:Bind` of its own: the page fails to load. `ReaderPage` sets them once the
 text around it loads.
 
+Icons come from Windows' own font (`FontIcon`). What it doesn't have, such as the sparkle of what the AI makes, is in `Drawings`, drawn
+as Android does, and shown with `DrawnIcon`.
+
 In XAML, don't give an element the name of a property a template of the same page binds to (`x:Name="Weeks"` and
 `{x:Bind Weeks}`): the XAML compiler fails with an internal error that names neither.
 
 Only one copy of the app runs per data folder, since two would write to the same database: opening it again brings the
 first to the front (`Program.cs`).
+
+The window opens where it was left. `WindowMemory` keeps its place, its size and whether it was maximized in `window.json`, in
+the folder the `APPDATA` variable points to, as the shared code does, and `WindowPlacement` brings it whole into a screen there
+is now. The place is in pixels and the size in the app's units, so it is as large on a screen of another scale. Minimized and
+full screen are never kept.
 
 ### Build and run
 
@@ -49,7 +57,7 @@ dotnet run --project app/BiblePlanner.App.csproj -p:Platform=x64
 `dotnet test --project client.tests/BiblePlanner.Client.Tests.csproj`, from `windows`, runs the client's tests. The
 app keeps its data in `%APPDATA%\com.quare.bibleplanner` and its logs in
 `%LOCALAPPDATA%\com.quare.bibleplanner\Logs`: `bridge.log` from the process, `app.log` with what went wrong in the app. For an automated run, `BIBLE_PLANNER_TEST_AREA` (x,y,width,height
-in physical pixels) keeps the window inside that area and opens it without taking the focus.
+in physical pixels) keeps the window inside that area, opens it without taking the focus and leaves `window.json` alone.
 
 ### The installer
 
@@ -72,7 +80,8 @@ The package, some 210 MB, is in `windows/app/bin/installer-package`. It is only 
   Partner Center gave the app, on its "Product identity" page: the Store takes no package with others. Its Store ID is
   `9PLK9PWG0G7W`. For a test package that installs beside the Store's, pass others with `-p:StoreIdentityName=...`: an
   environment variable of that name changes nothing.
-- `Package/draw-images.ps1` draws the icons from the shared logo.
+- `Package/draw-images.ps1` draws the icons from the shared logo: the package's, the program's (`Assets/AppIcon.ico`) and the title
+  bar's (`Assets/TitleIcon.png`, since the bar takes the smallest picture of an `.ico` and stretches it).
 - The build signs nothing, since the Store signs what it publishes, and Windows doesn't install an unsigned package.
   CI signs one with a certificate of its own to install and open it (`Package/check-install.ps1`).
 
@@ -134,6 +143,13 @@ the analytics.
 
 The shared code also opens routes only another app draws, such as the one that asks for the notifications. One of those
 leaves the stack at once (`ObserveNavigationState`). Don't draw a button that only leads to one.
+
+### A narrow window
+
+The window goes down to 480 units, and Windows breaks a word when its column is narrower than it. So where a title shares
+its row with buttons, `SideBySide` measures both, whatever the language and the size of text, and the page moves the buttons
+under the title when they don't fit: the day's and the series' on a book's page. The episode player moves its time under the
+slider, and the reader's bar keeps the picture of its read button and gives up the words.
 
 ### Signing in
 
@@ -219,6 +235,20 @@ chapter: to look at the screens, put a made-up session in place of the bridge's.
 which goes with the mouse, or by a handle that the arrow keys move too. The shades take no click, so a dimmed verse can
 still be selected. `RulerBand`, in the client, is where the band is, never past the text nor under its own buttons. It is
 turned on in the reader's appearance menu and off there or from its buttons; the lines are the shared code's to count.
+
+### The keyboard and the controls
+
+The reader gives its text the focus once it loads, or the keys would go to the first button of its bar. The text
+draws a line at its top for who uses the keyboard, instead of an outline around the page (`UseSystemFocusVisuals` is off), and takes
+the space bar only while it has the focus itself, so the numbers, the sliders and the ruler keep their keys. The other pages with a
+long text (the studies, the legal texts, the release notes) don't do it yet.
+
+`ContentDialog` gives the focus to the first thing inside it, whatever `DefaultButton` says. One with a link or a button in its content
+keeps it out of the tab order until something has the focus, as `CompletionDialog` does.
+
+A button whose content is a panel has no name for a screen reader: give it `AutomationProperties.Name`. One with only an icon is at
+least 32x32, which `RowButtonStyle` sees to: with another style it sets `MinHeight` itself.
+What is read is only softened where its text has the main color (`Visible.DimWhen`): the secondary color is as soft as 4.5:1 allows.
 
 ### The contrast
 
