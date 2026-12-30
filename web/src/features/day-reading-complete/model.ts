@@ -1,4 +1,4 @@
-import type { Passage } from '@/features/reading-plan/model'
+import type { Passage } from '@/lib/format'
 
 /*
  * The shapes of the shared library's day reading complete types that the sheet reads (JsDayReadingCompleteState and

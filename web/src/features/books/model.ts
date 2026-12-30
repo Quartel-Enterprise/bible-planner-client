@@ -9,7 +9,7 @@ import type {
   SearchSuggestion,
   VoiceSearchEvents,
   VoiceSearchState,
-} from '@/features/search/model'
+} from '@/components/search/model'
 
 export type BookSuggestion = SearchSuggestion
 export type BookReferenceNotice = ReferenceNotice

@@ -8,28 +8,37 @@ import { SkeletonBlock } from '@/components/SkeletonBlock'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
+import { chapterKey, chapterTitle } from '@/lib/chapter'
 import { bookName } from '@/lib/format'
 import { useElementSizeVariable } from '@/lib/useElementSizeVariable'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { useScreenLabel } from '@/navigation/screenPath'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
-import type { ReadListeningEvents, ReadListeningState } from '@/features/listening/model'
+import { displayFont, loadReaderFont, readerUprightPhoneQuery, readerWideQuery } from '@/lib/readerFonts'
+import { useIsPhraseDragging } from '@/lib/phraseDrag'
 import { ChapterSection, ReadStatusButton } from './ChapterSection'
-import { chapterKey, chapterTitle, downloadButtonText, downloadStatusText, studyBadgeText, verseElementId } from './format'
-import { displayFont, loadReaderFont, readerUprightPhoneQuery, readerWideQuery } from './readerFonts'
+import { downloadButtonText, downloadStatusText, studyBadgeText, verseElementId } from './format'
 import { ReadingRuler } from './ReadingRuler'
 import { ListenButton, ReadListeningStack } from './ReadListening'
 import { listeningVerseId, useListeningFollow, useListeningMarks } from './listeningMarks'
 import { PhraseHint } from './PhraseHint'
-import { useIsPhraseDragging } from './phraseDrag'
 import { ReadMoreOptionsMenu } from './ReadMoreOptionsMenu'
 import { useEdgeReached, usePrependAnchor, useVerseFocus, useVisibleChapterKey } from './useReaderScroll'
 import { useBarsOnScroll } from './useBarsOnScroll'
 import { usePhraseGestures } from './usePhraseGestures'
 import type { ChapterMargin } from './NoteMargin'
 import { useMarginWidth } from './useMarginWidth'
-import type { BookNames, ReadChapter, ReadChapterLink, ReadEvents, ReadMissingChapter, ReadState } from './model'
+import type {
+  BookNames,
+  ReadChapter,
+  ReadChapterLink,
+  ReadEvents,
+  ReadListeningEvents,
+  ReadListeningState,
+  ReadMissingChapter,
+  ReadState,
+} from './model'
 
 function ErrorContent({ state, bookNames, events }: { state: ReadState; bookNames: BookNames; events: ReadEvents }) {
   const { read: strings } = useMessages()

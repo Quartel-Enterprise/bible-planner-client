@@ -1,7 +1,7 @@
 import { Pencil } from 'lucide-react'
 import { useLayoutEffect, useRef, type ComponentType } from 'react'
 
-import { NoteDrawingPreview } from '@/features/note-drawing/NoteDrawingPreview'
+import { NoteDrawingPreview } from '@/components/note-drawing/NoteDrawingPreview'
 import { useMessages } from '@/i18n/I18nProvider'
 import { verseElementId } from './format'
 import type { MarginNote, ReadChapter } from './model'

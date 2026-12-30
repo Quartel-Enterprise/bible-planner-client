@@ -1,4 +1,4 @@
-import { readerFontFamily, readerFontReady } from '@/features/read/readerFonts'
+import { readerFontFamily, readerFontReady } from '@/lib/readerFonts'
 import type { ShareVerseMessages } from '@/i18n/messages'
 import type { ShareVerseState } from './model'
 import shareCardLogoUrl from '../../../../feature/verse/share/src/commonMain/bundledFiles/bible_planner_logo.png'

@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 
-import { splitAtWord } from '@/features/listening/format'
+import { splitAtWord } from '@/components/listening/format'
 import { cn } from '@/lib/utils'
 import { highlightBackground } from './format'
 import type { ReadVerse } from './model'

@@ -47,6 +47,9 @@ feature/
   `:feature:* -> :feature:*` edge in a production source set; tests may still depend on a feature
   (the Day store screenshots draw the real study card).
 - Only the composition root, `:core:provider:koin` (and the apps' `:shared` and `:androidApp`), depends on features.
+- The React web app keeps the same rule between the folders of `web/src/features`, which only `web/src/app` and
+  `main.tsx` import, tests included: its `local/layers` ESLint rule fails `npm run lint` on a feature that imports
+  another one. See [The React web app](native-ui-migration.md#the-react-web-app).
 - A `:testing` module (e.g. `:core:books:testing`) is only ever a test dependency: `assertModuleGraph`
   fails on a production edge to one. See [Shared fakes](../testing/fakes-and-coroutines.md#shared-fakes).
 - The native Android modules (`:android:*`) sit on top of the shared ones: nothing in `core`, `feature`,

@@ -1,6 +1,17 @@
 import { vi } from 'vitest'
 
-import type { ReadChapter, ReadEvents, ReadMissingChapter, ReadState, ReadVerse, ReaderMoreOptionKey, ReaderSettings } from './model'
+import type { MiniPlayerEventKey } from '@/components/listening/model'
+import type {
+  ReadChapter,
+  ReadEvents,
+  ReadListeningEvents,
+  ReadListeningState,
+  ReadMissingChapter,
+  ReadState,
+  ReadVerse,
+  ReaderMoreOptionKey,
+  ReaderSettings,
+} from './model'
 
 export const bookNames: ReadonlyMap<string, string> = new Map([
   ['GEN', 'Genesis'],
@@ -113,4 +124,20 @@ export function fakeEvents() {
     handlePhraseHintDismissClick: vi.fn<() => void>(),
     handleListeningMarkReadClick: vi.fn<(bookId: string, chapterNumber: number) => void>(),
   } satisfies ReadEvents
+}
+
+export function aListeningState(overrides: Partial<ReadListeningState> = {}): ReadListeningState {
+  const state = { isAvailable: true, player: null, finishOffer: null, ...overrides }
+  // Why: the reader draws the mini player of a chapter holding the audio unless a test says an episode holds it.
+  return { ...state, miniPlayer: 'miniPlayer' in overrides ? overrides.miniPlayer : state.player }
+}
+
+export function fakeReadListeningEvents() {
+  return {
+    handleListenClick: vi.fn<(bookId: string, chapterNumber: number, isFromBottomBar: boolean) => void>(),
+    handleMiniPlayerEvent: vi.fn<(key: MiniPlayerEventKey) => void>(),
+    handleFinishOfferDismissClick: vi.fn<() => void>(),
+    handleBackToVerseClick: vi.fn<() => void>(),
+    handleShownChange: vi.fn<(isShown: boolean) => void>(),
+  } satisfies ReadListeningEvents
 }

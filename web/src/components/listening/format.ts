@@ -5,7 +5,7 @@ import {
   type ReadMessages,
   type SleepTimerOptionKey,
 } from '@/i18n/messages'
-import { chapterTitle } from '@/features/read/format'
+import { chapterTitle } from '@/lib/chapter'
 import { bookName, type BookNames } from '@/lib/format'
 import type { ListeningChapter, ListeningPlayer } from './model'
 

@@ -1,4 +1,4 @@
-import type { StudyHero } from '@/features/study/model'
+import type { StudyHero } from '@/components/study/model'
 
 /*
  * The shapes of the shared library's day types that the screen reads (JsDayLoaded and the rest of DayPresenter.kt), so

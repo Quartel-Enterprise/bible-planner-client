@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react'
 
-import { swatchColor } from '@/features/annotations/format'
 import { useMessages } from '@/i18n/I18nProvider'
+import { swatchColor } from '@/lib/highlightColors'
 import { cn } from '@/lib/utils'
 import type { NoteDrawing } from './model'
 import { drawingBounds, strokePaths } from './strokePaths'

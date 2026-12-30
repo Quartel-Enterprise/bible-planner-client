@@ -5,8 +5,8 @@ import { useBookNames } from '@/bridge/useBookNames'
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
 import { useRootSnackbar } from '@/components/RootSnackbar'
 import { useMessages } from '@/i18n/I18nProvider'
-import { ListeningMiniPlayer } from './ListeningMiniPlayer'
-import type { MiniPlayerEventKey } from './model'
+import { ListeningMiniPlayer } from '@/components/listening/ListeningMiniPlayer'
+import type { MiniPlayerEventKey } from '@/components/listening/model'
 
 /*
  * Why: listening goes on once the reader closes, so the app keeps a mini player over every screen while a chapter

@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 
-import { StudyPage } from '@/features/study/StudyPage'
-import { DayStudySkeleton } from '@/features/study/StudySkeletons'
-import { StudyErrorState, StudyGeneratingState, StudyHeroState } from '@/features/study/StudyStates'
+import { StudyPage } from '@/components/study/StudyPage'
+import { DayStudySkeleton } from '@/components/study/StudySkeletons'
+import { StudyErrorState, StudyGeneratingState, StudyHeroState } from '@/components/study/StudyStates'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
 import { DayStudyTabs } from './DayStudyTabs'

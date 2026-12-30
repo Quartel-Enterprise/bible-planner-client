@@ -1,4 +1,4 @@
-import type { StudyHero, StudyTopic } from '@/features/study/model'
+import type { StudyHero, StudyTopic } from '@/components/study/model'
 
 /*
  * The shapes of the shared library's day study types that the screen reads (JsDayStudyState and the rest of

@@ -1,6 +1,7 @@
 import { ArrowLeft, MonitorPlay, Play, X } from 'lucide-react'
 import { useId } from 'react'
 
+import { EpisodesFailed, EpisodesMessage } from '@/components/EpisodesMessage'
 import { FrameHeader } from '@/components/FrameHeader'
 import { ScreenBreadcrumb } from '@/components/ScreenBreadcrumb'
 import { Button } from '@/components/ui/button'
@@ -12,7 +13,7 @@ import { useIsTopScreen } from '@/navigation/screenVisibility'
 import { EpisodeSeriesTile } from './EpisodeArt'
 import { EpisodeRowItem } from './EpisodeRowItem'
 import { EpisodeSeriesCompletedBadge, EpisodeSeriesCompletedDialog } from './EpisodeSeriesCompleted'
-import { EpisodeSeriesSkeleton, EpisodesFailed, EpisodesMessage } from './EpisodesStatus'
+import { EpisodeSeriesSkeleton } from './EpisodesStatus'
 import { continueLabel, partTitle } from './format'
 import {
   isAppCheckFailedStatus,

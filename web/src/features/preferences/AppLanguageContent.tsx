@@ -3,8 +3,8 @@ import { SheetDialog } from '@/components/SheetDialog'
 import { useMessages } from '@/i18n/I18nProvider'
 import { isLocale } from '@/i18n/messages'
 import { useOnce } from '@/lib/useOnce'
-import { ChoiceList } from './ChoiceList'
-import { SyncToggle } from './SyncToggle'
+import { ChoiceList } from '@/components/ChoiceList'
+import { SyncToggle } from '@/components/SyncToggle'
 import type { AppLanguageEvents, AppLanguageSelection } from './model'
 
 /*

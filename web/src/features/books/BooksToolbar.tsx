@@ -10,9 +10,9 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
-import { ListFilterMenu, ListMenuButton, SortMenuItems } from '@/features/search/ListMenus'
-import type { SearchFieldReplacement } from '@/features/search/useSearchFieldReplacement'
-import { VoiceSearchButton } from '@/features/search/VoiceSearchButton'
+import { ListFilterMenu, ListMenuButton, SortMenuItems } from '@/components/search/ListMenus'
+import type { SearchFieldReplacement } from '@/components/search/useSearchFieldReplacement'
+import { VoiceSearchButton } from '@/components/search/VoiceSearchButton'
 import { useScreenOverlay } from '@/navigation/screenVisibility'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { BookFilterKey, BookLayoutKey } from '@/i18n/messages'

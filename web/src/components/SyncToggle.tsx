@@ -3,7 +3,12 @@ import { useId } from 'react'
 import { Switch } from '@/components/ui/switch'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
-import type { SyncEvents } from './model'
+
+/** Saving a preference to the account: the switch's events, shared by the sheets that show it. */
+export interface SyncEvents {
+  handleSyncToggle(isOn: boolean): void
+  handleSyncBlockedClick(): void
+}
 
 interface Props {
   isOn: boolean

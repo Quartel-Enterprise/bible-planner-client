@@ -10,8 +10,8 @@ import type {
   SearchCorrection,
   VoiceSearchEvents,
   VoiceSearchState,
-} from '@/features/search/model'
-import type { ListFilterOption } from '@/features/search/ListMenus'
+} from '@/components/search/model'
+import type { ListFilterOption } from '@/components/search/ListMenus'
 
 /** A thumbs up or down on an episode, as the presenter names it. */
 export type EpisodeVote = 'like' | 'dislike'
