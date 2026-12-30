@@ -64,7 +64,7 @@ internal class DeleteBibleVersionDownloadUseCaseTest {
     }
 
     @Test
-    fun `GIVEN an update WHEN deleting the old text THEN doesn't count as a deleted version`() = runTest {
+    fun `GIVEN an update WHEN deleting the old text THEN does not count as a deleted version`() = runTest {
         // When
         useCase(
             versionId = versionId,
