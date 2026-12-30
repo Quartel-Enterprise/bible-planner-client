@@ -55,6 +55,7 @@
     <string name="windows_report_subject">AI content report</string>
     <string name="windows_report_question">What is wrong, and in which part?</string>
     <string name="windows_chat_welcome">Hi! I can help you understand today\u2019s reading (%1$s). Ask anything or click a suggestion.</string>
+    <string name="windows_chat_now">Now</string>
     <string name="windows_update_description">The Microsoft Store downloads the new version. Bible Planner closes to install it, then opens again.</string>
     <string name="windows_update_waiting">Downloaded. It installs once nothing is playing or being generated.</string>
     <string name="windows_update_installing">Installing the update\u2026</string>
