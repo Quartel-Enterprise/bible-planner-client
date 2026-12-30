@@ -15,8 +15,10 @@ import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeMediaBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.findThumbnailUrlOrNull
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeImageModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
@@ -335,13 +337,30 @@ internal class EpisodesRepositoryImpl(
                 ),
             ),
         )
-        return mediaBuilder.build(
+        val media = mediaBuilder.build(
             dto = timelineDto,
             languageDirectory = languageDirectory,
             expiresAtEpochMillis = grant.expiresAtEpochMillis,
             audioFilePath = null,
             signUrl = signUrl,
         )
+        return media.copy(thumbnail = findListedThumbnailOrNull(key) ?: media.thumbnail)
+    }
+
+    // Why: read from what the device already has, so an episode never waits on the published plan to play.
+    private suspend fun findListedThumbnailOrNull(key: EpisodeGrantKey): EpisodeImageModel? {
+        val result = findSavedSeriesOrNull(key.bookId) as? EpisodeSeriesResultModel.Success
+        return result
+            ?.series
+            ?.findThumbnailUrlOrNull(
+                episode = key.episode,
+                language = key.language,
+            )?.let { url ->
+                EpisodeImageModel(
+                    url = url,
+                    cacheKey = url,
+                )
+            }
     }
 
     private suspend fun findOfflineSeriesOrNull(bookId: BookId): EpisodeSeriesResultModel.Success? =

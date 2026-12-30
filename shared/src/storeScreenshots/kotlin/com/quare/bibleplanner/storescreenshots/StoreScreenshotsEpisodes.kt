@@ -282,7 +282,7 @@ internal class StoreScreenshotsEpisodes(
                 EpisodeLanguageDetailsModel(
                     title = named?.titleOf(language) ?: "$number",
                     durationSeconds = named?.seconds ?: DEFAULT_SECONDS,
-                    // Why: a scene with no words on it, since an episode's own thumbnail carries its title.
+                    // Why: a scene with no words on it, since a painted thumbnail carries its title.
                     thumbnailUrl = named?.let { episode -> pictureUrlOf(episode.picture) },
                 )
             },

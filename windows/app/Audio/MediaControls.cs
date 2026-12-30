@@ -52,7 +52,8 @@ internal sealed class MediaControls(Action<MediaButton> onPress)
         display.Type = MediaPlaybackType.Music;
         display.MusicProperties.Title = playing.Title;
         display.MusicProperties.Artist = playing.Subtitle;
-        display.Thumbnail = Uri.TryCreate(playing.ArtworkUrl, UriKind.Absolute, out var artwork)
+        // A downloaded episode's picture is a file, which CreateFromUri refuses: its titles still show, with no picture.
+        display.Thumbnail = Uri.TryCreate(playing.ArtworkUrl, UriKind.Absolute, out var artwork) && !artwork.IsFile
             ? RandomAccessStreamReference.CreateFromUri(artwork)
             : null;
         display.Update();

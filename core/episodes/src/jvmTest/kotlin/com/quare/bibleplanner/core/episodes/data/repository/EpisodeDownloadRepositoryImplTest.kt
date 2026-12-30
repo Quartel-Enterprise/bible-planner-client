@@ -9,12 +9,14 @@ import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeSeriesFetcher
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodesRemoteDataSourceImpl
 import com.quare.bibleplanner.core.episodes.data.dto.EpisodePendingDownloadDto
 import com.quare.bibleplanner.core.episodes.data.dto.SeriesDto
+import com.quare.bibleplanner.core.episodes.data.dto.SeriesEpisodeDto
 import com.quare.bibleplanner.core.episodes.data.exception.EpisodeStorageException
 import com.quare.bibleplanner.core.episodes.data.mapper.BookSlugMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeFailureMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeMediaBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
+import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.TimelineMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.createEpisodesJson
 import com.quare.bibleplanner.core.episodes.data.model.EpisodeDownloadDirectory
@@ -48,6 +50,7 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -61,6 +64,7 @@ import kotlinx.io.Sink
 import kotlinx.io.files.Path
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.net.URI
 import java.nio.file.Files
 import kotlin.math.abs
 import kotlin.test.AfterTest
@@ -291,6 +295,374 @@ internal class EpisodeDownloadRepositoryImplTest {
             // Then
             assertEquals("genesis", assertNotNull(series).book)
             assertEquals(16, series.episodeCount)
+        }
+
+    @Test
+    fun `GIVEN an episode with a drawing WHEN downloading it THEN keeps it in the place of the painted thumbnail`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes())
+
+            // When
+            val result = repository.download(key) {}
+
+            // Then
+            assertIs<EpisodeDownloadResultModel.Success>(result)
+            assertEquals(DRAWING_PATH, thumbnailOnDisk("pt-BR").readText())
+            assertFalse(File(root, "podcasts/genesis/01/v3").exists())
+        }
+
+    @Test
+    fun `GIVEN an episode with a drawing WHEN downloading it THEN asks for the drawing once with no grant`() = runTest {
+        // Given
+        prepareScenario(respond = respondDrawnEpisodes())
+
+        // When
+        repository.download(key) {}
+
+        // Then
+        assertEquals(
+            listOf("https://$MEDIA_HOST$DRAWING_PATH"),
+            workerRequests().filter { request -> request.path == DRAWING_PATH }.map(RecordedRequest::url),
+        )
+    }
+
+    @Test
+    fun `GIVEN an episode with a drawing WHEN downloading it THEN asks for no painted thumbnail`() = runTest {
+        // Given
+        prepareScenario(respond = respondDrawnEpisodes())
+
+        // When
+        repository.download(key) {}
+
+        // Then
+        assertEquals(emptyList(), paintedThumbnailRequests().map(RecordedRequest::url))
+    }
+
+    @Test
+    fun `GIVEN an episode with a drawing WHEN downloading it THEN counts the drawing in its size`() = runTest {
+        // Given
+        prepareScenario(respond = respondDrawnEpisodes())
+
+        // When
+        val result = repository.download(key) {}
+
+        // Then
+        val versionSize = fileStore.sizeOf(BASE_PATH_ON_DISK)
+        assertEquals(versionSize, assertIs<EpisodeDownloadResultModel.Success>(result).download.sizeBytes)
+        assertEquals(listOf(versionSize), dao.rows.value.map(EpisodeDownloadEntity::sizeBytes))
+    }
+
+    @Test
+    fun `GIVEN a downloaded episode with a drawing WHEN finding its media THEN shows the drawing from the device`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes())
+            repository.download(key) {}
+            val requestsBefore = requests.size
+
+            // When
+            val media = repository.findMediaOrNull(
+                bookId = BookId.GEN,
+                episode = 1,
+                language = Language.PORTUGUESE_BRAZIL,
+                fetchPublishedVersion = { null },
+            )
+
+            // Then
+            assertEquals(DRAWING_PATH, File(URI(assertNotNull(media?.thumbnail).url)).readText())
+            assertEquals(requestsBefore, requests.size)
+        }
+
+    @Test
+    fun `GIVEN a downloaded episode with a drawing WHEN opening its series offline THEN the copy names the drawing`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes())
+            repository.download(key) {}
+
+            // When
+            val series = repository.findSeriesOrNull("genesis")
+
+            // Then
+            assertEquals(
+                listOf(
+                    null,
+                    "01/v3/cover.webp",
+                ),
+                assertNotNull(series).episodes.map(SeriesEpisodeDto::thumbnail),
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode downloaded with its drawing WHEN downloading another language THEN it gets its own copy`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes())
+            repository.download(key) {}
+
+            // When
+            val result = repository.download(key.copy(language = Language.ENGLISH)) {}
+
+            // Then
+            assertEquals(DRAWING_PATH, thumbnailOnDisk("pt-BR").readText())
+            assertEquals(DRAWING_PATH, thumbnailOnDisk("en").readText())
+            assertEquals(
+                fileStore.sizeOf("$BASE_PATH_ON_DISK/en"),
+                assertIs<EpisodeDownloadResultModel.Success>(result).download.sizeBytes,
+            )
+        }
+
+    @Test
+    fun `GIVEN a plan older than the drawings WHEN downloading THEN keeps the painted thumbnail the lists show`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondEpisodes(series = withMediaBaseUrl(readFixture("genesis-series.json"))),
+            )
+
+            // When
+            repository.download(key) {}
+
+            // Then
+            assertEquals("$BASE_PATH/pt-BR/thumbnail.webp", thumbnailOnDisk("pt-BR").readText())
+            assertEquals(
+                listOf("$BASE_URL/pt-BR/thumbnail.webp"),
+                paintedThumbnailRequests().map(RecordedRequest::url),
+            )
+        }
+
+    @Test
+    fun `GIVEN a drawing and no known origin WHEN downloading THEN keeps the thumbnail the timeline names`() = runTest {
+        // Given
+        prepareScenario(respond = respondEpisodes(series = """{"series": ${drawnSeries()}}"""))
+
+        // When
+        val result = repository.download(key) {}
+
+        // Then
+        assertIs<EpisodeDownloadResultModel.Success>(result)
+        assertEquals("$BASE_PATH/pt-BR/thumb.jpg", thumbnailOnDisk("pt-BR").readText())
+    }
+
+    @Test
+    fun `GIVEN a language missing from the listed episode WHEN downloading THEN keeps the thumbnail of its timeline`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes())
+
+            // When
+            val result = repository.download(key.copy(language = Language.SPANISH)) {}
+
+            // Then
+            assertIs<EpisodeDownloadResultModel.Success>(result)
+            assertEquals("$BASE_PATH/es/thumb.jpg", thumbnailOnDisk("es").readText())
+        }
+
+    @Test
+    fun `GIVEN a drawing the Worker lacks WHEN downloading THEN succeeds with the painted thumbnail`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondDrawnEpisodes(
+                drawing = {
+                    respond(
+                        content = "",
+                        status = HttpStatusCode.NotFound,
+                    )
+                },
+            ),
+        )
+
+        // When
+        val result = repository.download(key) {}
+
+        // Then
+        assertEquals("$BASE_PATH/pt-BR/thumb.jpg", thumbnailOnDisk("pt-BR").readText())
+        assertEquals(
+            fileStore.sizeOf(BASE_PATH_ON_DISK),
+            assertIs<EpisodeDownloadResultModel.Success>(result).download.sizeBytes,
+        )
+    }
+
+    @Test
+    fun `GIVEN a server error on the drawing WHEN downloading THEN succeeds with the painted thumbnail`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondDrawnEpisodes(
+                drawing = {
+                    respond(
+                        content = "",
+                        status = HttpStatusCode.InternalServerError,
+                    )
+                },
+            ),
+        )
+
+        // When
+        val result = repository.download(key) {}
+
+        // Then
+        assertIs<EpisodeDownloadResultModel.Success>(result)
+        assertEquals("$BASE_PATH/pt-BR/thumb.jpg", thumbnailOnDisk("pt-BR").readText())
+    }
+
+    @Test
+    fun `GIVEN a drawing cut short WHEN downloading THEN keeps the painted thumbnail and no piece of the drawing`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondDrawnEpisodes(
+                    drawing = {
+                        respond(
+                            content = DRAWING_PATH,
+                            headers = headersOf(HttpHeaders.ContentLength, "1000"),
+                        )
+                    },
+                ),
+            )
+
+            // When
+            val result = repository.download(key) {}
+
+            // Then
+            assertIs<EpisodeDownloadResultModel.Success>(result)
+            assertEquals("$BASE_PATH/pt-BR/thumb.jpg", thumbnailOnDisk("pt-BR").readText())
+            assertEquals(
+                listOf(
+                    "audio.m4a",
+                    "captions.vtt",
+                    "thumb.jpg",
+                    "timeline.json",
+                ),
+                languageFiles("pt-BR"),
+            )
+        }
+
+    @Test
+    fun `GIVEN a drawing and a timeline without a thumbnail WHEN downloading THEN succeeds with none`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondDrawnEpisodes(timeline = testTimeline(media = """{"subtitles": "captions.vtt"}""")),
+        )
+
+        // When
+        val result = repository.download(key) {}
+
+        // Then
+        assertIs<EpisodeDownloadResultModel.Success>(result)
+        assertEquals(
+            listOf(
+                "audio.m4a",
+                "captions.vtt",
+                "timeline.json",
+            ),
+            languageFiles("pt-BR"),
+        )
+        assertEquals(emptyList(), drawingCopies())
+    }
+
+    @Test
+    fun `GIVEN a drawing and a timeline thumbnail outside the folder WHEN downloading THEN succeeds with none`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondDrawnEpisodes(
+                    timeline = testTimeline(media = """{"thumbnail": "../../shared/thumb.jpg"}"""),
+                ),
+            )
+
+            // When
+            val result = repository.download(key) {}
+
+            // Then
+            assertIs<EpisodeDownloadResultModel.Success>(result)
+            assertEquals(
+                listOf(
+                    "audio.m4a",
+                    "timeline.json",
+                ),
+                languageFiles("pt-BR"),
+            )
+            assertEquals(emptyList(), drawingCopies())
+        }
+
+    @Test
+    fun `GIVEN a download stopped while its drawing loads WHEN it ends THEN asks for nothing else and stays pending`() =
+        runTest {
+            // Given
+            val reachedDrawing = CompletableDeferred<Unit>()
+            prepareScenario(
+                respond = respondDrawnEpisodes(
+                    drawing = {
+                        reachedDrawing.complete(Unit)
+                        awaitCancellation()
+                    },
+                ),
+            )
+            val download = async { repository.download(key) {} }
+            reachedDrawing.await()
+
+            // When
+            download.cancel()
+            download.join()
+
+            // Then
+            assertTrue(download.isCancelled)
+            assertEquals(DRAWING_PATH, workerRequests().last().path)
+            assertEquals(emptyList(), dao.rows.value)
+            assertTrue(repository.isInterrupted(key))
+        }
+
+    @Test
+    fun `GIVEN a drawing whose request is cancelled WHEN downloading THEN propagates the cancellation`() = runTest {
+        // Given
+        prepareScenario(respond = respondDrawnEpisodes(drawing = { throw CancellationException("cancelled") }))
+
+        // When
+        val result = runCatching { repository.download(key) {} }
+
+        // Then
+        assertIs<CancellationException>(result.exceptionOrNull())
+        assertEquals(DRAWING_PATH, workerRequests().last().path)
+    }
+
+    @Test
+    fun `GIVEN a stopped download with its drawing on the device WHEN resuming THEN asks for no thumbnail again`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes())
+            keepStoppedDownload()
+            writeDrawingOnDisk()
+
+            // When
+            val result = repository.download(key) {}
+
+            // Then
+            assertIs<EpisodeDownloadResultModel.Success>(result)
+            assertTrue(
+                workerRequests().none { request -> request.path == DRAWING_PATH },
+                workerRequests().toString(),
+            )
+            assertEquals(emptyList(), paintedThumbnailRequests().map(RecordedRequest::url))
+            assertEquals(DRAWING_PATH, thumbnailOnDisk("pt-BR").readText())
+        }
+
+    @Test
+    fun `GIVEN a stopped download with its drawing on the device WHEN resuming THEN counts the drawing in the size`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes())
+            savePending()
+            writeDrawingOnDisk()
+
+            // When
+            val result = repository.download(key) {}
+
+            // Then
+            assertEquals(
+                fileStore.sizeOf(BASE_PATH_ON_DISK),
+                assertIs<EpisodeDownloadResultModel.Success>(result).download.sizeBytes,
+            )
         }
 
     @Test
@@ -1635,6 +2007,13 @@ internal class EpisodeDownloadRepositoryImplTest {
         }
     }
 
+    private suspend fun writeDrawingOnDisk() {
+        fileStore.writeText(
+            relativePath = "$BASE_PATH_ON_DISK/pt-BR/thumb.jpg",
+            text = DRAWING_PATH,
+        )
+    }
+
     private fun respondAudioRanges(
         audioRanges: MutableList<String?>,
         rangeStatus: HttpStatusCode = HttpStatusCode.PartialContent,
@@ -1697,6 +2076,15 @@ internal class EpisodeDownloadRepositoryImplTest {
         .sorted()
         .toList()
 
+    // Every picture is served with its own path as its bytes, so its text tells which one was kept.
+    private fun thumbnailOnDisk(languageTag: String): File = File(root, "$BASE_PATH_ON_DISK/$languageTag/thumb.jpg")
+
+    private fun drawingCopies(): List<String> =
+        storedFiles().filter { path -> File(root, path).readText() == DRAWING_PATH }
+
+    private fun languageFiles(languageTag: String): List<String> =
+        File(root, "$BASE_PATH_ON_DISK/$languageTag").list().orEmpty().sorted()
+
     private fun portugueseRow(): EpisodeDownloadEntity = EpisodeDownloadEntity(
         book = "genesis",
         episode = 1,
@@ -1713,9 +2101,15 @@ internal class EpisodeDownloadRepositoryImplTest {
 
     private fun workerRequests(): List<RecordedRequest> = requests.filter { request -> request.host == MEDIA_HOST }
 
+    // The one the timeline names (thumb.jpg) and the one the lists show for a plan with no drawing (thumbnail.webp).
+    private fun paintedThumbnailRequests(): List<RecordedRequest> = workerRequests().filter { request ->
+        request.path.endsWith("/thumb.jpg") || request.path.endsWith("/thumbnail.webp")
+    }
+
     private fun respondEpisodes(
         access: MockRequestHandleScope.() -> HttpResponseData = { respondJson(accessResponse(baseUrl = "$BASE_URL/")) },
         timeline: String = testTimeline(),
+        series: String = """{"series": ${readFixture("genesis-series.json")}}""",
         audioLength: Long? = audio.size.toLong(),
         audioResponse: suspend MockRequestHandleScope.() -> HttpResponseData = {
             respond(
@@ -1742,12 +2136,37 @@ internal class EpisodeDownloadRepositoryImplTest {
         } else {
             val body = request.body.toByteArray().decodeToString()
             if (body.contains(""""action":"series"""")) {
-                respondJson("""{"series": ${readFixture("genesis-series.json")}}""")
+                respondJson(series)
             } else {
                 access()
             }
         }
     }
+
+    private fun respondDrawnEpisodes(
+        timeline: String = testTimeline(),
+        drawing: suspend MockRequestHandleScope.() -> HttpResponseData = { respond(DRAWING_PATH) },
+    ): suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData {
+        val episodes = respondEpisodes(
+            timeline = timeline,
+            series = withMediaBaseUrl(drawnSeries()),
+        )
+        return { request -> if (request.url.encodedPath == DRAWING_PATH) drawing() else episodes(request) }
+    }
+
+    private fun withMediaBaseUrl(series: String): String =
+        """{"media_base_url": "https://$MEDIA_HOST/", "series": $series}"""
+
+    // Episode 1 in two languages with one drawing, which sits in another version's folder than its files.
+    private fun drawnSeries(): String = readFixture("genesis-series.json")
+        .replaceFirst(
+            oldValue = """"path": "01/v1"""",
+            newValue = """"path": "01/v1", "thumbnail": "01/v3/cover.webp"""",
+        ).replaceFirst(
+            oldValue = """{"title": "No princípio", "seconds": 800}""",
+            newValue = """{"title": "No princípio", "seconds": 800}, """ +
+                """"en": {"title": "In the beginning", "seconds": 790}""",
+        )
 
     private fun failingPictures(): suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData {
         val episodes = respondEpisodes()
@@ -1825,6 +2244,7 @@ internal class EpisodeDownloadRepositoryImplTest {
         val languageMapper = EpisodeLanguageMapper()
         val bookSlugMapper = BookSlugMapper()
         val urlBuilder = EpisodeUrlBuilder()
+        val mediaOrigin = EpisodeMediaOrigin()
         val remoteDataSource = EpisodesRemoteDataSourceImpl(
             functions = client.functions,
             httpClient = HttpClient(engine),
@@ -1835,7 +2255,7 @@ internal class EpisodeDownloadRepositoryImplTest {
                 currentTimestampProvider = { NOW },
             ),
             json = json,
-            mediaOrigin = EpisodeMediaOrigin(),
+            mediaOrigin = mediaOrigin,
         )
         val realStore = EpisodeDownloadFileStoreImpl(
             directory = EpisodeDownloadDirectory(if (hasDirectory) Path(root.absolutePath) else null),
@@ -1860,6 +2280,11 @@ internal class EpisodeDownloadRepositoryImplTest {
             seriesFetcher = EpisodeSeriesFetcher(
                 remoteDataSource = remoteDataSource,
                 currentTimestampProvider = { NOW },
+            ),
+            seriesMapper = SeriesMapper(
+                languageMapper = languageMapper,
+                mediaOrigin = mediaOrigin,
+                bookSlugMapper = bookSlugMapper,
             ),
             accessRequester = EpisodeAccessRequester(
                 remoteDataSource = remoteDataSource,
@@ -1886,6 +2311,7 @@ internal class EpisodeDownloadRepositoryImplTest {
         const val BASE_PATH = "/podcasts/genesis/01/v1"
         const val BASE_PATH_ON_DISK = "podcasts/genesis/01/v1"
         const val BASE_URL = "https://$MEDIA_HOST$BASE_PATH"
+        const val DRAWING_PATH = "/podcasts/genesis/01/v3/cover.webp"
         const val SMALL_FILES_SHARE = 0.1f
         const val TOLERANCE = 0.0001f
         const val OLD_BASE_PATH_ON_DISK = "podcasts/genesis/01/v0"

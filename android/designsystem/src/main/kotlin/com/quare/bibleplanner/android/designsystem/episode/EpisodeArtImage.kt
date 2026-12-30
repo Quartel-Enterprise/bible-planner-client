@@ -16,7 +16,7 @@ import com.valentinilk.shimmer.shimmer
 
 /*
  * Why: the episode's thumbnail, with a shimmer while it loads; the fallback (the tile's own art) draws only when there
- * is no picture or it couldn't load, since the picture already carries what it shows. The painter's state is read as
+ * is no picture or it couldn't load, since the row beside the tile says what it shows. The painter's state is read as
  * it is, so a picture already in memory draws on the first frame.
  */
 @Composable

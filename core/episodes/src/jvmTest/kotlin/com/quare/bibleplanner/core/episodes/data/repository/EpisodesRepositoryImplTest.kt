@@ -52,6 +52,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.flowOf
@@ -78,6 +79,10 @@ internal class EpisodesRepositoryImplTest {
     private var userId: String? = null
     private var isPro = true
     private val catalogDataStore = FaultyPreferencesDataStore()
+    private val drawing = EpisodeImageModel(
+        url = "$MEDIA_ORIGIN/podcasts/genesis/01/v3/cover.webp",
+        cacheKey = "$MEDIA_ORIGIN/podcasts/genesis/01/v3/cover.webp",
+    )
     private lateinit var repository: EpisodesRepositoryImpl
     private lateinit var requests: MutableList<RecordedRequest>
 
@@ -698,6 +703,209 @@ internal class EpisodesRepositoryImplTest {
         val media = assertIs<EpisodeMediaResultModel.Success>(result).media
         assertEquals(Instant.parse("2026-12-07T11:00:00Z").toEpochMilliseconds(), media.expiresAtEpochMillis)
     }
+
+    @Test
+    fun `GIVEN a listed drawing WHEN getting the media THEN its thumbnail is the drawing at its public address`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes())
+            repository.fetchCatalog()
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertEquals(drawing, assertIs<EpisodeMediaResultModel.Success>(result).media.thumbnail)
+        }
+
+    @Test
+    fun `GIVEN a listed episode with no drawing WHEN getting the media THEN its thumbnail is the painted one listed`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes())
+            repository.fetchSeries(BookId.GEN)
+
+            // When
+            val result = repository.fetchEpisodeMedia(
+                bookId = BookId.GEN,
+                episode = 0,
+                language = Language.ENGLISH,
+            )
+
+            // Then
+            assertEquals(
+                EpisodeImageModel(
+                    url = "$MEDIA_ORIGIN/podcasts/genesis/00/v1/en/thumbnail.webp",
+                    cacheKey = "$MEDIA_ORIGIN/podcasts/genesis/00/v1/en/thumbnail.webp",
+                ),
+                assertIs<EpisodeMediaResultModel.Success>(result).media.thumbnail,
+            )
+        }
+
+    @Test
+    fun `GIVEN a listed drawing and a timeline without a thumbnail WHEN getting the media THEN shows the drawing`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes(timeline = genesisTimeline()))
+            repository.fetchCatalog()
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertEquals(drawing, assertIs<EpisodeMediaResultModel.Success>(result).media.thumbnail)
+        }
+
+    @Test
+    fun `GIVEN a drawing listed over 5 minutes ago WHEN getting the media THEN shows it without asking for the plan`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes())
+            repository.fetchCatalog()
+            advanceClock(6.minutes)
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertEquals(drawing, assertIs<EpisodeMediaResultModel.Success>(result).media.thumbnail)
+            assertEquals(
+                listOf(
+                    """{"action":"catalog"}""",
+                    """{"action":"episode","book":"genesis","episode":1,"language":"pt-BR"}""",
+                ),
+                functionRequests().map(RecordedRequest::body),
+            )
+        }
+
+    @Test
+    fun `GIVEN a drawing read from the saved plan WHEN getting the media THEN its thumbnail is that drawing`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes())
+            repository.fetchCatalog()
+            prepareScenario(respond = respondDrawnEpisodes())
+            val saved = repository.findSavedSeriesOrNull(BookId.GEN)
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            val savedUrls = thumbnailUrls(assertIs<EpisodeSeriesResultModel.Success>(saved).series)
+            assertEquals(drawing.url, savedUrls[1]?.get(Language.PORTUGUESE_BRAZIL))
+            assertEquals(drawing, assertIs<EpisodeMediaResultModel.Success>(result).media.thumbnail)
+        }
+
+    @Test
+    fun `GIVEN a series not read yet WHEN getting the media THEN shows the timeline thumbnail and asks for no plan`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes())
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertEquals(
+                timelineThumbnail(languageTag = "pt-BR"),
+                assertIs<EpisodeMediaResultModel.Success>(result).media.thumbnail,
+            )
+            assertEquals(
+                listOf("""{"action":"episode","book":"genesis","episode":1,"language":"pt-BR"}"""),
+                functionRequests().map(RecordedRequest::body),
+            )
+        }
+
+    @Test
+    fun `GIVEN a plan still on its way WHEN getting the media THEN answers before it arrives`() = runTest {
+        // Given
+        val reachedCatalog = CompletableDeferred<Unit>()
+        val catalogGate = CompletableDeferred<Unit>()
+        val episodes = respondDrawnEpisodes()
+        prepareScenario(
+            respond = { request ->
+                if (request.body.toByteArray().decodeToString() == """{"action":"catalog"}""") {
+                    reachedCatalog.complete(Unit)
+                    catalogGate.await()
+                }
+                episodes(request)
+            },
+        )
+        val catalog = async { repository.fetchCatalog() }
+        reachedCatalog.await()
+
+        // When
+        val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+        // Then
+        assertEquals(
+            timelineThumbnail(languageTag = "pt-BR"),
+            assertIs<EpisodeMediaResultModel.Success>(result).media.thumbnail,
+        )
+        // Had the media waited, virtual time would have run out the timeout of the plan's request.
+        catalogGate.complete(Unit)
+        assertIs<EpisodeCatalogResultModel.Success>(catalog.await())
+    }
+
+    @Test
+    fun `GIVEN a drawing listed with no known origin WHEN getting the media THEN shows the timeline thumbnail`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondEpisodes(
+                    catalog = { respondJson(withDrawing(catalogResponse("genesis"))) },
+                    timeline = timelineWithThumbnail(),
+                ),
+            )
+            repository.fetchCatalog()
+
+            // When
+            val result = getGenesisMedia(Language.PORTUGUESE_BRAZIL)
+
+            // Then
+            assertEquals(
+                timelineThumbnail(languageTag = "pt-BR"),
+                assertIs<EpisodeMediaResultModel.Success>(result).media.thumbnail,
+            )
+        }
+
+    @Test
+    fun `GIVEN an episode missing from the listed series WHEN getting its media THEN shows the timeline thumbnail`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes())
+            repository.fetchCatalog()
+
+            // When
+            val result = repository.fetchEpisodeMedia(
+                bookId = BookId.GEN,
+                episode = 7,
+                language = Language.PORTUGUESE_BRAZIL,
+            )
+
+            // Then
+            assertEquals(
+                timelineThumbnail(languageTag = "pt-BR"),
+                assertIs<EpisodeMediaResultModel.Success>(result).media.thumbnail,
+            )
+        }
+
+    @Test
+    fun `GIVEN a language missing from the listed episode WHEN getting its media THEN shows the timeline thumbnail`() =
+        runTest {
+            // Given
+            prepareScenario(respond = respondDrawnEpisodes())
+            repository.fetchCatalog()
+
+            // When
+            val result = getGenesisMedia(Language.ENGLISH)
+
+            // Then
+            assertEquals(
+                timelineThumbnail(languageTag = "en"),
+                assertIs<EpisodeMediaResultModel.Success>(result).media.thumbnail,
+            )
+        }
 
     @Test
     fun `GIVEN a downloaded episode WHEN getting its media THEN plays the download with no Worker request`() = runTest {
@@ -1791,6 +1999,22 @@ internal class EpisodesRepositoryImplTest {
     private fun withCover(response: String): String =
         response.replaceFirst(""""episodeCount"""", """"cover": "00/v1/cover.webp", "episodeCount"""")
 
+    // Episode 1 gets its drawing, which sits in another version's folder than its files; episode 0 has none.
+    private fun withDrawing(response: String): String = response.replaceFirst(
+        oldValue = """"path": "01/v1"""",
+        newValue = """"path": "01/v1", "thumbnail": "01/v3/cover.webp"""",
+    )
+
+    private fun timelineWithThumbnail(): String = genesisTimeline().replaceFirst(
+        oldValue = "{",
+        newValue = """{"media": {"thumbnail": "thumb.jpg"},""",
+    )
+
+    private fun timelineThumbnail(languageTag: String): EpisodeImageModel = EpisodeImageModel(
+        url = "$BASE_URL/$languageTag/thumb.jpg?grant=tok",
+        cacheKey = "$BASE_URL/$languageTag/thumb.jpg",
+    )
+
     private fun MockRequestHandleScope.respondServerError(): HttpResponseData = respondJson(
         content = """{"error":"internal"}""",
         status = HttpStatusCode.InternalServerError,
@@ -1873,6 +2097,13 @@ internal class EpisodesRepositoryImplTest {
             }
         }
     }
+
+    private fun respondDrawnEpisodes(
+        timeline: String = timelineWithThumbnail(),
+    ): suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = respondEpisodes(
+        catalog = { respondJson(withMediaBaseUrl(withDrawing(catalogResponse("genesis")))) },
+        timeline = timeline,
+    )
 
     private fun catalogResponse(vararg bookSlugs: String): String = bookSlugs.joinToString(
         prefix = """{"catalog": [""",

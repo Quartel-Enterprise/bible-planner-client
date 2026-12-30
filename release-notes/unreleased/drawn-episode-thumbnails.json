@@ -1,0 +1,27 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "Each episode in the Episodes tab now has its own drawing, with the scene it tells.",
+        "pt": "Cada episódio da aba Episódios agora tem um desenho próprio, com a cena que ele conta.",
+        "es": "Cada episodio de la pestaña Episodios ahora tiene su propio dibujo, con la escena que cuenta."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "ios",
+        "mac"
+      ],
+      "text": {
+        "en": "Fixed a problem that left a downloaded episode with no picture in the system's player, as on the lock screen.",
+        "pt": "Corrigimos um problema que deixava um episódio baixado sem imagem no player do sistema, como na tela de bloqueio.",
+        "es": "Corregimos un problema que dejaba un episodio descargado sin imagen en el reproductor del sistema, como en la pantalla de bloqueo."
+      }
+    }
+  ]
+}

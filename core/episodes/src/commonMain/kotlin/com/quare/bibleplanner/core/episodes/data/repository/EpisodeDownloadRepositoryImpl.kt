@@ -18,6 +18,8 @@ import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeFailureMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeMediaBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
+import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
+import com.quare.bibleplanner.core.episodes.data.mapper.findThumbnailUrlOrNull
 import com.quare.bibleplanner.core.episodes.data.model.PODCASTS_FOLDER
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
@@ -55,6 +57,7 @@ internal class EpisodeDownloadRepositoryImpl(
     private val remoteDataSource: EpisodesRemoteDataSource,
     private val filesDownloader: EpisodeFilesDownloader,
     private val seriesFetcher: EpisodeSeriesFetcher,
+    private val seriesMapper: SeriesMapper,
     private val accessRequester: EpisodeAccessRequester,
     private val mediaBuilder: EpisodeMediaBuilder,
     private val urlBuilder: EpisodeUrlBuilder,
@@ -402,8 +405,15 @@ internal class EpisodeDownloadRepositoryImpl(
         }
         try {
             val sizeBytes = filesDownloader.downloadAll(
-                files = files.others,
-                audio = files.audio,
+                files = files,
+                listedThumbnailUrl = seriesMapper
+                    .toModel(
+                        bookId = key.bookId,
+                        dto = series,
+                    ).findThumbnailUrlOrNull(
+                        episode = key.episode,
+                        language = key.language,
+                    ),
                 baseUrl = baseUrl,
                 basePath = basePath,
                 grant = grant,
