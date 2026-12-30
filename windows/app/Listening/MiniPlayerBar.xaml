@@ -57,7 +57,7 @@
                 Visibility="{x:Bind app:Visible.WithText(Model.Action), Mode=OneWay}" />
             <Button
                 Grid.Column="2"
-                MinHeight="32"
+                MinHeight="{StaticResource ClickableSize}"
                 VerticalAlignment="Center"
                 AutomationProperties.Name="{x:Bind Model.PlayText, Mode=OneWay}"
                 Click="OnPlayClick"

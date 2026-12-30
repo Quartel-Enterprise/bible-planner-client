@@ -236,7 +236,7 @@
                     <DropDownButton
                         x:Name="FilterButton"
                         Grid.Column="1"
-                        MinHeight="32">
+                        MinHeight="{StaticResource ClickableSize}">
                         <Grid>
                             <FontIcon FontSize="16" Glyph="&#xE71C;" />
                             <!-- Says the books aren't the whole Bible in its order. -->
@@ -257,7 +257,7 @@
                     <DropDownButton
                         x:Name="ViewButton"
                         Grid.Column="2"
-                        MinHeight="32">
+                        MinHeight="{StaticResource ClickableSize}">
                         <Grid>
                             <FontIcon FontSize="16" Glyph="&#xE8CB;" />
                             <!-- Says the books aren't the whole Bible in its order. -->
@@ -269,13 +269,14 @@
                         </Grid>
                         <DropDownButton.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                <RadioMenuFlyoutItem x:Name="ListItem" Click="OnLayoutClick" />
-                                <RadioMenuFlyoutItem x:Name="GridItem" Click="OnLayoutClick" />
-                                <RadioMenuFlyoutItem x:Name="GridMediumItem" Click="OnLayoutClick" />
-                                <RadioMenuFlyoutItem x:Name="GridDenseItem" Click="OnLayoutClick" />
+                                <RadioMenuFlyoutItem x:Name="ListItem" Click="OnLayoutClick" GroupName="BooksLayout" />
+                                <RadioMenuFlyoutItem x:Name="GridItem" Click="OnLayoutClick" GroupName="BooksLayout" />
+                                <RadioMenuFlyoutItem x:Name="GridMediumItem" Click="OnLayoutClick" GroupName="BooksLayout" />
+                                <RadioMenuFlyoutItem x:Name="GridDenseItem" Click="OnLayoutClick" GroupName="BooksLayout" />
                                 <MenuFlyoutSeparator />
-                                <ToggleMenuFlyoutItem x:Name="AscendingItem" Click="OnSortClick" />
-                                <ToggleMenuFlyoutItem x:Name="DescendingItem" Click="OnSortClick" />
+                                <RadioMenuFlyoutItem x:Name="BibleOrderItem" Click="OnSortClick" GroupName="BooksSort" />
+                                <RadioMenuFlyoutItem x:Name="AscendingItem" Click="OnSortClick" GroupName="BooksSort" />
+                                <RadioMenuFlyoutItem x:Name="DescendingItem" Click="OnSortClick" GroupName="BooksSort" />
                             </MenuFlyout>
                         </DropDownButton.Flyout>
                     </DropDownButton>

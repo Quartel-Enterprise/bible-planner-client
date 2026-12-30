@@ -178,6 +178,7 @@
             <Button
                 x:Name="ReadButton"
                 Grid.Column="1"
+                MinHeight="{StaticResource ClickableSize}"
                 AutomationProperties.Name="{x:Bind Model.ReadText, Mode=OneWay}"
                 Click="OnReadClick"
                 Visibility="{x:Bind app:Visible.When(Model.HasReadButton), Mode=OneWay}">
@@ -188,7 +189,7 @@
             </Button>
             <Button
                 Grid.Column="2"
-                MinHeight="32"
+                MinHeight="{StaticResource ClickableSize}"
                 AutomationProperties.Name="{x:Bind Listening.ListenText, Mode=OneWay}"
                 Click="OnListenClick"
                 ToolTipService.ToolTip="{x:Bind Listening.ListenText, Mode=OneWay}"
@@ -198,7 +199,7 @@
             <Button
                 x:Name="StudyButton"
                 Grid.Column="3"
-                MinHeight="32"
+                MinHeight="{StaticResource ClickableSize}"
                 Click="OnStudyClick"
                 IsEnabled="{x:Bind app:Visible.Not(Model.IsOpeningStudy), Mode=OneWay}"
                 Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
@@ -214,7 +215,7 @@
             <Button
                 x:Name="AnnotationsButton"
                 Grid.Column="5"
-                MinHeight="32"
+                MinHeight="{StaticResource ClickableSize}"
                 Click="OnAnnotationsClick">
                 <FontIcon FontSize="16" Glyph="&#xE7E6;" />
             </Button>

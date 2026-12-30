@@ -214,6 +214,27 @@ public sealed class ChatPageModelTests
     }
 
     [Fact]
+    public void Lists_a_conversation_on_one_line_for_its_title_and_one_for_its_preview()
+    {
+        _model.Update(Empty with
+        {
+            HasConversations = true,
+            ConversationGroups =
+            [
+                new ConversationGroupState(
+                    ConversationGroupKind.Today,
+                    null,
+                    null,
+                    [Today with { Title = "The\ncreation", Preview = "It says so.\n\nThe silence\r\nis meant. " }]),
+            ],
+        });
+
+        var conversation = _model.Groups[0].Conversations[0];
+        Assert.Equal(("The creation", "It says so. The silence is meant."), (conversation.TitleLine, conversation.Preview));
+        Assert.Equal("The\ncreation", conversation.Title);
+    }
+
+    [Fact]
     public void Lists_the_conversations_by_when_they_were()
     {
         Assert.Equal("No conversations yet", _model.EmptyTitle);
