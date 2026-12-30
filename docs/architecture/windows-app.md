@@ -142,6 +142,12 @@ its row with buttons, the page moves the buttons under it by its own width: the 
 book's page (`PlaceButton`). The episode player moves its time under the slider, and the reader's bar keeps the picture of
 its read button and gives up the words.
 
+### Buttons and brushes of its own
+
+`RowButtonStyle`, for a row or an icon, has a copy of the template of Windows' button: only the copy can leave out the box
+Windows draws around a disabled one. When the Windows App SDK changes its own template, compare them. `ChapterBrush`, under
+the chapters of a book, is the app's own since Windows' brush for it can't be seen on the light theme's cards.
+
 ### Signing in
 
 `JvmSignInStarter` asks for Google's or Apple's page and waits for its answer on a local port. The bridge is headless, where Java
