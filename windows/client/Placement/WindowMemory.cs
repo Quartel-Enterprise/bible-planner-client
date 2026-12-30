@@ -68,9 +68,9 @@ public sealed class WindowMemory(string dataFolder)
     // Windows' keys take a maximized window to another screen without restoring it on the way.
     private static SavedWindow Follow(SavedWindow window, PixelRect maximized, double scale)
     {
-        var (width, height) = ((int)Math.Round(window.Width * scale), (int)Math.Round(window.Height * scale));
-        if (maximized.Contains(window.X + width / 2.0, window.Y + height / 2.0)) return window;
-        var place = maximized.Center(width, height);
+        var (middleX, middleY) = (window.X + window.Width * window.Scale / 2, window.Y + window.Height * window.Scale / 2);
+        if (maximized.Contains(middleX, middleY)) return window;
+        var place = maximized.Center((int)Math.Round(window.Width * scale), (int)Math.Round(window.Height * scale));
         return window with { X = place.X, Y = place.Y, Scale = scale };
     }
 }

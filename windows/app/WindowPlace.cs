@@ -10,7 +10,7 @@ namespace BiblePlanner.App;
 /// <summary>Opens the window where it was left, and remembers where that is.</summary>
 public sealed class WindowPlace
 {
-    // A drag tells every point it goes through, and a change of kind the steps to it.
+    // A drag tells every point it goes through.
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(500);
     private readonly DispatcherTimer _saveTimer = new() { Interval = SaveDelay };
     private readonly AppWindow _window;
@@ -18,6 +18,7 @@ public sealed class WindowPlace
     private readonly OverlappedPresenter _presenter;
     private readonly WindowMemory? _memory;
     private double _scale;
+    private bool _isFullScreen;
 
     /// <summary>Before the window first shows, so it never flashes somewhere else.</summary>
     /// <param name="testArea">Where an automated run stays, which neither reads nor changes what the person left.</param>
@@ -30,7 +31,6 @@ public sealed class WindowPlace
         var place = WindowPlacement.Open(saved, testArea is { } area ? [ScreenOf(area)] : Screens());
         // Twice, since going to a screen of another scale changes the size on the way.
         for (var i = 0; i < 2; i++) window.MoveAndResize(new RectInt32(place.X, place.Y, place.Width, place.Height));
-        FollowScale();
         // As it goes back to, before it is maximized.
         Observe();
         window.Changed += (_, args) =>
@@ -41,41 +41,50 @@ public sealed class WindowPlace
         _saveTimer.Tick += (_, _) => Save();
     }
 
+    public void SetFullScreen(bool isOn)
+    {
+        if (isOn == _isFullScreen) return;
+        // Told before it goes and only after it is back: on the way, the window has the screen's size and still says it is
+        // an ordinary one.
+        _isFullScreen = true;
+        if (isOn) _window.SetPresenter(AppWindowPresenterKind.FullScreen);
+        // A presenter of the kind alone would be a new one, without the minimum size.
+        else _window.SetPresenter(_presenter);
+        _isFullScreen = isOn;
+        OnChanged();
+    }
+
     public void Save()
     {
         _saveTimer.Stop();
-        Observe();
         _memory?.Save();
     }
 
-    // Looked at only once it settles: on its way to the full screen, the window has that size before it says it is in it.
     private void OnChanged()
     {
-        FollowScale();
+        Observe();
         if (_memory is null) return;
         _saveTimer.Stop();
         _saveTimer.Start();
     }
 
-    private void FollowScale()
-    {
-        var scale = GetDpiForWindow(Win32Interop.GetWindowFromWindowId(_window.Id)) / DefaultDpi;
-        if (scale == _scale) return;
-        _scale = scale;
-        // AppWindow counts physical pixels, so a scaled screen needs more of them.
-        _presenter.PreferredMinimumWidth = _presenter.PreferredMinimumHeight =
-            (int)Math.Round(WindowPlacement.MinimumSide * scale);
-    }
-
     private void Observe()
     {
+        var scale = GetDpiForWindow(Win32Interop.GetWindowFromWindowId(_window.Id)) / DefaultDpi;
+        if (scale != _scale)
+        {
+            _scale = scale;
+            // AppWindow counts physical pixels, so a scaled screen needs more of them.
+            _presenter.PreferredMinimumWidth = _presenter.PreferredMinimumHeight =
+                (int)Math.Round(WindowPlacement.MinimumSide * scale);
+        }
         var (position, size) = (_window.Position, _window.Size);
-        _memory?.Observe(State, new PixelRect(position.X, position.Y, size.Width, size.Height), _scale);
+        _memory?.Observe(State, new PixelRect(position.X, position.Y, size.Width, size.Height), scale);
     }
 
-    private WindowState State => _window.Presenter is not OverlappedPresenter presenter
+    private WindowState State => _isFullScreen
         ? WindowState.FullScreen
-        : presenter.State switch
+        : _presenter.State switch
         {
             OverlappedPresenterState.Maximized => WindowState.Maximized,
             OverlappedPresenterState.Minimized => WindowState.Minimized,

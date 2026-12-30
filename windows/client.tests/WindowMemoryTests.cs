@@ -52,7 +52,7 @@ public sealed class WindowMemoryTests : IDisposable
     [InlineData("{\"x\":")]
     [InlineData("[]")]
     [InlineData("not json")]
-    [InlineData("{\"x\":99999999999,\"y\":0,\"width\":1000,\"height\":700,\"isMaximized\":false}")]
+    [InlineData("{\"x\":99999999999,\"y\":0,\"width\":1000,\"height\":700,\"scale\":1,\"isMaximized\":false}")]
     public void Takes_a_file_it_cannot_read_as_none(string text)
     {
         Write(text);
@@ -67,10 +67,13 @@ public sealed class WindowMemoryTests : IDisposable
     [Fact]
     public void Opens_from_a_size_no_number_can_hold()
     {
-        Write("{\"x\":0,\"y\":0,\"width\":1e400,\"height\":-1e400,\"isMaximized\":false}");
+        Write("{\"x\":0,\"y\":0,\"width\":1e400,\"height\":-1e400,\"scale\":1,\"isMaximized\":false}");
         var screen = new Screen(new PixelRect(0, 0, 1920, 1040), 1);
 
-        var place = WindowPlacement.Open(Open().Load(), [screen]);
+        var saved = Open().Load();
+        Assert.NotNull(saved);
+
+        var place = WindowPlacement.Open(saved, [screen]);
 
         Assert.InRange(place.Width, 480, 1936);
         Assert.InRange(place.Height, 480, 1048);
@@ -96,6 +99,16 @@ public sealed class WindowMemoryTests : IDisposable
         memory.Observe(WindowState.Restored, Place, 1);
 
         Assert.Equal(Left, memory.Window);
+    }
+
+    [Fact]
+    public void Follows_a_window_that_would_reach_the_other_screen_at_its_scale()
+    {
+        var memory = Open();
+        memory.Observe(WindowState.Restored, new PixelRect(910, 100, 1000, 700), 1);
+        memory.Observe(WindowState.Maximized, new PixelRect(1904, -16, 2912, 1736), 2);
+
+        Assert.Equal(new SavedWindow(2360, 152, 1000, 700, 2, IsMaximized: true), memory.Window);
     }
 
     [Fact]
