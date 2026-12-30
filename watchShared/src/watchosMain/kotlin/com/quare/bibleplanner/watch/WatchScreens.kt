@@ -2,6 +2,7 @@ package com.quare.bibleplanner.watch
 
 import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.books.util.getReadingLabel
+import com.quare.bibleplanner.core.episodes.domain.model.isIntroduction
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
@@ -181,6 +182,8 @@ object WatchScreens {
 
     // Why: book names are bundled strings of the shared code.
     fun getBookName(bookId: BookId): String = bookId.getBookName()
+
+    fun isIntroductionEpisode(episodeNumber: Int): Boolean = isIntroduction(episodeNumber)
 
     fun getReadingLabel(passages: List<PassageModel>): String = passages.getReadingLabel()
 
