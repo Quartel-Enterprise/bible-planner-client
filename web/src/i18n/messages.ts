@@ -712,6 +712,13 @@ export interface Messages {
   shareVerse: ShareVerseMessages
 }
 
+// Why: a series counts from its introduction, which people know by its name rather than by a number.
+const INTRODUCTION = 0
+
+function introducedBy(introduction: string, numbered: (episode: number) => string): (episode: number) => string {
+  return (episode) => (episode === INTRODUCTION ? introduction : numbered(episode))
+}
+
 function plural(locale: Locale, one: (count: number) => string, other: (count: number) => string): Plural {
   const rules = new Intl.PluralRules(locale)
   return (count) => (rules.select(count) === 'one' ? one(count) : other(count))
@@ -1714,7 +1721,7 @@ export const messages: Record<Locale, Messages> = {
       durationMinutes: (minutes) => `${String(minutes)} min`,
       chaptersRange: (first, last) => `Chapters ${String(first)}–${String(last)}`,
       chapter: (chapter) => `Chapter ${String(chapter)}`,
-      episodeNumber: (episode) => `Ep. ${String(episode)}`,
+      episodeNumber: introducedBy('Introduction', (episode) => `Ep. ${String(episode)}`),
       statePro: 'Pro episode',
       stateListened: 'Completed',
       statePlaying: 'Playing',
@@ -1734,8 +1741,8 @@ export const messages: Record<Locale, Messages> = {
         (n) => `${String(n)} episode`,
         (n) => `${String(n)} episodes`,
       ),
-      continueEpisode: (episode) => `Continue · Ep. ${String(episode)}`,
-      startEpisode: (episode) => `Start · Ep. ${String(episode)}`,
+      continueEpisode: introducedBy('Continue · Introduction', (episode) => `Continue · Ep. ${String(episode)}`),
+      startEpisode: introducedBy('Start · Introduction', (episode) => `Start · Ep. ${String(episode)}`),
       listenAgain: 'Listen again',
       progress: (listened, total, percent) =>
         `${String(listened)} / ${String(total)} completed · ${String(percent)}%`,
@@ -1776,9 +1783,11 @@ export const messages: Record<Locale, Messages> = {
       show: 'Show the mini player',
     },
     episodePlayer: {
-      title: (book, episode) => `${book} · Episode ${String(episode)}`,
-      episode: (episode) => `Episode ${String(episode)}`,
-      episodeOf: (episode, count) => `Episode ${String(episode)} of ${String(count)}`,
+      title: (book, episode) =>
+        episode === INTRODUCTION ? `${book} · Introduction` : `${book} · Episode ${String(episode)}`,
+      episode: introducedBy('Introduction', (episode) => `Episode ${String(episode)}`),
+      episodeOf: (episode, count) =>
+        episode === INTRODUCTION ? 'Introduction' : `Episode ${String(episode)} of ${String(count)}`,
       chapter: (book, chapter) => `${book} ${String(chapter)}`,
       chapters: (book, first, last) => `${book} ${String(first)}–${String(last)}`,
       position: 'Position',
@@ -3367,7 +3376,7 @@ export const messages: Record<Locale, Messages> = {
       durationMinutes: (minutes) => `${String(minutes)} min`,
       chaptersRange: (first, last) => `Capítulos ${String(first)}–${String(last)}`,
       chapter: (chapter) => `Capítulo ${String(chapter)}`,
-      episodeNumber: (episode) => `Ep. ${String(episode)}`,
+      episodeNumber: introducedBy('Introdução', (episode) => `Ep. ${String(episode)}`),
       statePro: 'Episódio Pro',
       stateListened: 'Concluído',
       statePlaying: 'Tocando',
@@ -3388,8 +3397,8 @@ export const messages: Record<Locale, Messages> = {
         (n) => `${String(n)} episódio`,
         (n) => `${String(n)} episódios`,
       ),
-      continueEpisode: (episode) => `Continuar · Ep. ${String(episode)}`,
-      startEpisode: (episode) => `Começar · Ep. ${String(episode)}`,
+      continueEpisode: introducedBy('Continuar · Introdução', (episode) => `Continuar · Ep. ${String(episode)}`),
+      startEpisode: introducedBy('Começar · Introdução', (episode) => `Começar · Ep. ${String(episode)}`),
       listenAgain: 'Ouvir de novo',
       progress: (listened, total, percent) =>
         `${String(listened)} / ${String(total)} concluídos · ${String(percent)}%`,
@@ -3430,9 +3439,11 @@ export const messages: Record<Locale, Messages> = {
       show: 'Mostrar o mini player',
     },
     episodePlayer: {
-      title: (book, episode) => `${book} · Episódio ${String(episode)}`,
-      episode: (episode) => `Episódio ${String(episode)}`,
-      episodeOf: (episode, count) => `Episódio ${String(episode)} de ${String(count)}`,
+      title: (book, episode) =>
+        episode === INTRODUCTION ? `${book} · Introdução` : `${book} · Episódio ${String(episode)}`,
+      episode: introducedBy('Introdução', (episode) => `Episódio ${String(episode)}`),
+      episodeOf: (episode, count) =>
+        episode === INTRODUCTION ? 'Introdução' : `Episódio ${String(episode)} de ${String(count)}`,
       chapter: (book, chapter) => `${book} ${String(chapter)}`,
       chapters: (book, first, last) => `${book} ${String(first)}–${String(last)}`,
       position: 'Posição',
@@ -5025,7 +5036,7 @@ export const messages: Record<Locale, Messages> = {
       durationMinutes: (minutes) => `${String(minutes)} min`,
       chaptersRange: (first, last) => `Capítulos ${String(first)}–${String(last)}`,
       chapter: (chapter) => `Capítulo ${String(chapter)}`,
-      episodeNumber: (episode) => `Ep. ${String(episode)}`,
+      episodeNumber: introducedBy('Introducción', (episode) => `Ep. ${String(episode)}`),
       statePro: 'Episodio Pro',
       stateListened: 'Completado',
       statePlaying: 'Reproduciendo',
@@ -5046,8 +5057,8 @@ export const messages: Record<Locale, Messages> = {
         (n) => `${String(n)} episodio`,
         (n) => `${String(n)} episodios`,
       ),
-      continueEpisode: (episode) => `Continuar · Ep. ${String(episode)}`,
-      startEpisode: (episode) => `Empezar · Ep. ${String(episode)}`,
+      continueEpisode: introducedBy('Continuar · Introducción', (episode) => `Continuar · Ep. ${String(episode)}`),
+      startEpisode: introducedBy('Empezar · Introducción', (episode) => `Empezar · Ep. ${String(episode)}`),
       listenAgain: 'Escuchar de nuevo',
       progress: (listened, total, percent) =>
         `${String(listened)} / ${String(total)} completados · ${String(percent)}%`,
@@ -5088,9 +5099,11 @@ export const messages: Record<Locale, Messages> = {
       show: 'Mostrar el minirreproductor',
     },
     episodePlayer: {
-      title: (book, episode) => `${book} · Episodio ${String(episode)}`,
-      episode: (episode) => `Episodio ${String(episode)}`,
-      episodeOf: (episode, count) => `Episodio ${String(episode)} de ${String(count)}`,
+      title: (book, episode) =>
+        episode === INTRODUCTION ? `${book} · Introducción` : `${book} · Episodio ${String(episode)}`,
+      episode: introducedBy('Introducción', (episode) => `Episodio ${String(episode)}`),
+      episodeOf: (episode, count) =>
+        episode === INTRODUCTION ? 'Introducción' : `Episodio ${String(episode)} de ${String(count)}`,
       chapter: (book, chapter) => `${book} ${String(chapter)}`,
       chapters: (book, first, last) => `${book} ${String(first)}–${String(last)}`,
       position: 'Posición',

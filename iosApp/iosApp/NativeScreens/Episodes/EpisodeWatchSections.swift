@@ -46,7 +46,7 @@ struct EpisodeWatchActions: View {
         }
         .removalConfirmation(
             title: episodesText.text("download_remove_title"),
-            message: episodesText.format("download_remove_message", Int(state.episodeNumber)),
+            message: episodesText.downloadRemoveMessage(state.episodeNumber),
             isPresented: $isConfirmingRemoval,
             strings: episodesText,
             onRemove: { onEvent(EpisodePlayerUiEventOnDeleteDownloadClick(episodeNumber: state.episodeNumber)) }

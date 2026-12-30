@@ -111,11 +111,14 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
     }
 
     func title(_ state: EpisodePlayerUiStateLoaded) -> String {
-        format("title", state.bookName, Int(state.episodeNumber))
+        isIntroduction(state.episodeNumber)
+            ? format("full_screen_subtitle", state.bookName, text("introduction"))
+            : format("title", state.bookName, Int(state.episodeNumber))
     }
 
+    /// "Episode 3", or "Introduction" for the one before the first.
     func episode(_ number: Int32) -> String {
-        format("episode", Int(number))
+        isIntroduction(number) ? text("introduction") : format("episode", Int(number))
     }
 
     /// "Genesis 1–2 · Episode 3 of 12", or only the episode for an introduction that covers no chapter.
@@ -140,7 +143,8 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
 
     /// "Episode 3 of 12", or only the episode until the series' length is known.
     private func episodeLabel(_ state: EpisodePlayerUiStateLoaded) -> String {
-        state.episodeCount.map { count in
+        if isIntroduction(state.episodeNumber) { return episode(state.episodeNumber) }
+        return state.episodeCount.map { count in
             format("episode_of", Int(state.episodeNumber), Int(count.int32Value))
         } ?? episode(state.episodeNumber)
     }

@@ -3,11 +3,13 @@ using BiblePlanner.Client.Localization;
 namespace BiblePlanner.Client.Episodes;
 
 /// <summary>The words every screen says the same thing about an episode or a series with.</summary>
-internal static class EpisodeTexts
+public static class EpisodeTexts
 {
     public static string ContinueOf(ContinueEpisodeKind kind, int episodeNumber, AppStrings strings) => kind switch
     {
+        ContinueEpisodeKind.CONTINUE when IsIntroduction(episodeNumber) => strings.Get("episode_continue_introduction"),
         ContinueEpisodeKind.CONTINUE => strings.Get("episode_continue", episodeNumber),
+        ContinueEpisodeKind.START when IsIntroduction(episodeNumber) => strings.Get("episode_start_introduction"),
         ContinueEpisodeKind.START => strings.Get("episode_start", episodeNumber),
         _ => strings.Get("episode_listen_again"),
     };
@@ -31,9 +33,8 @@ internal static class EpisodeTexts
     }
 
     /// <summary>Every introduction has the same title, so the series says which one it is.</summary>
-    public static string SuggestionPlaceOf(ContinueEpisodeState episode, AppStrings strings) => episode.EpisodeNumber == 0
-        ? strings.Get("episodes_book_introduction", episode.BookName)
-        : PlaceOf(episode.BookName, episode.EpisodeNumber, strings);
+    public static string SuggestionPlaceOf(ContinueEpisodeState episode, AppStrings strings) =>
+        PlaceOf(episode.BookName, episode.EpisodeNumber, strings);
 
     /// <summary>What the button of the episode offered first does.</summary>
     public static string ActionOf(ContinueEpisodeState episode, AppStrings strings) =>
@@ -63,16 +64,43 @@ internal static class EpisodeTexts
         return isFinished ? $"{progress} · {strings.Get("episode_series_completed")}" : progress;
     }
 
-    /// <summary>The series an episode is in and its number there, such as "Genesis · Ep. 2".</summary>
-    public static string PlaceOf(string seriesName, int episodeNumber, AppStrings strings) =>
-        strings.Get("episodes_search_episode_label", seriesName, episodeNumber);
+    /// <summary>The series an episode is in and its number there, such as "Genesis · Ep. 2" or "Genesis · Introduction".</summary>
+    public static string PlaceOf(string seriesName, int episodeNumber, AppStrings strings) => IsIntroduction(episodeNumber)
+        ? strings.Get("episodes_book_introduction", seriesName)
+        : strings.Get("episodes_search_episode_label", seriesName, episodeNumber);
+
+    /// <summary>An episode's number in its series, such as "Ep. 2" or "Introduction".</summary>
+    public static string NumberOf(int episodeNumber, AppStrings strings) => IsIntroduction(episodeNumber)
+        ? strings.Get("episodes_part_introduction")
+        : strings.Get("episodes_episode_number", episodeNumber);
+
+    /// <summary>An episode's number in full, such as "Episode 2 of 16", without a count until the series loads.</summary>
+    public static string NumberInFullOf(int episodeNumber, int? count, AppStrings strings) => (IsIntroduction(episodeNumber), count) switch
+    {
+        (true, _) => strings.Get("episodes_part_introduction"),
+        (_, { } all) => strings.Get("episode_player_episode_of", episodeNumber, all),
+        _ => strings.Get("episode_player_episode", episodeNumber),
+    };
+
+    /// <summary>What the button that removes a downloaded episode does.</summary>
+    public static string RemovalOf(string seriesName, int episodeNumber, AppStrings strings) => IsIntroduction(episodeNumber)
+        ? strings.Get("episodes_downloads_remove_introduction", seriesName)
+        : strings.Get("episodes_downloads_remove_item", seriesName, episodeNumber);
+
+    /// <summary>What the question before removing a downloaded episode says.</summary>
+    public static string RemovalMessageOf(int episodeNumber, AppStrings strings) => IsIntroduction(episodeNumber)
+        ? strings.Get("episodes_download_remove_introduction_message")
+        : strings.Get("episodes_download_remove_message", episodeNumber);
+
+    // A series counts from its introduction, which people know by its name rather than by a number.
+    private static bool IsIntroduction(int episodeNumber) => episodeNumber == 0;
 
     /// <summary>What the button of an episode's download does now.</summary>
     public static string DownloadOf(EpisodeDownload download, int percent, string seriesName, int episodeNumber, AppStrings strings) =>
         download switch
         {
             EpisodeDownload.Downloading => strings.Get("episodes_download_cancel", percent),
-            EpisodeDownload.Downloaded => strings.Get("episodes_downloads_remove_item", seriesName, episodeNumber),
+            EpisodeDownload.Downloaded => RemovalOf(seriesName, episodeNumber, strings),
             _ => strings.Get("episodes_download"),
         };
 

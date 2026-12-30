@@ -160,10 +160,9 @@ private fun EpisodeDownloadItemRow(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(
-                    R.string.episodes_downloads_item,
-                    item.bookName,
-                    item.episodeNumber,
+                text = episodeOfBookLabel(
+                    bookName = item.bookName,
+                    episodeNumber = item.episodeNumber,
                 ),
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -180,10 +179,9 @@ private fun EpisodeDownloadItemRow(
         IconButton(onClick = onDeleteClick) {
             Icon(
                 imageVector = Icons.Outlined.Delete,
-                contentDescription = stringResource(
-                    R.string.episodes_downloads_remove_item,
-                    item.bookName,
-                    item.episodeNumber,
+                contentDescription = episodeRemovalLabel(
+                    bookName = item.bookName,
+                    episodeNumber = item.episodeNumber,
                 ),
             )
         }

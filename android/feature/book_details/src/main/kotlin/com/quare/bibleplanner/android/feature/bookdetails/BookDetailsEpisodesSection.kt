@@ -40,7 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesCompletedBadge
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesTile
+import com.quare.bibleplanner.android.designsystem.episode.episodeContinueLabel
 import com.quare.bibleplanner.android.designsystem.episode.episodeProgressLabel
+import com.quare.bibleplanner.android.designsystem.episode.episodeStartLabel
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
@@ -280,15 +282,7 @@ internal fun BookDetailsEpisodesComingSoonCard() {
 
 @Composable
 private fun SeriesContinueUiModel.toLabel(): String = when (kind) {
-    ContinueEpisodeKind.CONTINUE -> stringResource(
-        DesignSystemR.string.episode_continue,
-        episodeNumber,
-    )
-
-    ContinueEpisodeKind.START -> stringResource(
-        DesignSystemR.string.episode_start,
-        episodeNumber,
-    )
-
+    ContinueEpisodeKind.CONTINUE -> episodeContinueLabel(episodeNumber)
+    ContinueEpisodeKind.START -> episodeStartLabel(episodeNumber)
     ContinueEpisodeKind.LISTEN_AGAIN -> stringResource(DesignSystemR.string.episode_listen_again)
 }

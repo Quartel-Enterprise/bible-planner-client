@@ -321,15 +321,9 @@ private fun EpisodePlayerUiState.Loaded.toMetaText(): String {
 
 // Why: "Episode 1 of 16", or "Episode 1" until the series has loaded its count.
 @Composable
-internal fun EpisodePlayerUiState.Loaded.toEpisodeLabel(): String = episodeCount?.let { count ->
-    stringResource(
-        R.string.episode_player_episode_of,
-        episodeNumber,
-        count,
-    )
-} ?: stringResource(
-    R.string.episode_player_episode,
-    episodeNumber,
+internal fun EpisodePlayerUiState.Loaded.toEpisodeLabel(): String = fullEpisodeNumberLabel(
+    episodeNumber = episodeNumber,
+    episodeCount = episodeCount,
 )
 
 // Why: rounded up as the series' rows round theirs, so a short episode reads "1 min" rather than "0 min".

@@ -86,6 +86,7 @@
     <string name="episodes_download_downloaded">Baixado</string>
     <string name="episodes_download_remove_title">Remover download?</string>
     <string name="episodes_download_remove_message">O episódio %d vai precisar de conexão para tocar de novo.</string>
+    <string name="episodes_download_remove_introduction_message">A introdução vai precisar de conexão para tocar de novo.</string>
     <string name="episodes_download_remove">Remover</string>
     <string name="episodes_download_keep">Manter</string>
     <string name="episodes_download_failed">Não foi possível baixar o episódio. Tente de novo.</string>
@@ -93,9 +94,9 @@
     <string name="episodes_downloads">Downloads</string>
     <string name="episodes_downloads_empty">Nenhum episódio baixado ainda. Baixe um para ouvir sem internet.</string>
     <string name="episodes_downloads_total">%s no total</string>
-    <string name="episodes_downloads_item">%1$s · Ep. %2$d</string>
     <string name="episodes_downloads_item_details">%1$s · %2$s</string>
     <string name="episodes_downloads_remove_item">Remover %1$s, episódio %2$d</string>
+    <string name="episodes_downloads_remove_introduction">Remover %1$s, introdução</string>
     <string name="episodes_downloads_remove_all">Remover todos</string>
     <string name="episodes_downloads_remove_all_title">Remover todos os downloads?</string>
     <string name="episodes_downloads_remove_all_message">Os episódios baixados vão precisar de conexão para tocar de novo.</string>

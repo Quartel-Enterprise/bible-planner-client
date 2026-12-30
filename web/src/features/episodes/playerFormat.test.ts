@@ -19,7 +19,14 @@ describe('headingDetails', () => {
     expect(headingDetails(aPlayer({ firstChapter: 1, lastChapter: 2 }), strings)).toBe('Genesis 1–2 · Episode 3 of 12')
   })
 
-  it('names the episode alone for an introduction, and before the series loads its count', () => {
+  it('names an introduction by its name, whatever the count', () => {
+    const introduction = aPlayer({ episodeNumber: 0, firstChapter: null, lastChapter: null })
+    expect(headingDetails(introduction, strings)).toBe('Introduction')
+    expect(headingDetails({ ...introduction, episodeCount: null }, strings)).toBe('Introduction')
+    expect(strings.title('Genesis', 0)).toBe('Genesis · Introduction')
+  })
+
+  it('names the episode alone when it covers no chapter, and before the series loads its count', () => {
     expect(headingDetails(aPlayer({ firstChapter: null, lastChapter: null, episodeCount: null }), strings)).toBe(
       'Episode 3',
     )

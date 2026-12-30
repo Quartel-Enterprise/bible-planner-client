@@ -15,6 +15,11 @@ enum ContinueEpisodeKindMirror: String {
     }
 }
 
+/// A series counts from its introduction, episode 0, which people know by its name rather than by a number.
+func isIntroduction(_ episodeNumber: Int32) -> Bool {
+    episodeNumber == 0
+}
+
 enum EpisodeRowPlaybackKind: String {
     case idle = "NONE"
     case loading = "LOADING"
@@ -75,8 +80,10 @@ struct EpisodesText: Equatable, LocalizedStringTable {
     /// "Continue · Ep. 3", "Start · Ep. 1" or "Listen again", the same words on every surface.
     func continueLabel(kind: ContinueEpisodeKind, episodeNumber: Int32) -> String {
         switch ContinueEpisodeKindMirror(kind) {
-        case .continueEpisode: format("continue_episode", Int(episodeNumber))
-        case .start: format("start_episode", Int(episodeNumber))
+        case .continueEpisode:
+            isIntroduction(episodeNumber) ? text("continue_introduction") : format("continue_episode", Int(episodeNumber))
+        case .start:
+            isIntroduction(episodeNumber) ? text("start_introduction") : format("start_episode", Int(episodeNumber))
         case .listenAgain: text("listen_again")
         }
     }
@@ -168,8 +175,22 @@ struct EpisodesText: Equatable, LocalizedStringTable {
         format("series_episodes", Int(count))
     }
 
+    /// "Ep. 3", or "Introduction" for the one before a series' first episode.
     func episodeNumber(_ number: Int32) -> String {
-        format("episode_number", Int(number))
+        isIntroduction(number) ? text("part_introduction") : format("episode_number", Int(number))
+    }
+
+    /// What the question that removes a download says.
+    func downloadRemoveMessage(_ number: Int32) -> String {
+        isIntroduction(number)
+            ? text("download_remove_introduction_message") : format("download_remove_message", Int(number))
+    }
+
+    /// What the button that removes a download from the list of all of them does, for VoiceOver.
+    func downloadRemoveLabel(_ item: EpisodeDownloadItemUiModel) -> String {
+        isIntroduction(item.episodeNumber)
+            ? format("downloads_remove_introduction", item.bookName)
+            : format("downloads_remove_item", item.bookName, Int(item.episodeNumber))
     }
 
     /// The server titles the parts in Portuguese only, so other languages name them by their episode range.
@@ -211,12 +232,15 @@ struct EpisodesText: Equatable, LocalizedStringTable {
 
     /// "Genesis · Ep. 3", an episode a reference in the Episodes tab's search points at.
     func searchEpisodeCaption(_ episode: EpisodeSearchEpisodeUiModel) -> String {
-        format("search_episode", episode.bookName, Int(episode.row.number))
+        isIntroduction(episode.row.number)
+            ? format("book_introduction", episode.bookName)
+            : format("search_episode", episode.bookName, Int(episode.row.number))
     }
 
     /// "Genesis · Ep. 3", a download in the list of every series' downloads.
     func downloadTitle(_ item: EpisodeDownloadItemUiModel) -> String {
-        format("downloads_item", item.bookName, Int(item.episodeNumber))
+        isIntroduction(item.episodeNumber)
+            ? format("book_introduction", item.bookName) : format("downloads_item", item.bookName, Int(item.episodeNumber))
     }
 
     /// The download's language and what it takes: "English · 24 MB".
