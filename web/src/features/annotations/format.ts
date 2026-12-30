@@ -2,11 +2,9 @@ import type { AnnotationsMessages, HighlightPresetKey, Locale } from '@/i18n/mes
 import { formatPlanDate, labelOf, parsePlanDate, verseReference } from '@/lib/format'
 import {
   customBackground,
-  customSwatch,
   DEFAULT_CUSTOM_SATURATION,
   isHighlightPreset,
   presetBackground,
-  presetSwatch,
 } from '@/lib/highlightColors'
 import type { AnnotationGroup, AnnotationItem, AnnotationsContent, BookNames, HighlightColor } from './model'
 
@@ -73,18 +71,7 @@ function presetOf(color: HighlightColor): HighlightPresetKey | null {
   return isHighlightPreset(color.preset) ? color.preset : null
 }
 
-/*
- * Why: the same colors the shared UI's HighlightColorExtensions draw, so a highlight looks alike on every platform: a
- * preset's swatch, or a custom color's hue, saturation and lightness. An unknown preset shows as grey.
- */
-export function swatchColor(color: HighlightColor): string {
-  const preset = presetOf(color)
-  if (preset) return presetSwatch(preset)
-  if (color.hue != null && color.lightness != null) return customSwatch(color.hue, color.saturation ?? DEFAULT_CUSTOM_SATURATION, color.lightness)
-  return 'rgb(128 128 128)'
-}
-
-/** The translucent color a highlighted passage's tile is filled with. */
+/** The translucent color a highlighted passage's tile is filled with, the tint of the swatch swatchColor gives. */
 export function highlightBackground(color: HighlightColor): string {
   const preset = presetOf(color)
   if (preset) return presetBackground(preset)

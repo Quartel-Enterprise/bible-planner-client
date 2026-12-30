@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ScreenIdContext, ScreenLabels, ScreenLabelsContext } from '@/navigation/screenPath'
-import { aHero } from '@/features/study/testData'
+import { aHero } from '@/components/study/testData'
 import { DayStudyContent } from './DayStudyContent'
 import type { DayStudy, DayStudyEvents, DayStudyState } from './model'
 

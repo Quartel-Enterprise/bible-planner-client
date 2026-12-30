@@ -1,8 +1,8 @@
 import { UserRound } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
+import { initials } from '@/lib/accountName'
 import { cn } from '@/lib/utils'
-import { initials } from './format'
 
 interface ProfilePhotoProps {
   photoUrl: string | null | undefined

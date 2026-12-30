@@ -1,16 +1,6 @@
 import type { Locale, MotivationKey, ReadingPlanMessages } from '@/i18n/messages'
 import { bookName, formatPlanDate } from '@/lib/format'
-import type { BookNames, Passage, PlanMotivation } from './model'
-
-/** The passages of a day, such as "Genesis 1-3, Psalms 1", as every UI writes them. */
-export function readingLabel(passages: readonly Passage[], bookNames: BookNames): string {
-  return passages
-    .map((passage) => {
-      const name = bookName(passage.bookId, bookNames)
-      return passage.chapterRanges ? `${name} ${passage.chapterRanges}` : name
-    })
-    .join(', ')
-}
+import type { BookNames, PlanMotivation } from './model'
 
 /** A short date, like "Jan 5", for the hero. */
 export function shortPlanDate(isoDate: string | null | undefined, locale: Locale): string | null {

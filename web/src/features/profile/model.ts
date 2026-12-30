@@ -3,6 +3,8 @@
  * ProfilePresenter.kt), so the components take plain objects in tests and the real classes in the app.
  */
 
+import type { RatingStore } from '@/lib/ratingStore'
+
 export interface ProfileAccount {
   /** "loading", "logged_out", "error" or "logged_in". */
   readonly status: string
@@ -84,8 +86,7 @@ export type ProfileItemType =
   | 'ANNOTATIONS'
   | 'GET_MOBILE_APP'
 
-/** The stores "Rate the app" asks between, by their RatingStore name. */
-export type RatingStore = 'PLAY_STORE' | 'APP_STORE'
+export type { RatingStore }
 
 /** The events the tab sends: ProfilePresenter's handle methods, or a test's fake. */
 export interface ProfileEvents {

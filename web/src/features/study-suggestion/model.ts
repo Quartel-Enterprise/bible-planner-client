@@ -1,4 +1,4 @@
-import type { SyncEvents } from '@/features/preferences/model'
+import type { SyncEvents } from '@/components/SyncToggle'
 
 /*
  * The shapes of the shared library's study suggestion types that the sheet reads (JsStudySuggestionState and the rest

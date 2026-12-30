@@ -194,7 +194,7 @@ const config: ViteUserConfig = {
   test: {
     environment: 'jsdom',
     // Why: the hooks and components are tested with fakes; the Kotlin library is exercised by the app itself.
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'eslint-rules/**/*.test.js'],
     setupFiles: ['./src/test/setup.ts'],
   },
 }

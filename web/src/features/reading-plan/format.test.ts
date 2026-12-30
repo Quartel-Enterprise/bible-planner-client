@@ -2,28 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { messages } from '@/i18n/messages'
 import { formatPlanDate, parsePlanDate } from '@/lib/format'
-import { formatProgress, motivationText, readingLabel } from './format'
+import { formatProgress, motivationText } from './format'
 import { bookNames } from './testData'
 
 const strings = messages.en.readingPlan
-
-describe('readingLabel', () => {
-  it('joins the passages with their book names and chapters', () => {
-    expect(
-      readingLabel(
-        [
-          { bookId: 'GEN', chapterRanges: '1-3' },
-          { bookId: 'EXO', chapterRanges: null },
-        ],
-        bookNames,
-      ),
-    ).toBe('Genesis 1-3, Exodus')
-  })
-
-  it('falls back to the book id while the names are missing', () => {
-    expect(readingLabel([{ bookId: 'PSA', chapterRanges: '23' }], new Map())).toBe('PSA 23')
-  })
-})
 
 describe('planned dates', () => {
   it('reads an ISO date as that calendar day', () => {

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { RenderNoteDrawingContext } from '@/features/note-drawing/renderNoteDrawing'
+import { RenderNoteDrawingContext } from '@/components/note-drawing/renderNoteDrawing'
 import { ScreenIdContext, ScreenLabels, ScreenLabelsContext } from '@/navigation/screenPath'
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { AnnotationsContent } from './AnnotationsContent'

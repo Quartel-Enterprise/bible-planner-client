@@ -1,12 +1,12 @@
 import { ArrowDown, ArrowUp, Check, Headphones, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { ListeningMiniPlayer } from '@/features/listening/ListeningMiniPlayer'
-import type { ReadListeningEvents, ReadListeningState } from '@/features/listening/model'
+import { ListeningMiniPlayer } from '@/components/listening/ListeningMiniPlayer'
+import type { ReadListeningEvents, ReadListeningState } from '@/components/listening/model'
 import { useMessages } from '@/i18n/I18nProvider'
+import { chapterTitle } from '@/lib/chapter'
 import type { BookNames } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { chapterTitle } from './format'
 import type { ReadEvents } from './model'
 import type { useListeningFollow } from './listeningMarks'
 

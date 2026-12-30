@@ -3,9 +3,9 @@
  * BibleVersionPresenter.kt), so the components take plain objects in tests and the real classes in the app.
  */
 
-import type { SyncEvents } from '@/features/preferences/model'
-import type { ListFilterOption } from '@/features/search/ListMenus'
-import type { SearchCorrection } from '@/features/search/model'
+import type { SyncEvents } from '@/components/SyncToggle'
+import type { ListFilterOption } from '@/components/search/ListMenus'
+import type { SearchCorrection } from '@/components/search/model'
 
 export interface BibleVersion {
   readonly id: string

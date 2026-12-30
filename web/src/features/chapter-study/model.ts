@@ -1,4 +1,4 @@
-import type { StudyHero } from '@/features/study/model'
+import type { StudyHero } from '@/components/study/model'
 
 export type { BookNames } from '@/lib/format'
 

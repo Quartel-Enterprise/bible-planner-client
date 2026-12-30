@@ -7,8 +7,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { HandwritingIcon } from '@/features/note-drawing/HandwritingIcon'
-import { NoteDrawingById } from '@/features/note-drawing/NoteDrawingPreview'
+import { HandwritingIcon } from '@/components/note-drawing/HandwritingIcon'
+import { NoteDrawingById } from '@/components/note-drawing/NoteDrawingPreview'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
 import { useReportedMenu } from '@/navigation/useReportedMenu'

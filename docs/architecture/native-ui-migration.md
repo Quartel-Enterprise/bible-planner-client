@@ -301,7 +301,7 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   platform draws the voice sheet, the correction card, the reference notice and the sort and filter buttons from one
   shared piece (Android `designsystem/search`: `ListSortButton`, `ListFilterButton`, `SearchCorrectionSection`; SwiftUI
   `NativeScreens/Search`: `ListSortMenu`, `NameSortSection`, `ListFilterSection`, the generic `SearchCorrectionView`;
-  web `features/search`: `ListMenus.tsx`, `SearchCorrectionCard.tsx`) that reports through
+  web `components/search`: `ListMenus.tsx`, `SearchCorrectionCard.tsx`) that reports through
   the tab's own events. Books keeps its order in its view options menu on iOS and the web, beside the layout.
 - The voice search's "Microphone" picker shows only where the app can listen on a chosen input: the web, in
   browsers whose recognizer takes an audio track, and the Mac. iPhone, iPad and Android leave the routing to the
@@ -880,6 +880,21 @@ tab keeps the pool, a cross-origin isolated page falls back to the default OPFS 
 (Safari, which ignores COEP `credentialless`) shows its loading state until that tab closes. The worker's tests are
 in `web/src/bridge/sqliteWorker.test.ts`.
 
+`src` is layered as the Gradle modules are (see [Dependency rules](module-structure.md#dependency-rules)). A folder
+of `src/features` holds one screen or flow, and never imports another feature, nor `src/app`. What two features show
+or read goes down, never sideways: a view to `src/components`, where a kit with its own model, format and test data
+gets a folder (`account`, `listening`, `note-drawing`, `search`, `study`), and a function, a hook or a type without a
+view to `src/lib`. Those two, `src/bridge`, `src/navigation` and `src/i18n` are the shared folders, and none of them
+imports a feature or the app. Only the composition root, `src/app` and `main.tsx`, imports features, and it is where
+one feature's screen goes inside another's: `App` hands `BookDetailsScreen` the series card of `features/episodes` as
+its `episodes` slot, so the book's page never imports the episodes. The `local/layers` ESLint rule
+(`web/eslint-rules/layers.js`, tested beside it) makes `npm run lint` fail on an import that breaks this. It resolves
+the path, so the `@/` alias, a relative path, `export … from`, `import()` (a type's too) and a test's `vi.mock()` are
+all the same to it, and a new feature or shared folder is covered without touching it: whatever is in `src` and isn't
+a feature or the composition root is a shared folder, `src/test` included. Tests and test data are held to it too,
+where Gradle lets a test depend on a feature: a kit's `testData.ts` moves down with it. There is no exception list:
+wire the pair in `src/app` or move the shared piece down instead of disabling the rule on a line.
+
 A screen holds its presenter with the hooks of `src/bridge/usePresenter.ts`:
 
 ```tsx
@@ -1269,7 +1284,7 @@ offers the unlock on JS and the route is never pushed there.
 
 The chapter and day studies are screens too (route kinds `"chapter_study"` and `"day_study"`), opened from the reader's
 study button and card and from the day's study row. `ChapterStudyPresenter` and `DayStudyPresenter` word both heroes in
-one `JsStudyHero` (badge, subtitle and button keys, the same choices as the Compose heroes), so `src/features/study`
+one `JsStudyHero` (badge, subtitle and button keys, the same choices as the Compose heroes), so `src/components/study`
 draws the hero with its free quota or Pro badge and lock, the generation's phases, and the offline or generic error with
 its retry for both. The chapter study (`src/features/chapter-study`) shows the summary, context, outline (back to the
 reader at those verses, as on a phone), people and places, key verse with sharing, cross references (the reader at
@@ -1320,7 +1335,7 @@ The account routes the Profile tab opens are dialog routes too. Account details 
 ViewModels' `OnClose`, which tracks the dismissal and pops the route; edit profile opens the next route from its UI
 rather than its ViewModel, so its presenter swaps the sheet for the route its ViewModel emits through the `Navigator`,
 as SwiftUI does through `NativeNavigator`. The name dialog's cancel sends `EditNameUiEvent.OnCancel`. Sign out, delete all progress, delete account and the rename device and name fields are alert
-dialogs (`src/features/account`'s `AccountAlertDialog`), which show the ViewModel's progress phases instead of their
+dialogs (`src/components/account`'s `AccountAlertDialog`), which show the ViewModel's progress phases instead of their
 actions while it works, and a failure inline while they ask again. A message emitted as a route closes (signed out,
 account deleted, name updated, a failed rename) goes to the app's snackbar (`RootSnackbar`), which outlives the route;
 since a modal dialog hides everything outside it, a dialog that stays open (account details, the expanded photo)

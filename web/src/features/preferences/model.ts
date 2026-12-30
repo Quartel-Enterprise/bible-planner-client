@@ -3,6 +3,8 @@
  * JsAppLanguageState), so the components take plain objects in tests and the real classes in the app.
  */
 
+import type { SyncEvents } from '@/components/SyncToggle'
+
 export interface ThemeOption {
   /** "light", "dark" or "system". */
   readonly theme: string
@@ -17,12 +19,6 @@ export interface ThemeSelection {
   readonly selectedContrast: string
   readonly isSyncEnabled: boolean
   readonly isLoggedIn: boolean
-}
-
-/** Saving a preference to the account: the switch's events, shared by both sheets. */
-export interface SyncEvents {
-  handleSyncToggle(isOn: boolean): void
-  handleSyncBlockedClick(): void
 }
 
 /** The events the theme sheet sends: ThemeSelectionPresenter's handle methods, or a test's fake. */

@@ -1,7 +1,7 @@
 import { ChevronRight, ExternalLink, LoaderCircle } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 
-import { cn } from '@/lib/utils'
+import { SkeletonText } from '@/components/SkeletonText'
 
 export type RowAccessory = 'chevron' | 'external' | 'progress'
 
@@ -15,11 +15,6 @@ interface RowProps {
   /** A line under the subtitle in the primary color, such as what the other Bible versions hold. */
   note?: string | null
   onClick: () => void
-}
-
-/** A placeholder bar for text that is still loading, hidden from screen readers. */
-export function SkeletonText({ className }: { className?: string }) {
-  return <span aria-hidden className={cn('block h-3.5 animate-pulse rounded bg-muted', className)} />
 }
 
 function Accessory({ kind }: { kind: RowAccessory }) {

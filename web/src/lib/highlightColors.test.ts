@@ -7,6 +7,7 @@ import {
   isHighlightPreset,
   presetBackground,
   presetSwatch,
+  swatchColor,
 } from './highlightColors'
 
 describe('highlightColors', () => {
@@ -26,6 +27,17 @@ describe('highlightColors', () => {
   it('draws a custom color at its saturation, its background translucent', () => {
     expect(customSwatch(200, 80, 50)).toBe('hsl(200 80% 50%)')
     expect(customBackground(200, 35, 50)).toBe('hsl(200 35% 50% / 0.35)')
+  })
+
+  it('draws a color by its preset\'s swatch, or by its own hue, saturation and lightness', () => {
+    expect(swatchColor({ key: 'yellow', preset: 'yellow', hue: null, saturation: null, lightness: null })).toBe('#E0CC30')
+    expect(swatchColor({ key: 'c:200:50', preset: null, hue: 200, saturation: 80, lightness: 50 })).toBe('hsl(200 80% 50%)')
+  })
+
+  it('draws an unknown preset grey', () => {
+    expect(swatchColor({ key: 'blue', preset: 'blue', hue: null, saturation: null, lightness: null })).toBe(
+      'rgb(128 128 128)',
+    )
   })
 
   it('reads a custom key\'s saturation from its leading zeros, as HighlightColor does', () => {

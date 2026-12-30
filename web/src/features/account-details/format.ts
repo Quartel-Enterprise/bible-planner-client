@@ -1,6 +1,6 @@
-import { relativeDateText } from '@/features/release-notes/format'
 import type { AccountMessageKey, AccountMessages, Locale, Messages } from '@/i18n/messages'
 import { formatLocalDateTime, formatPlanDate, labelOf } from '@/lib/format'
+import { formatRelativeDate } from '@/lib/relativeDate'
 import type { AccountInfo, Device, RelativeTime } from './model'
 
 /** When a device was last active, as the other UIs word it ("Active now", "3 min ago", "Yesterday"). */
@@ -15,7 +15,7 @@ export function relativeTimeText(time: RelativeTime, messages: Messages, locale:
     case 'hours_ago':
       return words.hoursAgo(count)
     case 'older':
-      return time.date ? relativeDateText(time.date, messages.releaseNotes, locale) : null
+      return time.date ? formatRelativeDate(time.date, messages.releaseNotes.relativeDate, locale) : null
     default:
       return null
   }
@@ -29,7 +29,7 @@ export function deviceDetailLine(device: Device, messages: Messages, locale: Loc
 
 /** The last login as the other UIs word it, always on a 24-hour clock ("Today, 14:05"), or the unknown mark. */
 export function lastLoginText(info: AccountInfo, messages: Messages, locale: Locale): string {
-  const day = info.lastSignInDay ? relativeDateText(info.lastSignInDay, messages.releaseNotes, locale) : null
+  const day = info.lastSignInDay ? formatRelativeDate(info.lastSignInDay, messages.releaseNotes.relativeDate, locale) : null
   const time = formatLocalDateTime(info.lastSignInDateTime, locale, {
     hour: '2-digit',
     minute: '2-digit',

@@ -1,4 +1,4 @@
-import { chapterKey } from './format'
+import { chapterKey } from '@/lib/chapter'
 import type { ReadChapter, ReadPhraseSelection } from './model'
 import type { VersePoint } from './versePosition'
 

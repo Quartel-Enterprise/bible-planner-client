@@ -3,10 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ScreenIdContext, ScreenLabels, ScreenLabelsContext, ScreenPathContext } from '@/navigation/screenPath'
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
+import type { ReadListeningState } from '@/components/listening/model'
+import { aListeningState, aPlayer, fakeReadListeningEvents } from '@/components/listening/testData'
 import { ReadContent } from './ReadContent'
 import type { ReadState } from './model'
-import type { ReadListeningState } from '@/features/listening/model'
-import { aListeningState, aPlayer, fakeReadListeningEvents } from '@/features/listening/testData'
 import { aChapter, aMissingChapter, aState, aVerse, bookNames, fakeEvents, someSettings } from './testData'
 
 function renderContent(state: ReadState, events = fakeEvents(), isTopScreen = true) {

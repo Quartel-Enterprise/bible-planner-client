@@ -6,7 +6,6 @@ import {
   accountTitle,
   annotationsSummaryText,
   bibleVersionSubtitle,
-  initials,
   languageSubtitle,
   otherVersionsText,
   planStartDateSubtitle,
@@ -121,13 +120,6 @@ describe('account', () => {
     expect(accountSubtitle(anAccount(), strings)).toBe('Log in for a better experience.')
     expect(accountTitle(anAccount({ status: 'error' }), strings)).toBe('Error')
     expect(accountSubtitle(anAccount({ status: 'error' }), strings)).toBe('There was an error while logging in.')
-  })
-
-  it('takes up to two initials of the name', () => {
-    expect(initials('ana maria souza')).toBe('AM')
-    expect(initials('  Ana ')).toBe('A')
-    expect(initials(null)).toBe('')
-    expect(initials('😀 Ana')).toBe('😀A')
   })
 })
 

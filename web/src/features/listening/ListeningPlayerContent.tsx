@@ -22,8 +22,8 @@ import { Button } from '@/components/ui/button'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import type { BookNames } from '@/lib/format'
 import { useOnce } from '@/lib/useOnce'
-import { chapterKey, chapterTitle } from '@/features/read/format'
-import { displayFont, loadReaderFont, readerFontFamily } from '@/features/read/readerFonts'
+import { chapterKey, chapterTitle } from '@/lib/chapter'
+import { displayFont, loadReaderFont, readerFontFamily } from '@/lib/readerFonts'
 import {
   isSleepTimerOption,
   sameChapter,
@@ -31,8 +31,8 @@ import {
   unavailableActionText,
   unavailableKey,
   verseReference,
-} from './format'
-import type { ListeningPlayer, ListeningPlayerEvents, ListeningPlayerState } from './model'
+} from '@/components/listening/format'
+import type { ListeningPlayer, ListeningPlayerEvents, ListeningPlayerState } from '@/components/listening/model'
 
 /** The steps of the position slider, fine enough to land on any verse of the longest chapter. */
 const SLIDER_STEPS = 1000

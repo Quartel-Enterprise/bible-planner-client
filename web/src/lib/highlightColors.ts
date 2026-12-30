@@ -44,6 +44,26 @@ export function customBackground(hue: number, saturation: number, lightness: num
   return `hsl(${String(hue)} ${String(saturation)}% ${String(lightness)}% / ${String(CUSTOM_BACKGROUND_ALPHA)})`
 }
 
+/** A highlight color: a preset's key ("teal"), or a custom color's hue (0 to 360), saturation and lightness (0 to 100). */
+export interface HighlightColor {
+  /** The stored key, which the color filter sends back. */
+  readonly key: string
+  readonly preset: string | null | undefined
+  readonly hue: number | null | undefined
+  readonly saturation: number | null | undefined
+  readonly lightness: number | null | undefined
+}
+
+/*
+ * Why: the same colors the shared UI's HighlightColorExtensions draw, so a highlight looks alike on every platform: a
+ * preset's swatch, or a custom color's hue, saturation and lightness. An unknown preset shows as grey.
+ */
+export function swatchColor(color: HighlightColor): string {
+  if (isHighlightPreset(color.preset)) return presetSwatch(color.preset)
+  if (color.hue != null && color.lightness != null) return customSwatch(color.hue, color.saturation ?? DEFAULT_CUSTOM_SATURATION, color.lightness)
+  return 'rgb(128 128 128)'
+}
+
 // Why: the last digit is the number itself, so "000" is a zero with two leading zeros.
 function leadingZeros(part: string): number {
   return /^0*/.exec(part.slice(0, -1))?.[0].length ?? 0

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { messages } from '@/i18n/messages'
-import { abbreviation, languageName, megabytesText, statusText } from './format'
+import { abbreviation, megabytesText, statusText } from './format'
 import { aVersion } from './testData'
 
 const en = messages.en.bibleVersion
@@ -40,13 +40,6 @@ describe('statusText', () => {
     expect(statusText(aVersion({ downloadStatus: 'downloaded', hasPendingUpdate: true, sizeInBytes: null }), en)).toBe(
       'Update available',
     )
-  })
-})
-
-describe('languageName', () => {
-  it('names the known languages and shows an unknown one as itself', () => {
-    expect(languageName('pt-BR', messages.en.languageNames)).toBe('Portuguese (Brazil)')
-    expect(languageName('fr', messages.en.languageNames)).toBe('fr')
   })
 })
 

@@ -3,11 +3,9 @@
  * take plain objects in tests and the real classes in the app.
  */
 
-export interface ListeningChapter {
-  /** The BookId name ("GEN"). */
-  readonly bookId: string
-  readonly chapterNumber: number
-}
+import type { ChapterRef } from '@/lib/chapter'
+
+export type ListeningChapter = ChapterRef
 
 export interface ListeningPlayer {
   readonly chapter: ListeningChapter

@@ -2,8 +2,8 @@ import { useEffect, useRef, type RefObject } from 'react'
 
 import { clamp } from '@/lib/clamp'
 import { isInDialog } from '@/lib/isInDialog'
-import { chapterKey } from './format'
-import { setPhraseDragging } from './phraseDrag'
+import { chapterKey } from '@/lib/chapter'
+import { setPhraseDragging } from '@/lib/phraseDrag'
 import { phraseKeyMove } from './phraseKeys'
 import type { ReadChapter, ReadEvents, ReadPhraseSelection } from './model'
 import {

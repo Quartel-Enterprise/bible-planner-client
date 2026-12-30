@@ -4,6 +4,8 @@
  * sessionStorage, so the link survives a web sign-in (its redirect comes back to the site's root) and a reload.
  */
 
+import type { AddressHistory } from '@/lib/addressHistory'
+
 /** A link whose address read well. Whether its book and episode exist is the shared EpisodeLinkViewModel's to say. */
 export interface EpisodeLink {
   /** The media pipeline's lowercase slug ("genesis", "1-samuel"). */
@@ -108,12 +110,6 @@ export function sessionLinkStorage(): LinkStorage {
       }
     },
   }
-}
-
-/** The part of window.history the address is cleaned with. */
-export interface AddressHistory {
-  readonly state: unknown
-  replaceState(state: unknown, unused: string, url: string): void
 }
 
 const STORAGE_KEY = 'bibleplanner.episodeLink'

@@ -1,14 +1,12 @@
-import type { NoteDrawingState } from '@/features/note-drawing/model'
+import type { NoteDrawingState } from '@/components/note-drawing/model'
+import type { ChapterRef } from '@/lib/chapter'
 
 /*
  * The shapes of the shared library's reader types that the screen reads (JsReadState and the rest of
  * ReadPresenter.kt), so the components take plain objects in tests and the real classes in the app.
  */
 
-export interface ReadChapterLink {
-  readonly bookId: string
-  readonly chapterNumber: number
-}
+export type ReadChapterLink = ChapterRef
 
 export interface ReadVerse {
   readonly number: number

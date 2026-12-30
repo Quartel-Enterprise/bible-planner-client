@@ -2,7 +2,7 @@ import { BooksPresenter, loadBookTitles, type JsBooksState } from 'bibleplanner-
 import { use } from 'react'
 
 import { useBookTitles } from '@/bridge/useBookTitles'
-import { useVoiceSearchActions } from '@/features/search/useVoiceSearchActions'
+import { useVoiceSearchActions } from '@/components/search/useVoiceSearchActions'
 import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
 import { scrollBehavior } from '@/lib/utils'
 import { BooksContent, BooksSkeleton } from './BooksContent'
