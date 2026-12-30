@@ -34,8 +34,9 @@ class ReviewSession(
         state.update { it.copy(isInterrupted = true) }
     }
 
+    // Why: a new follower of the foreground reports the background again, and the absence began at the first report.
     fun onBackgrounded() {
-        state.update { it.copy(leftAt = currentTimestampProvider.getCurrentTimestamp()) }
+        state.update { it.copy(leftAt = it.leftAt ?: currentTimestampProvider.getCurrentTimestamp()) }
     }
 
     fun onForegrounded() {

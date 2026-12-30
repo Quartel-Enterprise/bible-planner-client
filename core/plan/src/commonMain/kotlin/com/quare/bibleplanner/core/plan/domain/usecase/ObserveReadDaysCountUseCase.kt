@@ -14,6 +14,7 @@ class ObserveReadDaysCountUseCase(
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun invoke(): Flow<Int> = planRepository
         .getSelectedReadingPlanFlow()
+        .distinctUntilChanged()
         .flatMapLatest { readingPlanType -> getPlansByWeekUseCase(readingPlanType) }
         .map { weeks -> weeks.sumOf { week -> week.days.count { day -> day.isRead } } }
         .distinctUntilChanged()

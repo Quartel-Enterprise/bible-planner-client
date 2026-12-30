@@ -106,6 +106,22 @@ internal class ReviewSessionTest {
         assertTrue(session.isInterrupted)
     }
 
+    @Test
+    fun `GIVEN a long absence WHEN the background is reported twice THEN a new calm visit starts`() {
+        // Given
+        prepareScenario(isInterrupted = true)
+        session.onBackgrounded()
+        now += timeAwayToEndVisit.inWholeMilliseconds
+
+        // When
+        session.onBackgrounded()
+        session.onForegrounded()
+
+        // Then
+        assertFalse(session.isInterrupted)
+        assertEquals(now, session.startedAt)
+    }
+
     private fun leaveFor(timeAway: Duration) {
         session.onBackgrounded()
         now += timeAway.inWholeMilliseconds
