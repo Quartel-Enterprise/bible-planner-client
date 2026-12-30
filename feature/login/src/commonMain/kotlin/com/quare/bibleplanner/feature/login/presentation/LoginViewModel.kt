@@ -132,12 +132,12 @@ class LoginViewModel internal constructor(
             LoginUiEvent.DismissAddGoogleAccountDialog ->
                 state.update { it.copy(showGoogleSignInUnavailableDialog = false) }
 
-            is LoginUiEvent.TestAccountClick -> signInToTestAccount(uiEvent.account)
+            is LoginUiEvent.TestAccountClick -> startTestAccountSignIn(uiEvent.account)
         }
     }
 
     // Why: the session it leaves closes the sheet, as any other sign-in's does.
-    private fun signInToTestAccount(account: TestAccount) {
+    private fun startTestAccountSignIn(account: TestAccount) {
         // Why: the buttons only turn off a frame after the click, and two sign-ins at once would race for the session.
         if (state.value.loadingTestAccount != null || state.value.loadingProvider != null) return
         state.update {
@@ -147,8 +147,7 @@ class LoginViewModel internal constructor(
             )
         }
         viewModelScope.launch {
-            signInToTestAccount
-                .invoke(account)
+            signInToTestAccount(account)
                 .onFailure { throwable ->
                     state.update {
                         it.copy(

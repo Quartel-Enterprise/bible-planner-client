@@ -24,7 +24,7 @@ internal class SignInToTestAccountAtLaunchUseCase(
 
     // Why: what launches the app names the account (an intent extra, a launch argument), and any app can send those.
     override fun invoke(accountName: String?) {
-        val account = TestAccount.entries.firstOrNull { it.name.equals(accountName, ignoreCase = true) } ?: return
+        val account = TestAccount.fromNameOrNull(accountName) ?: return
         if (!isTestSignInAvailable()) return
         applicationScope.launch {
             mutex.withLock {

@@ -109,7 +109,7 @@ class CommandParser(
     }
 
     private fun parseTestAccount(name: String): TestAccount =
-        requireNotNull(TestAccount.entries.find { account -> account.name.equals(name, ignoreCase = true) }) {
+        requireNotNull(TestAccount.fromNameOrNull(name)) {
             "usage: sign-in <${getTestAccountNames()}>"
         }
 

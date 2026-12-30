@@ -150,10 +150,10 @@ Apple's page. `SignInToTestAccount` asks the `dev-sign-in` edge function of the 
 token of the `FREE` or the `PRO` account and verifies it (`verifyEmailOtp`), so the session reaches
 `ObserveAuthenticatedSession` as any login does. `IsTestSignInAvailable` is true only in a debug build whose
 `DevSignInSecretProvider` gives a secret. Its Koin module is in the common graph, where its provider gives none: the
-shared code carries no secret, since whoever has a build can read it. Each app binds its own provider over that one,
-which finds the secret only in a debug build made on a machine that has `DEV_SIGN_IN_SECRET` in the untracked
-`local.properties`: the Android app from a string resource only its debug build type fills
-(`androidDevSignInModule`), the agent CLI from the variable its script sets when it runs. With a secret,
+shared code carries no secret, since whoever has a build can read it. An app that offers the test accounts binds its
+own provider over that one, which finds the secret only in a debug build made on a machine that has
+`DEV_SIGN_IN_SECRET` in the untracked `local.properties`: the Android app from a string resource only its debug build
+type fills (`androidDevSignInModule`), the agent CLI from the variable its script sets when it runs. With a secret,
 `LoginUiState.testAccounts` lists the accounts for the login to draw, `LoginUiEvent.TestAccountClick` signs in, and
 `SignInToTestAccountAtLaunch` does it for the account a launch names (an intent extra on Android). Nothing in the
 app makes an account Pro: the `PRO` one has a promotional entitlement in RevenueCat.

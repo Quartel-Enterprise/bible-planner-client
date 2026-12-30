@@ -20,8 +20,9 @@ private const val NO_SECRET = ""
 
 val devSignInModule = module {
     /*
-     * Why: whoever has a build can read what is baked into it, so the shared code carries no secret. Each app binds
-     * its own provider over this one, which finds the secret only in a debug build made on a developer's machine.
+     * Why: whoever has a build can read what is baked into it, so the shared code carries no secret. An app that offers
+     * the test accounts binds its own provider over this one, which finds the secret only in a debug build made on a
+     * developer's machine.
      */
     factory<DevSignInSecretProvider> { DevSignInSecretProvider { NO_SECRET } }
     factoryOf(::DevSignInRemoteDataSourceImpl).bind<DevSignInRemoteDataSource>()
