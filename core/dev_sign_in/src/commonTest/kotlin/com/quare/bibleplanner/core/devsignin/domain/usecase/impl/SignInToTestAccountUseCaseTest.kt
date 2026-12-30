@@ -163,6 +163,7 @@ internal class SignInToTestAccountUseCaseTest {
         signInError: Throwable? = null,
     ) {
         remoteDataSource = FakeDevSignInRemoteDataSource(
+            tokenHash = TOKEN_HASH,
             fetchError = fetchError,
             signInError = signInError,
         )
@@ -181,6 +182,7 @@ internal class SignInToTestAccountUseCaseTest {
 }
 
 private class FakeDevSignInRemoteDataSource(
+    private val tokenHash: String,
     private val fetchError: Throwable?,
     private val signInError: Throwable?,
 ) : DevSignInRemoteDataSource {
@@ -190,7 +192,7 @@ private class FakeDevSignInRemoteDataSource(
     override suspend fun fetchSignIn(request: DevSignInRequestDto): DevSignInResponseDto {
         requests += request
         fetchError?.let { throw it }
-        return DevSignInResponseDto("token-hash")
+        return DevSignInResponseDto(tokenHash)
     }
 
     override suspend fun signIn(tokenHash: String) {

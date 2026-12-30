@@ -149,7 +149,8 @@ watch, so `GetCurrentDevice` has to report the platform as `wearos` or `watchos`
 Apple's page. `SignInToTestAccount` asks the `dev-sign-in` edge function of the `bible-planner-api` repo for a one-time
 token of the `FREE` or the `PRO` account and verifies it (`verifyEmailOtp`), so the session reaches
 `ObserveAuthenticatedSession` as any login does. `IsTestSignInAvailable` is true only in a debug build whose
-`DevSignInSecretProvider` gives a secret. The shared module binds one that gives none, and no build has the secret baked
-in, since whoever has a build can read it: a development host binds a provider that reads it when it runs, as the agent
-CLI does from the `DEV_SIGN_IN_SECRET` variable its script takes from the untracked `local.properties`. Nothing in the
+`DevSignInSecretProvider` gives a secret. Its Koin module is in no app's graph: a development host adds it, as the agent
+CLI does. The module binds a provider that gives no secret, and no build has the secret baked in, since whoever has a
+build can read it: the host binds a provider that reads it when it runs, as the agent CLI does from the
+`DEV_SIGN_IN_SECRET` variable its script takes from the untracked `local.properties`. Nothing in the
 app makes an account Pro: the `PRO` one has a promotional entitlement in RevenueCat.

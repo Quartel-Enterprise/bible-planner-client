@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.bibleplanner.kotlin.multiplatform)
-    alias(libs.plugins.bibleplanner.kotlin.multiplatformWatchos)
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -15,6 +14,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Core
+            implementation(projects.core.provider.supabase)
             implementation(projects.core.utils)
 
             // Coroutines
@@ -24,9 +24,6 @@ kotlin {
             implementation(project.dependencies.platform(libs.supabase.bom))
             implementation(libs.supabase.auth)
             implementation(libs.supabase.functions)
-
-            // Ktor
-            implementation(libs.ktor.client.core)
 
             // Serialization
             implementation(libs.kotlinx.serialization.json)

@@ -47,7 +47,8 @@ class CommandExecutor(
         "call ViewModel.function [{json}]     call a public ViewModel function with named arguments",
         "wait <path>[ = json] [--timeout ms]  wait until a state path exists, or equals a value",
         "settle [ms]                          wait until nothing changed for ms (default 300)",
-        "sign-in <free|pro>                   sign in to a test account (needs DEV_SIGN_IN_SECRET in local.properties)",
+        "sign-in <${getTestAccountNames()}>".padEnd(HELP_COMMAND_WIDTH) +
+            "sign in to a test account (needs DEV_SIGN_IN_SECRET, from the environment or local.properties)",
         "log                                  only the navigation, actions, analytics and logs since the last command",
         "quit                                 stop the agent CLI",
     )
@@ -267,5 +268,6 @@ class CommandExecutor(
 
     private companion object {
         const val SETTLE_TIMEOUT_FACTOR = 20
+        const val HELP_COMMAND_WIDTH = 37
     }
 }

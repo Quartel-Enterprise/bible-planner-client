@@ -2,6 +2,7 @@ package com.quare.bibleplanner.tools.agentcli.di
 
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
+import com.quare.bibleplanner.core.devsignin.di.devSignInModule
 import com.quare.bibleplanner.core.devsignin.domain.provider.DevSignInSecretProvider
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
 import com.quare.bibleplanner.core.provider.language.di.jvmLanguageProviderModule
@@ -25,6 +26,8 @@ fun createAgentCliModules(log: SessionLog): List<Module> = listOf(
     jvmLanguageProviderModule,
     jvmLoginModule,
     languageProviderModule,
+    // Why: before the module below, whose provider of the secret takes the place of this one's, which gives none.
+    devSignInModule,
     module {
         single { getDatabaseBuilder() }
         single<BibleVersionDownloadNotifier> { LoggingBibleVersionDownloadNotifier(log) }

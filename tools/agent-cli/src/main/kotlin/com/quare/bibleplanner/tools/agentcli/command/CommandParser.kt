@@ -110,9 +110,7 @@ class CommandParser(
 
     private fun parseTestAccount(name: String): TestAccount =
         requireNotNull(TestAccount.entries.find { account -> account.name.equals(name, ignoreCase = true) }) {
-            "usage: sign-in <${TestAccount.entries.joinToString(
-                separator = "|",
-            ) { account -> account.name.lowercase() }}>"
+            "usage: sign-in <${getTestAccountNames()}>"
         }
 
     // Why: `wait path = Loaded` reads better than `= "Loaded"`, so a bare word is taken as text.
