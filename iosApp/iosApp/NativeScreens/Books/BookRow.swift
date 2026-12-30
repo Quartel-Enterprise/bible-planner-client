@@ -6,6 +6,8 @@ struct BookRow: View {
     let book: BookPresentationModel
     let searchQuery: String
     let strings: BooksText
+    /// Whether the book is open beside the list on a wide window.
+    var isOpen = false
     let onEvent: (BooksUiEvent) -> Void
 
     @ScaledMetric(relativeTo: .title3) private var statusColumnWidth: CGFloat = 28
@@ -35,7 +37,7 @@ struct BookRow: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(book.name)
             .accessibilityValue(strings.progressAccessibilityValue(book))
-            .accessibilityAddTraits(.isButton)
+            .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { onEvent(BooksUiEventOnBookClick(book: book)) }
             BookFavoriteButton(book: book, strings: strings, onEvent: onEvent)
                 .font(.title3)
@@ -59,12 +61,15 @@ struct BookColumns: View {
     let books: [BookPresentationModel]
     let searchQuery: String
     let strings: BooksText
+    /// The two sides of an open iPhone Duo's fold, nil where none runs between the cards.
+    let foldColumns: FoldColumns?
     let onEvent: (BooksUiEvent) -> Void
 
     var body: some View {
         let leadingCount = (books.count + 1) / 2
-        HStack(alignment: .top, spacing: 16) {
+        HStack(alignment: .top, spacing: foldColumns?.gap ?? 16) {
             card(Array(books.prefix(leadingCount)))
+                .leadingColumn(foldColumns)
             if books.count > 1 {
                 card(Array(books.dropFirst(leadingCount)))
             } else {
@@ -106,6 +111,8 @@ struct BookCard: View {
     let density: BookLayoutKind
     let searchQuery: String
     let strings: BooksText
+    /// Whether the book is open beside the list on a wide window.
+    var isOpen = false
     let onEvent: (BooksUiEvent) -> Void
 
     private var isCompact: Bool { density == .gridDense }
@@ -145,7 +152,7 @@ struct BookCard: View {
             .padding(contentPadding)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Color(uiColor: .secondarySystemGroupedBackground))
+                    .fill(isOpen ? GroupedCard.selectedRowBackground : Color(uiColor: .secondarySystemGroupedBackground))
             )
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
@@ -153,7 +160,7 @@ struct BookCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(book.name)
         .accessibilityValue(strings.progressAccessibilityValue(book))
-        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
         // Why: ignoring the children drops the button's own press, which VoiceOver on the Mac needs to open the book.
         .accessibilityAction { onEvent(BooksUiEventOnBookClick(book: book)) }
         .accessibilityAction(named: Text(strings.favoriteActionTitle(isFavorite: book.isFavorite))) {

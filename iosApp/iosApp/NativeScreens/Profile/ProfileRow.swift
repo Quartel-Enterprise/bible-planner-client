@@ -48,12 +48,9 @@ struct ProfileRow: View {
             .contentShape(Rectangle())
         }
         .disabled(accessory == .progress)
-        .listRowBackground(isSelected ? ProfileRow.selectedBackground : nil)
+        .listRowBackground(isSelected ? GroupedCard.selectedRowBackground : nil)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
-
-    /// The neutral fill of a selected row: selected, not accented.
-    static let selectedBackground = Color.primary.opacity(0.1)
 
     @ViewBuilder
     private var subtitleView: some View {

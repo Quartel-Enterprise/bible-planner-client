@@ -168,6 +168,7 @@ private struct ReadContent: View {
                     .inlineNavigationTitle()
                     .toolbar { toolbarContent }
             }
+            .modifier(ReaderBarsWithoutSystemMinimization())
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 ReadBottomStack(
                     model: model,

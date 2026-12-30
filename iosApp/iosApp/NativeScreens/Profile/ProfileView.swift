@@ -103,19 +103,28 @@ private struct ProfileList: View {
     }
 
     /// The account across the top, then annotations, Pro and the preferences on the leading side and the rest on the
-    /// trailing one, each section a card drawn by hand: two lists side by side would scroll apart.
+    /// trailing one, each section a card drawn by hand: two lists side by side would scroll apart. On an open iPhone
+    /// Duo the account and the legal links go in a column too, or they would lie across the fold.
     private var twoColumns: some View {
         ScrollView {
-            VStack(spacing: ProfileColumns.sectionSpacing) {
-                accountSection
-                HStack(alignment: .top, spacing: ProfileColumns.spacing) {
-                    VStack(spacing: ProfileColumns.sectionSpacing) { leadingSections }
+            FoldColumnsReader { foldColumns in
+                let isOnFold = foldColumns != nil
+                VStack(spacing: ProfileColumns.sectionSpacing) {
+                    if !isOnFold { accountSection }
+                    HStack(alignment: .top, spacing: foldColumns?.gap ?? ProfileColumns.spacing) {
+                        VStack(spacing: ProfileColumns.sectionSpacing) {
+                            if isOnFold { accountSection }
+                            leadingSections
+                        }
+                        .leadingColumn(foldColumns)
+                        VStack(spacing: ProfileColumns.sectionSpacing) {
+                            trailingSections
+                            if isOnFold { cardsFooter }
+                        }
                         .frame(maxWidth: .infinity)
-                    VStack(spacing: ProfileColumns.sectionSpacing) { trailingSections }
-                        .frame(maxWidth: .infinity)
+                    }
+                    if !isOnFold { cardsFooter }
                 }
-                ProfileLegalFooter(state: state, strings: strings, onSelect: model.select)
-                    .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
@@ -124,6 +133,11 @@ private struct ProfileList: View {
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .environment(\.profileUsesCards, true)
+    }
+
+    private var cardsFooter: some View {
+        ProfileLegalFooter(state: state, strings: strings, onSelect: model.select)
+            .foregroundStyle(.secondary)
     }
 
     private var accountSection: some View {

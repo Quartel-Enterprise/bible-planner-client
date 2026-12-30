@@ -173,8 +173,7 @@ don't offer it yet.
 
 The Apple apps find the secret in the `DevSignInSecret` key of their built Info.plist, which
 `scripts/add-dev-sign-in-secret.sh` writes in the "Add debug secrets" build phase of a Debug build only, next to the
-App Check debug token, and removes in any other configuration. On a simulator the sign-in also needs a signed build
-(no `CODE_SIGNING_ALLOWED=NO`), as everything behind App Check does.
+App Check debug token, and removes in any other configuration.
 
 ## Build and run the Android app
 
