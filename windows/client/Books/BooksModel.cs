@@ -11,6 +11,7 @@ public sealed class BooksModel(Func<object, Task> send) : Observable
     private const string ResultsKey = "";
 
     private readonly EchoedText _echoedSearch = new();
+    private readonly SortPick _sortPick = new();
     private LoadedBooksState? _state;
     private AppTexts? _texts;
     private TestamentFilter? _requestedTestament;
@@ -109,7 +110,7 @@ public sealed class BooksModel(Func<object, Task> send) : Observable
     public Task DismissSortAsync() => send(BooksEvents.DismissSort);
 
     /// <param name="sortOrder">Null for the Bible's own.</param>
-    public Task SelectSortOrderAsync(NameSortOrder? sortOrder) => SortPick.Of(sortOrder, SortOrder) is { } pick
+    public Task SelectSortOrderAsync(NameSortOrder? sortOrder) => _sortPick.Pick(sortOrder) is { } pick
         ? send(BooksEvents.SelectSortOrder(pick))
         : DismissSortAsync();
 
@@ -140,6 +141,7 @@ public sealed class BooksModel(Func<object, Task> send) : Observable
             ShowsGroups = state.ShowsGroups;
             Layout = state.Layout;
             SortOrder = state.SortOrder;
+            _sortPick.Sync(state.SortOrder);
             if (!Filters.SequenceEqual(state.Filters)) Filters = state.Filters;
             DrawNotices(state, texts);
             DrawSections(state, texts);

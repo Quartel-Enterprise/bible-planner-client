@@ -100,6 +100,19 @@ public sealed class BooksModelTests
     }
 
     [Fact]
+    public async Task Tells_a_second_pick_from_the_first_before_the_order_changes_on_screen()
+    {
+        Show(Groups);
+
+        await _model.SelectSortOrderAsync(NameSortOrder.AlphabeticalAscending);
+        await _model.SelectSortOrderAsync(NameSortOrder.AlphabeticalAscending);
+        await _model.SelectSortOrderAsync(null);
+
+        const string Ascending = """{"type":"selectSortOrder","sortOrder":"AlphabeticalAscending"}""";
+        Assert.Equal([Ascending, """{"type":"dismissSort"}""", Ascending], _sent);
+    }
+
+    [Fact]
     public void Leaves_the_chapters_out_of_the_densest_cards()
     {
         Show(Groups with { Layout = BookLayout.GridDense });

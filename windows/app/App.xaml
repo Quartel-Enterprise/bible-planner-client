@@ -52,6 +52,8 @@
             <Color x:Key="SystemAccentColorLight1">#8D9EFF</Color>
             <Color x:Key="SystemAccentColorLight2">#B8C3FF</Color>
             <Color x:Key="SystemAccentColorLight3">#DDE1FF</Color>
+            <!-- The least Windows asks of what is clicked, which an icon alone falls short of, and the height of a button with text. -->
+            <x:Double x:Key="ClickableSize">32</x:Double>
             <Style x:Key="CardStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
@@ -75,9 +77,8 @@
             <Style x:Key="RowButtonStyle" BasedOn="{StaticResource DefaultButtonStyle}" TargetType="Button">
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="0" />
-                <!-- The least Windows asks of what is clicked, which an icon alone falls short of. -->
-                <Setter Property="MinWidth" Value="32" />
-                <Setter Property="MinHeight" Value="32" />
+                <Setter Property="MinWidth" Value="{StaticResource ClickableSize}" />
+                <Setter Property="MinHeight" Value="{StaticResource ClickableSize}" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">

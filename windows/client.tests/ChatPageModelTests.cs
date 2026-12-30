@@ -214,7 +214,7 @@ public sealed class ChatPageModelTests
     }
 
     [Fact]
-    public void Previews_a_conversation_on_one_line()
+    public void Lists_a_conversation_on_one_line_for_its_title_and_one_for_its_preview()
     {
         _model.Update(Empty with
         {
@@ -222,11 +222,16 @@ public sealed class ChatPageModelTests
             ConversationGroups =
             [
                 new ConversationGroupState(
-                    ConversationGroupKind.Today, null, null, [Today with { Preview = "It says so.\n\nThe silence\r\nis meant. " }]),
+                    ConversationGroupKind.Today,
+                    null,
+                    null,
+                    [Today with { Title = "The\ncreation", Preview = "It says so.\n\nThe silence\r\nis meant. " }]),
             ],
         });
 
-        Assert.Equal("It says so. The silence is meant.", _model.Groups[0].Conversations[0].Preview);
+        var conversation = _model.Groups[0].Conversations[0];
+        Assert.Equal(("The creation", "It says so. The silence is meant."), (conversation.TitleLine, conversation.Preview));
+        Assert.Equal("The\ncreation", conversation.Title);
     }
 
     [Fact]

@@ -118,7 +118,7 @@
                 <DropDownButton
                     x:Name="FilterButton"
                     Grid.Column="1"
-                    MinHeight="32">
+                    MinHeight="{StaticResource ClickableSize}">
                     <Grid>
                         <FontIcon FontSize="16" Glyph="&#xE71C;" />
                         <!-- Says the series aren't all of them. -->
@@ -144,7 +144,7 @@
                 <DropDownButton
                     x:Name="SortButton"
                     Grid.Column="2"
-                    MinHeight="32">
+                    MinHeight="{StaticResource ClickableSize}">
                     <Grid>
                         <FontIcon FontSize="16" Glyph="&#xE8CB;" />
                         <!-- Says the series aren't in the Bible's order. -->

@@ -185,7 +185,7 @@
                     <DropDownButton
                         x:Name="FilterButton"
                         Grid.Column="1"
-                        MinHeight="32">
+                        MinHeight="{StaticResource ClickableSize}">
                         <Grid>
                             <FontIcon FontSize="16" Glyph="&#xE71C;" />
                             <InfoBadge
