@@ -33,8 +33,7 @@ final class LoginScreenModel {
         // The ViewModel marks the provider as loading as soon as it gets the click, so a second tap is dropped. Read
         // from the ViewModel itself: the watched copy arrives a moment later, and a quick second tap would pass it.
         let current = connection.viewModel?.state.value as? LoginUiState
-        guard !isClosing, signInTask == nil, current?.loadingProvider != provider,
-              current?.loadingTestAccount == nil else { return }
+        guard !isClosing, signInTask == nil, current?.loadingProvider != provider else { return }
         // The ViewModel answers with StartNativeSignIn, which runs the system sign-in below.
         send(LoginUiEventSocialLoginClick(provider: provider))
     }

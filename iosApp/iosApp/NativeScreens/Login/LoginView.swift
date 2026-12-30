@@ -267,7 +267,8 @@ private struct OutlinedSignInButton: View {
     let title: String
     let logoName: String?
     let isLoading: Bool
-    /// False while another sign-in runs: two would race for the session.
+    /// False for Google's while a test account signs in, and for a test account's while any sign-in runs: two would
+    /// race for the session.
     let isEnabled: Bool
     let action: () -> Void
 

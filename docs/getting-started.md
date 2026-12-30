@@ -169,11 +169,13 @@ start already signed in:
 | [Agent CLI](agent-cli.md) | no screen | `sign-in free`, `sign-in pro`: `scripts/agent-cli.sh` hands the key to the session it starts, and a `DEV_SIGN_IN_SECRET` environment variable overrides it |
 
 An app that already has an account signed in ignores the account its launch names: sign out first. The other apps
-don't offer it yet.
+don't offer it yet. The iOS app's bundle id ends with the `TEAM_ID` of `iosApp/Configuration/Config.xcconfig` when
+one is set there.
 
 The Apple apps find the secret in the `DevSignInSecret` key of their built Info.plist, which
 `scripts/add-dev-sign-in-secret.sh` writes in the "Add debug secrets" build phase of a Debug build only, next to the
-App Check debug token, and removes in any other configuration.
+App Check debug token. Both go through `scripts/add-debug-plist-secret.sh`, which removes a key an earlier build left
+in any other configuration.
 
 ## Build and run the Android app
 
