@@ -1,36 +1,35 @@
 package com.quare.bibleplanner.android.feature.chapterstudy
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import com.quare.bibleplanner.android.designsystem.fold.BookHalvesLayout
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
+import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.android.designsystem.insets.asStable
 import com.quare.bibleplanner.android.designsystem.study.AiStudyBadge
 import com.quare.bibleplanner.android.designsystem.study.AiStudyErrorContent
 import com.quare.bibleplanner.android.designsystem.study.AiStudyGeneratingContent
 import com.quare.bibleplanner.android.designsystem.study.AiStudyHeroContent
-import com.quare.bibleplanner.android.designsystem.study.AiStudyTitleText
+import com.quare.bibleplanner.android.designsystem.study.AiStudyTopAppBar
 import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyContentUiState
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyHeroUiModel
@@ -38,7 +37,6 @@ import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStu
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyUiState
 import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChapterStudyContent(
     state: ChapterStudyUiState,
@@ -62,31 +60,19 @@ internal fun ChapterStudyContent(
         )
         return
     }
+    // Why: beside the reader the study is already in one half, the other being the reader's.
+    val bookSplit = rememberFoldPaneSplit(windowWidthPx = LocalWindowInfo.current.containerSize.width)
+        ?.takeUnless { isBesideReader }
     // Why: CMP-10789 crashes on unattached insets when Nav3 moves a screen between scenes.
     Scaffold(
         topBar = {
             // Why: beside the reader the chapter is already in sight and back leaves both panes.
             if (!isBesideReader) {
-                TopAppBar(
-                    title = {
-                        Column {
-                            AiStudyTitleText(text = stringResource(R.string.chapter_study_title))
-                            Text(
-                                text = chapterLabel,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onNavigateBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(DesignSystemR.string.study_back),
-                            )
-                        }
-                    },
-                    windowInsets = TopAppBarDefaults.windowInsets.asStable(),
+                AiStudyTopAppBar(
+                    title = stringResource(R.string.chapter_study_title),
+                    label = chapterLabel,
+                    bookSplit = bookSplit,
+                    onNavigateBack = onNavigateBack,
                 )
             }
         },
@@ -105,11 +91,38 @@ internal fun ChapterStudyContent(
                 .padding(paddingValues)
                 .fillMaxSize(),
         ) {
-            ChapterStudyStateContent(
-                state = state,
-                chapterLabel = chapterLabel,
-                onEvent = onEvent,
-            )
+            val loaded = state.content as? ChapterStudyContentUiState.Loaded
+            if (bookSplit == null) {
+                ChapterStudyStateContent(
+                    state = state,
+                    chapterLabel = chapterLabel,
+                    onEvent = onEvent,
+                )
+            } else {
+                BookHalvesLayout(
+                    split = bookSplit,
+                    startInset = paddingValues.calculateStartPadding(LocalLayoutDirection.current),
+                    end = {
+                        loaded?.let { content ->
+                            ChapterStudyBookSectionsColumn(
+                                state = state,
+                                content = content,
+                                onEvent = onEvent,
+                            )
+                        }
+                    },
+                ) {
+                    if (loaded == null) {
+                        ChapterStudyStateContent(
+                            state = state,
+                            chapterLabel = chapterLabel,
+                            onEvent = onEvent,
+                        )
+                    } else {
+                        ChapterStudyBookLeadColumn(study = loaded.study)
+                    }
+                }
+            }
         }
     }
 }
