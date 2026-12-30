@@ -175,6 +175,10 @@ dependencies {
     // DB
     implementation(libs.androidx.room.runtime)
 
+    // The episodes' and the series' pictures
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.ktor)
+
     // Logging
     implementation(libs.kermit)
 

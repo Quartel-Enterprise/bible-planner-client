@@ -1,16 +1,22 @@
 package com.quare.bibleplanner.wear.episodes
 
+import android.graphics.Bitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.graphics.createBitmap
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiEvent
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiState
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchNextEpisodeModel
+import com.quare.bibleplanner.wear.COVER_URL
 import com.quare.bibleplanner.wear.WearScreenTest
+import com.quare.bibleplanner.wear.resetCover
+import com.quare.bibleplanner.wear.setCover
 import org.junit.Test
+import kotlin.test.AfterTest
 import kotlin.test.assertEquals
 
 class WearEpisodePlayerScreenTest : WearScreenTest() {
@@ -20,16 +26,23 @@ class WearEpisodePlayerScreenTest : WearScreenTest() {
         episodeNumber = 2,
         episodeCount = 16,
         title = "The fall",
+        coverUrl = null,
         caption = "And that is where the story changes.",
         isPlaying = true,
         positionSeconds = 492,
         durationSeconds = 820,
+        progress = 0.6f,
         speed = 1f,
         sleepTimer = ListeningSleepTimerOption.OFF,
         isCaptionShown = true,
         isCompleted = false,
         chapterNumber = 3,
     )
+
+    @AfterTest
+    fun tearDown() {
+        resetCover()
+    }
 
     @Test
     fun `GIVEN an episode playing WHEN it is drawn THEN shows where it is and its caption`() {
@@ -67,6 +80,57 @@ class WearEpisodePlayerScreenTest : WearScreenTest() {
             ),
             events,
         )
+    }
+
+    @Test
+    fun `GIVEN an episode with a cover WHEN it is drawn THEN its caption replaces the title and all fits`() {
+        // Given
+        setCover(createCover())
+        prepareScenario(player.copy(coverUrl = COVER_URL))
+
+        // When
+        compose.waitForIdle()
+
+        // Then
+        compose.onNodeWithText("The fall").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Pause").assertIsDisplayed()
+        assertFitsRoundScreen("And that is where the story changes.")
+        assertFitsRoundScreen("08:12 · 13:40")
+    }
+
+    @Test
+    fun `GIVEN a long title over a cover WHEN it is drawn THEN it fits the screen above the controls`() {
+        // Given
+        val title = "From prison to the palace"
+        setCover(createCover())
+        prepareScenario(
+            player.copy(
+                title = title,
+                coverUrl = COVER_URL,
+                isCaptionShown = false,
+            ),
+        )
+
+        // When
+        compose.waitForIdle()
+
+        // Then
+        assertFitsRoundScreen(title)
+        compose.onNodeWithContentDescription("Pause").assertIsDisplayed()
+    }
+
+    @Test
+    fun `GIVEN a cover that fails to download WHEN it is drawn THEN shows the player with its text alone`() {
+        // Given
+        setCover(null)
+        prepareScenario(player.copy(coverUrl = COVER_URL))
+
+        // When
+        compose.waitForIdle()
+
+        // Then
+        compose.onNodeWithText("The fall").assertIsDisplayed()
+        compose.onNodeWithText("08:12 · 13:40").assertExists()
     }
 
     @Test
@@ -108,6 +172,11 @@ class WearEpisodePlayerScreenTest : WearScreenTest() {
         // Then
         assertEquals(listOf<WatchEpisodePlayerUiEvent>(WatchEpisodePlayerUiEvent.OnOpenOnPhoneClick), events)
     }
+
+    private fun createCover(): Bitmap = createBitmap(
+        width = 160,
+        height = 90,
+    )
 
     private fun prepareScenario(state: WatchEpisodePlayerUiState) {
         setScreen {

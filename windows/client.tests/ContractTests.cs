@@ -504,6 +504,9 @@ public sealed class ContractTests
 
         Assert.Equal([LoginProvider.GOOGLE, LoginProvider.APPLE], login.Providers);
         Assert.Equal((LoginProvider.GOOGLE, LoginError.CONNECTION), (login.LoadingProvider, login.Error));
+        Assert.Equal([TestAccount.FREE, TestAccount.PRO], login.TestAccounts);
+        Assert.Null(login.LoadingTestAccount);
+        Assert.True(login.IsSigningIn);
         Assert.Equal([new LoginAction("openPage", "https://example.com")], ReadLines<LoginAction>("login-actions.jsonl"));
         Assert.Equal(new LoginWarningState("preferences_theme"), Read<LoginWarningState>("login-warning-state.json"));
         Assert.Equal(new LoginNudgeState(true), Read<LoginNudgeState>("login-nudge-state.json"));
@@ -617,7 +620,11 @@ public sealed class ContractTests
             PreferenceEvents.SelectLanguage("es"),
             PreferenceEvents.SetSync(false),
             PreferenceEvents.Dismiss);
-        AssertWrites("login-events.jsonl", LoginEvents.SignIn(LoginProvider.APPLE), LoginEvents.Dismiss);
+        AssertWrites(
+            "login-events.jsonl",
+            LoginEvents.SignIn(LoginProvider.APPLE),
+            LoginEvents.SignInToTestAccount(TestAccount.PRO),
+            LoginEvents.Dismiss);
         AssertWrites(
             "login-nudge-events.jsonl",
             LoginNudgeEvents.Login,

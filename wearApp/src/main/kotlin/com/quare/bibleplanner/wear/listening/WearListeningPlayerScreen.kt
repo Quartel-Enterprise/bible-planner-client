@@ -24,6 +24,7 @@ import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUi
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiState
 import com.quare.bibleplanner.wear.R
 import com.quare.bibleplanner.wear.component.IconCompactButton
+import com.quare.bibleplanner.wear.component.PlayPauseStyle
 import com.quare.bibleplanner.wear.component.PlaybackRowItem
 import com.quare.bibleplanner.wear.component.SecondaryText
 import com.quare.bibleplanner.wear.component.VolumePlayerScreen
@@ -35,7 +36,7 @@ internal fun WearListeningPlayerScreen(
     state: WatchListeningUiState.Player,
     onEvent: (WatchListeningUiEvent) -> Unit,
 ) {
-    VolumePlayerScreen { transformationSpec ->
+    VolumePlayerScreen(isTopEdgeToEdge = false) { transformationSpec ->
         item {
             PlayerItem(
                 state = state,
@@ -74,6 +75,7 @@ private fun PlayerItem(
         )
         PlaybackRowItem(
             isPlaying = state.isPlaying,
+            playPauseStyle = PlayPauseStyle.Filled,
             backwardIcon = Icons.Default.SkipPrevious,
             backwardDescription = stringResource(R.string.wear_listening_previous_verse),
             forwardIcon = Icons.Default.SkipNext,

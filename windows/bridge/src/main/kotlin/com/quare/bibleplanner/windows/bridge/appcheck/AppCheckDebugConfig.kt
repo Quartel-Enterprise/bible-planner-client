@@ -1,8 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.appcheck
 
-import co.touchlab.kermit.Logger
-import java.io.File
-import java.util.Properties
+import com.quare.bibleplanner.windows.bridge.development.readDevelopmentPropertiesOrNull
+import com.quare.bibleplanner.windows.bridge.development.readValueOrNull
 
 // Why: what a development build proves itself with. The file is Gradle's, in the build folder, and never ships.
 internal data class AppCheckDebugConfig(
@@ -11,23 +10,18 @@ internal data class AppCheckDebugConfig(
     val debugToken: String,
 ) {
     companion object {
-        /*
-         * Why: null without the file or one of its values, as in an installed app. A file that can't be read is as good
-         * as none, since the app has more than the episodes to show.
-         */
-        fun readOrNull(path: String?): AppCheckDebugConfig? {
-            val file = path?.let(::File)?.takeIf(File::isFile) ?: return null
-            val properties = runCatching { Properties().apply { file.reader().use(::load) } }
-                .onFailure { failure ->
-                    Logger.withTag("AppCheck").w(failure) { "The debug token's file can't be read" }
-                }.getOrNull()
-                ?: return null
+        private const val LOG_TAG = "AppCheck"
 
-            fun read(key: String): String? = properties.getProperty(key)?.trim()?.takeIf(String::isNotEmpty)
+        // Why: null without the file or one of its values, as in an installed app.
+        fun readOrNull(path: String?): AppCheckDebugConfig? {
+            val properties = readDevelopmentPropertiesOrNull(
+                path = path,
+                logTag = LOG_TAG,
+            ) ?: return null
             return AppCheckDebugConfig(
-                appId = read("appId") ?: return null,
-                apiKey = read("apiKey") ?: return null,
-                debugToken = read("debugToken") ?: return null,
+                appId = properties.readValueOrNull("appId") ?: return null,
+                apiKey = properties.readValueOrNull("apiKey") ?: return null,
+                debugToken = properties.readValueOrNull("debugToken") ?: return null,
             )
         }
     }
