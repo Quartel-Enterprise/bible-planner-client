@@ -39,6 +39,9 @@ internal class ReadSelectionHandler(
 
     private var dragStart: VersePosition? = null
 
+    // Why: a range starts at the last verse clicked alone, as in the lists of Windows, so another one can shrink it.
+    private var rangeStart: Int? = null
+
     val selection: StateFlow<VerseSelection?> = selectionUseCases.observeVerseSelection()
 
     // Why: the selection changes at every word a drag crosses, which leaves the prompts as they were.
@@ -66,6 +69,7 @@ internal class ReadSelectionHandler(
             chapter = chapter,
             verseNumber = verseNumber,
         )
+        rangeStart = verseNumber
         phraseHighlighter.onSelectionOpened()
         if (selection == null) {
             navigator.navigateBack()
@@ -99,6 +103,7 @@ internal class ReadSelectionHandler(
                 selectedNumbers = current?.verseNumbers.orEmpty(),
             )
         } else {
+            rangeStart = verseNumber
             listOf(verseNumber)
         }
         phraseHighlighter.onSelectionOpened()
@@ -112,14 +117,18 @@ internal class ReadSelectionHandler(
         )
     }
 
-    // Why: from the end of the selection that stays to the verse clicked, over the numbers the version leaves out.
+    // Why: a verse taken out, or a phrase, leaves no start: the range is then from the farthest end of the selection.
     private fun List<ReadChapterUiModel>.getRangeTo(
         chapter: ChapterRef,
         verseNumber: Int,
         selectedNumbers: List<Int>,
     ): List<Int> {
-        val first = selectedNumbers.firstOrNull() ?: verseNumber
-        val range = if (verseNumber < first) verseNumber..selectedNumbers.last() else first..verseNumber
+        val farthest = selectedNumbers.firstOrNull()?.takeIf { first -> first <= verseNumber }
+            ?: selectedNumbers.lastOrNull()
+            ?: verseNumber
+        val start = rangeStart?.takeIf { it in selectedNumbers } ?: farthest
+        rangeStart = start
+        val range = minOf(start, verseNumber)..maxOf(start, verseNumber)
         return getVerses(chapter)
             .map(VerseUiModel::number)
             .filter { number -> number in range }

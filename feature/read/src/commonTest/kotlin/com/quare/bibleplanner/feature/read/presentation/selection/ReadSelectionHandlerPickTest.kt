@@ -466,7 +466,7 @@ internal class ReadSelectionHandlerPickTest {
         }
 
     @Test
-    fun `GIVEN several verses WHEN taking a range to one inside THEN ends the selection at it`() = runTest {
+    fun `GIVEN several verses WHEN taking a range to one inside THEN runs from the last one clicked`() = runTest {
         // Given
         prepareScenario(selectedVerses = listOf(1, 2, 3))
 
@@ -479,19 +479,19 @@ internal class ReadSelectionHandlerPickTest {
 
         // Then
         assertVersesPicked(
-            verseNumbers = listOf(1, 2),
+            verseNumbers = listOf(2, 3),
             isSelected = true,
         )
     }
 
     @Test
-    fun `GIVEN verses with a gap WHEN taking a range to the last one THEN fills the gap`() = runTest {
+    fun `GIVEN verses with a gap WHEN taking a range to the first one THEN fills the gap`() = runTest {
         // Given
         prepareScenario(selectedVerses = listOf(1, 3))
 
         // When
         reader.pickNumber(
-            verseNumber = 3,
+            verseNumber = 1,
             pick = VersePick.RANGE,
         )
         runCurrent()
@@ -501,6 +501,46 @@ internal class ReadSelectionHandlerPickTest {
             verseNumbers = listOf(1, 2, 3),
             isSelected = true,
         )
+    }
+
+    @Test
+    fun `GIVEN a range from a verse WHEN taking it to the other side THEN still starts at that verse`() = runTest {
+        // Given
+        prepareScenario()
+        reader.pickNumber(
+            verseNumber = 2,
+            pick = VersePick.ONLY,
+        )
+        reader.pickNumber(
+            verseNumber = 3,
+            pick = VersePick.RANGE,
+        )
+
+        // When
+        reader.pickNumber(
+            verseNumber = 1,
+            pick = VersePick.RANGE,
+        )
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(1, 2), reader.selection?.verseNumbers)
+    }
+
+    @Test
+    fun `GIVEN a verse taken out WHEN taking a range THEN runs from the start of what is left`() = runTest {
+        // Given
+        prepareScenario(selectedVerses = listOf(1, 2, 2))
+
+        // When
+        reader.pickNumber(
+            verseNumber = 3,
+            pick = VersePick.RANGE,
+        )
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(1, 2, 3), reader.selection?.verseNumbers)
     }
 
     @Test
