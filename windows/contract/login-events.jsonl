@@ -1,2 +1,3 @@
 {"type":"signIn","provider":"APPLE"}
+{"type":"signInToTestAccount","account":"PRO"}
 {"type":"dismiss"}
