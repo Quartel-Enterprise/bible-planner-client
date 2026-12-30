@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { reportCaughtError } from '@/bridge/crashReporting'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { RootErrorBoundary } from './RootErrorBoundary'
+
+vi.mock('@/bridge/crashReporting', () => ({ reportCaughtError: vi.fn() }))
 
 function Throwing(): never {
   throw new Error('Koin could not build the ViewModel')
@@ -10,6 +13,7 @@ function Throwing(): never {
 
 describe('RootErrorBoundary', () => {
   afterEach(() => {
+    vi.clearAllMocks()
     vi.restoreAllMocks()
   })
 
@@ -36,5 +40,20 @@ describe('RootErrorBoundary', () => {
     )
 
     expect(screen.getByText('content')).toBeTruthy()
+  })
+
+  it('reports the error that stopped the app', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    render(
+      <I18nProvider locale="en">
+        <RootErrorBoundary>
+          <Throwing />
+        </RootErrorBoundary>
+      </I18nProvider>,
+    )
+
+    expect(reportCaughtError).toHaveBeenCalledTimes(1)
+    expect(reportCaughtError).toHaveBeenCalledWith(new Error('Koin could not build the ViewModel'))
   })
 })

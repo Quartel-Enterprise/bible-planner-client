@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { findDebugToken, startAppCheck, type AppCheckEnv } from './appCheck'
 
 const firebase = vi.hoisted(() => ({
+  getApps: vi.fn(),
   initializeApp: vi.fn(),
   initializeAppCheck: vi.fn(),
   getToken: vi.fn(),
   ReCaptchaEnterpriseProvider: vi.fn(),
 }))
 
-vi.mock('firebase/app', () => ({ initializeApp: firebase.initializeApp }))
+vi.mock('firebase/app', () => ({ getApps: firebase.getApps, initializeApp: firebase.initializeApp }))
 vi.mock('firebase/app-check', () => ({
   initializeAppCheck: firebase.initializeAppCheck,
   getToken: firebase.getToken,
@@ -21,6 +22,7 @@ const app = { name: 'app' }
 const appCheck = { name: 'appCheck' }
 
 beforeEach(() => {
+  firebase.getApps.mockReturnValue([])
   firebase.initializeApp.mockReturnValue(app)
   firebase.initializeAppCheck.mockReturnValue(appCheck)
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
