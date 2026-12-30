@@ -18,12 +18,17 @@ public sealed partial class LoginDialog : RouteDialog
     private readonly AppStrings _strings;
     private readonly Func<object, Task> _send;
     private readonly StackPanel _providers = new() { Spacing = 8 };
+    // Only a run from a checkout that has the test accounts' secret gets any, so an installed app never shows these.
+    private readonly StackPanel _testAccounts = new() { Spacing = 8, Visibility = Visibility.Collapsed };
+    private readonly Dictionary<TestAccount, ProgressRing> _testAccountRings = new();
     private readonly Grid _waiting;
     private readonly Button _reopen;
     private readonly InfoBar _error = new() { Severity = InfoBarSeverity.Error, IsClosable = false };
     private string _termsUrl = "";
     private string _privacyUrl = "";
     private readonly SignInPage _page = new();
+    // The sign-in button last clicked, which gets the focus back when its sign-in fails.
+    private Button? _clicked;
 
     public LoginDialog(AppStrings strings, Func<object, Task> send)
     {
@@ -54,7 +59,7 @@ public sealed partial class LoginDialog : RouteDialog
             Visibility = Visibility.Collapsed,
             Children = { new ProgressRing { Width = 20, Height = 20, Margin = new Thickness(0, 0, 12, 0) }, text, _reopen },
         };
-        Content = new StackPanel { Spacing = 16, MinWidth = 340, Children = { _error, _providers, _waiting, CreateTerms() } };
+        Content = new StackPanel { Spacing = 16, MinWidth = 340, Children = { _error, _providers, _testAccounts, _waiting, CreateTerms() } };
     }
 
     public void Update(LoginState state)
@@ -64,8 +69,15 @@ public sealed partial class LoginDialog : RouteDialog
         {
             foreach (var provider in state.Providers) _providers.Children.Add(CreateButton(provider));
         }
+        if (_testAccounts.Children.Count == 0)
+        {
+            foreach (var account in state.TestAccounts) _testAccounts.Children.Add(CreateButton(account));
+            _testAccounts.Visibility = Visible.When(state.TestAccounts.Count > 0);
+        }
         var isWaiting = state.LoadingProvider is not null;
-        foreach (var button in _providers.Children) ((Button)button).IsEnabled = !isWaiting;
+        // One sign-in at a time, whatever starts it: two would race for the session.
+        SetSignInEnabled(!state.IsSigningIn);
+        foreach (var (account, ring) in _testAccountRings) ring.Visibility = Visible.When(account == state.LoadingTestAccount);
         // Its button goes with the wait, and the focus it had would fall out of what the dialog offers.
         var hadFocus = !isWaiting && FocusWithin.Find(_reopen) is not null;
         _waiting.Visibility = Visible.When(isWaiting);
@@ -73,6 +85,12 @@ public sealed partial class LoginDialog : RouteDialog
         _page.Update(state);
         ShowReopen();
         _error.IsOpen = state.Error is not null;
+        // Turning the button off took its focus away, and Enter would then close the dialog instead of trying again.
+        if (state.Error is not null && !state.IsSigningIn)
+        {
+            _clicked?.Focus(FocusState.Programmatic);
+            _clicked = null;
+        }
         _error.Message = state.Error switch
         {
             null => "",
@@ -94,11 +112,31 @@ public sealed partial class LoginDialog : RouteDialog
 
     protected override Task CancelAsync() => _send(LoginEvents.Dismiss);
 
+    private void SetSignInEnabled(bool isEnabled)
+    {
+        foreach (var button in _providers.Children.Concat(_testAccounts.Children)) ((Button)button).IsEnabled = isEnabled;
+    }
+
     private void ShowReopen() => _reopen.Visibility = Visible.When(_page.Address is not null);
 
-    private Button CreateButton(LoginProvider provider)
+    private Button CreateButton(LoginProvider provider) => CreateSignInButton(
+        _strings.Get(provider == LoginProvider.APPLE ? "login_continue_with_apple" : "login_continue_with_google"),
+        ProviderLogo.Of(provider),
+        LoginEvents.SignIn(provider));
+
+    private Button CreateButton(TestAccount account)
     {
-        var name = _strings.Get(provider == LoginProvider.APPLE ? "login_continue_with_apple" : "login_continue_with_google");
+        // Shown on the account that is signing in, which has no page in the browser to wait for.
+        var ring = new ProgressRing { Width = 16, Height = 16, Visibility = Visibility.Collapsed };
+        _testAccountRings[account] = ring;
+        return CreateSignInButton(
+            _strings.Get(account == TestAccount.PRO ? "login_test_account_pro" : "login_test_account_free"),
+            ring,
+            LoginEvents.SignInToTestAccount(account));
+    }
+
+    private Button CreateSignInButton(string name, UIElement icon, object signIn)
+    {
         var button = new Button
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -107,15 +145,16 @@ public sealed partial class LoginDialog : RouteDialog
             {
                 Orientation = Orientation.Horizontal,
                 Spacing = 12,
-                Children = { ProviderLogo.Of(provider), new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center } },
+                Children = { icon, new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center } },
             },
         };
         AutomationProperties.SetName(button, name);
         button.Click += async (_, _) =>
         {
-            // Before the shared code answers, or a double click would open two pages.
-            foreach (var other in _providers.Children) ((Button)other).IsEnabled = false;
-            await _send(LoginEvents.SignIn(provider));
+            // Before the shared code answers, or a double click would start two sign-ins.
+            SetSignInEnabled(false);
+            _clicked = button;
+            await _send(signIn);
         };
         return button;
     }

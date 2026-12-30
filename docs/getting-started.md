@@ -165,6 +165,7 @@ start already signed in:
 | Android | yes | `adb -s <device> shell am start -n com.quare.bibleplanner/.MainActivity --es test_account pro` |
 | Web | yes, on the dev server (`npm run dev`), which alone gets the key: no build does. A `VITE_DEV_SIGN_IN_SECRET` in `web/.env.development.local` or the shell overrides it. The server hands the key to the page it serves, so don't open it to the network (`vite --host`) | open `http://localhost:5173/?test_account=pro`: the page takes the parameter out of its address |
 | [Agent CLI](agent-cli.md) | no screen | `sign-in free`, `sign-in pro`: `scripts/agent-cli.sh` hands the key to the session it starts, and a `DEV_SIGN_IN_SECRET` environment variable overrides it |
+| [Windows](architecture/windows-app.md#signing-in) | yes, in a run from the checkout | start the app with the `BIBLE_PLANNER_TEST_ACCOUNT` environment variable set to `free` or `pro` |
 
 An app that already has an account signed in ignores the account its launch names: sign out first. The other apps
 don't offer it yet.

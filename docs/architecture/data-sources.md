@@ -153,10 +153,11 @@ token of the `FREE` or the `PRO` account and verifies it (`verifyEmailOtp`), so 
 shared code carries no secret, since whoever has a build can read it. An app that offers the test accounts binds its
 own provider over that one, which finds the secret only in a debug build made on a machine that has
 `DEV_SIGN_IN_SECRET` in the untracked `local.properties`: the Android app from a string resource only its debug build
-type fills (`androidDevSignInModule`), the agent CLI from the variable its script sets when it runs, the web from
-what only its dev server hands to `startBiblePlanner` (no build of the site reads the key; and the web counts as a
-debug build only on `localhost` or `127.0.0.1`, so a dev server opened at another address offers no test account).
-With a secret, `LoginUiState.testAccounts` lists the accounts for the login to draw, `LoginUiEvent.TestAccountClick`
-signs in, and `SignInToTestAccountAtLaunch` does it for the account a launch names (an intent extra on Android, the
-`test_account` parameter of the dev server's address on the web). Nothing in the app makes an account Pro: the `PRO`
-one has a promotional entitlement in RevenueCat.
+type fills (`androidDevSignInModule`), the agent CLI from the variable its script sets when it runs, the Windows
+bridge from the file Gradle writes beside its runtime (`createWindowsDevSignInModule`), and the web from what only its
+dev server hands to `startBiblePlanner` (no build of the site reads the key; and the web counts as a debug build only
+on `localhost` or `127.0.0.1`, so a dev server opened at another address offers no test account). With a secret,
+`LoginUiState.testAccounts` lists the accounts for the login to draw, `LoginUiEvent.TestAccountClick` signs in, and
+`SignInToTestAccountAtLaunch` does it for the account a launch names (an intent extra on Android, the
+`BIBLE_PLANNER_TEST_ACCOUNT` environment variable on Windows, the `test_account` parameter of the dev server's address
+on the web). Nothing in the app makes an account Pro: the `PRO` one has a promotional entitlement in RevenueCat.
