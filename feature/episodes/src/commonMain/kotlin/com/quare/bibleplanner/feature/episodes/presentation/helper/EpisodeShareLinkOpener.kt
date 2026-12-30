@@ -38,9 +38,9 @@ import kotlin.time.Duration.Companion.seconds
 /*
  * Why: the native apps' way into an episode's share link (Android's App Link, the iPhone's and the Mac's universal
  * link), at launch and while the app runs. Under the same access rules as a tap: an episode the person can play starts
- * at the link's point and in its audio and opens its player; a Pro one for a free or signed-out person opens the paywall
- * (under the login warning when signed out); one that doesn't exist or isn't published shows the Episodes tab with a
- * message, and a series that couldn't load shows the Episodes tab, which says so itself.
+ * at the link's point and in its audio and opens its player; a Pro one for a free or signed-out person opens the paywall;
+ * one that doesn't exist or isn't published shows the Episodes tab with a message, and a series that couldn't load shows
+ * the Episodes tab, which says so itself.
  */
 class EpisodeShareLinkOpener internal constructor(
     private val parser: EpisodeShareLinkParser,

@@ -191,7 +191,6 @@ public sealed class ProfileModelTests
     [InlineData("chapter_study")]
     [InlineData("ai_chat")]
     [InlineData("chapter_listening")]
-    [InlineData("episodes")]
     [InlineData("preferences_theme")]
     [InlineData("preferences_language")]
     [InlineData("preferences_study_suggestion")]

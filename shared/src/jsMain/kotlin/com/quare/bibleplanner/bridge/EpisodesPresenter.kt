@@ -96,8 +96,8 @@ class JsEpisodeBook internal constructor(
 
 /*
  * Why: the JS analogue of the Episodes tab's koinViewModel: React reaches EpisodesViewModel through this presenter,
- * which maps its state to exported types and clears its ViewModelHolder on dispose(). Opening a series, the paywall or
- * the login warning navigates through the shared back stack, which NavigationPresenter draws.
+ * which maps its state to exported types and clears its ViewModelHolder on dispose(). Opening a series or the paywall
+ * navigates through the shared back stack, which NavigationPresenter draws.
  */
 class EpisodesPresenter {
     private val holder = ViewModelHolder(EpisodesViewModel::class) { KoinPlatform.getKoin().get() }

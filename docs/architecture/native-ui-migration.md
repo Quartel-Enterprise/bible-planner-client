@@ -967,7 +967,7 @@ is a panel route too, owned by the Episodes tab as a book is by Books (`tabOfKin
 only while its tab is the selected one, and `ScreenControls.isPanel` tells it so): beside the list on the desktop with a
 close button, in the tab's place below. Its ViewModel closes the open series before opening another. The series card
 of a book's page (`BookEpisodesSectionPresenter`) opens the series over the book, where it is a framed screen of its
-own with the breadcrumb back to it. A locked episode opens the paywall, under the login warning when signed out, and an
+own with the breadcrumb back to it. A locked episode opens the paywall, signed out too, and an
 episode that fails to play says so in the root snackbar.
 
 An episode opens its watch page (`src/features/episodes/EpisodePlayerScreen.tsx`, over `EpisodePlayerPresenter`, board
