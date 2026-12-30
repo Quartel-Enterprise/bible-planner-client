@@ -35,6 +35,9 @@ import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiState
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiAction
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
+import com.quare.bibleplanner.core.watch.presentation.version.WatchBibleVersionPresenter
+import com.quare.bibleplanner.core.watch.presentation.version.WatchBibleVersionUiAction
+import com.quare.bibleplanner.core.watch.presentation.version.WatchBibleVersionUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -144,6 +147,17 @@ object WatchScreens {
             day,
             getUiState = WatchDayCompletePresenter::uiState,
             getUiAction = WatchDayCompletePresenter::uiAction,
+        )
+
+    @Throws(Exception::class)
+    fun createBibleVersion(): WatchPresenterHolder<
+        WatchBibleVersionPresenter,
+        WatchBibleVersionUiState,
+        WatchBibleVersionUiAction,
+    > =
+        createHolder(
+            getUiState = WatchBibleVersionPresenter::uiState,
+            getUiAction = WatchBibleVersionPresenter::uiAction,
         )
 
     @Throws(Exception::class)

@@ -6,7 +6,7 @@ Captures the user opening Bible version management from the Read screen or, on t
 
 ## When it fires
 
-The user taps the Bible version chip on the Read screen, or chooses Manage Bible Versions in the reader's "More options" menu, opening the Bible version selector. On the watch, the user taps the version in the reader's header (or under "No connection"), or Bible version in the day's list.
+The user taps the Bible version chip on the Read screen, or chooses Manage Bible Versions in the reader's "More options" menu, opening the Bible version selector. On the watches, Wear OS and Apple's, the user taps the version in the reader's header (or under "No connection"), or Bible version in the day's list.
 
 ## Trigger source
 

@@ -4,10 +4,17 @@ import WatchShared
 /// A chapter's text, or why it isn't on the watch yet. What comes after the reading goes at its end, where the person is
 /// by then.
 struct WatchChapterTextView<Actions: View>: View {
+    /// The version the text is in, where it can be changed.
+    struct Version {
+        let id: String
+        let onClick: () -> Void
+    }
+
     let content: any WatchReaderContent
     let title: String
     /// The Bible version and where the chapter is in the reading.
     let details: String
+    let version: Version?
     let onRetryClick: () -> Void
     @ViewBuilder let actions: Actions
 
@@ -63,10 +70,27 @@ struct WatchChapterTextView<Actions: View>: View {
         }
     }
 
-    private var detailsLabel: some View {
-        Text(details)
+    @ViewBuilder private var detailsLabel: some View {
+        let label = Text(details)
             .font(.footnote)
             .foregroundStyle(.secondary)
+        if let version {
+            Button(action: version.onClick) {
+                HStack(spacing: 4) {
+                    label
+                    Image(systemName: "chevron.right")
+                        .font(.caption2)
+                        .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 32)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(WatchText.text("versions_open_hint"))
+        } else {
+            label
+        }
     }
 
     private func missingText(symbol: String, title: String, note: String) -> some View {
@@ -76,7 +100,17 @@ struct WatchChapterTextView<Actions: View>: View {
             note: WatchText.text(note),
             buttonText: WatchText.text("try_again"),
             onButtonClick: onRetryClick
-        )
+        ) {
+            // A version picked offline may have no text here, while the one read before still does.
+            if let version {
+                WatchSmallButton(onClick: version.onClick) {
+                    Text("\(version.id) \(Image(systemName: "chevron.right"))")
+                }
+                .padding(.top, 2)
+                .accessibilityLabel(version.id)
+                .accessibilityHint(WatchText.text("versions_open_hint"))
+            }
+        }
     }
 }
 

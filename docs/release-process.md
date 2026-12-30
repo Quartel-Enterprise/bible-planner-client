@@ -471,6 +471,7 @@ has to be registered, or every episode is refused:
   taken away, with the screen off, and the volume on the crown.
 - Leaving the player while it plays: its icon on the watch face and in the recents, and the button on Today and Episodes. Each
   opens the player again, and none is left once it stops or the account signs out.
+- Changing the Bible version, with "Sync across devices" on and off, and whether the phone follows.
 - A Pro episode with and without Pro.
 - Every screen with the largest text, on the smallest and the largest round watch.
 
@@ -528,6 +529,7 @@ What to try on a real watch. Screens were seen on the simulator with sample data
 - The Smart Stack widget and each complication: adding them, marking from the Smart Stack, and how they look the next day.
 - Listening to a chapter and to an episode: choosing the headphones, taking them away, with the wrist down until the next
   one starts, from Now Playing, and the volume on the crown, also after scrolling the player's options.
+- Changing the Bible version, with "Sync across devices" on and off, and whether the iPhone follows.
 - A Pro episode with and without Pro.
 - Every screen with the largest text and with VoiceOver, on the smallest and the largest watch.
 
