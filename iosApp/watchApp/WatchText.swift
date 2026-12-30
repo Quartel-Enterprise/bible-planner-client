@@ -44,9 +44,10 @@ enum WatchText {
 
     static func languageName(_ language: UtilsLanguage) -> String {
         switch language {
+        case .english: text("language_english")
         case .portugueseBrazil: text("language_portuguese")
         case .spanish: text("language_spanish")
-        default: text("language_english")
+        default: language.name
         }
     }
 
