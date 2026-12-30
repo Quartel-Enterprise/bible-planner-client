@@ -26,6 +26,7 @@ import com.quare.bibleplanner.wear.reader.WearReaderViewModel
 import com.quare.bibleplanner.wear.sync.ScheduleStaleWearSync
 import com.quare.bibleplanner.wear.sync.ScheduleWearSync
 import com.quare.bibleplanner.wear.today.WearTodayViewModel
+import com.quare.bibleplanner.wear.version.WearBibleVersionViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -52,6 +53,7 @@ internal val wearAppModule: Module = module {
     viewModel { (day: PlanDayLocationModel, rowIndex: Int?) ->
         WearListeningViewModel { scope -> get { parametersOf(day, rowIndex, scope) } }
     }
+    viewModel { WearBibleVersionViewModel { scope -> get { parametersOf(scope) } } }
     viewModel { WearEpisodesViewModel { scope -> get { parametersOf(scope) } } }
     viewModel { WearEpisodeListViewModel { scope -> get { parametersOf(scope) } } }
     viewModel { (bookId: BookId, episodeNumber: Int) ->

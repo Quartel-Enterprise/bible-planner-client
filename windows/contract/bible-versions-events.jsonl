@@ -11,5 +11,6 @@
 {"type":"toggleFilter","language":null}
 {"type":"toggleFilter","language":"pt-BR"}
 {"type":"clearFilters"}
+{"type":"setSync","isOn":true}
 {"type":"retry"}
 {"type":"back"}

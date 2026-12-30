@@ -72,7 +72,7 @@
         <item quantity="other">Valid for %1$d minutes</item>
     </plurals>
     <string name="wear_read">Read</string>
-    <string name="wear_reader_position">%1$s · chapter %2$d of %3$d</string>
+    <string name="wear_reader_position">Chapter %1$d of %2$d</string>
     <string name="wear_downloading_chapter">Downloading %1$s…</string>
     <string name="wear_reader_no_connection_message">Connect to the internet to read this chapter.</string>
     <string name="wear_reader_failed_message">Couldn\'t load this chapter.</string>
@@ -163,4 +163,13 @@
     <string name="wear_open">Open</string>
     <string name="wear_complication_up_to_date_tomorrow">Up to date · tomorrow Day %1$d</string>
     <string name="wear_complication_up_to_date_next">Up to date · next Day %1$d</string>
+    <string name="wear_bible_version">Bible version</string>
+    <string name="wear_versions_sync_title">Sync across devices</string>
+    <string name="wear_versions_sync_on">On all your devices</string>
+    <string name="wear_versions_sync_off">Only on this watch</string>
+    <string name="wear_versions_no_connection_message">Connect to the internet to see the Bible versions.</string>
+    <string name="wear_versions_failed_title">Couldn\'t load the versions</string>
+    <string name="wear_language_english">English</string>
+    <string name="wear_language_portuguese">Portuguese (Brazil)</string>
+    <string name="wear_language_spanish">Spanish</string>
 </resources>

@@ -6,21 +6,25 @@ Captures the user switching the active Bible version. Version popularity guides 
 
 ## When it fires
 
-The user taps a downloaded version in the Bible version selector, making it the active reading version.
+The user taps a version in the Bible version selector, or in the watch's list of versions, making it the active reading version.
 
 ## Trigger source
 
 `feature/preferences/bible_version/.../presentation/BibleVersionViewModel.kt` — `BibleVersionUiEvent.OnSelect(id)` → `SetSelectedVersionUseCase`
+
+`core/watch/.../presentation/version/WatchBibleVersionPresenter.kt` — `WatchBibleVersionUiEvent.OnVersionClick(versionId)` (`source=watch_bible_version`)
 
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
 | `version_id` | string | `nvi` | Bible version identifier |
+| `source` | string | `watch_bible_version` | Only on the watch |
 
 ## Notes
 
-- Only downloaded versions are selectable; selecting is independent of downloading ([bible_version_download_started](bible_version_download_started.md)).
+- Outside the watch, only downloaded versions are selectable; the watch downloads chapters, so it offers them all. Selecting is independent of downloading ([bible_version_download_started](bible_version_download_started.md)).
 - Selector impressions are covered by [screen_view](screen_view.md) (`screen_name=bible_version_selector`).
 - Re-selecting the already-active version is not logged, except when the account holds another version (picked on another device and not used here yet): picking the current one then keeps it for the whole account.
+- With "Sync across devices" off ([setting_sync_toggled](setting_sync_toggled.md), `setting=bible_version`) the pick stays on the device, and is logged the same way.
 - A version that arrives from another device by sync is not logged; the device where it was picked logs it.

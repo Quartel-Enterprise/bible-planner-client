@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["all"],
+      "text": {
+        "en": "You can now choose whether your Bible version is the same on all your devices or different on each one, with Sync across devices on the Bible version screen.",
+        "pt": "Agora você escolhe se a versão da Bíblia é a mesma em todos os seus dispositivos ou diferente em cada um, em Sincronizar entre dispositivos na tela Versão da Bíblia.",
+        "es": "Ahora puedes elegir si la versión de la Biblia es la misma en todos tus dispositivos o distinta en cada uno, en Sincronizar entre dispositivos en la pantalla Versión de la Biblia."
+      }
+    }
+  ]
+}

@@ -25,6 +25,7 @@ import com.quare.bibleplanner.core.watch.presentation.daycomplete.WatchDayComple
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUiAction
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderUiAction
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiAction
+import com.quare.bibleplanner.core.watch.presentation.version.WatchBibleVersionUiAction
 import com.quare.bibleplanner.wear.component.OpenOnPhoneResultDialog
 import com.quare.bibleplanner.wear.day.WearDayScreen
 import com.quare.bibleplanner.wear.day.WearDayViewModel
@@ -38,6 +39,8 @@ import com.quare.bibleplanner.wear.reader.WearReaderScreen
 import com.quare.bibleplanner.wear.reader.WearReaderViewModel
 import com.quare.bibleplanner.wear.today.WearTodayScreen
 import com.quare.bibleplanner.wear.today.WearTodayViewModel
+import com.quare.bibleplanner.wear.version.WearBibleVersionScreen
+import com.quare.bibleplanner.wear.version.WearBibleVersionViewModel
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -52,6 +55,7 @@ internal fun WearNavigationRoot() {
         is WearRoute.Reader -> WatchScreen.READER
         is WearRoute.Listening -> WatchScreen.LISTENING
         is WearRoute.DayComplete -> WatchScreen.DAY_COMPLETE
+        WearRoute.BibleVersion -> WatchScreen.BIBLE_VERSION
         WearRoute.EpisodeList -> WatchScreen.EPISODE_LIST
         is WearRoute.EpisodePlayer -> WatchScreen.EPISODE_PLAYER
         is WearRoute.Chapter -> WatchScreen.CHAPTER
@@ -100,6 +104,7 @@ internal fun WearNavigationRoot() {
                 )
             }
             entry<WearRoute.Chapter> { route -> ChapterRoot(route) }
+            entry<WearRoute.BibleVersion> { BibleVersionRoot(backStack) }
             entry<WearRoute.DayComplete> { route ->
                 DayCompleteRoot(
                     route = route,
@@ -148,6 +153,7 @@ private fun DayRoot(
             when (action) {
                 is WatchDayUiAction.OpenReader -> backStack.open(action.day.toReaderRoute(action.rowIndex))
                 is WatchDayUiAction.ShowDayComplete -> backStack.open(action.day.toDayCompleteRoute())
+                WatchDayUiAction.OpenVersions -> backStack.open(WearRoute.BibleVersion)
                 WatchDayUiAction.Close -> backStack.remove(route)
             }
         }
@@ -178,11 +184,30 @@ private fun ReaderRoot(
 
                 is WatchReaderUiAction.ShowDayComplete -> backStack.open(action.day.toDayCompleteRoute())
 
+                WatchReaderUiAction.OpenVersions -> backStack.open(WearRoute.BibleVersion)
+
                 WatchReaderUiAction.Close -> backStack.remove(route)
             }
         }
     }
     WearReaderScreen(
+        uiState = uiState,
+        onEvent = presenter::onEvent,
+    )
+}
+
+@Composable
+private fun BibleVersionRoot(backStack: NavBackStack<NavKey>) {
+    val presenter = koinViewModel<WearBibleVersionViewModel>().presenter
+    val uiState by presenter.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(presenter) {
+        presenter.uiAction.collect { action ->
+            when (action) {
+                WatchBibleVersionUiAction.Close -> backStack.remove(WearRoute.BibleVersion)
+            }
+        }
+    }
+    WearBibleVersionScreen(
         uiState = uiState,
         onEvent = presenter::onEvent,
     )

@@ -69,6 +69,7 @@ import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningUi
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchChapterTextLoader
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
+import com.quare.bibleplanner.core.watch.presentation.version.WatchBibleVersionPresenter
 import kotlinx.coroutines.CoroutineScope
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -122,6 +123,7 @@ val watchModule = module {
     factoryOf(::WatchEpisodePlayerPresenter)
     factoryOf(::WatchChapterPresenter)
     factoryOf(::WatchTodayPresenter)
+    factoryOf(::WatchBibleVersionPresenter)
     factoryOf(::WatchGlancePresenter)
     factoryOf(::WatchGlanceTimelinePresenter)
     factoryOf(::WatchDayPresenter)

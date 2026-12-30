@@ -32,7 +32,8 @@ class WearReaderScreenTest : WearScreenTest() {
 
         // Then
         compose.onNodeWithText("Genesis 3").assertIsDisplayed()
-        compose.onNodeWithText("WEB · chapter 1 of 2").assertIsDisplayed()
+        compose.onNodeWithText("Chapter 1 of 2").assertIsDisplayed()
+        compose.onNodeWithText("WEB").assertIsDisplayed()
     }
 
     @Test
@@ -68,8 +69,51 @@ class WearReaderScreenTest : WearScreenTest() {
         assertEquals(listOf<WatchReaderUiEvent>(WatchReaderUiEvent.OnRetryClick), events)
     }
 
-    private fun prepareScenario(content: WatchReaderContent) {
-        setScreen {
+    @Test
+    fun `GIVEN a chapter WHEN tapping its version THEN opens the versions`() {
+        // Given
+        prepareScenario(verses)
+
+        // When
+        clickOn("WEB")
+
+        // Then
+        assertEquals(listOf<WatchReaderUiEvent>(WatchReaderUiEvent.OnVersionClick), events)
+    }
+
+    @Test
+    fun `GIVEN the largest text WHEN a chapter is drawn THEN its version is not cut by the edge`() {
+        // Given
+        prepareScenario(
+            content = verses,
+            fontScale = 1.24f,
+        )
+
+        // When
+        compose.waitForIdle()
+
+        // Then
+        assertFitsRoundScreen("WEB")
+    }
+
+    @Test
+    fun `GIVEN no connection in the version just picked WHEN tapping the version THEN goes back to the versions`() {
+        // Given
+        prepareScenario(WatchReaderContent.NoConnection)
+
+        // When
+        scrollTo("WEB")
+        clickOn("WEB")
+
+        // Then
+        assertEquals(listOf<WatchReaderUiEvent>(WatchReaderUiEvent.OnVersionClick), events)
+    }
+
+    private fun prepareScenario(
+        content: WatchReaderContent,
+        fontScale: Float = 1f,
+    ) {
+        setScreen(fontScale) {
             WearReaderScreen(
                 uiState = WatchReaderUiState.Loaded(
                     passage = passage(chapterNumber = 3),

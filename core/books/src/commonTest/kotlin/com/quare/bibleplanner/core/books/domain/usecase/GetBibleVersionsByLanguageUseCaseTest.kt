@@ -1,8 +1,8 @@
-package com.quare.bibleplanner.feature.bibleversion.domain.usecase
+package com.quare.bibleplanner.core.books.domain.usecase
 
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
+import com.quare.bibleplanner.core.books.testing.bibleModel
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.bibleversion.fake.bibleModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest

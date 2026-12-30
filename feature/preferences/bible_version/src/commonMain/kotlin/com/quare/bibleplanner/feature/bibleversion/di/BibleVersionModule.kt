@@ -7,7 +7,6 @@ import com.quare.bibleplanner.feature.bibleversion.domain.usecase.DeleteBibleVer
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.DismissBibleUpdatePromptUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.DownloadBooksInParallelUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.DownloadChaptersUseCase
-import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetBibleVersionsByLanguageUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetNewTestamentIdsUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetPendingBibleUpdatesUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetPentateuchIdsUseCase
@@ -28,7 +27,6 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val bibleVersionModule = module {
-    factoryOf(::GetBibleVersionsByLanguageUseCase)
     singleOf(::DownloadBibleUseCase)
     factoryOf(::GetNewTestamentIdsUseCase)
     factoryOf(::GetPentateuchIdsUseCase)

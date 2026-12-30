@@ -2,13 +2,15 @@ using BiblePlanner.Client.Search;
 
 namespace BiblePlanner.Client.Versions;
 
+/// <param name="IsSyncOn">Whether the version goes with the account to the other devices, which takes one.</param>
 /// <param name="Groups">By language, in the order to show; empty when nothing matches the search or the filters.</param>
 public sealed record VersionsState(
     VersionsStatus Status,
     IReadOnlyList<VersionGroupState> Groups,
     string SearchQuery,
     SearchCorrectionState? SearchCorrection,
-    IReadOnlyList<VersionFilterState> Filters);
+    IReadOnlyList<VersionFilterState> Filters,
+    bool IsSyncOn);
 
 public enum VersionsStatus
 {

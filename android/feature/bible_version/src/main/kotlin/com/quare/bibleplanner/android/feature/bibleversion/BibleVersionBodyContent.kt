@@ -27,6 +27,7 @@ import com.quare.bibleplanner.android.designsystem.list.SegmentedListTitle
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
 import com.quare.bibleplanner.android.designsystem.search.SearchCorrectionSection
+import com.quare.bibleplanner.android.designsystem.sync.SyncAcrossDevicesRow
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
 
@@ -190,6 +191,15 @@ private fun BibleVersionGroupsList(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+        item(key = "sync") {
+            SyncAcrossDevicesRow(
+                description = stringResource(R.string.bible_version_sync_description),
+                isChecked = state.isSyncEnabled,
+                isLoggedIn = state.isLoggedIn,
+                onToggle = { isOn -> onEvent(BibleVersionUiEvent.SyncToggleClicked(isOn)) },
+                onBlockedClick = { onEvent(BibleVersionUiEvent.SyncToggleBlockedClicked) },
             )
         }
         state.groups.forEach { group ->
