@@ -287,10 +287,12 @@ final class NativeRootPageController: PlatformViewController {
     /// The main pane's width and the gap before the one beside it: the fold's own place and room on an iPhone Duo, never
     /// a gap narrower than the divider.
     private func splitPanes(in width: CGFloat) -> (mainWidth: CGFloat, gap: CGFloat) {
-        if let fold = view.verticalFoldFrame {
-            let gap = max(fold.width, PaneDividerView.width)
-            let foldCenter = view.isRightToLeft ? width - fold.midX : fold.midX
-            return (max((foldCenter - gap / 2).rounded(), 0), gap)
+        if let columns = FoldColumns(
+            fold: view.verticalFoldFrame,
+            minGap: PaneDividerView.width,
+            mirroredWidth: view.isRightToLeft ? width : nil
+        ) {
+            return (columns.leadingWidth, columns.gap)
         }
         let fraction = draggedFraction ?? readingFraction(savedReadingFraction, width)
         return ((width * fraction).rounded(), PaneDividerView.width)

@@ -108,21 +108,22 @@ private struct ProfileList: View {
     private var twoColumns: some View {
         ScrollView {
             FoldColumnsReader { foldColumns in
+                let isOnFold = foldColumns != nil
                 VStack(spacing: ProfileColumns.sectionSpacing) {
-                    if foldColumns == nil { accountSection }
+                    if !isOnFold { accountSection }
                     HStack(alignment: .top, spacing: foldColumns?.gap ?? ProfileColumns.spacing) {
                         VStack(spacing: ProfileColumns.sectionSpacing) {
-                            if foldColumns != nil { accountSection }
+                            if isOnFold { accountSection }
                             leadingSections
                         }
                         .leadingColumn(foldColumns)
                         VStack(spacing: ProfileColumns.sectionSpacing) {
                             trailingSections
-                            if foldColumns != nil { cardsFooter }
+                            if isOnFold { cardsFooter }
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    if foldColumns == nil { cardsFooter }
+                    if !isOnFold { cardsFooter }
                 }
             }
             .padding(.horizontal, 20)

@@ -6,13 +6,13 @@ struct FoldColumns: Equatable {
     let leadingWidth: CGFloat
     let gap: CGFloat
 
-    /// The least room between two cards, for a fold that takes less.
-    private static let minGap: CGFloat = 16
-
-    init?(fold: CGRect?) {
+    /// `minGap` is the least room between the columns, for a fold that takes less: by default the room between two cards.
+    /// `mirroredWidth` is the width of a view laid out from right to left, whose leading column is on the right.
+    init?(fold: CGRect?, minGap: CGFloat = 16, mirroredWidth: CGFloat? = nil) {
         guard let fold else { return nil }
-        gap = max(fold.width, Self.minGap)
-        leadingWidth = max(fold.midX - gap / 2, 0)
+        let center = mirroredWidth.map { $0 - fold.midX } ?? fold.midX
+        gap = max(fold.width, minGap)
+        leadingWidth = max((center - gap / 2).rounded(), 0)
     }
 }
 
