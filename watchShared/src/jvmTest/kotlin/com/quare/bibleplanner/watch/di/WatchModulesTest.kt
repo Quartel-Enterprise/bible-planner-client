@@ -21,6 +21,7 @@ import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimeline
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
+import com.quare.bibleplanner.core.watch.presentation.version.WatchBibleVersionPresenter
 import io.github.jan.supabase.functions.Functions
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineDispatcher
@@ -100,6 +101,7 @@ internal class WatchModulesTest {
             WatchEpisodeListPresenter::class,
             WatchEpisodePlayerPresenter::class,
             WatchChapterPresenter::class,
+            WatchBibleVersionPresenter::class,
             WatchGlancePresenter::class,
             WatchGlanceTimelinePresenter::class,
         )

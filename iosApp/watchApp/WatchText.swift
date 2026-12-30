@@ -42,6 +42,14 @@ enum WatchText {
         }
     }
 
+    static func languageName(_ language: UtilsLanguage) -> String {
+        switch language {
+        case .portugueseBrazil: text("language_portuguese")
+        case .spanish: text("language_spanish")
+        default: text("language_english")
+        }
+    }
+
     /// Late, the day goes next to the overdue badge, with no room for the plan's total.
     static func dayLabel(of state: WatchTodayUiStateReading) -> String {
         state.mode == .behind

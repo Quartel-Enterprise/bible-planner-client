@@ -114,6 +114,9 @@ SwiftUI and ends it when the screen leaves.
 - **The day** and **the reader** are pushed on the home's `NavigationStack`. The day's next chapter takes the place of the
   one that was read, so going back leads to where the reading was opened from. The text and its downloads follow
   [Wear OS's rules](wear-app.md#the-text-of-the-chapters), and so does the font, which here is the iPhone app's own file.
+- **The Bible versions** open from the version under the reader's title, from the page that says the chapter has no
+  connection, and from the end of the day. The list, the pick and "Sync across devices" follow
+  [Wear OS's rules](wear-app.md#the-text-of-the-chapters).
 - **The player** is pushed too, from Today for the day's whole reading or from the reader for one chapter (see
   [Listening](#listening)). So are the episodes' list and player, and the passage an episode talks about, which is text only.
 - **Day complete** covers the whole screen for a moment.
