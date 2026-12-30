@@ -206,7 +206,8 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
 
     private void FocusText()
     {
-        if (!_wantsFocus || XamlRoot is null || Visibility != Visibility.Visible || Scroller.ViewportHeight <= 0) return;
+        if (!_wantsFocus || XamlRoot is null) return;
+        if (Visibility != Visibility.Visible || Scroller.ViewportHeight <= 0) return;
         _wantsFocus = false;
         _hasFocused = true;
         // A dialog or a menu over the text keeps it.
@@ -218,14 +219,19 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     private void OnTextKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key != VirtualKey.Space || !ReferenceEquals(e.OriginalSource, Scroller)) return;
+        // Alt with it opens the window's menu, and Ctrl with it is another shortcut.
+        if (e.KeyStatus.IsMenuKeyDown || IsHeld(VirtualKey.Control)) return;
         e.Handled = true;
-        var isBack = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down);
+        var isBack = IsHeld(VirtualKey.Shift);
         // Less what stands over the end of the text, and a line to go on from.
         var page = Math.Max(
             Model.Style.LineHeight,
             Scroller.ViewportHeight - BottomStack.ActualHeight - Ruler.Reserve - Model.Style.LineHeight);
         Scroller.ChangeView(null, Math.Clamp(Offset + (isBack ? -page : page), 0, Scroller.ScrollableHeight), null);
     }
+
+    private static bool IsHeld(VirtualKey key) =>
+        InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
 
     // Only once the verse is out of a comfortable part of the window, so the text doesn't move with each one.
     private void FollowVoice()

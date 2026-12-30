@@ -49,8 +49,8 @@ public sealed partial class CompletionDialog : RouteDialog
                 neverShow,
             },
         };
-        // Windows gives the focus to the first thing inside a dialog that takes it, and to its highlighted button when none does.
-        // This is the way to never see it again, so it waits until the focus is somewhere.
+        // Windows gives the focus to the first thing inside a dialog that takes it, and to its highlighted button when
+        // none does. This is the way to never see it again, so it waits until the focus is somewhere.
         neverShow.IsTabStop = false;
         GotFocus += (_, _) => neverShow.IsTabStop = true;
     }
@@ -72,11 +72,17 @@ public sealed partial class CompletionDialog : RouteDialog
         DefaultButton = ContentDialogButton.None;
         DefaultButton = _model.Button == "" ? ContentDialogButton.Close : ContentDialogButton.Primary;
         // Its button takes the focus from Close, and not from what the person went to.
-        if (_model.Button != "" && _close?.FocusState is not (null or FocusState.Unfocused))
+        if (_model.Button != "" && HasCloseFocus())
         {
-            DispatcherQueue.TryEnqueue(() => _primary?.Focus(FocusState.Programmatic));
+            // Asked again once the button shows: the person may have gone elsewhere since.
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (HasCloseFocus()) _primary?.Focus(FocusState.Programmatic);
+            });
         }
     }
+
+    private bool HasCloseFocus() => _close?.FocusState is not (null or FocusState.Unfocused);
 
     /// <summary>Without a connection the study didn't open, so the dialog stays to be answered again.</summary>
     public void Retry() => AskAgain();

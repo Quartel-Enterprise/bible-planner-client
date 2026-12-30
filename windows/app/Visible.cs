@@ -36,8 +36,8 @@ public static class Visible
     public static int LinesWhen(bool isExpanded) => isExpanded ? 0 : 4;
 
     /// <summary>
-    /// Softer once it is read, and still over the 4.5:1 a text needs. Only for the text in the main color: the secondary one is
-    /// this soft already, and any softer would be hard to read.
+    /// Softer once it is read, and still over the 4.5:1 a text needs. Only for the text in the main color: the secondary
+    /// one is this soft already, and any softer would be hard to read.
     /// </summary>
     public static double DimWhen(bool isRead) => isRead ? 0.65 : 1;
 }
