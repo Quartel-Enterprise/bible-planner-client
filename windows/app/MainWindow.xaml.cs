@@ -288,7 +288,8 @@ public sealed partial class MainWindow : Window
         _isDownloadingUpdate = false;
         var isWaiting = download == StoreUpdateDownload.Downloaded && screen == _storeScreen;
         ProfilePage.Model.UpdateStep = isWaiting ? StoreUpdateStep.Waiting : StoreUpdateStep.None;
-        if (download == StoreUpdateDownload.Failed && !_isClosing) ShowNotice(_strings.Get("in_app_update_download_failed"));
+        if (download == StoreUpdateDownload.Failed && !_isClosing)
+            ShowNotice(AppNotice.Error(_strings.Get("in_app_update_download_failed")));
         await RouteHost.SendAsync(screen, StoreAnswers.Update(request, download));
     }
 
@@ -312,7 +313,7 @@ public sealed partial class MainWindow : Window
         var hasFailed = await MicrosoftStore.InstallUpdateAsync(WindowNative.GetWindowHandle(this));
         if (_isClosing || _bridge is not null) return;
         await StartAsync();
-        if (hasFailed) ShowNotice(_strings.Get("windows_update_install_failed"));
+        if (hasFailed) ShowNotice(AppNotice.Error(_strings.Get("windows_update_install_failed")));
     }
 
     /// <summary>Opens what a notification is about, now or once the shared code is there.</summary>
@@ -366,7 +367,7 @@ public sealed partial class MainWindow : Window
     {
         if (json.Deserialize<ReadingPlanAction>(BridgeJson.Options)?.Type == ReadingPlanAction.NoProgressToDelete)
         {
-            ShowNotice(_strings.Get("reading_plan_no_progress_to_delete_message"));
+            ShowNotice(AppNotice.Information(_strings.Get("reading_plan_no_progress_to_delete_message")));
         }
     }
 
@@ -374,7 +375,7 @@ public sealed partial class MainWindow : Window
     {
         if (json.Deserialize<MiniPlayerAction>(BridgeJson.Options)?.Type == MiniPlayerAction.SleepTimerEnded)
         {
-            ShowNotice(_strings.Get("read_listening_sleep_timer_ended"));
+            ShowNotice(AppNotice.Information(_strings.Get("read_listening_sleep_timer_ended")));
         }
     }
 
@@ -483,10 +484,16 @@ public sealed partial class MainWindow : Window
         ProfileItem.Icon = icon;
     }
 
-    private void ShowNotice(string message)
+    private void ShowNotice(AppNotice notice)
     {
         CloseNotice();
-        Notice.Message = message;
+        Notice.Message = notice.Text;
+        Notice.Severity = notice.Kind switch
+        {
+            NoticeKind.Error => InfoBarSeverity.Error,
+            NoticeKind.Success => InfoBarSeverity.Success,
+            _ => InfoBarSeverity.Informational,
+        };
         // Over what the page suggests at its bottom, which the notice may be about.
         Notice.Margin = new Thickness(NoticeMargin, NoticeMargin, NoticeMargin, NoticeMargin + _routes.BannerHeight);
         Notice.IsOpen = true;

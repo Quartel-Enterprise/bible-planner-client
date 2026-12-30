@@ -27,6 +27,9 @@ A model updates the rows it already has instead of making new ones, so a marked 
 focus. A `Hyperlink` in a template takes no event, name or `x:Bind` of its own: the page fails to load. `ReaderPage` sets them once the
 text around it loads.
 
+Icons come from Windows' own font (`FontIcon`). What it doesn't have, such as the sparkle of what the AI makes, is in `Drawings`, drawn
+as Android does, and shown with `DrawnIcon`.
+
 In XAML, don't give an element the name of a property a template of the same page binds to (`x:Name="Weeks"` and
 `{x:Bind Weeks}`): the XAML compiler fails with an internal error that names neither.
 
@@ -77,7 +80,8 @@ The package, some 210 MB, is in `windows/app/bin/installer-package`. It is only 
   Partner Center gave the app, on its "Product identity" page: the Store takes no package with others. Its Store ID is
   `9PLK9PWG0G7W`. For a test package that installs beside the Store's, pass others with `-p:StoreIdentityName=...`: an
   environment variable of that name changes nothing.
-- `Package/draw-images.ps1` draws the icons from the shared logo.
+- `Package/draw-images.ps1` draws the icons from the shared logo: the package's, the program's (`Assets/AppIcon.ico`) and the title
+  bar's (`Assets/TitleIcon.png`, since the bar takes the smallest picture of an `.ico` and stretches it).
 - The build signs nothing, since the Store signs what it publishes, and Windows doesn't install an unsigned package.
   CI signs one with a certificate of its own to install and open it (`Package/check-install.ps1`).
 
@@ -147,6 +151,12 @@ its row with buttons, `SideBySide` measures both, whatever the language and the 
 under the title when they don't fit: the day's and the series' on a book's page. The episode player moves its time under the
 slider, and the reader's bar keeps the picture of its read button and gives up the words.
 
+### Buttons and brushes of its own
+
+`RowButtonStyle`, for a row or an icon, has a copy of the template of Windows' button: only the copy can leave out the box
+Windows draws around a disabled one. When the Windows App SDK changes its own template, compare them. `ChapterBrush`, under
+the chapters of a book, is the app's own since Windows' brush for it can't be seen on the light theme's cards.
+
 ### Signing in
 
 `JvmSignInStarter` asks for Google's or Apple's page and waits for its answer on a local port. The bridge is headless, where Java
@@ -154,6 +164,15 @@ can't open a browser, so `SignInPages` hands the page to the app, which opens it
 session closes the login entry, wherever it is in the stack. Closing the dialog clears its
 ViewModel, which stops waiting. supabase-kt keeps the session in Java's preferences, which Windows has in the registry
 (`HKCU\Software\JavaSoft\Prefs`), not in `APPDATA`: a run pointed at another folder still shares it.
+
+"Open again" opens that same page, for one closed by accident. Its address carries the sign-in, so it never goes to the log.
+
+### Notices
+
+What the app says for a moment at the bottom of its window is an `AppNotice`, whose kind picks its icon: an error for what the
+person asked for and failed, being offline included, a success for what was done, and information for the rest. So is a refusal
+that nothing went wrong in: a limit reached, a wait, or a payment canceled or that may still go through. The client picks the
+kind along with the text.
 
 ### The profile's photo
 
@@ -360,7 +379,8 @@ The release notes and the legal texts are pages, and support, connecting a watch
 flattens a legal text's blocks in one shape (`LegalBlockState`), which `LegalBlocks` draws, and a link goes back to it as it
 came. The app opens the links, the email app and the clipboard itself. The login dialog's two legal links still open on the
 site, since a page would open under it. The release notes leave the Mac's own out (`PlatformReleaseNotesMapper`,
-`SavedReleaseNotesMapper`).
+`SavedReleaseNotesMapper`) and start after the first version for Windows (`PlatformVersionsFilter`); while there is none after
+it, the page says so.
 
 ### The reading reminder
 

@@ -59,6 +59,7 @@ public sealed partial class BooksPage : UserControl
         GridItem.Text = strings.Get("books_layout_grid_spacious");
         GridMediumItem.Text = strings.Get("books_layout_grid_medium");
         GridDenseItem.Text = strings.Get("books_layout_grid_dense");
+        BibleOrderItem.Text = strings.Get("windows_sort_bible_order");
         AscendingItem.Text = strings.Get("search_sort_alphabetical_ascending");
         DescendingItem.Text = strings.Get("search_sort_alphabetical_descending");
         AllItem.Text = strings.Get("books_all_testaments");
@@ -86,9 +87,9 @@ public sealed partial class BooksPage : UserControl
         {
             item.IsChecked = Model.Layout == (BookLayout)item.Tag;
         }
-        foreach (var item in new[] { AscendingItem, DescendingItem })
+        foreach (var item in new[] { BibleOrderItem, AscendingItem, DescendingItem })
         {
-            item.IsChecked = Model.SortOrder == (NameSortOrder)item.Tag;
+            item.IsChecked = Model.SortOrder == (NameSortOrder?)item.Tag;
         }
         TestamentBar.SelectedItem = TestamentBar.Items[(int)Model.Testament];
     }
@@ -132,7 +133,7 @@ public sealed partial class BooksPage : UserControl
     {
         _viewMenu.Pick();
         ShowOptions();
-        await Model.SelectSortOrderAsync((NameSortOrder)((FrameworkElement)sender).Tag);
+        await Model.SelectSortOrderAsync((NameSortOrder?)((FrameworkElement)sender).Tag);
     }
 
     private async void OnBookClick(object sender, RoutedEventArgs e)

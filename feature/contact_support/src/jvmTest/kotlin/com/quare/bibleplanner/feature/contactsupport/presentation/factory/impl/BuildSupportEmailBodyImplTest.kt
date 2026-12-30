@@ -142,7 +142,7 @@ internal class BuildSupportEmailBodyImplTest {
             appendLine()
             appendLine("---")
             appendLine("Versión de la app: 2.0.0")
-            appendLine("Plataforma: Escritorio")
+            appendLine("Plataforma: Windows")
             appendLine("Idioma: Español")
             appendLine("Cuenta: No conectada")
             append("Suscripción: Gratuita")

@@ -77,7 +77,7 @@
                                 </Button>
                                 <Button
                                     x:Name="DownloadsButton"
-                                    MinHeight="32"
+                                    MinHeight="{StaticResource ClickableSize}"
                                     Click="OnDownloadsClick"
                                     Visibility="{x:Bind app:Visible.When(Model.KeepsDownloads), Mode=OneWay}">
                                     <FontIcon FontSize="16" Glyph="&#xE896;" />

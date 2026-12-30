@@ -89,11 +89,14 @@ public sealed class DayPageModel(Func<object, Task> send) : Observable
     public Task GoBackAsync() => send(DayEvents.Back);
 
     /// <summary>What a notice says, null when this version has no text for it.</summary>
-    public string? MessageOf(DayAction action) => action switch
+    public AppNotice? NoticeOf(DayAction action) => action switch
     {
-        { Type: "text" } => action.Text,
-        { Key: "FAILED_TO_TOGGLE_CHAPTER" } => _texts?.Strings.Get("day_failed_to_toggle_chapter"),
-        { Key: "NOTHING_TO_DELETE" } => _texts?.Strings.Get("day_nothing_to_delete"),
+        // It comes written, with nothing to say what it is about.
+        { Type: "text", Text: { } text } => AppNotice.Information(text),
+        { Key: "FAILED_TO_TOGGLE_CHAPTER" } when _texts is { } texts =>
+            AppNotice.Error(texts.Strings.Get("day_failed_to_toggle_chapter")),
+        { Key: "NOTHING_TO_DELETE" } when _texts is { } texts =>
+            AppNotice.Information(texts.Strings.Get("day_nothing_to_delete")),
         _ => null,
     };
 
