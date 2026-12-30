@@ -48,6 +48,7 @@ import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.Stud
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.Platform
+import com.quare.bibleplanner.core.review.domain.DayCelebration
 import com.quare.bibleplanner.core.studyunlock.domain.store.StudyUnlockResultStore
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseSelection
@@ -2965,6 +2966,7 @@ internal class ReadViewModelTest {
                                 observeReadDaysCount = { flowOf(0) },
                                 requestReviewIfNeeded = {},
                             ),
+                            dayCelebration = DayCelebration(),
                         ),
                         observeDayCompletionCandidates = ObserveDayCompletionCandidates {
                             flowOf(

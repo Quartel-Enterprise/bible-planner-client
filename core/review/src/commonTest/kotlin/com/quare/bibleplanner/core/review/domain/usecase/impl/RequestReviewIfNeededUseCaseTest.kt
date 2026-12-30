@@ -202,6 +202,32 @@ internal class RequestReviewIfNeededUseCaseTest {
         }
 
     @Test
+    fun `GIVEN a request being decided WHEN another achievement comes THEN watches its moment right away`() = runTest {
+        // Given
+        var momentsWatched = 0
+        val requestReview = useCase(
+            isReviewMomentCalm = {
+                momentsWatched++
+                delay(timeToDecide)
+                false
+            },
+            preferences = preferences(),
+        )
+        launch { requestReview(ReviewTrigger.BOOK_COMPLETED) }
+        runCurrent()
+
+        // When
+        launch { requestReview(ReviewTrigger.DAY_COMPLETED) }
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = 2,
+            actual = momentsWatched,
+        )
+    }
+
+    @Test
     fun `GIVEN the store is answering WHEN the caller is cancelled THEN still records and tracks the prompt`() =
         runTest {
             // Given

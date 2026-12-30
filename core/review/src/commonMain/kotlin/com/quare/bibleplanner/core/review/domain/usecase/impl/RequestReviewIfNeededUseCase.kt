@@ -31,10 +31,10 @@ internal class RequestReviewIfNeededUseCase(
 
     override suspend fun invoke(trigger: ReviewTrigger) {
         val shownRoutes = appBackStack.entries.value
+        // Why: each achievement watches its own moment, so one that waited for another would miss someone leaving.
+        if (!shouldRequestReview() || !isReviewMomentCalm(shownRoutes)) return
         requestMutex.withLock {
-            if (shouldRequestReview() && isReviewMomentCalm(shownRoutes)) {
-                requestReview(trigger)
-            }
+            if (shouldRequestReview()) requestReview(trigger)
         }
     }
 

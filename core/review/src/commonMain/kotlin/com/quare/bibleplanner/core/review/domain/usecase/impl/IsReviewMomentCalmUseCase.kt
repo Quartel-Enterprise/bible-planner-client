@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.inappupdate.domain.usecase.CheckForUpdate
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
+import com.quare.bibleplanner.core.review.domain.DayCelebration
 import com.quare.bibleplanner.core.review.domain.ReviewSession
 import com.quare.bibleplanner.core.review.domain.isReviewInterruption
 import com.quare.bibleplanner.core.review.domain.usecase.IsReviewMomentCalm
@@ -26,6 +27,7 @@ internal class IsReviewMomentCalmUseCase(
     private val appBackStack: AppBackStack,
     private val appForegroundStateHolder: AppForegroundStateHolder,
     private val reviewSession: ReviewSession,
+    private val dayCelebration: DayCelebration,
     private val updatePromptPreferences: UpdatePromptPreferences,
     private val checkForUpdate: CheckForUpdate,
 ) : IsReviewMomentCalm {
@@ -33,7 +35,7 @@ internal class IsReviewMomentCalmUseCase(
 
     override suspend fun invoke(shownRoutes: List<NavKey>): Boolean {
         // Why: the celebration of the day is still open, and closing it asks for itself.
-        if (shownRoutes.any { it is DayReadingCompleteNavRoute }) return false
+        if (dayCelebration.isShown || shownRoutes.any { it is DayReadingCompleteNavRoute }) return false
         if (hasInterruption(shownRoutes)) return false
         return coroutineScope {
             val isUpdatePending = async { checkForUpdate() is UpdateAvailability.Pending }
@@ -42,6 +44,7 @@ internal class IsReviewMomentCalmUseCase(
             delay(settleTime)
             val isCalm = !isUpdatePending.await() &&
                 !hasInterruption(shownRoutes) &&
+                !dayCelebration.isShown &&
                 movingOn.isActive &&
                 !hasMovedOn(
                     shownRoutes = shownRoutes,

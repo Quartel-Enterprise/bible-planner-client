@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.review.di
 
 import com.quare.bibleplanner.core.review.data.ReviewPreferencesImpl
+import com.quare.bibleplanner.core.review.domain.DayCelebration
 import com.quare.bibleplanner.core.review.domain.ReviewPreferences
 import com.quare.bibleplanner.core.review.domain.ReviewSession
 import com.quare.bibleplanner.core.review.domain.usecase.IsReviewMomentCalm
@@ -22,6 +23,7 @@ import org.koin.dsl.module
 val reviewModule = module {
     singleOf(::ReviewPreferencesImpl).bind<ReviewPreferences>()
     singleOf(::ReviewSession)
+    singleOf(::DayCelebration)
     factoryOf(::StartReviewGracePeriodUseCase).bind<StartReviewGracePeriod>()
     factoryOf(::ObserveReviewMomentsUseCase).bind<ObserveReviewMoments>()
     factoryOf(::IsReviewMomentCalmUseCase).bind<IsReviewMomentCalm>()

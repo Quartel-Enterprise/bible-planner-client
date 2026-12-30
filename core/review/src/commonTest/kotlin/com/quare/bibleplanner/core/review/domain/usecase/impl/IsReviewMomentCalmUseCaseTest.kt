@@ -7,17 +7,21 @@ import com.quare.bibleplanner.core.inappupdate.domain.usecase.CheckForUpdate
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
+import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
+import com.quare.bibleplanner.core.review.domain.DayCelebration
 import com.quare.bibleplanner.core.review.domain.ReviewSession
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,9 +46,15 @@ internal class IsReviewMomentCalmUseCaseTest {
         MainNavRoute,
         reader,
     )
+    private val completedDay = PlanDayLocationModel(
+        weekNumber = 1,
+        dayNumber = 3,
+        readingPlanType = ReadingPlanType.CHRONOLOGICAL,
+    )
     private lateinit var appBackStack: AppBackStack
     private lateinit var appForegroundStateHolder: AppForegroundStateHolder
     private lateinit var reviewSession: ReviewSession
+    private lateinit var dayCelebration: DayCelebration
     private lateinit var updatePromptPreferences: UpdatePromptPreferences
     private lateinit var isReviewMomentCalm: IsReviewMomentCalmUseCase
 
@@ -331,6 +341,47 @@ internal class IsReviewMomentCalmUseCaseTest {
         return UpdateAvailability.NotAvailable
     }
 
+    @Test
+    fun `GIVEN the banner of the day on screen WHEN waiting for a calm moment THEN it is not calm`() = runTest {
+        // Given
+        prepareScenario()
+        dayCelebration.onShown(completedDay)
+
+        // When
+        val isCalm = isReviewMomentCalm(appBackStack.entries.value)
+
+        // Then
+        assertFalse(isCalm)
+    }
+
+    @Test
+    fun `GIVEN the banner of the day appears during the wait WHEN it ends THEN it is not calm`() = runTest {
+        // Given
+        prepareScenario()
+        val isCalm = async { isReviewMomentCalm(appBackStack.entries.value) }
+        runCurrent()
+
+        // When
+        dayCelebration.onShown(completedDay)
+
+        // Then
+        assertFalse(isCalm.await())
+    }
+
+    @Test
+    fun `GIVEN the banner of the day was closed WHEN waiting for a calm moment THEN it is calm`() = runTest {
+        // Given
+        prepareScenario()
+        dayCelebration.onShown(completedDay)
+        dayCelebration.onClosed(completedDay)
+
+        // When
+        val isCalm = isReviewMomentCalm(appBackStack.entries.value)
+
+        // Then
+        assertTrue(isCalm)
+    }
+
     private fun prepareScenario(
         currentRoutes: List<NavKey> = shownRoutes,
         lastPromptedAt: Long? = null,
@@ -340,10 +391,12 @@ internal class IsReviewMomentCalmUseCaseTest {
         appForegroundStateHolder = AppForegroundStateHolder().apply { onForegrounded() }
         reviewSession = ReviewSession { VISIT_STARTED_AT }
         updatePromptPreferences = FakeUpdatePromptPreferences(lastPromptedAt)
+        dayCelebration = DayCelebration()
         isReviewMomentCalm = IsReviewMomentCalmUseCase(
             appBackStack = appBackStack,
             appForegroundStateHolder = appForegroundStateHolder,
             reviewSession = reviewSession,
+            dayCelebration = dayCelebration,
             updatePromptPreferences = updatePromptPreferences,
             checkForUpdate = checkForUpdate,
         )

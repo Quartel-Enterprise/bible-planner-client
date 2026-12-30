@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionMode
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
+import com.quare.bibleplanner.core.review.domain.DayCelebration
 import com.quare.bibleplanner.core.review.domain.model.ReviewTrigger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,6 +32,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -74,6 +76,7 @@ internal class ReadDayCompletionTest {
     )
 
     private lateinit var dayCompletion: ReadDayCompletion
+    private lateinit var dayCelebration: DayCelebration
     private lateinit var commands: List<NavigationCommand>
     private lateinit var lookedUpChapters: List<ChapterLocationModel>
     private lateinit var navigator: Navigator
@@ -319,6 +322,36 @@ internal class ReadDayCompletionTest {
     }
 
     @Test
+    fun `GIVEN the suggestion in banner mode WHEN presenting a day THEN celebrates it until it is dismissed`() =
+        runTest {
+            // Given
+            prepareScenario(studySuggestionSettings = flowOf(bannerSettings))
+
+            // When
+            dayCompletion.present(completedDay)
+            val isShownBeforeDismissing = dayCelebration.isShown
+            dayCompletion.dismissBanner()
+
+            // Then
+            assertTrue(isShownBeforeDismissing)
+            assertFalse(dayCelebration.isShown)
+        }
+
+    @Test
+    fun `GIVEN a shown banner WHEN the reader goes away THEN no longer celebrates the day`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(bannerSettings))
+        dayCompletion.present(completedDay)
+
+        // When
+        readerScope.cancel()
+        runCurrent()
+
+        // Then
+        assertFalse(dayCelebration.isShown)
+    }
+
+    @Test
     fun `GIVEN a shown banner WHEN dismissing it twice THEN asks for a single review`() = runTest {
         // Given
         prepareScenario(studySuggestionSettings = flowOf(bannerSettings))
@@ -443,6 +476,7 @@ internal class ReadDayCompletionTest {
         readerScope = CoroutineScope(
             backgroundScope.coroutineContext + Job(parent = backgroundScope.coroutineContext[Job]),
         )
+        dayCelebration = DayCelebration()
         dayCompletion = ReadDayCompletionFactory(
             navigator = navigator,
             getCompletedDayForChapter = { bookId, chapterNumber ->
@@ -458,6 +492,7 @@ internal class ReadDayCompletionTest {
                 observeReadDaysCount = { readDaysCount },
                 requestReviewIfNeeded = { trigger -> recordedTriggers += trigger },
             ),
+            dayCelebration = dayCelebration,
         ).create(readerScope)
         commands = mutableListOf<NavigationCommand>().also { collected ->
             backgroundScope.launch {
