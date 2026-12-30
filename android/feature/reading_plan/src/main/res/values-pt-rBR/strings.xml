@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="reading_plan_book_order">Ordem dos Livros</string>
-    <string name="reading_plan_chronological_order">Ordem Cronológica</string>
+    <string name="reading_plan_book_order">Ordem dos livros</string>
+    <string name="reading_plan_chronological_order">Ordem cronológica</string>
     <string name="reading_plan_progress_title">Progresso do plano</string>
     <string name="reading_plan_progress_days_completed">%1$d de %2$d dias</string>
     <string name="reading_plan_progress_days_remaining">%1$d dias restantes</string>
@@ -36,9 +36,9 @@
     <string name="reading_plan_day_number">Dia %1$d</string>
     <string name="reading_plan_today_badge">Hoje</string>
     <string name="reading_plan_more_options">Mais opções</string>
-    <string name="reading_plan_delete_progress_option">Deletar progresso</string>
+    <string name="reading_plan_delete_progress_option">Excluir progresso</string>
     <string name="reading_plan_scroll_to_top">Rolar para o topo</string>
-    <string name="reading_plan_no_progress_to_delete_message">Você não tem nenhum progresso para deletar ainda.</string>
+    <string name="reading_plan_no_progress_to_delete_message">Você não tem nenhum progresso para excluir ainda.</string>
     <string name="reading_plan_edit_plan_start_day">Data de início do plano</string>
     <string name="reading_plan_hero_kicker_new">SUA PRIMEIRA LEITURA</string>
     <string name="reading_plan_hero_kicker_today">LEITURA DE HOJE</string>

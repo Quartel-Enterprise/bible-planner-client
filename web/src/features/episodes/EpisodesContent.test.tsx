@@ -195,7 +195,7 @@ describe('EpisodesContent', () => {
       </I18nProvider>,
     )
 
-    expect(screen.getByRole('searchbox', { name: 'Pesquisar série…' })).toBeTruthy()
+    expect(screen.getByRole('searchbox', { name: 'Buscar série…' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Continue ouvindo' })).toBeTruthy()
     expect(screen.getByText('3 / 12 concluídos · 25%')).toBeTruthy()
   })

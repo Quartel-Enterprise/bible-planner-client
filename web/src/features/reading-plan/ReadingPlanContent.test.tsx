@@ -508,7 +508,7 @@ describe('ReadingPlanContent', () => {
       </I18nProvider>,
     )
 
-    expect(screen.getByRole('radio', { name: 'Ordem Cronológica' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Ordem cronológica' })).toBeTruthy()
     expect(screen.getByText('Leitura de hoje')).toBeTruthy()
     expect(screen.getByRole('checkbox', { name: 'Dia 1 lido' })).toBeTruthy()
     expect(screen.getByText('5 de janeiro de 2026')).toBeTruthy()

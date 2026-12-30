@@ -110,10 +110,7 @@ internal fun EpisodeRowDownloadButton(
             title = { Text(text = stringResource(R.string.episodes_download_remove_title)) },
             text = {
                 Text(
-                    text = stringResource(
-                        R.string.episodes_download_remove_message,
-                        episodeNumber,
-                    ),
+                    text = episodeRemovalMessage(episodeNumber),
                 )
             },
             confirmButton = {

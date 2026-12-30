@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionDownloaderFacade
+import com.quare.bibleplanner.core.books.testing.FakeDeletedVersionRepository
 import com.quare.bibleplanner.core.books.testing.bibleModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -274,6 +275,7 @@ internal class PendingBibleUpdatesViewModelTest {
                     bibleVersionDao = bibleVersionDao,
                     verseDao = NoOpDeleteVerseDao(),
                     notifier = RecordingDownloadNotifier(),
+                    deletedVersionRepository = FakeDeletedVersionRepository(hasDeletedVersion = false),
                 ),
                 downloaderFacade = downloaderFacade,
             ),

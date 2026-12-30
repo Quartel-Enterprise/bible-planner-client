@@ -2,7 +2,7 @@
 
 "title" = "Episódios";
 "loading" = "Carregando…";
-"search_prompt" = "Pesquisar série…";
+"search_prompt" = "Buscar série…";
 "continue_listening" = "Continue ouvindo";
 "start_here" = "Comece por aqui";
 "for_your_reading" = "Para a sua leitura de %@";
@@ -32,14 +32,16 @@
 "search_episodes" = "Episódios";
 "search_episode" = "%1$@ · Ep. %2$ld";
 "failed" = "Não foi possível carregar os episódios. Verifique sua conexão.";
-"app_check_failed" = "Não foi possível verificar esta cópia do app, então os episódios não podem carregar. Atualize o app e tente de novo.";
+"app_check_failed" = "Não foi possível verificar esta cópia do app, então os episódios não podem carregar. Atualize o app e tente novamente.";
 "partial_failed" = "Algumas séries não puderam ser carregadas.";
 "retry" = "Tentar novamente";
 "back" = "Voltar";
 "close" = "Fechar";
 "not_published" = "Esta série ainda não está disponível.";
 "continue_episode" = "Continuar · Ep. %ld";
+"continue_introduction" = "Continuar · Introdução";
 "start_episode" = "Começar · Ep. %ld";
+"start_introduction" = "Começar · Introdução";
 "listen_again" = "Ouvir de novo";
 "progress" = "%1$ld / %2$ld concluídos · %3$ld%%";
 "playback_failed" = "Não foi possível tocar este episódio.";
@@ -50,16 +52,17 @@
 "download_remove_hint" = "Pergunta se quer remover o download";
 "download_remove_title" = "Remover download?";
 "download_remove_message" = "O episódio %ld vai precisar de conexão para tocar de novo.";
+"download_remove_introduction_message" = "A introdução vai precisar de conexão para tocar de novo.";
 "download_remove" = "Remover";
 "download_keep" = "Manter";
-"download_failed" = "Não foi possível baixar o episódio. Tente de novo.";
+"download_failed" = "Não foi possível baixar o episódio. Tente novamente.";
 "download_no_storage" = "Não há espaço suficiente para baixar o episódio.";
 "downloads" = "Downloads";
 "downloads_empty" = "Nenhum episódio baixado ainda. Baixe um para ouvir sem internet.";
 "downloads_total" = "%@ no total";
-"downloads_item" = "%1$@ · Ep. %2$ld";
 "downloads_item_details" = "%1$@ · %2$@";
 "downloads_remove_item" = "Remover %1$@, episódio %2$ld";
+"downloads_remove_introduction" = "Remover %@, introdução";
 "downloads_remove_all" = "Remover todos";
 "downloads_remove_all_title" = "Remover todos os downloads?";
 "downloads_remove_all_message" = "Os episódios baixados vão precisar de conexão para tocar de novo.";

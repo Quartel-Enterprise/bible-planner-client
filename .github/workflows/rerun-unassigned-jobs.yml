@@ -3,12 +3,12 @@ name: rerun-unassigned-jobs
 # Re-runs a macOS job that no runner ever picked up. When GitHub is short of hosted macOS arm64
 # runners, a job waits 15 minutes and is then cancelled with "The job was not acquired by Runner of
 # type hosted even after multiple attempts": no step ran, yet its run completes failed, which reads as
-# a broken build on the pull request and keeps merge-when-green from merging it.
-# See docs/ci.md, "macOS runners".
+# a broken build on main, or on a pull request labeled run-apple-builds, where it keeps
+# merge-when-green from merging it. See docs/ci.md, "macOS runners".
 on:
   workflow_run:
-    # The only pull request workflow with macOS jobs. release.yml is left out: a release is started
-    # and watched by hand.
+    # The only workflow of main and of the pull requests with macOS jobs. release.yml is left out: a
+    # release is started and watched by hand.
     workflows:
       - ios-app
     types:
@@ -25,11 +25,10 @@ jobs:
       actions: write
       checks: read
       contents: read
-      pull-requests: write
+      pull-requests: read
     steps:
       # Nothing of the pull request is checked out or run here: only the run's id and its jobs are read.
       - name: Re-run the jobs no runner picked up
-        id: rerun
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -80,7 +79,6 @@ jobs:
           done
           if [ "$retries" -ge 2 ]; then
             echo "::notice::No runner picked up $unassigned, after $retries re-runs for it: not re-run again."
-            echo "left=$unassigned" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -88,16 +86,22 @@ jobs:
           # cancel the one in progress, and on main the newer run covers this one: only the newest run
           # of the branch is worth a runner. By id, since a pull request marked ready for review or
           # reopened gets a newer run of the same commit. The listing matches a branch's name across
-          # forks and events (a fork's main, say), hence the event and the head repository. It can't
-          # tell two pull requests of one branch apart, so the older one's run is skipped: a retry
-          # lost, never a run cancelled.
+          # forks and events (a fork's main, say), hence the event and the head repository. A pull
+          # request's pushes and the runs run-apple-builds dispatches for it share one group, so
+          # either event's newer run counts for the other. It can't tell two pull requests of one
+          # branch apart, so the older one's run is skipped: a retry lost, never a run cancelled.
           if [ -z "$HEAD_BRANCH" ] || [ -z "$HEAD_REPOSITORY" ]; then
             echo "::notice::No runner picked up $unassigned, but the run's branch is gone: not re-run."
             exit 0
           fi
-          newest=$(gh api --method GET "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/runs" \
-            -f branch="$HEAD_BRANCH" -f event="$RUN_EVENT" -F per_page=100 \
-            --jq '[.workflow_runs[] | select((.head_repository.full_name // "") == env.HEAD_REPOSITORY)]
+          events=$RUN_EVENT
+          if [ "$RUN_EVENT" = pull_request ] || [ "$RUN_EVENT" = workflow_dispatch ]; then
+            events="pull_request workflow_dispatch"
+          fi
+          newest=$(EVENTS="$events" gh api --method GET "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/runs" \
+            -f branch="$HEAD_BRANCH" -F per_page=100 \
+            --jq '[.workflow_runs[] | select((.head_repository.full_name // "") == env.HEAD_REPOSITORY)
+              | select(.event | IN(env.EVENTS | split(" ") | .[]))]
               | first | .id // empty')
           if [ "$newest" != "$RUN_ID" ]; then
             echo "::notice::No runner picked up $unassigned, but $HEAD_BRANCH has a newer run: not re-run."
@@ -105,9 +109,10 @@ jobs:
           fi
 
           # Nothing reads the checks of a pull request that was closed or merged, nor of a commit that
-          # is no longer its head: a push the paths filter skipped starts no run, so the newest run
-          # may be of an older commit. An open pull request whose head is this commit rules out both.
-          if [ "$RUN_EVENT" = pull_request ]; then
+          # is no longer its head. An open pull request whose head is this commit rules out both.
+          # A run run-apple-builds dispatched is a pull request's too. One dispatched by hand on a
+          # branch with no open pull request is left to whoever started it.
+          if [ "$RUN_EVENT" = pull_request ] || { [ "$RUN_EVENT" = workflow_dispatch ] && [ "$HEAD_BRANCH" != main ]; }; then
             open=$(gh api --method GET "repos/$GH_REPO/pulls" \
               -f state=open -f head="$HEAD_OWNER:$HEAD_BRANCH" -F per_page=100 \
               --jq '[.[] | select(.head.sha == env.HEAD_SHA)] | length')
@@ -121,22 +126,3 @@ jobs:
           # the window is a second or two, and that push's run is then re-run by hand.
           echo "::notice::No runner picked up $unassigned (attempt $RUN_ATTEMPT): re-running the failed jobs."
           gh run rerun "$RUN_ID" --failed
-
-      # A pull request merge-when-green merged without one of these jobs counted on this run of main to
-      # run it (docs/ci.md, "A macOS job no runner took"). The script is main's own: a workflow_run's
-      # commit is the default branch's, and nothing of a pull request is read on a run of main.
-      - name: Tell the pull request that merged without the job
-        if: steps.rerun.outputs.left != '' && github.event.workflow_run.event == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
-          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
-          JOBS: ${{ steps.rerun.outputs.left }}
-        run: |
-          script="$RUNNER_TEMP/tell-the-pull-request-that-merged-without-the-job.sh"
-          gh api -H "Accept: application/vnd.github.raw" \
-            "repos/$GH_REPO/contents/scripts/ci/rerun-unassigned-jobs-tell-the-pull-request-that-merged-without-the-job.sh?ref=$GITHUB_SHA" \
-            > "$script"
-          bash "$script"

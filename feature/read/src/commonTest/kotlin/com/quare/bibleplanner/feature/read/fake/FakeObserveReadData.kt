@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class FakeObserveReadData(
     val data: MutableStateFlow<ReadDataUiModel>,
 ) : ObserveReadData {
+    var readCount = 0
+        private set
+
     override fun invoke(
         bookId: BookId,
         chapterNumber: Int,
@@ -17,5 +20,8 @@ internal class FakeObserveReadData(
         isFromBookDetails: Boolean,
         prependedChapters: List<ReadNavigationSuggestionModel>,
         appendedChapters: List<ReadNavigationSuggestionModel>,
-    ): Flow<ReadDataUiModel> = data
+    ): Flow<ReadDataUiModel> {
+        readCount++
+        return data
+    }
 }

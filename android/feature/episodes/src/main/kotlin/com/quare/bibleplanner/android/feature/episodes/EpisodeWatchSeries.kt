@@ -141,10 +141,9 @@ internal fun EpisodeWatchRow(
             ) {
                 if (isCurrent) CurrentEpisodeKickerRow(row.playback)
                 Text(
-                    text = stringResource(
-                        R.string.episode_player_row_title,
-                        row.number,
-                        row.title,
+                    text = numberedEpisodeTitle(
+                        episodeNumber = row.number,
+                        title = row.title,
                     ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
@@ -152,11 +151,10 @@ internal fun EpisodeWatchRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = chaptersText(
+                    text = episodePassageLabel(
+                        row = row,
                         bookName = bookName,
-                        firstChapter = row.firstChapter,
-                        lastChapter = row.lastChapter,
-                    ) ?: stringResource(R.string.episodes_part_introduction),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (isCurrent) {
                         MaterialTheme.colorScheme.onSecondaryContainer

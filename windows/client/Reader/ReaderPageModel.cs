@@ -249,18 +249,27 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
         var strings = texts.Strings;
         var missing = state.MissingChapter;
         IsMissing = missing is not null;
-        Error = missing is not null
-            ? strings.Get(
+        Error = missing switch
+        {
+            null => state.Content == ReaderContent.Failed ? strings.Get("read_unknown_error_occurred") : "",
+            // A first run without a connection doesn't know the versions yet.
+            { VersionName: "" } => strings.Get("windows_versions_not_loaded"),
+            { IsStalled: true } => strings.Get("windows_version_download_stopped", missing.VersionName),
+            { Download.Status: Versions.DownloadStatus.Paused } => strings.Get("windows_version_download_paused", missing.VersionName),
+            { Download.Status: Versions.DownloadStatus.Downloading } => strings.Get("windows_version_downloading", missing.VersionName),
+            _ => strings.Get(
                 "read_chapter_not_downloaded_error",
                 texts.BookName(state.BookId),
                 state.ChapterNumber,
-                missing.VersionName)
-            : state.Content == ReaderContent.Failed ? strings.Get("read_unknown_error_occurred") : "";
-        DownloadStatus = missing is null ? "" : DownloadTexts.Progress(missing.Download, missing.SizeInBytes, strings);
+                missing.VersionName),
+        };
+        DownloadStatus = missing is null or { IsStalled: true } ? "" : DownloadTexts.Progress(missing.Download, missing.SizeInBytes, strings);
         DownloadProgress = (missing?.Download.Progress ?? 0) * 100;
         DownloadText = missing switch
         {
-            null or { Download.Status: Versions.DownloadStatus.Downloading } => "",
+            null => "",
+            { VersionName: "" } or { IsStalled: true } => strings.Get("windows_try_again"),
+            { Download.Status: Versions.DownloadStatus.Downloading } => "",
             { Download.Status: Versions.DownloadStatus.Paused } => strings.Get("read_resume_download"),
             { SizeInBytes: { } size } => strings.Get("read_download_version_with_size", DownloadTexts.Size(size, strings)),
             _ => strings.Get("read_download_version"),

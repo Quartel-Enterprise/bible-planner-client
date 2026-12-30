@@ -29,7 +29,7 @@
 "social_section" = "Social";
 "instagram" = "Instagram";
 "account_data_section" = "Conta e dados";
-"delete_progress_option" = "Apagar todo o progresso";
+"delete_progress_option" = "Excluir todo o progresso";
 "delete_progress_subtitle" = "Sua conta e assinatura são mantidas";
 "delete_account_option" = "Excluir conta";
 "delete_account_subtitle" = "Remove permanentemente sua conta e todos os dados";
@@ -69,5 +69,5 @@
 "logout_requires_internet" = "Você precisa de internet para sair com segurança";
 "delete_account_requires_internet" = "Conecte-se à internet para excluir sua conta";
 "up_to_date" = "Você já está na versão mais recente";
-"update_check_failed" = "Não foi possível buscar atualizações. Verifique sua conexão e tente de novo.";
+"update_check_failed" = "Não foi possível buscar atualizações. Verifique sua conexão e tente novamente.";
 "ok" = "OK";
