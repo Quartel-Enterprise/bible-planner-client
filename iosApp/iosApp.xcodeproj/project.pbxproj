@@ -777,7 +777,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n\"$SRCROOT/../scripts/add-dev-sign-in-secret.sh\"\n";
+			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\" && \"$SRCROOT/../scripts/add-dev-sign-in-secret.sh\"\n";
 		};
 		AC0DEB0C0000000000000002 /* Add debug secrets */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -799,7 +799,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n\"$SRCROOT/../scripts/add-dev-sign-in-secret.sh\"\n";
+			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\" && \"$SRCROOT/../scripts/add-dev-sign-in-secret.sh\"\n";
 		};
 		AC0DEB0C0000000000000003 /* Add App Check debug token */ = {
 			isa = PBXShellScriptBuildPhase;
