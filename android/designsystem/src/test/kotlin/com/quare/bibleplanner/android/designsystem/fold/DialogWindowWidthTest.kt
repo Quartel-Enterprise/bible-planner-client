@@ -88,30 +88,6 @@ internal class DialogWindowWidthTest {
         assertEquals(MATCH_PARENT, width)
     }
 
-    @Test
-    fun `GIVEN a window already given the width of a half WHEN reading its default THEN it is the full width`() {
-        // Given
-        val windowWidthPx = 840
-
-        // When
-        val defaultWidth = toDefaultWindowWidth(windowWidthPx)
-
-        // Then
-        assertEquals(MATCH_PARENT, defaultWidth)
-    }
-
-    @Test
-    fun `GIVEN a window that wraps its content WHEN reading its default THEN it keeps wrapping`() {
-        // Given
-        val windowWidthPx = WRAP_CONTENT
-
-        // When
-        val defaultWidth = toDefaultWindowWidth(windowWidthPx)
-
-        // Then
-        assertEquals(WRAP_CONTENT, defaultWidth)
-    }
-
     private fun getWidthPx(
         half: WindowFoldHalf?,
         defaultWindowWidthPx: Int,

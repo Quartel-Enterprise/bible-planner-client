@@ -80,6 +80,18 @@ internal class ListSectionTopsTest {
     }
 
     @Test
+    fun `GIVEN a section hidden after it was placed WHEN reading its top THEN there is none`() {
+        // Given
+        sectionTops.forget("preferences")
+
+        // When
+        val top = sectionTops.getTop("preferences")
+
+        // Then
+        assertNull(top)
+    }
+
+    @Test
     fun `GIVEN no section placed yet WHEN finding the place THEN there is none`() {
         // Given
         val emptyTops = ListSectionTops()

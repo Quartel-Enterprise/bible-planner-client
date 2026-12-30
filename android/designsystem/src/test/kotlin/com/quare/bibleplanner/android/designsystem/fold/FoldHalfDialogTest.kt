@@ -6,13 +6,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.layout.BoundedDialog
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -41,10 +44,11 @@ internal class FoldHalfDialogTest {
         orientation = WindowFoldOrientation.VERTICAL,
         isHalfOpened = true,
     )
+    private var compositionCount by mutableIntStateOf(0)
     private var fold by mutableStateOf<WindowFold?>(null)
 
     @Test
-    fun `GIVEN a book fold WHEN a bounded dialog opens THEN its window is the half after the hinge`() {
+    fun `GIVEN a book fold WHEN a full width dialog opens THEN its window is the half after the hinge`() {
         // Given
         fold = bookFold
 
@@ -72,7 +76,23 @@ internal class FoldHalfDialogTest {
     }
 
     @Test
-    fun `GIVEN a window with no fold WHEN a bounded dialog opens THEN its window fills the screen`() {
+    fun `GIVEN a dialog composed again in one half WHEN the device opens flat THEN its window fills the screen`() {
+        // Given
+        fold = bookFold
+        openDialog()
+        compositionCount++
+        compose.waitForIdle()
+
+        // When
+        fold = null
+        compose.waitForIdle()
+
+        // Then
+        assertEquals(WindowManager.LayoutParams.MATCH_PARENT, getAttributes().width)
+    }
+
+    @Test
+    fun `GIVEN a window with no fold WHEN a full width dialog opens THEN its window fills the screen`() {
         // Given
         fold = null
 
@@ -87,11 +107,17 @@ internal class FoldHalfDialogTest {
     private fun openDialog() {
         compose.setContent {
             CompositionLocalProvider(LocalWindowFold provides fold) {
-                BoundedDialog(
+                Dialog(
                     onDismissRequest = {},
-                    maxWidth = 560.dp,
+                    properties = DialogProperties(usePlatformDefaultWidth = false),
                 ) {
-                    Box(modifier = Modifier.size(100.dp))
+                    key(compositionCount) {
+                        Box(
+                            modifier = Modifier
+                                .foldHalfDialog()
+                                .size(100.dp),
+                        )
+                    }
                 }
             }
         }

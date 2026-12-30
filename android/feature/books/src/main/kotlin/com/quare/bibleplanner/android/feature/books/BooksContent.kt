@@ -27,20 +27,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
 import com.quare.bibleplanner.android.designsystem.fold.foldListColumnSpacing
+import com.quare.bibleplanner.android.designsystem.fold.foldListSidePadding
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldListColumns
 import com.quare.bibleplanner.android.designsystem.fold.toArrangement
 import com.quare.bibleplanner.android.designsystem.fold.toInsideInsets
 import com.quare.bibleplanner.android.designsystem.list.columnRowTraversal
+import com.quare.bibleplanner.android.designsystem.list.columnSectionItemTraversal
 import com.quare.bibleplanner.android.designsystem.list.columnSectionTitleTraversal
 import com.quare.bibleplanner.android.designsystem.list.createColumnPlacements
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
-import com.quare.bibleplanner.android.designsystem.list.getSectionTraversalIndex
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
 import com.quare.bibleplanner.android.designsystem.search.SearchCorrectionSection
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
@@ -53,7 +52,6 @@ import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 // Why: the same breakpoint and width cap as the shared screen's ResponsiveGrid.
 private val wideMinWidth = 600.dp
 private val contentMaxWidth = 800.dp
-private val listSidePadding = 16.dp
 private val listBottomPadding = 16.dp
 private val listTopPadding = 4.dp
 private val gridSpacing = 8.dp
@@ -166,9 +164,9 @@ private fun BooksGrid(
              * under the gesture bar edge to edge and the last one still clears it.
              */
             contentPadding = PaddingValues(
-                start = foldColumns?.startPadding ?: (listSidePadding + centeringPadding),
+                start = foldColumns?.startPadding ?: (foldListSidePadding + centeringPadding),
                 top = listTopPadding,
-                end = foldColumns?.endPadding ?: (listSidePadding + centeringPadding),
+                end = foldColumns?.endPadding ?: (foldListSidePadding + centeringPadding),
                 bottom = listBottomPadding + bottomPadding,
             ),
             horizontalArrangement = foldColumns.toArrangement(columnSpacing),
@@ -294,14 +292,13 @@ private fun LazyGridScope.bookItems(
     transitionScopes: TransitionScopes?,
     onEvent: (BooksUiEvent) -> Unit,
 ) {
-    val sectionTraversalIndex = getSectionTraversalIndex(sectionIndex = sectionIndex)
     if (state.layoutFormat.isGrid) {
         val cardStyle = getBookGridCardStyle(state.layoutFormat)
         items(
             items = books,
             key = { book -> "book-${book.id.name}" },
         ) { book ->
-            Box(modifier = Modifier.semantics { traversalIndex = sectionTraversalIndex + 1 }) {
+            Box(modifier = Modifier.columnSectionItemTraversal(sectionIndex)) {
                 BookGridItem(
                     book = book,
                     style = cardStyle,

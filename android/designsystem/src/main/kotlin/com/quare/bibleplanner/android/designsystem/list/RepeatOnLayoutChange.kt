@@ -7,24 +7,24 @@ import kotlinx.coroutines.ensureActive
 /*
  * Why: a layout change moves the list to its place in the new layout, which stops a scroll on its way (a foldable
  * reports its fold while the list still goes to the current week). The scroll starts again in the new layout. Stopped
- * by anything else, like a finger, it stays stopped, and the caller goes on either way. The layout is read after the
- * pause that lets it settle: one that changed before the scroll started didn't stop it.
+ * by anything else, like a finger, it stays stopped, and the caller goes on either way. The changes are counted after
+ * the pause that lets the layout settle: one that changed before the scroll started didn't stop it.
  */
 suspend fun repeatOnLayoutChange(
-    getLayoutName: () -> String,
+    getLayoutChangeCount: () -> Int,
     awaitLayout: suspend () -> Unit,
     scroll: suspend () -> Unit,
 ) {
     var isLayoutChanged = true
     while (isLayoutChanged) {
         awaitLayout()
-        val layoutName = getLayoutName()
+        val layoutChangeCount = getLayoutChangeCount()
         isLayoutChanged = try {
             scroll()
             false
         } catch (_: CancellationException) {
             currentCoroutineContext().ensureActive()
-            getLayoutName() != layoutName
+            getLayoutChangeCount() != layoutChangeCount
         }
     }
 }

@@ -169,7 +169,7 @@ private fun ReadingPlanScrollEffect(
 private fun ScrollToWeekEffect(
     state: ReadingPlanUiState,
     skipsAutomaticScroll: Boolean,
-    layoutName: String,
+    placeKeeper: ListPlaceKeeper,
     onEvent: (ReadingPlanUiEvent) -> Unit,
     scrollToWeek: suspend (ReadingPlanUiState.Loaded, Int) -> Unit,
 ) {
@@ -177,17 +177,16 @@ private fun ScrollToWeekEffect(
     val currentLoadedState by rememberUpdatedState(state as? ReadingPlanUiState.Loaded)
     val currentScrollToWeek by rememberUpdatedState(scrollToWeek)
     val currentSkipsAutomaticScroll by rememberUpdatedState(skipsAutomaticScroll)
-    val currentLayoutName by rememberUpdatedState(layoutName)
     val scrollToWeekNumber = state.scrollToWeekNumber
     val isLoaded = state is ReadingPlanUiState.Loaded
     /*
      * Why: keyed on the request, not the whole state. The scroll flips isScrolledDown and isActiveRowVisible, and
      * restarting on those new states would pause and replay the scroll halfway through.
      */
-    LaunchedEffect(scrollToWeekNumber, isLoaded) {
+    LaunchedEffect(scrollToWeekNumber, isLoaded, placeKeeper) {
         if (scrollToWeekNumber <= 0 || !isLoaded) return@LaunchedEffect
         repeatOnLayoutChange(
-            getLayoutName = { currentLayoutName },
+            getLayoutChangeCount = placeKeeper::layoutChangeCount,
             // Why: the layout is read after the pause, once the window's fold and size have been reported.
             awaitLayout = { delay(SCROLL_LAYOUT_SETTLE_MILLIS) },
         ) {
@@ -239,7 +238,7 @@ private fun ReadingPlanList(
         ScrollToWeekEffect(
             state = state,
             skipsAutomaticScroll = !isSplit && !isTabletop,
-            layoutName = layoutName,
+            placeKeeper = placeKeeper,
             onEvent = onEvent,
         ) { targetState, weekNumber ->
             if (isTabletop) {

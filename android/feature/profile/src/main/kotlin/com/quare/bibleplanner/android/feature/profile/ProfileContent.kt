@@ -57,7 +57,6 @@ private val singleColumnMaxWidth = 640.dp
 private val twoColumnsMaxWidth = 1040.dp
 private val foldColumnMinWidth = 280.dp
 private val screenPadding = 16.dp
-private val sectionSpacing = 16.dp
 private const val SINGLE_COLUMN_LAYOUT = "single_column"
 private const val TWO_COLUMNS_LAYOUT = "two_columns"
 private const val FOLD_COLUMNS_LAYOUT = "fold_columns"
@@ -111,7 +110,7 @@ internal fun ProfileContent(
                 ?.takeIf { isTwoColumns }
                 ?.toColumnSplit(
                     startOffset = windowWidth - maxWidth + startInset + screenPadding,
-                    columnSpacing = sectionSpacing,
+                    columnSpacing = profileSectionSpacing,
                     startColumnMinWidth = foldColumnMinWidth,
                 )
             val centeringPadding = if (foldSplit == null) {
@@ -199,7 +198,7 @@ internal fun ProfileContent(
                     // Why: the profile scrolls under the main screen's bar, so its last row clears it while it shows.
                     bottom = innerPadding.calculateBottomPadding() + hostedTabBarHeight + screenPadding,
                 ),
-                verticalArrangement = Arrangement.spacedBy(sectionSpacing),
+                verticalArrangement = Arrangement.spacedBy(profileSectionSpacing),
                 content = items,
             )
         }
@@ -361,20 +360,18 @@ private fun LazyListScope.profileTwoColumnItems(
     item(key = (startSections + endSections).mapTo(ArrayList(), ProfileColumnSection::key)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(foldSplit?.gap ?: sectionSpacing),
+            horizontalArrangement = Arrangement.spacedBy(foldSplit?.gap ?: profileSectionSpacing),
         ) {
             ProfileSectionsColumn(
                 sections = startSections,
                 sectionTops = sectionTops,
                 isLeading = true,
-                spacing = sectionSpacing,
                 modifier = if (foldSplit == null) Modifier.weight(1f) else Modifier.width(foldSplit.startColumnWidth),
             )
             ProfileSectionsColumn(
                 sections = endSections,
                 sectionTops = sectionTops,
                 isLeading = false,
-                spacing = sectionSpacing,
                 modifier = Modifier.weight(1f),
             )
         }

@@ -274,6 +274,26 @@ internal class KeepListPlaceEffectTest {
     }
 
     @Test
+    fun `GIVEN a scrolled list WHEN an item is picked in the same layout THEN the list stays where it is`() {
+        // Given
+        showList(initialLayout = SPLIT)
+        scrollTo(
+            index = 5,
+            offset = 30,
+        )
+
+        // When
+        pickedKey = "row-8"
+        compose.waitForIdle()
+
+        // Then
+        assertPosition(
+            index = 5,
+            offset = 30,
+        )
+    }
+
+    @Test
     fun `GIVEN a picked item WHEN it is let go and the layout changes back THEN the list stays at it`() {
         // Given
         showList(initialLayout = COLUMNS)

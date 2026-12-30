@@ -15,6 +15,7 @@ class ListPlaceKeeper internal constructor(
     place: ListPlace?,
     keptPosition: ListPosition?,
     keptItemKey: Any?,
+    pickedKey: Any?,
 ) {
     private val topPosition = ListPosition(
         index = 0,
@@ -28,7 +29,12 @@ class ListPlaceKeeper internal constructor(
     internal var layoutName: String? = layoutName
         private set
 
-    internal var pickedKey: Any? = null
+    // Why: a scroll on its way is stopped by each change, and one may come back to the same layout.
+    var layoutChangeCount = 0
+        private set
+
+    internal var pickedKey: Any? = pickedKey
+        private set
     private var place: ListPlace? = place
     private var keptPosition: ListPosition? = keptPosition
     private var keptItemKey: Any? = keptItemKey
@@ -65,14 +71,28 @@ class ListPlaceKeeper internal constructor(
         }
     }
 
+    /*
+     * Why: what a panel was opened from is worth more than the place the list had, once: the list goes to it when the
+     * panel's opening changes the layout, and keeps its place in the changes after that.
+     */
+    internal fun findPick(
+        pickedKey: Any?,
+        itemKeys: List<Any?>,
+    ): ListPlace? = pickedKey
+        ?.takeIf { key -> key != this.pickedKey && findItemIndex(key, itemKeys) >= 0 }
+        ?.let { key ->
+            ListPlace(
+                itemKey = key,
+                offset = 0,
+            )
+        }
+
     internal fun findPosition(
         place: ListPlace,
         itemKeys: List<Any?>,
         hasSectionTops: Boolean,
     ): ListPosition {
-        val index = place.itemKey?.let { key ->
-            itemKeys.indexOfFirst { itemKey -> itemKey == key || (itemKey is List<*> && key in itemKey) }
-        } ?: -1
+        val index = place.itemKey?.let { key -> findItemIndex(key, itemKeys) } ?: -1
         return when {
             index < 0 -> topPosition
 
@@ -93,8 +113,11 @@ class ListPlaceKeeper internal constructor(
         layoutName: String,
         place: ListPlace,
         position: ListPosition,
+        pickedKey: Any?,
     ) {
+        layoutChangeCount++
         this.layoutName = layoutName
+        this.pickedKey = pickedKey
         this.place = place
         keptPosition = position
         isSettling = true
@@ -118,7 +141,16 @@ class ListPlaceKeeper internal constructor(
         isSettling = false
     }
 
-    internal fun startAt(layoutName: String) {
+    internal fun startAt(
+        layoutName: String,
+        pickedKey: Any?,
+    ) {
         this.layoutName = layoutName
+        this.pickedKey = pickedKey
     }
+
+    private fun findItemIndex(
+        key: Any,
+        itemKeys: List<Any?>,
+    ): Int = itemKeys.indexOfFirst { itemKey -> itemKey == key || (itemKey is List<*> && key in itemKey) }
 }

@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.list.ListSectionTops
+
+internal val profileSectionSpacing = 16.dp
 
 /*
  * Why: a section of the two columns with its key, so the columns and the key of the item that holds them come from one
@@ -23,12 +26,14 @@ internal fun ProfileSectionsColumn(
     sections: List<ProfileColumnSection>,
     sectionTops: ListSectionTops,
     isLeading: Boolean,
-    spacing: Dp,
     modifier: Modifier = Modifier,
 ) {
+    SideEffect {
+        sections.filterNot(ProfileColumnSection::isShown).forEach { section -> sectionTops.forget(section.key) }
+    }
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(spacing),
+        verticalArrangement = Arrangement.spacedBy(profileSectionSpacing),
     ) {
         sections.filter(ProfileColumnSection::isShown).forEach { section ->
             Box(

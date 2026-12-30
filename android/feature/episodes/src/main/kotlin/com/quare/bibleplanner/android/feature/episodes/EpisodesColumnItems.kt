@@ -95,21 +95,34 @@ internal fun <T> LazyListScope.columnRows(
 }
 
 // Why: a card or a message alone on its line stays on the first half, instead of lying across the hinge.
+@Composable
+internal fun FirstColumnBox(
+    foldColumns: FoldListColumns?,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = foldColumns.toArrangement(foldListColumnSpacing),
+    ) {
+        Box(modifier = Modifier.weight(1f)) {
+            content()
+        }
+        if (foldColumns != null) {
+            Spacer(modifier = Modifier.weight(1f))
+        }
+    }
+}
+
 internal fun LazyListScope.firstColumnItem(
     key: String,
     foldColumns: FoldListColumns?,
     content: @Composable () -> Unit,
 ) {
     item(key = key) {
-        if (foldColumns == null) {
-            content()
-        } else {
-            Row(horizontalArrangement = foldColumns.toArrangement(foldListColumnSpacing)) {
-                Box(modifier = Modifier.weight(1f)) {
-                    content()
-                }
-                Spacer(modifier = Modifier.weight(1f))
-            }
-        }
+        FirstColumnBox(
+            foldColumns = foldColumns,
+            content = content,
+        )
     }
 }

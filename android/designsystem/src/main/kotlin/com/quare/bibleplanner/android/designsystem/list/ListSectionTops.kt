@@ -37,6 +37,12 @@ class ListSectionTops {
         if (isLeading) leadingKeys += key else leadingKeys -= key
     }
 
+    // Why: a section that is hidden now would otherwise still be found where it was.
+    fun forget(key: Any) {
+        tops -= key
+        leadingKeys -= key
+    }
+
     internal fun getTop(key: Any): Int? = tops[key]
 
     // Why: a section another layout placed keeps its top here, so only the ones the item holds now count.

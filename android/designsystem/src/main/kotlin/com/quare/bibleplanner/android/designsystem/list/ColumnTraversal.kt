@@ -12,6 +12,11 @@ fun Modifier.columnSectionTitleTraversal(sectionIndex: Int): Modifier = semantic
     traversalIndex = getSectionTraversalIndex(sectionIndex)
 }
 
+// Why: a grid is read line by line, as it is laid out, so its cards only have to come after their section's title.
+fun Modifier.columnSectionItemTraversal(sectionIndex: Int): Modifier = semantics {
+    traversalIndex = getSectionTraversalIndex(sectionIndex) + 1
+}
+
 /*
  * Why: the rows are laid out interleaved to draw two columns, so a screen reader and the Tab key are told the
  * reading order instead: down the first column, then down the second.
@@ -25,4 +30,4 @@ fun Modifier.columnRowTraversal(
 }
 
 // Why: every section's title and rows sort after the section before it, whatever order its rows were laid out in.
-fun getSectionTraversalIndex(sectionIndex: Int): Float = (sectionIndex + 1) * SECTION_TRAVERSAL_STEP
+private fun getSectionTraversalIndex(sectionIndex: Int): Float = (sectionIndex + 1) * SECTION_TRAVERSAL_STEP

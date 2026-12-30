@@ -1,8 +1,10 @@
 package com.quare.bibleplanner.android.designsystem.fold
 
+import android.view.Window
 import android.view.WindowManager.LayoutParams.MATCH_PARENT
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.R
 
 private val dialogWindowMinWidth = 360.dp
 
@@ -23,7 +25,8 @@ internal fun getDialogWindowWidthPx(
 }
 
 /*
- * Why: only a window as wide as the screen is ever given a width of its own, so a window that has one had the full width
- * before, even when it is first seen here (the modifier composed again over a window it already sized).
+ * Why: the width a dialog's window opened with, kept on the window itself the first time it is read. The modifier may be
+ * composed again over a window it already made narrower, and that width is not the one to go back to.
  */
-internal fun toDefaultWindowWidth(windowWidthPx: Int): Int = if (windowWidthPx > 0) MATCH_PARENT else windowWidthPx
+internal fun Window.getDefaultWidthPx(): Int = decorView.getTag(R.id.dialog_window_default_width) as? Int
+    ?: attributes.width.also { width -> decorView.setTag(R.id.dialog_window_default_width, width) }

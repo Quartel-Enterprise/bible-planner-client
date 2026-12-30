@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -28,13 +26,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
+import com.quare.bibleplanner.android.designsystem.fold.foldListSidePadding
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldListColumns
 import com.quare.bibleplanner.android.designsystem.fold.toInsideInsets
 import com.quare.bibleplanner.android.designsystem.list.KeepListPlaceEffect
@@ -48,10 +46,11 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeBookUiM
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 
+private const val GROUP_ROW_KEY_PREFIX = "book"
+private const val SORTED_ROW_KEY_PREFIX = "sorted-book"
 private const val SINGLE_COLUMN_LAYOUT = "single_column"
 private const val FOLD_COLUMNS_LAYOUT = "fold_columns"
 private val contentMaxWidth = 800.dp
-private val listSidePadding = 16.dp
 private val listTopPadding = 4.dp
 private val listBottomPadding = 16.dp
 private val sectionTopSpacing = 16.dp
@@ -107,23 +106,19 @@ internal fun EpisodesContent(
                     modifier = bodyModifier.padding(bottom = bottomPadding),
                 )
 
-                is EpisodesUiState.Failed -> EpisodesFailedContent(
-                    isAppCheckRejected = state.isAppCheckRejected,
-                    onRetryClick = { onEvent(EpisodesUiEvent.OnRetryClick) },
-                    modifier = bodyModifier
-                        .padding(bottom = bottomPadding)
-                        // Why: across a hinge the message and its button stay on the first half.
-                        .then(
-                            if (bodyFoldColumns == null) {
-                                Modifier
-                            } else {
-                                Modifier
-                                    .padding(start = bodyFoldColumns.startPadding)
-                                    .wrapContentWidth(Alignment.Start)
-                                    .width(bodyFoldColumns.columnWidth)
-                            },
-                        ),
-                )
+                is EpisodesUiState.Failed -> FirstColumnBox(
+                    foldColumns = bodyFoldColumns,
+                    modifier = bodyModifier.padding(
+                        start = bodyFoldColumns?.startPadding ?: 0.dp,
+                        end = bodyFoldColumns?.endPadding ?: 0.dp,
+                        bottom = bottomPadding,
+                    ),
+                ) {
+                    EpisodesFailedContent(
+                        isAppCheckRejected = state.isAppCheckRejected,
+                        onRetryClick = { onEvent(EpisodesUiEvent.OnRetryClick) },
+                    )
+                }
 
                 is EpisodesUiState.Loaded -> EpisodesList(
                     state = state,
@@ -165,15 +160,16 @@ private fun EpisodesList(
             layoutName = if (foldColumns == null) SINGLE_COLUMN_LAYOUT else FOLD_COLUMNS_LAYOUT,
             keeper = placeKeeper,
             listState = listState,
+            pickedKey = state.toOpenRowKey(openBookId),
             content = items,
         )
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = foldColumns?.startPadding ?: (listSidePadding + centeringPadding),
+                start = foldColumns?.startPadding ?: (foldListSidePadding + centeringPadding),
                 top = listTopPadding,
-                end = foldColumns?.endPadding ?: (listSidePadding + centeringPadding),
+                end = foldColumns?.endPadding ?: (foldListSidePadding + centeringPadding),
                 bottom = listBottomPadding + bottomPadding,
             ),
             verticalArrangement = Arrangement.spacedBy(segmentedListGap),
@@ -285,7 +281,7 @@ private fun LazyListScope.bookGroups(
             )
         }
         bookRows(
-            keyPrefix = "book",
+            keyPrefix = GROUP_ROW_KEY_PREFIX,
             books = group.books,
             sectionIndex = sectionIndex,
             foldColumns = foldColumns,
@@ -307,7 +303,7 @@ private fun LazyListScope.sortedBooks(
         Spacer(modifier = Modifier.height(sectionTopSpacing))
     }
     bookRows(
-        keyPrefix = "sorted-book",
+        keyPrefix = SORTED_ROW_KEY_PREFIX,
         books = books,
         sectionIndex = 1,
         foldColumns = foldColumns,
@@ -328,7 +324,7 @@ private fun LazyListScope.bookRows(
         rows = books,
         foldColumns = foldColumns,
         sectionIndex = sectionIndex,
-        key = { book -> "$keyPrefix-${book.bookId.name}" },
+        key = { book -> createBookRowKey(keyPrefix, book.bookId) },
     ) { book, shape, modifier ->
         EpisodesBookRow(
             book = book,
@@ -346,3 +342,21 @@ private fun LazyListScope.bookRows(
         )
     }
 }
+
+private fun createBookRowKey(
+    keyPrefix: String,
+    bookId: BookId,
+): String = "$keyPrefix-${bookId.name}"
+
+/*
+ * Why: opening a series turns the two columns into one, where a row of the second column is far below the first's. Over
+ * a search the row tapped may be an episode's, so there the list keeps its place.
+ */
+private fun EpisodesUiState.Loaded.toOpenRowKey(openBookId: BookId?): String? = openBookId
+    ?.takeIf { searchEpisodes.isEmpty() }
+    ?.let { bookId ->
+        createBookRowKey(
+            keyPrefix = if (sortedBooks.isEmpty()) GROUP_ROW_KEY_PREFIX else SORTED_ROW_KEY_PREFIX,
+            bookId = bookId,
+        )
+    }

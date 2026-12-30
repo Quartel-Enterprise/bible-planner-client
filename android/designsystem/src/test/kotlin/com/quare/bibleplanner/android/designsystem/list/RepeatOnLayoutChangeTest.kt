@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 internal class RepeatOnLayoutChangeTest {
-    private var layoutName = "single"
+    private var layoutChangeCount = 0
     private var scrollCount = 0
 
     @Test
@@ -20,14 +20,14 @@ internal class RepeatOnLayoutChangeTest {
             // Given
             val scroll: suspend () -> Unit = {
                 if (scrollCount++ == 0) {
-                    layoutName = "split"
+                    layoutChangeCount++
                     throw CancellationException()
                 }
             }
 
             // When
             repeatOnLayoutChange(
-                getLayoutName = { layoutName },
+                getLayoutChangeCount = { layoutChangeCount },
                 awaitLayout = {},
                 scroll = scroll,
             )
@@ -47,7 +47,7 @@ internal class RepeatOnLayoutChangeTest {
 
             // When
             repeatOnLayoutChange(
-                getLayoutName = { layoutName },
+                getLayoutChangeCount = { layoutChangeCount },
                 awaitLayout = {},
                 scroll = scroll,
             )
@@ -59,11 +59,11 @@ internal class RepeatOnLayoutChangeTest {
     @Test
     fun `GIVEN a layout that changed before the scroll WHEN the reader stops it THEN it stays stopped`() = runBlocking {
         // Given
-        val awaitLayout: suspend () -> Unit = { layoutName = "split" }
+        val awaitLayout: suspend () -> Unit = { layoutChangeCount++ }
 
         // When
         repeatOnLayoutChange(
-            getLayoutName = { layoutName },
+            getLayoutChangeCount = { layoutChangeCount },
             awaitLayout = awaitLayout,
         ) {
             scrollCount++
@@ -80,7 +80,7 @@ internal class RepeatOnLayoutChangeTest {
         var hasGoneOn = false
         val caller = launch {
             repeatOnLayoutChange(
-                getLayoutName = { layoutName },
+                getLayoutChangeCount = { layoutChangeCount },
                 awaitLayout = {},
             ) { Job().join() }
             hasGoneOn = true
