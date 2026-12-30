@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.ObserveTest
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserId
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.ReadingReminderScheduler
 import com.quare.bibleplanner.core.remoteconfig.domain.service.RemoteConfigService
+import com.quare.bibleplanner.core.review.domain.usecase.StartReviewGracePeriod
 import com.quare.bibleplanner.core.studyunlock.domain.usecase.GatherAdsConsentIfEnabled
 import com.quare.bibleplanner.core.sync.domain.usecase.ObserveSync
 import com.quare.bibleplanner.domain.usecase.InitializeAppContent
@@ -48,6 +49,7 @@ internal class InitializeAppContentUseCase(
     private val applyKeptEpisodeVote: ApplyKeptEpisodeVote,
     private val prefetchLegalDocuments: PrefetchLegalDocuments,
     private val readingReminderScheduler: ReadingReminderScheduler,
+    private val startReviewGracePeriod: StartReviewGracePeriod,
     // Why: unused, but injecting it initializes remote config; do not remove.
     private val remoteConfig: RemoteConfigService,
 ) : InitializeAppContent {
@@ -80,6 +82,7 @@ internal class InitializeAppContentUseCase(
             launch { applyKeptEpisodeVote() }
             launch { prefetchLegalDocuments() }
             launch { readingReminderScheduler.onAppOpen() }
+            launch { startReviewGracePeriod() }
             // Why: launched after book rows exist so remote favorites can be applied to them.
             launch { observeSync() }
             observeSelectedVersion()

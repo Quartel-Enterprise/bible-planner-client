@@ -65,12 +65,12 @@ class ReadingPlanViewModel internal constructor(
     private val requestLoginNudgeIfNeeded: RequestLoginNudgeIfNeeded,
     private val navigator: Navigator,
     private val currentTimestampProvider: CurrentTimestampProvider,
+    private val requestReviewIfNeeded: RequestReviewIfNeeded,
     factory: ReadingPlanStateFactory,
     observePlansByWeek: ObservePlansByWeek,
     getSelectedReadingPlanFlow: GetSelectedReadingPlanFlow,
     calculateBibleProgress: CalculateBibleProgressUseCase,
     findFirstWeekWithUnreadBook: FindFirstWeekWithUnreadBook,
-    requestReviewIfNeeded: RequestReviewIfNeeded,
     trackEvent: TrackEvent,
     bibleProgressMilestoneTracker: BibleProgressMilestoneTracker,
     readingStreakMilestoneTracker: ReadingStreakMilestoneTracker,
@@ -94,9 +94,6 @@ class ReadingPlanViewModel internal constructor(
 
     init {
         observe(calculateBibleProgress()) { progress ->
-            if (bibleProgressMilestoneTracker.onProgress(progress)) {
-                requestReviewIfNeeded(ReviewTrigger.PROGRESS_MILESTONE)
-            }
             currentBibleProgress = progress
             uiState.update { currentState ->
                 when (currentState) {
@@ -111,6 +108,9 @@ class ReadingPlanViewModel internal constructor(
                     is ReadingPlanUiState.Loading -> currentState
                 }
             }
+            if (bibleProgressMilestoneTracker.onProgress(progress)) {
+                requestReview(ReviewTrigger.PROGRESS_MILESTONE)
+            }
         }
         // Why: either flow can emit first, and the first load must expand the week of the selected plan.
         observe(
@@ -124,17 +124,20 @@ class ReadingPlanViewModel internal constructor(
                 plansModel = plansModel,
                 selectedPlan = selectedPlan,
             )
+            // Why: the stored days, since a tap shows its day as read before the mark is saved.
+            val hasReachedMilestone = readingStreakMilestoneTracker.onDaysChange(
+                plan = selectedPlan,
+                days = plansModel.weeksFor(selectedPlan).flatMap { it.days },
+            )
+            if (hasReachedMilestone) {
+                requestReview(ReviewTrigger.STREAK_MILESTONE)
+            }
         }
-        observe(uiState) { state ->
-            (state as? ReadingPlanUiState.Loaded)
-                ?.planStatus
-                ?.streakDays
-                ?.let { streakDays ->
-                    if (readingStreakMilestoneTracker.onStreak(streakDays)) {
-                        requestReviewIfNeeded(ReviewTrigger.STREAK_MILESTONE)
-                    }
-                }
-        }
+    }
+
+    // Why: the store takes its time to answer, and the plan must not wait for it to show the next change.
+    private fun requestReview(trigger: ReviewTrigger) {
+        viewModelScope.launch { requestReviewIfNeeded(trigger) }
     }
 
     private fun showPlanWhileLoading(selectedPlan: ReadingPlanType) {

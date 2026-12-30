@@ -6,7 +6,12 @@ Fires when the app asks the platform for a native in-app review at a satisfying 
 
 ## When it fires
 
-Right after a reading achievement crosses a milestone and the review policy allows a prompt: the app calls the platform in-app review API and the flow launches. Gated so it only ever fires once the post-install grace period has elapsed, once per app version, and outside the cross-version cooldown.
+Right after a reading achievement crosses a milestone and the review policy allows a prompt: the app calls the platform in-app review API and the flow launches. Gated so it only ever fires:
+
+- 3 days or more after the app was first opened. `StartReviewGracePeriod` records that moment once, when the app starts; an install from before it was recorded counts from the first time it runs a version that does.
+- Once per app version, and 60 days or more after the last request.
+
+A milestone the person did not just earn never asks: a plan switch, a sync that brings progress, and many days marked at once are left out (see [reading_streak_milestone](reading_streak_milestone.md) and [bible_progress_milestone](bible_progress_milestone.md)).
 
 ## Trigger source
 
@@ -20,7 +25,9 @@ Right after a reading achievement crosses a milestone and the review policy allo
 
 ## Notes
 
-- Only fires when the native review flow actually launches; if the platform cannot show it (no in-app review on iOS/Desktop, no activity, or an API error on Android) nothing is recorded and the prompt can be retried at the next milestone.
+- Fires on Android (Play In-App Review) and on iOS, iPadOS and macOS (StoreKit), where `RequestInAppReview` is bound to a native request. On the web and the JVM there is none, so nothing is recorded.
+- Only fires when the request is actually made; if it can't be (no activity or an API error on Android, no active scene on iOS) nothing is recorded and the prompt can be retried at the next milestone.
+- The store decides whether the dialog appears. Apple shows it at most 3 times in 365 days, and Google has a quota it doesn't disclose.
 - This is an automatic, contextual prompt — not the explicit "Rate the app" settings row. That row always opens the store listing and is tracked only by [profile_option_clicked](profile_option_clicked.md) with `option=rate_app`.
 - Reaching the review flow does **not** mean the user left a review — the OS review APIs never report whether the dialog was shown or acted upon.
 - The achievements that trigger it are themselves tracked by [reading_streak_milestone](reading_streak_milestone.md), [bible_progress_milestone](bible_progress_milestone.md) and [book_completed](book_completed.md).

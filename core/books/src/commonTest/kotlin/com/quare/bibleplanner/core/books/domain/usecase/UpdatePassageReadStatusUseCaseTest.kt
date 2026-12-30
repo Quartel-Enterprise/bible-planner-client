@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.books.domain.usecase
 
 import com.quare.bibleplanner.core.books.fake.FakeReadingDatabase
+import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ChapterModel
@@ -42,18 +43,21 @@ internal class UpdatePassageReadStatusUseCaseTest {
                 verseDao = database.verseDao,
                 currentTimestampProvider = timestampProvider,
                 trackEvent = trackEvent,
+                ownReadingMarks = FakeOwnReadingMarks(),
             ),
             updateWholeChapterReadStatus = UpdateWholeChapterReadStatusUseCase(
                 chapterDao = database.chapterDao,
                 verseDao = database.verseDao,
                 updateWholeBookReadStatusIfNeeded = updateWholeBookReadStatusIfNeeded,
                 currentTimestampProvider = timestampProvider,
+                ownReadingMarks = FakeOwnReadingMarks(),
             ),
             updateSpecificRangeChapterReadStatus = UpdateSpecificRangeChapterReadStatusUseCase(
                 chapterDao = database.chapterDao,
                 verseDao = database.verseDao,
                 updateWholeBookReadStatusIfNeeded = updateWholeBookReadStatusIfNeeded,
                 currentTimestampProvider = timestampProvider,
+                ownReadingMarks = FakeOwnReadingMarks(),
             ),
         )
     }

@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.UpdateSpecificRangeChapt
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateWholeBookReadStatusIfNeededUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateWholeChapterReadStatusUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -315,18 +316,21 @@ internal class UpdateDayReadStatusUseCaseTest {
                     verseDao = verseDao,
                     currentTimestampProvider = timestampProvider,
                     trackEvent = trackEvent,
+                    ownReadingMarks = FakeOwnReadingMarks(),
                 ),
                 updateWholeChapterReadStatus = UpdateWholeChapterReadStatusUseCase(
                     chapterDao = chapterDao,
                     verseDao = verseDao,
                     updateWholeBookReadStatusIfNeeded = updateWholeBookReadStatusIfNeeded,
                     currentTimestampProvider = timestampProvider,
+                    ownReadingMarks = FakeOwnReadingMarks(),
                 ),
                 updateSpecificRangeChapterReadStatus = UpdateSpecificRangeChapterReadStatusUseCase(
                     chapterDao = chapterDao,
                     verseDao = verseDao,
                     updateWholeBookReadStatusIfNeeded = updateWholeBookReadStatusIfNeeded,
                     currentTimestampProvider = timestampProvider,
+                    ownReadingMarks = FakeOwnReadingMarks(),
                 ),
             ),
             getPlansByWeekUseCase = GetPlansByWeekUseCase(

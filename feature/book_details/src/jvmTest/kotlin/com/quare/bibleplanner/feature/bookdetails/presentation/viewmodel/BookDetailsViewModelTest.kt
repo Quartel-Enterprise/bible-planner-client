@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.UpdateBookReadStatusUseC
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookChapterModel
@@ -857,6 +858,7 @@ internal class BookDetailsViewModelTest {
                 verseDao = database.verseDao(),
                 currentTimestampProvider = { TIMESTAMP },
                 trackEvent = { _, _ -> },
+                ownReadingMarks = FakeOwnReadingMarks(),
             ),
             requestLoginNudgeIfNeeded = { loginNudgeRequests.value++ },
             navigator = navigator,

@@ -4,7 +4,6 @@ import com.quare.bibleplanner.core.date.HasCooldownElapsedUseCase
 import com.quare.bibleplanner.core.review.fake.FakeReviewPreferences
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -109,22 +108,38 @@ internal class ShouldRequestReviewUseCaseTest {
         }
 
     @Test
-    fun `GIVEN no first eligible timestamp WHEN evaluating THEN stamps it and suppresses the first prompt`() = runTest {
+    fun `GIVEN an install with no recorded opening WHEN evaluating THEN returns false`() = runTest {
         // Given
-        val preferences = FakeReviewPreferences(
-            firstEligibleAt = null,
-            lastPromptedAt = null,
-            lastPromptedVersion = null,
-        )
-        val shouldRequestReview = useCase(preferences)
+        val shouldRequestReview = useCase(firstEligibleAt = null)
 
         // When
         val result = shouldRequestReview()
 
         // Then
         assertFalse(result)
-        assertEquals(NOW, preferences.getFirstEligibleAt())
     }
+
+    @Test
+    fun `GIVEN the app was opened a grace period ago WHEN the first milestone is reached THEN returns true`() =
+        runTest {
+            // Given
+            val preferences = FakeReviewPreferences(
+                firstEligibleAt = null,
+                lastPromptedAt = null,
+                lastPromptedVersion = null,
+            )
+            StartReviewGracePeriodUseCase(
+                reviewPreferences = preferences,
+                currentTimestampProvider = { NOW - grace.inWholeMilliseconds },
+            )()
+            val shouldRequestReview = useCase(preferences)
+
+            // When
+            val result = shouldRequestReview()
+
+            // Then
+            assertTrue(result)
+        }
 
     private fun useCase(
         firstEligibleAt: Long? = NOW - grace.inWholeMilliseconds,
@@ -140,7 +155,6 @@ internal class ShouldRequestReviewUseCaseTest {
 
     private fun useCase(preferences: FakeReviewPreferences): ShouldRequestReviewUseCase = ShouldRequestReviewUseCase(
         reviewPreferences = preferences,
-        currentTimestampProvider = { NOW },
         hasCooldownElapsed = HasCooldownElapsedUseCase { NOW },
         appVersion = APP_VERSION,
     )

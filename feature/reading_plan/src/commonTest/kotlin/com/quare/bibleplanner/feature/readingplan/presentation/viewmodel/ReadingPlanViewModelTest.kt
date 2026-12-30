@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.CalculateBibleProgressUs
 import com.quare.bibleplanner.core.books.domain.usecase.ResolveResumeReadTarget
 import com.quare.bibleplanner.core.books.domain.usecase.ResolveResumeReadTargetUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookChapterModel
@@ -64,6 +65,7 @@ internal class ReadingPlanViewModelTest {
     private lateinit var plans: MutableSharedFlow<PlansModel>
     private lateinit var selectedPlan: MutableStateFlow<ReadingPlanType>
     private lateinit var booksRepository: FakeBooksRepository
+    private lateinit var ownReadingMarks: FakeOwnReadingMarks
     private lateinit var commands: List<NavigationCommand>
     private lateinit var actions: List<ReadingPlanUiAction>
     private lateinit var trackedEvents: List<Pair<String, Map<String, Any>>>
@@ -349,13 +351,15 @@ internal class ReadingPlanViewModelTest {
         }
 
     @Test
-    fun `GIVEN the bible progress below a milestone WHEN it crosses the milestone THEN asks for a review`() =
+    fun `GIVEN the bible progress just below a milestone WHEN a chapter crosses it THEN asks for a review`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
+            ownReadingMarks.hasMarked = true
+            booksRepository.books.value = booksWithReadVerses(24)
 
             // When
-            booksRepository.books.value = booksWithReadVerses(30)
+            booksRepository.books.value = booksWithReadVerses(25)
 
             // Then
             assertEquals(
@@ -366,9 +370,24 @@ internal class ReadingPlanViewModelTest {
         }
 
     @Test
+    fun `GIVEN no progress WHEN the sync brings the one of the account THEN asks for no review`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            booksRepository.books.value = booksWithReadVerses(60)
+            plans.emit(plans(readDays = 10))
+
+            // Then
+            assertTrue(reviewTriggers.isEmpty())
+        }
+
+    @Test
     fun `GIVEN a six day streak WHEN the seventh day is read THEN asks for a review`() = runTest(testDispatcher) {
         // Given
         prepareScenario(initialPlans = plans(readDays = 6))
+        ownReadingMarks.hasMarked = true
 
         // When
         plans.emit(plans(readDays = 7))
@@ -379,6 +398,24 @@ internal class ReadingPlanViewModelTest {
             actual = reviewTriggers,
         )
     }
+
+    @Test
+    fun `GIVEN a plan with no days read WHEN selecting one with a longer streak THEN asks for no review`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                initialPlans = plans(
+                    readDays = 0,
+                    booksReadDays = 9,
+                ),
+            )
+
+            // When
+            viewModel.onEvent(ReadingPlanUiEvent.OnPlanClick(ReadingPlanType.BOOKS))
+
+            // Then
+            assertTrue(reviewTriggers.isEmpty())
+        }
 
     @Test
     fun `GIVEN the chronological plan WHEN picking the books plan THEN selects it and tracks the change`() =
@@ -1349,6 +1386,7 @@ internal class ReadingPlanViewModelTest {
         initialPlans?.let(plans::tryEmit)
         selectedPlan = MutableStateFlow(ReadingPlanType.CHRONOLOGICAL)
         booksRepository = FakeBooksRepository(booksWithReadVerses(0))
+        ownReadingMarks = FakeOwnReadingMarks()
         val trackEvent = TrackEvent { name, params -> collectedEvents += name to params }
         viewModel = ReadingPlanViewModel(
             setSelectedReadingPlan = { type ->
@@ -1379,8 +1417,14 @@ internal class ReadingPlanViewModelTest {
             findFirstWeekWithUnreadBook = FindFirstWeekWithUnreadBookUseCase(),
             requestReviewIfNeeded = { trigger -> collectedTriggers += trigger },
             trackEvent = trackEvent,
-            bibleProgressMilestoneTracker = BibleProgressMilestoneTracker(trackEvent),
-            readingStreakMilestoneTracker = ReadingStreakMilestoneTracker(trackEvent),
+            bibleProgressMilestoneTracker = BibleProgressMilestoneTracker(
+                trackEvent = trackEvent,
+                ownReadingMarks = ownReadingMarks,
+            ),
+            readingStreakMilestoneTracker = ReadingStreakMilestoneTracker(
+                trackEvent = trackEvent,
+                ownReadingMarks = ownReadingMarks,
+            ),
         )
         commands = mutableListOf<NavigationCommand>().also { collected ->
             backgroundScope.launch { navigator.commands.collect { collected += it } }
