@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.books.domain.usecase
 
 import com.quare.bibleplanner.core.books.fake.FakeReadingDatabase
+import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -37,6 +38,7 @@ internal class ToggleWholeChapterReadStatusUseCaseTest {
                     trackEvent = TrackEvent { _, _ -> },
                 ),
                 currentTimestampProvider = CurrentTimestampProvider { 0L },
+                ownReadingMarks = FakeOwnReadingMarks(),
             ),
         )
     }
