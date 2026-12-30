@@ -40,6 +40,7 @@
                         Visibility="{x:Bind app:Visible.When(IsFlashing), Mode=OneWay}" />
                     <RichTextBlock
                         local:VerseInk.Marks="{x:Bind local:VerseInk.Boxed(Marks), Mode=OneWay}"
+                        local:VerseInk.NumberBrush="{ThemeResource TextFillColorSecondaryBrush}"
                         local:VerseInk.PhraseBrush="{ThemeResource AccentFillColorDefaultBrush}"
                         local:VerseInk.SpokenTextBrush="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
                         local:VerseInk.TextBrush="{ThemeResource TextFillColorPrimaryBrush}"
@@ -57,12 +58,12 @@
                         TextWrapping="Wrap">
                         <!--
                           The number is a link so the keyboard and a screen reader can select the verse too. Its click and its name
-                          are set in OnVerseLoaded: a link in a template fails to load with either one here.
+                          are set in OnVerseLoaded: a link in a template fails to load with either one here. Its color is
+                          NumberBrush's.
                         -->
                         <Paragraph><Hyperlink
                                 FontFamily="Segoe UI Variable Text"
                                 FontWeight="SemiBold"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 UnderlineStyle="None"><Run FontSize="{x:Bind Style.NumberSize, Mode=OneWay}" Text="{x:Bind Number}" /></Hyperlink><Run Text=" " /><Run Text="{x:Bind Text}" /></Paragraph>
                     </RichTextBlock>
                     <Button
@@ -186,6 +187,7 @@
             </Button>
             <Button
                 Grid.Column="2"
+                MinHeight="32"
                 AutomationProperties.Name="{x:Bind Listening.ListenText, Mode=OneWay}"
                 Click="OnListenClick"
                 ToolTipService.ToolTip="{x:Bind Listening.ListenText, Mode=OneWay}"
@@ -195,6 +197,7 @@
             <Button
                 x:Name="StudyButton"
                 Grid.Column="3"
+                MinHeight="32"
                 Click="OnStudyClick"
                 IsEnabled="{x:Bind app:Visible.Not(Model.IsOpeningStudy), Mode=OneWay}"
                 Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
@@ -210,6 +213,7 @@
             <Button
                 x:Name="AnnotationsButton"
                 Grid.Column="5"
+                MinHeight="32"
                 Click="OnAnnotationsClick">
                 <FontIcon FontSize="16" Glyph="&#xE7E6;" />
             </Button>
@@ -264,10 +268,14 @@
                 Visibility="{x:Bind app:Visible.WhenNot(Model.IsMissing), Mode=OneWay}" />
         </StackPanel>
 
+        <!-- Takes the focus, so the keys scroll it, with no outline around all of the text. -->
         <ScrollViewer
             x:Name="Scroller"
             Grid.Row="1"
+            IsTabStop="True"
+            KeyDown="OnTextKeyDown"
             SizeChanged="OnSizeChanged"
+            UseSystemFocusVisuals="False"
             ViewChanged="OnViewChanged"
             Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
             <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->
@@ -330,6 +338,16 @@
                 </StackPanel>
             </Grid>
         </ScrollViewer>
+
+        <!-- Says the text has the keyboard, in place of the outline. -->
+        <Border
+            x:Name="TextFocusLine"
+            Grid.Row="1"
+            Height="3"
+            VerticalAlignment="Top"
+            Background="{ThemeResource AccentFillColorDefaultBrush}"
+            IsHitTestVisible="False"
+            Visibility="Collapsed" />
 
         <!-- Over the text, so it never pushes it down. -->
         <ProgressRing

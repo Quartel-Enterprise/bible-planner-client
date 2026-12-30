@@ -33,6 +33,11 @@ In XAML, don't give an element the name of a property a template of the same pag
 Only one copy of the app runs per data folder, since two would write to the same database: opening it again brings the
 first to the front (`Program.cs`).
 
+The window opens where it was left. `WindowMemory` keeps its place, its size and whether it was maximized in `window.json`, in
+the folder the `APPDATA` variable points to, as the shared code does, and `WindowPlacement` brings it whole into a screen there
+is now. The place is in pixels and the size in the app's units, so it is as large on a screen of another scale. Minimized and
+full screen are never kept.
+
 ### Build and run
 
 On Windows, with JDK 21 (`JAVA_HOME` set) and the .NET 11 SDK:
@@ -49,7 +54,7 @@ dotnet run --project app/BiblePlanner.App.csproj -p:Platform=x64
 `dotnet test --project client.tests/BiblePlanner.Client.Tests.csproj`, from `windows`, runs the client's tests. The
 app keeps its data in `%APPDATA%\com.quare.bibleplanner` and its logs in
 `%LOCALAPPDATA%\com.quare.bibleplanner\Logs`: `bridge.log` from the process, `app.log` with what went wrong in the app. For an automated run, `BIBLE_PLANNER_TEST_AREA` (x,y,width,height
-in physical pixels) keeps the window inside that area and opens it without taking the focus.
+in physical pixels) keeps the window inside that area, opens it without taking the focus and leaves `window.json` alone.
 
 ### The installer
 
@@ -228,12 +233,30 @@ which goes with the mouse, or by a handle that the arrow keys move too. The shad
 still be selected. `RulerBand`, in the client, is where the band is, never past the text nor under its own buttons. It is
 turned on in the reader's appearance menu and off there or from its buttons; the lines are the shared code's to count.
 
+### The keyboard and the controls
+
+The reader gives its text the focus once it loads, or the keys would go to the first button of its bar. The text
+draws a line at its top for who uses the keyboard, instead of an outline around the page (`UseSystemFocusVisuals` is off), and takes
+the space bar only while it has the focus itself, so the numbers, the sliders and the ruler keep their keys. The other pages with a
+long text (the studies, the legal texts, the release notes) don't do it yet.
+
+`ContentDialog` gives the focus to the first thing inside it, whatever `DefaultButton` says. One with a link or a button in its content
+keeps it out of the tab order until something has the focus, as `CompletionDialog` does.
+
+A button whose content is a panel has no name for a screen reader: give it `AutomationProperties.Name`. One with only an icon is at
+least 32x32, which `RowButtonStyle` sees to: with another style it sets `MinHeight` itself.
+What is read is only softened where its text has the main color (`Visible.DimWhen`): the secondary color is as soft as 4.5:1 allows.
+
 ### The contrast
 
 `ContrastColors` gives the app's medium and high contrast by changing the color of a few brushes, which every control
 drawn with them then takes at once. Windows locks its own, so App.xaml has them again in a dictionary after Windows'. What
 the inside of Windows' controls names by itself, such as a button's text, keeps Windows' colors. Windows' contrast themes
 come first: they never read these brushes.
+
+The number of a verse is a `Hyperlink` inside a text, which isn't an element, so a `{ThemeResource}` on it follows Windows'
+theme and not the app's. Its color goes through its text block instead (`VerseInk.NumberBrush`). It is the only link with a
+color of its own: the others keep the one links come with, which follows the app.
 
 ### The episodes
 

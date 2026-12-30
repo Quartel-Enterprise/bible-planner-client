@@ -104,6 +104,7 @@ public sealed class EpisodesModelTests
         Show(Series with { ContinueListening = new("Genesis", 0, "Before We Begin", null, 0, ContinueEpisodeKind.START, false, 4, reason, true, true, null) });
 
         Assert.Equal((title, "", "Start · Free · 4 min"), (_model.ContinueReason, _model.About, _model.ContinueText));
+        Assert.Equal(_model.ContinueText, _model.ContinueName);
         Assert.Equal("Genesis · Introduction", _model.ContinuePlace);
         Assert.False(_model.HasProContinuation);
     }
@@ -123,6 +124,7 @@ public sealed class EpisodesModelTests
         Assert.Equal(
             (true, "Continue Genesis", "Ep. 1 · In the Beginning · Pro"),
             (_model.HasProContinuation, _model.ProContinuationTitle, _model.ProContinuationEpisode));
+        Assert.Equal("Continue Genesis, Ep. 1 · In the Beginning · Pro", _model.ProContinuationName);
         Assert.Equal(["""{"type":"continueWithPro"}"""], _recorder.Sent);
     }
 
@@ -138,6 +140,7 @@ public sealed class EpisodesModelTests
         Assert.True(_model.CanContinue);
         Assert.Equal(("The fall", "Genesis · Ep. 2", text), (_model.ContinueTitle, _model.ContinuePlace, _model.ContinueText));
         Assert.Equal((40, true), (_model.ContinueProgress, _model.IsContinueLocked));
+        Assert.Equal($"{text}, Pro", _model.ContinueName);
         Assert.Equal(["""{"type":"continue"}"""], _recorder.Sent);
     }
 
