@@ -176,8 +176,10 @@ abstract class DevelopmentFileTask : DefaultTask() {
     fun write() {
         val target = file.get().asFile
         val written = values.get()
-        val isWhole = written.values.none(String::isBlank)
+        val isWhole = written.isNotEmpty() && written.values.none(String::isBlank)
         if (isWhole) {
+            // Why: the task also runs by itself, before anything made the build folder.
+            target.parentFile.mkdirs()
             target.writer().use { writer -> Properties().apply { putAll(written) }.store(writer, null) }
         } else {
             target.delete()

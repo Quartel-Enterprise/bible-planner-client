@@ -20,6 +20,7 @@ public sealed partial class LoginDialog : RouteDialog
     private readonly StackPanel _providers = new() { Spacing = 8 };
     // Only a run from a checkout that has the test accounts' secret gets any, so an installed app never shows these.
     private readonly StackPanel _testAccounts = new() { Spacing = 8, Visibility = Visibility.Collapsed };
+    private readonly Dictionary<TestAccount, ProgressRing> _testAccountRings = new();
     private readonly Grid _waiting;
     private readonly Button _reopen;
     private readonly InfoBar _error = new() { Severity = InfoBarSeverity.Error, IsClosable = false };
@@ -74,6 +75,7 @@ public sealed partial class LoginDialog : RouteDialog
         var isWaiting = state.LoadingProvider is not null;
         // One sign-in at a time, whatever starts it: two would race for the session.
         SetSignInEnabled(!state.IsSigningIn);
+        foreach (var (account, ring) in _testAccountRings) ring.Visibility = Visible.When(account == state.LoadingTestAccount);
         // Its button goes with the wait, and the focus it had would fall out of what the dialog offers.
         var hadFocus = !isWaiting && FocusWithin.Find(_reopen) is not null;
         _waiting.Visibility = Visible.When(isWaiting);
@@ -136,12 +138,21 @@ public sealed partial class LoginDialog : RouteDialog
     private Button CreateButton(TestAccount account)
     {
         var name = _strings.Get(account == TestAccount.PRO ? "login_test_account_pro" : "login_test_account_free");
+        // Shown on the account that is signing in, which has no page in the browser to wait for.
+        var ring = new ProgressRing { Width = 16, Height = 16, Visibility = Visibility.Collapsed };
         var button = new Button
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Padding = new Thickness(16, 10, 16, 10),
-            Content = name,
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 12,
+                Children = { ring, new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center } },
+            },
         };
+        AutomationProperties.SetName(button, name);
+        _testAccountRings[account] = ring;
         button.Click += async (_, _) =>
         {
             // Before the shared code answers, or a double click would ask for two sign-ins.
