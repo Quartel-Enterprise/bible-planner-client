@@ -19,7 +19,9 @@ screen links its feature's file in `BiblePlanner.Client.csproj`. Texts only Wind
 the same format, which `scripts/check_translations.py` checks too.
 
 Android's texts that say to tap, to hold or to pick from the gallery, or that call this computer an "aparelho", get a version of
-their own there. The ones about any of the person's devices stay Android's, and so does "this device" where it fits a PC.
+their own there, in all three languages even when only one of them says so ("THIS DEVICE" is "ESTE APARELHO" in Portuguese, so
+Windows says "THIS PC"). The ones about any of the person's devices stay Android's, and so does "this device" where no language
+calls this computer an "aparelho".
 
 The reader's fonts are Android's files too, linked in `BiblePlanner.App.csproj`. `ReaderFonts` names each family as the file
 does, which for a variable font may be the name of one of its weights: any other name falls back to the system's font with no error.
