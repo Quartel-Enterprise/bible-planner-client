@@ -1,6 +1,7 @@
 /* Strings of the SwiftUI episode player: its stage, controls, transcript and settings sheets. */
 
 "title" = "%1$@ · Episode %2$ld";
+"introduction_title" = "%@ · Introduction";
 "close" = "Close player";
 "close_sheet" = "Close";
 "episode" = "Episode %ld";

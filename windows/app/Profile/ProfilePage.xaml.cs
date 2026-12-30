@@ -26,7 +26,7 @@ public sealed partial class ProfilePage : UserControl
     public ProfileModel Model { get; }
 
     /// <summary>What the page says once, such as that there is no progress to delete.</summary>
-    public event Action<string>? Notified;
+    public event Action<AppNotice>? Notified;
 
     /// <summary>Points the page at an open screen of the shared code, again after a restart.</summary>
     public ProfileModel Connect(Func<object, Task> send)
@@ -83,7 +83,7 @@ public sealed partial class ProfilePage : UserControl
     public async void Handle(ProfileAction action)
     {
         if (action.Url is { } url) await Browser.OpenAsync(url);
-        if (action.Notice is { } notice && _strings is { } strings) Notified?.Invoke(ProfileModel.NoticeText(notice, strings));
+        if (action.Notice is { } notice && _strings is { } strings) Notified?.Invoke(ProfileModel.NoticeOf(notice, strings));
     }
 
     private async void OnOpened(ProfileItem item) => await Model.OpenAsync(item);

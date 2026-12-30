@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.core.watchlink.data.datasource
 
+import com.quare.bibleplanner.core.provider.supabase.functions.invokeJson
 import com.quare.bibleplanner.core.provider.supabase.isUnauthorized
+import com.quare.bibleplanner.core.provider.supabase.signInWithTokenHash
 import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
 import com.quare.bibleplanner.core.watchlink.data.dto.WatchLinkApproveRequestDto
 import com.quare.bibleplanner.core.watchlink.data.dto.WatchLinkApproveResponseDto
@@ -9,13 +11,8 @@ import com.quare.bibleplanner.core.watchlink.data.dto.WatchLinkExchangeResponseD
 import com.quare.bibleplanner.core.watchlink.data.dto.WatchLinkStartRequestDto
 import com.quare.bibleplanner.core.watchlink.data.dto.WatchLinkStartResponseDto
 import io.github.jan.supabase.auth.Auth
-import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.functions.Functions
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 
@@ -55,12 +52,8 @@ internal class WatchLinkRemoteDataSourceImpl(
         responseSerializer = WatchLinkExchangeResponseDto.serializer(),
     )
 
-    // Why: verifying the token starts a session of the watch's own and reports it as a sign-in, as a login does.
     override suspend fun signIn(tokenHash: String) {
-        auth.verifyEmailOtp(
-            type = OtpType.Email.EMAIL,
-            tokenHash = tokenHash,
-        )
+        auth.signInWithTokenHash(tokenHash)
     }
 
     private suspend fun <Request, Response> call(
@@ -68,13 +61,13 @@ internal class WatchLinkRemoteDataSourceImpl(
         request: Request,
         requestSerializer: KSerializer<Request>,
         responseSerializer: KSerializer<Response>,
-    ): Response {
-        val response = functions.invoke(function) {
-            contentType(ContentType.Application.Json)
-            setBody(json.encodeToString(requestSerializer, request))
-        }
-        return json.decodeFromString(responseSerializer, response.bodyAsText())
-    }
+    ): Response = functions.invokeJson(
+        function = function,
+        request = request,
+        requestSerializer = requestSerializer,
+        responseSerializer = responseSerializer,
+        json = json,
+    )
 
     private companion object {
         const val START_FUNCTION = "watch-link-start"

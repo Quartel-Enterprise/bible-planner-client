@@ -17,6 +17,7 @@ import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeImageModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeMediaResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
@@ -312,7 +313,9 @@ internal class EpisodesRepositoryImpl(
     }.onFailure { throwable -> Logger.w(throwable) { "Could not read the downloaded episode, streaming it" } }
         .getOrNull()
 
-    private suspend fun loadMedia(key: EpisodeGrantKey): EpisodeMediaModel {
+    private suspend fun loadMedia(key: EpisodeGrantKey): EpisodeMediaModel = coroutineScope {
+        // Why: read beside the grant and the timeline, so the saved plan's disk read adds nothing to the wait.
+        val drawing = async { findDrawingOrNull(key) }
         val grant = fetchGrant(key)
         val languageDirectory = urlBuilder.buildLanguageDirectory(
             baseUrl = grant.baseUrl,
@@ -335,13 +338,31 @@ internal class EpisodesRepositoryImpl(
                 ),
             ),
         )
-        return mediaBuilder.build(
+        val media = mediaBuilder.build(
             dto = timelineDto,
             languageDirectory = languageDirectory,
             expiresAtEpochMillis = grant.expiresAtEpochMillis,
             audioFilePath = null,
             signUrl = signUrl,
         )
+        // Why: the system player shows the drawing the lists do; without one, the painted thumbnail the timeline names.
+        media.copy(thumbnail = drawing.await() ?: media.thumbnail)
+    }
+
+    // Why: read from what the device already has, so an episode never waits on the published plan to play.
+    private suspend fun findDrawingOrNull(key: EpisodeGrantKey): EpisodeImageModel? {
+        val result = findSavedSeriesOrNull(key.bookId) as? EpisodeSeriesResultModel.Success
+        return result
+            ?.series
+            ?.episodes
+            ?.find { episode -> episode.number == key.episode }
+            ?.drawingUrl
+            ?.let { url ->
+                EpisodeImageModel(
+                    url = url,
+                    cacheKey = url,
+                )
+            }
     }
 
     private suspend fun findOfflineSeriesOrNull(bookId: BookId): EpisodeSeriesResultModel.Success? =

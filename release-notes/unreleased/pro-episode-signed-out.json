@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "text": {
+        "en": "Opening a Pro episode without being logged in now shows what Pro offers right away, and only asks you to log in when you subscribe or restore a purchase.",
+        "pt": "Abrir um episódio do Pro sem estar logado agora mostra direto o que o Pro oferece, e o login só é pedido quando você assina ou restaura uma compra.",
+        "es": "Abrir un episodio de Pro sin haber iniciado sesión ahora muestra directamente lo que ofrece Pro, y solo te pide iniciar sesión cuando te suscribes o restauras una compra."
+      }
+    }
+  ]
+}

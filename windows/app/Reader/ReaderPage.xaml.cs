@@ -23,7 +23,10 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
 
     // Past the ruler's handle.
     private const double RulerSide = 40;
+    private const double WideBarWidth = 640;
     private readonly Thickness _padding;
+    private readonly Thickness _barPadding;
+    private readonly double _barSpacing;
     private readonly DispatcherTimer _flash = new() { Interval = FlashTime };
     private IReadOnlyList<VerseModel> _flashing = [];
     private bool _isFocusShown;
@@ -33,6 +36,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     private bool _isFollowingVoice = true;
     // A scroll still on its way, which the voice must not pull back from: where it ends says whether to follow.
     private bool _isScrolling;
+    private readonly TextFocus _textFocus;
 
     public ReaderPage(Func<object, Task> send, Func<object, Task> sendListening, AppTexts texts)
     {
@@ -41,6 +45,13 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         InitializeComponent();
         // Before anything adds to it.
         _padding = Column.Padding;
+        (_barPadding, _barSpacing) = (Bar.Padding, Bar.ColumnSpacing);
+        _textFocus = new TextFocus(this, Scroller, TextFocusLine, () => Model.Title)
+        {
+            Covered = () => BottomStack.ActualHeight + Ruler.Reserve,
+            Offset = () => Offset,
+            LineHeight = () => Model.Style.LineHeight,
+        };
         ApplyTexts(texts);
         ApplyStyle();
         ApplyReadButton();
@@ -52,7 +63,13 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         Model.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(Model.IsRead)) ApplyReadButton();
-            if (change.PropertyName == nameof(Model.IsLoaded)) ApplyStyle();
+            if (change.PropertyName == nameof(Model.ReadText)) ShowReadTip();
+            if (change.PropertyName == nameof(Model.IsLoaded))
+            {
+                ApplyStyle();
+                // One that comes under another page only takes it the first time: the page gives back what had it.
+                _textFocus.Want(Model.IsLoaded && (Visibility == Visibility.Visible || !_textFocus.HasTaken));
+            }
             // Which chapter the button is for.
             if (change.PropertyName == nameof(Model.Title)) Listening.Refresh();
         };
@@ -71,6 +88,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         _placement.Tick += (_, _) => PlacePanel();
         SizeChanged += (_, size) =>
         {
+            FitBar(size.NewSize.Width >= WideBarWidth);
             var wasBeside = size.PreviousSize.Width >= PanelBesideWidth;
             if (_panel is not null && (wasBeside != size.NewSize.Width >= PanelBesideWidth || !wasBeside)) PlacePanel();
         };
@@ -116,7 +134,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         var annotations = strings.Get("annotations_title");
         AutomationProperties.SetName(AnnotationsButton, annotations);
         ToolTipService.SetToolTip(AnnotationsButton, annotations);
-        ManageButton.Content = strings.Get("read_manage_bible_versions");
+        ManageButton.Content = strings.Get("windows_choose_version");
         RetryButton.Content = strings.Get("read_retry");
         PreviousLabel.Text = strings.Get("read_previous_chapter");
         NextLabel.Text = strings.Get("read_next_chapter");
@@ -178,6 +196,20 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
             side,
             _padding.Bottom + BottomStack.ActualHeight + Ruler.Reserve);
     }
+
+    // The title keeps its place in a narrow window: the read button gives up its words, which the end of the text has too.
+    private void FitBar(bool isWide)
+    {
+        // The title stays in line with the text.
+        Bar.Padding = isWide ? _barPadding : new Thickness(_barPadding.Left, _barPadding.Top, 12, _barPadding.Bottom);
+        Bar.ColumnSpacing = isWide ? _barSpacing : 4;
+        ReadLabel.Visibility = BiblePlanner.App.Visible.When(isWide);
+        ShowReadTip();
+    }
+
+    // Only while the button doesn't say it already.
+    private void ShowReadTip() =>
+        ToolTipService.SetToolTip(ReadButton, ReadLabel.Visibility == Visibility.Visible ? null : Model.ReadText);
 
     private void ApplyReadButton() => ReadButton.Style = (Style)Application.Current.Resources[
         Model.IsRead ? "DefaultButtonStyle" : "AccentButtonStyle"];

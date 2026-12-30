@@ -21,6 +21,8 @@ public sealed partial class LoginNudgeDialog : RouteDialog
         DefaultButton = ContentDialogButton.Primary;
         _dontShowAgain = new CheckBox { Content = strings.Get("login_sync_nudge_dont_show_again") };
         _dontShowAgain.Click += async (_, _) => await send(LoginNudgeEvents.SetDontShowAgain(_dontShowAgain.IsChecked == true));
+        // The way to never see it again.
+        PassFirstFocusOver(_dontShowAgain);
         Content = new StackPanel
         {
             Spacing = 12,

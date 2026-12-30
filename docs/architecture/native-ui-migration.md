@@ -911,7 +911,7 @@ what is pushed over it. `EpisodeLinkPresenter` (the shared `EpisodeLinkViewModel
 slug (`FindEpisodeBookId`) and the episode in its series, then starts it itself, at the link's point and in its audio
 (`EpisodePlaybackStarter.startAt`; one already loaded to go on only moves to that point), and opens its player, which
 finds it playing. Otherwise it holds the locked state (a Pro episode for a free or signed-out person: "Conhecer o Pro"
-opens the paywall through the same access gate as a tap, "Ouvir o episódio 0" plays the free introduction) or the
+opens the paywall through the same access gate as a tap, "Ouvir a introdução" plays the free introduction) or the
 unavailable one (no such book or episode, or not published: "Ver episódios" leaves for the Episodes tab). A series
 that couldn't load (offline) shows the Episodes tab's own failure with its retry instead, so an outage never reads as a
 missing episode; only a Pro episode waits for the subscription to be known. The paywall
@@ -974,7 +974,7 @@ is a panel route too, owned by the Episodes tab as a book is by Books (`tabOfKin
 only while its tab is the selected one, and `ScreenControls.isPanel` tells it so): beside the list on the desktop with a
 close button, in the tab's place below. Its ViewModel closes the open series before opening another. The series card
 of a book's page (`BookEpisodesSectionPresenter`) opens the series over the book, where it is a framed screen of its
-own with the breadcrumb back to it. A locked episode opens the paywall, under the login warning when signed out, and an
+own with the breadcrumb back to it. A locked episode opens the paywall, signed out too, and an
 episode that fails to play says so in the root snackbar.
 
 An episode opens its watch page (`src/features/episodes/EpisodePlayerScreen.tsx`, over `EpisodePlayerPresenter`, board
@@ -1558,8 +1558,8 @@ iOS's, which builds the `macosArm64` framework for the Mac SDK.
   layout that crosses a width class or the width of the pane beside a list schedules the render for the next turn
   (`renderAfterLayout`), and until then `layoutPages` places the pages by the window's new size.
 
-The `macos-app` job of the `ios-app` workflow builds it on every pull request, Debug and unsigned (see
-[CI](../ci.md#ios-app-build)). The Now Playing controls (`NowPlayingControls` in `appleMain` of
+The `macos-app` job of the `ios-app` workflow builds it on every push to `main` and on a pull request labeled
+`run-apple-builds`, Debug and unsigned (see [CI](../ci.md#ios-app-build)). The Now Playing controls (`NowPlayingControls` in `appleMain` of
 `:core:chapter_listening`, which both media sessions share) and StoreKit's review prompt (`StoreKitReviewRequester`,
 handed to `initializeKoinForMacos`) work on the Mac as on iOS, and so do crash reports, analytics and remote config:
 the target links Firebase's `FirebaseCore`, `FirebaseCrashlytics`, `FirebaseAnalyticsCore` and `FirebaseRemoteConfig`

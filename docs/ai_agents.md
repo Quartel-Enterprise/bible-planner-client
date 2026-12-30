@@ -43,6 +43,31 @@ needed (the screenshot, the check), and again before you report the task done: s
 once, and each copy left running stays in the user's Dock. The same goes for a simulator, an emulator,
 a dev server or a browser tab you started.
 
+Look at the apps without computer use. Its approvals last one session, so every session that uses it stops
+to ask the user:
+
+- **Android and Wear OS**: drive the emulator with `adb` alone (`shell input`, `shell uiautomator dump`,
+  `exec-out screencap -p`), as [task-emulator.md](../.claude/skills/task-emulator.md) sets it up. That file
+  copies a phone (`Pixel_9`): for the Wear OS app, copy a Wear OS AVD the same way, asking the user which one
+  when `emulator -list-avds` shows none.
+- **iOS, iPadOS and watchOS**: use the iOS Simulator tool (`mcp__Claude_Code_iOS_Simulator__control`), which asks once
+  per simulator. So, unlike on Android, a task shares the simulators already on the Mac instead of creating
+  its own: each new one is a new request.
+  - Name one of these in `device`: `iPhone 18 Pro`, `iPhone 17e` when the first is in use,
+    `iPad Air 11-inch (M4)` for the iPad, `iPhone Duo` only for its postures, `Apple Watch Series 12 (46mm)`
+    for the watch app and `Apple Watch SE 3 (40mm)` for its smallest screen, or when the first is in use. If all that fit are
+    in use, take another one that Xcode installed. If the Mac has none that fits, ask the user. The
+    `Store screenshots …` simulators belong to the scripts that make them.
+  - A simulator that is already booted (`xcrun simctl list devices booted`) is in use, by another session or
+    by the user: leave it alone. Shut down the one you booted (`xcrun simctl shutdown <udid>`) as soon as you
+    have what you needed.
+  - The user's app and data may be on it: install over the app, and never uninstall it or erase the simulator.
+  - When the user declines a request or leaves it unanswered, don't reach the simulator another way.
+- **Mac**: photograph the app's window alone with `screencapture -x -o -l <window number>`, as
+  [capture-mac.sh](../scripts/store-screenshots/capture-mac.sh) does. `CGWindowListCopyWindowInfo` gives the
+  number of the window of the process you launched.
+- **Web**: use the browser tools on the dev server.
+
 Run every heavy build (`./gradlew`, `xcodebuild`, `scripts/readme-hero/generate.sh`) through
 `./scripts/heavy-check.sh <command>`, in the background. It queues the builds of every checkout of this
 Mac, Blitz Split's included: two or three Gradle and Kotlin/Native daemons side by side swap, and a

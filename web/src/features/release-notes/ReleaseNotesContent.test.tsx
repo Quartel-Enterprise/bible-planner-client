@@ -123,7 +123,7 @@ describe('ReleaseNotesContent', () => {
       </I18nProvider>,
     )
 
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Notas de Atualização')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Notas de atualização')
     expect(screen.getByText('3 dias atrás')).toBeTruthy()
   })
 })

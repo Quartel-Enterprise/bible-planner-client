@@ -5,7 +5,7 @@ import { CheckDot } from '@/components/CheckDot'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMessages } from '@/i18n/I18nProvider'
-import type { EpisodePlayerMessages, EpisodesMessages } from '@/i18n/messages'
+import { INTRODUCTION, type EpisodePlayerMessages, type EpisodesMessages } from '@/i18n/messages'
 import { cn } from '@/lib/utils'
 import { EpisodePlayerTranscript } from './EpisodePlayerTranscript'
 import { EpisodeTile } from './EpisodeArt'
@@ -15,6 +15,7 @@ import { rowStateText } from './format'
 
 /** What a row says under its title: the chapters it covers, or that it introduces the book. */
 function rowDetails(row: EpisodeRow, bookName: string, player: EpisodePlayerMessages, episodes: EpisodesMessages) {
+  if (row.number === INTRODUCTION) return episodes.partIntroduction
   return chaptersText(bookName, row.firstChapter, row.lastChapter, player) ?? episodes.partIntroduction
 }
 
@@ -77,7 +78,9 @@ const SeriesRow = memo(function SeriesRow({
               {kicker}
             </span>
           )}
-          <span className="line-clamp-2 text-[15px] leading-5 font-semibold">{`${String(row.number)}. ${row.title}`}</span>
+          <span className="line-clamp-2 text-[15px] leading-5 font-semibold">
+            {row.number === INTRODUCTION ? row.title : `${String(row.number)}. ${row.title}`}
+          </span>
           <span className="truncate text-[13px] text-muted-foreground">
             {rowDetails(row, bookName, strings, episodes)}
           </span>

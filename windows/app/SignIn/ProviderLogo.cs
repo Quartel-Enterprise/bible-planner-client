@@ -2,7 +2,6 @@ using BiblePlanner.Client.SignIn;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
@@ -24,14 +23,12 @@ internal static class ProviderLogo
 
     public static FrameworkElement Of(LoginProvider provider)
     {
-        if (provider == LoginProvider.APPLE) return new PathIcon { Data = GeometryOf(Apple), Width = 20, Height = 22 };
+        if (provider == LoginProvider.APPLE) return new PathIcon { Data = Drawings.GeometryOf(Apple), Width = 20, Height = 22 };
         var canvas = new Canvas { Width = 22, Height = 22 };
         foreach (var (color, data) in Google)
         {
-            canvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path { Data = GeometryOf(data), Fill = new SolidColorBrush(color) });
+            canvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path { Data = Drawings.GeometryOf(data), Fill = new SolidColorBrush(color) });
         }
         return new Viewbox { Width = 20, Height = 20, Child = canvas };
     }
-
-    private static Geometry GeometryOf(string data) => (Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry), data);
 }

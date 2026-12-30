@@ -11,7 +11,6 @@ internal class LoginWarningReasonTest {
         LoginWarningReason.ChapterStudy,
         LoginWarningReason.AiChat,
         LoginWarningReason.ChapterListening,
-        LoginWarningReason.Episodes,
         LoginWarningReason.Preferences.Theme,
         LoginWarningReason.Preferences.Language,
         LoginWarningReason.Preferences.StudySuggestion,
@@ -46,7 +45,6 @@ internal class LoginWarningReasonTest {
                 "chapter_study",
                 "ai_chat",
                 "chapter_listening",
-                "episodes",
                 "preferences_theme",
                 "preferences_language",
                 "preferences_study_suggestion",
@@ -54,6 +52,18 @@ internal class LoginWarningReasonTest {
             ),
             keys,
         )
+    }
+
+    @Test
+    fun `GIVEN the retired episodes key WHEN restoring the reason THEN restores the purchase one`() {
+        // Given
+        val key = "episodes"
+
+        // When
+        val restored = LoginWarningReason.fromKey(key)
+
+        // Then
+        assertEquals(LoginWarningReason.Purchase, restored)
     }
 
     @Test

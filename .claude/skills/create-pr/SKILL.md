@@ -360,6 +360,23 @@ flows or the UI test infrastructure. The UI tests don't run on every pull reques
 [docs/ci.md](../../../docs/ci.md#tests-off-the-pull-request-path)): with the label they run on every
 push, and `merge-when-green` waits for them.
 
+Pass `--label run-apple-builds` only when nothing but a Mac can check the change, and say in the
+final report that you did. The macOS jobs of `ios-app` (`xcode-build`, `macos-app`, `watch-app`)
+don't run on a pull request without it (see [docs/ci.md](../../../docs/ci.md#ios-app-build)):
+`main`'s run builds the merged change, and a break there costs one more pull request. With the label
+the pull request waits for GitHub's few macOS runners on every push, often for an hour or more, and
+takes them from `main`'s run, which is the wait the label exists to avoid. So it is never a default,
+and not for a change to Swift or Kotlin that both apps compile, however large. It is for:
+
+- a bump of Kotlin, of the Xcode the jobs select or of a Swift package;
+- a change to `ios-app.yml`, its actions or its scripts, or to the Xcode project's targets and build
+  phases;
+- code that only one Apple target compiles and no local build covered: a `macosMain` or `iosMain`
+  source set, the watch app, Swift under an `#if os(…)`.
+
+When you built the Apple app the change touches on this Mac, that build already checked it: leave the
+label out.
+
 If `gh` is not installed, ask the user before installing it (`brew install gh`, then
 `gh auth status || gh auth login`).
 
@@ -393,12 +410,9 @@ gh pr edit --add-label merge-when-green
 
 The workflow squash merges the pull request once every check on its head commit has passed and
 every review conversation is resolved, including the checks of the fix commit the opening
-`ai-review` pushes. One check doesn't hold it: a macOS job of `ios-app` that no runner took, when a
-job that passed built what the pull request changes (`macos-app` and `watch-app` can both be missing
-next to a green `xcode-build`). The workflow then merges
-without it and says so in a comment (see
-[docs/ci.md](../../../docs/ci.md#a-macos-job-no-runner-took)), so don't merge past such a job by
-hand, and wait when the workflow waits for it. The label is this project's merge, not GitHub's
+`ai-review` pushes. The macOS jobs of `ios-app` are skipped unless the pull request is labeled
+`run-apple-builds`, and with that label the workflow waits for them like any other check: don't merge
+past one by hand. The label is this project's merge, not GitHub's
 auto-merge: don't call `set_auto_merge` or `gh pr merge --auto`. That merge happens minutes later, so
 wait for it without blocking the turn, in one of the three ways below. Before ending the turn, tell
 the user the label and the wait are on, and that the task gets cleaned up once the merge happens.
@@ -456,9 +470,9 @@ for _ in $(seq 120); do
     # gate holding the checks for the review's open threads. merge-when-green's own runs don't count,
     # but only when cancelled (a newer run replaced it): its failure is a missing token or a merge
     # GitHub refused (a conflict with main), which keeps the label and leaves no comment. A macOS job
-    # of ios-app cancelled without a runner is one none took: rerun-unassigned-jobs.yml runs it again,
-    # and merge-when-green.yml merges without it when it can. One cancelled on a runner (its timeout,
-    # a person) still counts, and so does one whose runner can't be read.
+    # of ios-app, which only a pull request labeled run-apple-builds runs, cancelled without a runner
+    # is one none took: rerun-unassigned-jobs.yml runs it again. One cancelled on a runner (its
+    # timeout, a person) still counts, and so does one whose runner can't be read.
     gh pr checks "$pr" --json name,workflow,bucket,link -q '.[]
       | select(.bucket == "fail" or .bucket == "cancel")
       | select(((.name | startswith("review-gate")) and .bucket == "fail") | not)
@@ -522,12 +536,10 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
       `origin/main` into the branch meanwhile, as in "Resolving a conflict with `main`" below: the
       branch then has the merged workflow, which the token can merge.
     - GitHub refused the merge for another reason: tell the user what the run says, and stop.
-  - `xcode-build`, `macos-app` or `watch-app` cancelled with no step run: no macOS runner took it (see
-    [docs/ci.md](../../../docs/ci.md#a-macos-job-no-runner-took)). Don't re-run it by hand:
-    `rerun-unassigned-jobs` does, twice, then `retry-unassigned-jobs` every 15 minutes while the
-    macOS queue is quiet, and `merge-when-green` merges without the job after its first wait when
-    a job that passed built the change (never without both `xcode-build` and `macos-app`, and
-    without `watch-app` only when `xcode-build` passed). Wait again as above.
+  - `xcode-build`, `macos-app` or `watch-app` cancelled with no step run, on a pull request labeled
+    `run-apple-builds`: no macOS runner took it (see
+    [docs/ci.md](../../../docs/ci.md#macos-runners)). Don't re-run it by hand yet:
+    `rerun-unassigned-jobs` does, twice. Wait again as above.
   - Any other check: read its failed log (`gh run view <run> --log-failed`), reproduce the failure
     locally on the failing module or task alone, through `heavy-check.sh` (`:<module>:jvmTest`, the
     failing `compileKotlin*` or `lintDebug` task, a UI test on the task's emulator as
@@ -571,12 +583,13 @@ When the loop exits, or a PR event or `<ci-monitor-event>` says the same:
   Otherwise a check is stuck pending, or no workflow completion is left to start
   `merge-when-green`. Report the pending checks (`gh pr checks <pr>`) and stop; the label
   stays on. With Auto-fix on, a cancelled check also shows up only here: re-run it once
-  (`gh run rerun <run> --failed`) and start the loop again instead of stopping. A macOS job of
-  `ios-app` that no runner took is the exception: `merge-when-green` waits for it for a reason its
-  run prints (see [docs/ci.md](../../../docs/ci.md#a-macos-job-no-runner-took)), and `retry-unassigned-jobs` re-runs it when the macOS queue is quiet. Don't re-run it
-  by hand: tell the user what it waits for, and start the loop again, once. After a second two
-  hours with the job still without a runner, report that and stop: the scheduled retry goes on
-  without the session.
+  (`gh run rerun <run> --failed`) and start the loop again instead of stopping. So does, with
+  Auto-fix on or off, a macOS job of `ios-app` no runner took after `rerun-unassigned-jobs` used its
+  two re-runs up: the loop never takes it for a failure, so re-run it once here. After
+  a second two hours with the job still without a runner, tell the user, and ask whether to take the
+  `run-apple-builds` label off and merge `origin/main` into the branch: the new head's run skips the
+  macOS jobs, so the pull request merges and the build is left to `main`'s run. Taking the label off
+  without a push merges nothing, since the cancelled checks stay on the head commit.
 
 Resolving a conflict with `main`, whether `<ci-monitor-event>`, `mergeable` or a failed
 `merge-when-green` run reported it: merge `origin/main` into the branch (a merge commit, never a

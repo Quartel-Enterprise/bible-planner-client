@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "text": {
+        "en": "In Episodes, the first one of each book is now called \"Introduction\", instead of \"Ep. 0\".",
+        "pt": "Em Episódios, o primeiro de cada livro agora se chama \"Introdução\", em vez de \"Ep. 0\".",
+        "es": "En Episodios, el primero de cada libro ahora se llama \"Introducción\", en lugar de \"Ep. 0\"."
+      }
+    }
+  ]
+}

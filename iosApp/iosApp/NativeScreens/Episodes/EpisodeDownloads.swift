@@ -40,7 +40,7 @@ struct EpisodeRowDownloadControl: View {
         }
         .removalConfirmation(
             title: strings.text("download_remove_title"),
-            message: strings.format("download_remove_message", Int(episodeNumber)),
+            message: strings.downloadRemoveMessage(episodeNumber),
             isPresented: $isConfirmingRemoval,
             strings: strings,
             onRemove: onRemove
@@ -191,7 +191,7 @@ private struct EpisodeDownloadItemRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             DownloadIconButton(
-                label: strings.format("downloads_remove_item", item.bookName, Int(item.episodeNumber)),
+                label: strings.downloadRemoveLabel(item),
                 action: onRemove
             ) {
                 Image(systemName: "trash")

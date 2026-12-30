@@ -6,7 +6,7 @@ Captures a user without Pro trying to play a Pro episode, or to download any epi
 
 ## When it fires
 
-A locked episode is tapped, from its row (on the series screen or in the player's series list), from a continue button or from the player's next episode, or a row's download button is tapped without Pro (`source = "download"`). The paywall opens (`source = "episodes"`), and when signed out the login warning goes over it (`reason = "episodes"`).
+A locked episode is tapped, from its row (on the series screen or in the player's series list), from a continue button or from the player's next episode, or a row's download button is tapped without Pro (`source = "download"`). The paywall opens (`source = "episodes"`), signed out too: it asks to log in once the person subscribes or restores a purchase.
 
 On the watch, the player opened on a Pro episode without Pro. It opens no paywall: it offers to open it on the phone.
 
@@ -22,9 +22,9 @@ On the watch, the player opened on a Pro episode without Pro. It opens no paywal
 |---|---|---|---|
 | `book_id` | string | `gen` | The book of the series, its `BookId` lowercased |
 | `episode_number` | int | `3` | The locked episode |
-| `reason` | string | `not_pro` | Why it was locked: `signed_out` (no account, so the login warning shows too) \| `not_pro` (signed in without Pro) |
+| `reason` | string | `not_pro` | Why it was locked: `signed_out` (no account) \| `not_pro` (signed in without Pro) |
 | `source` | string | `download` | Only sent when a download was tapped (`download`); absent when an episode was played |
 
 ## Notes
 
-- Related: [paywall_viewed](paywall_viewed.md) with `source = "episodes"`, [login_warning_shown](login_warning_shown.md) with `reason = "episodes"`.
+- Related: [paywall_viewed](paywall_viewed.md) with `source = "episodes"`.

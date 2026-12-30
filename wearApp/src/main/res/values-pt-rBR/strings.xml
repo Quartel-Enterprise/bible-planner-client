@@ -65,7 +65,7 @@
     <string name="wear_connect_failed_title">Não foi possível conectar</string>
     <string name="wear_connect_failed_message">Algo deu errado. Tente de novo.</string>
     <string name="wear_session_ended_title">Você saiu da conta</string>
-    <string name="wear_session_ended_message">Os dados deste relógio foram apagados.</string>
+    <string name="wear_session_ended_message">Os dados deste relógio foram excluídos.</string>
     <string name="wear_session_ended_button">Conectar de novo</string>
     <plurals name="wear_code_valid_minutes">
         <item quantity="one">Vale %1$d minuto</item>

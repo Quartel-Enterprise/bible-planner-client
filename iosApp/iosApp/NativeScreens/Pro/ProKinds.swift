@@ -50,6 +50,20 @@ enum PremiumFeatureKind: Hashable {
     }
 }
 
+enum ProPerkKind: String {
+    case dayStudy = "DAY_STUDY"
+    case chat = "CHAT"
+    case listening = "LISTENING"
+    case adFree = "AD_FREE"
+
+    init?(_ perk: ProPerk) {
+        self.init(rawValue: perk.name)
+    }
+
+    /// The perk's part of its string key, `subscription_perk_<key>`.
+    var key: String { rawValue.lowercased() }
+}
+
 enum PlanKind: String {
     case monthly = "Monthly"
     case annual = "Annual"

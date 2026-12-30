@@ -187,6 +187,7 @@ val episodesModule = module {
             fileStore = get(),
             remoteDataSource = get(),
             seriesFetcher = get(),
+            seriesMapper = get(),
             accessRequester = get(),
             mediaBuilder = get(),
             urlBuilder = get(),

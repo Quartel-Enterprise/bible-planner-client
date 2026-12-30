@@ -118,8 +118,8 @@ public sealed class VerseSelectionModelTests
         var strings = Recorder.Texts(locale).Strings;
 
         Assert.NotEqual(
-            new DeleteColorAction("deleted", KeptHighlights: true).Text(strings),
-            new DeleteColorAction("deleted", KeptHighlights: false).Text(strings));
+            new DeleteColorAction("deleted", KeptHighlights: true).ToNotice(strings),
+            new DeleteColorAction("deleted", KeptHighlights: false).ToNotice(strings));
         foreach (var name in new[] { "windows_color_hue", "windows_color_saturation", "windows_color_lightness", "delete_highlight_color_title", "verse_selection_color_rgb_error" })
             Assert.NotEqual("", strings.Get(name));
     }

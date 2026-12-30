@@ -2,6 +2,7 @@ package com.quare.bibleplanner.android.feature.books
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -87,7 +88,7 @@ class BooksColumnCountTest {
             layoutFormat = layoutFormat,
             isWide = isWide,
             foldColumns = foldHalfWidth?.let { halfWidth ->
-                BooksFoldColumns(
+                FoldListColumns(
                     startPadding = 16.dp,
                     endPadding = 16.dp,
                     columnWidth = halfWidth,

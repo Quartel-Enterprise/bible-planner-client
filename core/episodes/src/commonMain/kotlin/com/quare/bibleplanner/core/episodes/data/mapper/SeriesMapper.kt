@@ -20,10 +20,8 @@ internal class SeriesMapper(
         bookId: BookId,
         dto: SeriesDto,
     ): EpisodeSeriesModel {
-        // Why: the folder's own name, whatever case the server wrote the book in.
-        val bookSlug = bookSlugMapper.toSlug(bookId)
         // Why: read once, so every episode of the series points at the same origin.
-        val baseUrl = mediaOrigin.baseUrl
+        val bookDirectory = buildBookDirectoryOrNull(bookId)
         return EpisodeSeriesModel(
             bookId = bookId,
             episodeCount = dto.episodeCount,
@@ -31,25 +29,30 @@ internal class SeriesMapper(
             episodes = dto.episodes
                 .map { episode ->
                     toEpisode(
-                        thumbnailDirectory = baseUrl?.let { origin ->
-                            buildThumbnailDirectory(
-                                baseUrl = origin,
-                                bookSlug = bookSlug,
-                                dto = episode,
-                            )
-                        },
+                        bookDirectory = bookDirectory,
                         dto = episode,
                     )
                 }.filter { episode -> episode.languages.isNotEmpty() }
                 .sortedBy(EpisodeModel::number),
-            coverUrl = baseUrl?.let { origin ->
-                dto.cover
-                    ?.trim()
-                    ?.trim('/')
-                    ?.takeIf(String::isNotEmpty)
-                    ?.let { cover -> "$origin/$PODCASTS_FOLDER/$bookSlug/$cover" }
-            },
+            coverUrl = buildPictureUrlOrNull(
+                bookDirectory = bookDirectory,
+                path = dto.cover,
+            ),
         )
+    }
+
+    // Why: a download reads the drawing of one episode, with no need for the rest of its series.
+    fun toDrawingUrlOrNull(
+        bookId: BookId,
+        dto: SeriesEpisodeDto,
+    ): String? = buildPictureUrlOrNull(
+        bookDirectory = buildBookDirectoryOrNull(bookId),
+        path = dto.thumbnail,
+    )
+
+    // Why: the folder's own name, whatever case the server wrote the book in; null while the origin isn't known.
+    private fun buildBookDirectoryOrNull(bookId: BookId): String? = mediaOrigin.baseUrl?.let { origin ->
+        "$origin/$PODCASTS_FOLDER/${bookSlugMapper.toSlug(bookId)}"
     }
 
     // Why: a part names its first and last episode; one written any other way can't be placed, so it's left out.
@@ -71,37 +74,48 @@ internal class SeriesMapper(
 
     // Why: a language this app can't show (none today) is dropped rather than offered in the picker.
     private fun toEpisode(
-        thumbnailDirectory: String?,
+        bookDirectory: String?,
         dto: SeriesEpisodeDto,
-    ): EpisodeModel = EpisodeModel(
-        number = dto.number,
-        chapters = toChapters(dto.chapters),
-        version = dto.version,
-        languages = dto.languages
-            .mapNotNull { (tag, details) ->
-                languageMapper.fromTag(tag)?.let { language ->
-                    language to EpisodeLanguageDetailsModel(
-                        title = details.title,
-                        durationSeconds = details.seconds,
-                        thumbnailUrl = thumbnailDirectory?.let { directory -> "$directory/$tag/$THUMBNAIL_FILE" },
-                    )
-                }
-            }.toMap(),
-    )
-
-    // Why: the Worker serves a thumbnail with no grant at <origin>/podcasts/<book>/<NN>/v<k>/<language>/thumbnail.webp.
-    private fun buildThumbnailDirectory(
-        baseUrl: String,
-        bookSlug: String,
-        dto: SeriesEpisodeDto,
-    ): String {
-        val path = dto.path
-            ?.trim()
-            ?.trim('/')
-            ?.takeIf(String::isNotEmpty)
-            ?: buildFallbackPath(dto)
-        return "$baseUrl/$PODCASTS_FOLDER/$bookSlug/$path"
+    ): EpisodeModel {
+        val drawingUrl = buildPictureUrlOrNull(
+            bookDirectory = bookDirectory,
+            path = dto.thumbnail,
+        )
+        val versionPath = dto.path.toPathOrNull() ?: buildFallbackPath(dto)
+        return EpisodeModel(
+            number = dto.number,
+            chapters = toChapters(dto.chapters),
+            version = dto.version,
+            drawingUrl = drawingUrl,
+            languages = dto.languages
+                .mapNotNull { (tag, details) ->
+                    languageMapper.fromTag(tag)?.let { language ->
+                        language to EpisodeLanguageDetailsModel(
+                            title = details.title,
+                            durationSeconds = details.seconds,
+                            thumbnailUrl = drawingUrl ?: buildPictureUrlOrNull(
+                                bookDirectory = bookDirectory,
+                                path = "$versionPath/$tag/$PAINTED_THUMBNAIL_FILE",
+                            ),
+                        )
+                    }
+                }.toMap(),
+        )
     }
+
+    // Why: the Worker serves a cover, a drawing and a painted thumbnail with no grant, each under its book's folder.
+    private fun buildPictureUrlOrNull(
+        bookDirectory: String?,
+        path: String?,
+    ): String? {
+        val picturePath = path.toPathOrNull()
+        return if (bookDirectory == null || picturePath == null) null else "$bookDirectory/$picturePath"
+    }
+
+    private fun String?.toPathOrNull(): String? = this
+        ?.trim()
+        ?.trim('/')
+        ?.takeIf(String::isNotEmpty)
 
     // Why: a series.json without the version's folder names it "<NN>/v<k>", as the function does for its grants.
     private fun buildFallbackPath(dto: SeriesEpisodeDto): String =
@@ -109,7 +123,7 @@ internal class SeriesMapper(
 
     private companion object {
         const val EPISODE_NUMBER_DIGITS = 2
-        const val THUMBNAIL_FILE = "thumbnail.webp"
+        const val PAINTED_THUMBNAIL_FILE = "thumbnail.webp"
         const val PART_BOUNDS = 2
     }
 }

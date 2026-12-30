@@ -64,7 +64,9 @@ Keep each comment true after the bump, and drop a workaround whose reason the bu
   A Kotlin release can also move the Xcode SDK its Apple platform libraries come from (Kotlin 2.5
   needs Xcode 27 for macOS): when a CI link fails on `Undefined symbols` of Apple frameworks, move the
   five jobs that build an Apple app together to the runner label of that Xcode (see docs/ci.md,
-  "macOS runners").
+  "macOS runners"). No pull request links for Apple unless it is labeled `run-apple-builds`: label the
+  one that bumps Kotlin, the Xcode or a Swift package (see docs/ci.md, "When to ask for the Apple
+  builds").
 - A library built with a newer **Kotlin** than the catalog's pulls that Kotlin's `kotlin-stdlib`,
   which the older compiler can't read: the JS build fails with "Missing stdlib class" (Coil 3.7.0
   needed Kotlin 2.5). When Kotlin stays behind, keep such a library on its old release too, and

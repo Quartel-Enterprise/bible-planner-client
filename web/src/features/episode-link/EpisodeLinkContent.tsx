@@ -61,7 +61,7 @@ export function EpisodeLinkContent({ view, onProClick, onIntroClick, onSeeEpisod
         <Button onClick={onProClick}>{strings.learnPro}</Button>
         {view.introEpisodeNumber !== null && (
           <Button variant="outline" onClick={onIntroClick}>
-            {strings.listenIntro(view.introEpisodeNumber)}
+            {strings.listenIntro}
           </Button>
         )}
       </div>

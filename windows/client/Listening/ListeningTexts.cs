@@ -38,8 +38,8 @@ internal static class ListeningTexts
     {
         { Status: ListeningStatus.PREPARING } => strings.Get("read_listening_preparing"),
         { Status: ListeningStatus.INTERRUPTED } => strings.Get("read_listening_interrupted_title"),
-        { Status: ListeningStatus.FINISHED } => strings.Get("read_listening_mini_finished"),
-        { Status: ListeningStatus.PAUSED, VerseCount: 0 } => strings.Get("read_listening_mini_not_loaded"),
+        { Status: ListeningStatus.FINISHED } => strings.Get("windows_listening_finished"),
+        { Status: ListeningStatus.PAUSED, VerseCount: 0 } => strings.Get("windows_listening_not_loaded"),
         { Status: ListeningStatus.PAUSED } => strings.Get("read_listening_mini_paused", session.Remaining),
         { Day: { } day } => strings.Get("read_listening_mini_day", day.Chapter, day.ChapterCount, session.Remaining),
         _ => strings.Get("read_listening_mini_playing", session.Version, session.Remaining),

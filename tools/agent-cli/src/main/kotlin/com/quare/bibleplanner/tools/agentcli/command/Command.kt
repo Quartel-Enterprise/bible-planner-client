@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.tools.agentcli.command
 
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlin.time.Duration
@@ -85,6 +86,12 @@ sealed interface Command {
         val isApp: Boolean,
     ) : Command {
         override val changesScreen: Boolean = false
+    }
+
+    data class SignIn(
+        val account: TestAccount,
+    ) : Command {
+        override val changesScreen: Boolean = true
     }
 
     data object Log : Command {

@@ -29,7 +29,8 @@ import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStu
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyUiState
 import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
-private val halfPadding = 24.dp
+// Why: the margin of a foldable's half, standing like a laptop or opened like a book.
+internal val halfPadding = 24.dp
 private val columnSpacing = 24.dp
 
 /*

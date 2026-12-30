@@ -23,6 +23,7 @@ public sealed partial class ReportDialog : RouteDialog
         CloseButtonText = strings.Get("sheet_close");
         DefaultButton = ContentDialogButton.Primary;
         var address = new SupportAddress(strings, CopyAsync);
+        PassFirstFocusOver(address.CopyButton);
         address.Show(report.Address);
         Content = new StackPanel
         {

@@ -1,3 +1,4 @@
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Help;
 using BiblePlanner.Client.Studies;
 using Xunit;
@@ -248,11 +249,14 @@ public sealed class StudyModelTests
     }
 
     [Theory]
-    [InlineData("offline", 0, "You're offline right now, so the study can't be generated.")]
-    [InlineData("limitReached", 0, "You've used all your free analyses.")]
-    [InlineData("new", 0, null)]
-    public void Says_what_happened(string type, int count, string? text) =>
-        Assert.Equal(text, new StudyNotice(type, count).Text(Recorder.Texts().Strings));
+    [InlineData("offline", 0, NoticeKind.Error, "You're offline right now, so the study can't be generated.")]
+    [InlineData("limitReached", 0, NoticeKind.Information, "You've used all your free analyses.")]
+    public void Says_what_happened(string type, int count, NoticeKind kind, string text) =>
+        Assert.Equal(new AppNotice(kind, text), new StudyNotice(type, count).ToNotice(Recorder.Texts().Strings));
+
+    [Fact]
+    public void Says_nothing_of_what_it_does_not_know() =>
+        Assert.Null(new StudyNotice("new").ToNotice(Recorder.Texts().Strings));
 
     [Fact]
     public void Has_every_text_in_every_language()
@@ -265,7 +269,7 @@ public sealed class StudyModelTests
                 foreach (var phase in wording.Phases) Assert.NotEmpty(strings.Get(wording.Name(phase)));
                 Assert.NotEmpty(strings.Get(wording.GeneratingTitle));
             }
-            Assert.NotNull(new StudyNotice("wait", 2).Text(strings));
+            Assert.NotNull(new StudyNotice("wait", 2).ToNotice(strings));
         }
     }
 

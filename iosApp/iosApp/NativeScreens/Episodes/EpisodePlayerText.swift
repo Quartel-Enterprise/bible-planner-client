@@ -111,11 +111,14 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
     }
 
     func title(_ state: EpisodePlayerUiStateLoaded) -> String {
-        format("title", state.bookName, Int(state.episodeNumber))
+        isIntroduction(state.episodeNumber)
+            ? format("introduction_title", state.bookName)
+            : format("title", state.bookName, Int(state.episodeNumber))
     }
 
+    /// "Episode 3", or "Introduction" for the one before the first.
     func episode(_ number: Int32) -> String {
-        format("episode", Int(number))
+        isIntroduction(number) ? text("introduction") : format("episode", Int(number))
     }
 
     /// "Genesis 1–2 · Episode 3 of 12", or only the episode for an introduction that covers no chapter.
@@ -140,14 +143,21 @@ struct EpisodePlayerText: Equatable, LocalizedStringTable {
 
     /// "Episode 3 of 12", or only the episode until the series' length is known.
     private func episodeLabel(_ state: EpisodePlayerUiStateLoaded) -> String {
-        state.episodeCount.map { count in
+        if isIntroduction(state.episodeNumber) { return episode(state.episodeNumber) }
+        return state.episodeCount.map { count in
             format("episode_of", Int(state.episodeNumber), Int(count.int32Value))
         } ?? episode(state.episodeNumber)
     }
 
-    /// "Genesis 1–2", where an episode of the series list sits in the book; an introduction covers none.
+    /// "3. The fall"; the row of an introduction says what it is under its title, where the others say their chapters.
+    func rowTitle(_ row: EpisodeRowUiModel) -> String {
+        isIntroduction(row.number) ? row.title : format("row_title", Int(row.number), row.title)
+    }
+
+    /// "Genesis 1–2", where an episode of the series list sits in the book; an introduction says it is one.
     func rowPassage(_ row: EpisodeRowUiModel, bookName: String) -> String {
-        chapters(bookName: bookName, first: row.firstChapter, last: row.lastChapter) ?? text("introduction")
+        if isIntroduction(row.number) { return text("introduction") }
+        return chapters(bookName: bookName, first: row.firstChapter, last: row.lastChapter) ?? text("introduction")
     }
 
     /// "Genesis 1–2", or "Genesis 1" for an episode of one chapter; nil for one that covers none.

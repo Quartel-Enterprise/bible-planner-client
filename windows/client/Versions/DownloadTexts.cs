@@ -35,7 +35,7 @@ public static class DownloadTexts
     {
         if (version.Download.Status == DownloadStatus.NotStarted)
         {
-            return version.SizeInBytes is { } size ? Size(size, strings) : strings.Get("bible_version_tap_to_download");
+            return version.SizeInBytes is { } size ? Size(size, strings) : strings.Get("windows_click_to_download");
         }
         if (version.Download.Status != DownloadStatus.Downloaded)
         {

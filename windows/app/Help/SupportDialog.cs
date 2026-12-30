@@ -21,6 +21,7 @@ public sealed partial class SupportDialog : RouteDialog
         var strings = texts.Strings;
         _address = new SupportAddress(strings, () => _send(HelpEvents.CopySupportEmail));
         _message = new StatusMessage(strings);
+        PassFirstFocusOver(_address.CopyButton);
         Title = strings.Get("contact_support_title");
         PrimaryButtonText = strings.Get("contact_support_open_email");
         CloseButtonText = strings.Get("sheet_close");

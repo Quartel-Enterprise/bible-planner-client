@@ -61,7 +61,7 @@ describe('EpisodeLinkContent', () => {
     expect(screen.getByText('Episódio 1 · Pro')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'No princípio' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Conhecer o Pro' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Ouvir o episódio 0' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvir a introdução' }))
 
     expect(handlers.onProClick).toHaveBeenCalledOnce()
     expect(handlers.onIntroClick).toHaveBeenCalledOnce()
