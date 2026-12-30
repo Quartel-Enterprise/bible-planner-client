@@ -267,12 +267,23 @@ private struct ReadContent: View {
         if let success = state.content as? ReadContentUiStateSuccess {
             chapters(success.chapters, style: style)
         } else if let error = state.content as? any ReadContentUiStateError {
-            ReadErrorView(header: state.header, error: error, strings: strings, onEvent: model.send)
-                .padding(.trailing, marginPageInset)
+            besideMarginPage {
+                ReadErrorView(header: state.header, error: error, strings: strings, onEvent: model.send)
+            }
         } else {
-            ReadSkeleton(label: strings.text("loading"), maxWidth: readingColumnMaxWidth)
-                .padding(.trailing, marginPageInset)
+            besideMarginPage {
+                ReadSkeleton(label: strings.text("loading"), maxWidth: readingColumnMaxWidth)
+            }
         }
+    }
+
+    /// Keeps what stands in for the text off the margin's page.
+    private func besideMarginPage(@ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            // Why: the inset grows with `readerWidth`, which is measured around this. Content that didn't get as narrow
+            // as it leaves would widen the reader, which would widen the inset, without end.
+            .frame(minWidth: 0, maxWidth: .infinity)
+            .padding(.trailing, marginPageInset)
     }
 
     private func chapters(_ chapters: [ReadChapterUiModel], style: ReadTextStyle) -> some View {
@@ -964,6 +975,7 @@ private struct ReadTextColumn: ViewModifier {
 /// The chapter while it loads: the shape of its header and of a few verses.
 private struct ReadSkeleton: View {
     private static let lineWidths: [CGFloat] = [1, 1, 0.92, 1, 0.64, 1, 0.8]
+    private static let lineHeight: CGFloat = 16
 
     let label: String
     let maxWidth: CGFloat
@@ -980,10 +992,12 @@ private struct ReadSkeleton: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 24)
                 ForEach(Array(Self.lineWidths.enumerated()), id: \.offset) { _, width in
-                    SkeletonBlock(height: 16)
-                        .containerRelativeFrame(.horizontal, alignment: .leading) { length, _ in
-                            max((min(length, maxWidth) - 40) * width, 0)
-                        }
+                    // Of the room the lines are given, never of the scroll view's, which they would hold at its first width.
+                    GeometryReader { proxy in
+                        SkeletonBlock(height: Self.lineHeight)
+                            .frame(width: proxy.size.width * width)
+                    }
+                    .frame(height: Self.lineHeight)
                 }
             }
             .padding(.horizontal, 20)
