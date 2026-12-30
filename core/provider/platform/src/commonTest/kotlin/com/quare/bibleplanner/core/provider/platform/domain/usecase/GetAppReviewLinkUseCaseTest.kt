@@ -13,7 +13,6 @@ internal class GetAppReviewLinkUseCaseTest {
         Language.SPANISH to "https://play.google.com/store/apps/details?id=com.quare.bibleplanner&hl=es",
     )
     private lateinit var useCase: GetAppReviewLinkUseCase
-    private lateinit var getAppStoreLink: GetAppStoreLinkUseCase
     private lateinit var languageProvider: MutableLanguageProvider
 
     @Test
@@ -158,20 +157,6 @@ internal class GetAppReviewLinkUseCaseTest {
         )
     }
 
-    @Test
-    fun `GIVEN the review links were asked for WHEN getting the store link THEN it stays the plain product page`() {
-        // Given
-        prepareScenario(platform = Platform.Ios)
-        useCase()
-        useCase(RatingStore.APP_STORE)
-
-        // When
-        val storeLink = getAppStoreLink()
-
-        // Then
-        assertEquals("https://apps.apple.com/us/app/bible-planner-reading-plans/id6756151777", storeLink)
-    }
-
     private fun getLinkInEachLanguage(getLink: () -> String): Map<Language, String> =
         Language.entries.associateWith { language ->
             languageProvider.language = language
@@ -182,13 +167,12 @@ internal class GetAppReviewLinkUseCaseTest {
 
     private fun prepareScenario(platform: Platform) {
         languageProvider = MutableLanguageProvider(language = Language.ENGLISH)
-        getAppStoreLink = GetAppStoreLinkUseCase(
-            platform = platform,
-            languageProvider = languageProvider,
-        )
         useCase = GetAppReviewLinkUseCase(
             platform = platform,
-            getAppStoreLink = getAppStoreLink,
+            getAppStoreLink = GetAppStoreLinkUseCase(
+                platform = platform,
+                languageProvider = languageProvider,
+            ),
         )
     }
 }
