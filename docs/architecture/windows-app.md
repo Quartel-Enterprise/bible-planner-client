@@ -287,9 +287,10 @@ has the new version or the one installed, so the prompt names a version only whe
 "Update" goes in two steps, with Windows' own question before each:
 
 1. `DownloadUpdateAsync` downloads it while the app goes on. The profile's row says so, and a notice says when it failed.
-2. `InstallUpdateAsync` installs that same download, once the window is in view and no voice plays, for which Windows closes the app. It gives the app 30 seconds, and Microsoft doesn't say what
-   happens meanwhile to a process with no window, as the bridge. So the app ends the bridge before it asks, which saves everything
-   as closing the window does. Whoever declines goes back to the main screen, on a new process.
+2. `InstallUpdateAsync` installs that same download, once the window is in view and no voice plays, for which Windows closes the
+   app. It gives the app 30 seconds, and Microsoft doesn't say what happens meanwhile to a process with no window, as the bridge.
+   So the app ends the bridge before it asks, which saves everything as closing the window does. Whoever declines goes back to the
+   main screen, on a new process.
 
 Windows only opens an app again after an update [when it asked for that](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/desktop-to-uwp-extensions#updates)
 (`AppRestart`), and never one that was open for less than a minute.
