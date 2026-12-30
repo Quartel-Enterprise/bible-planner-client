@@ -391,7 +391,7 @@ that genuinely have no owner, not a default.
 
 ```kotlin
 // Correct
-class ChatContextRequestMapper {
+internal class ChatContextRequestMapper {
     fun map(...): ChatContextRequest = ... DAY_READING_TYPE ...
 
     private companion object {
@@ -402,7 +402,7 @@ class ChatContextRequestMapper {
 // Wrong — file scope for something only this class ever reads
 private const val DAY_READING_TYPE = "day_reading"
 
-class ChatContextRequestMapper { ... }
+internal class ChatContextRequestMapper { ... }
 ```
 
 **Declare it before the property that reads it.** A class body initializes top to bottom, so a `private val`
@@ -425,12 +425,12 @@ private values — a DataStore `Preferences.Key`, a `Duration`, a `Regex` — go
 
 ```kotlin
 // Correct
-class ReaderSettingsRepositoryImpl(...) : ReaderSettingsRepository {
+internal class ReaderSettingsRepositoryImpl(...) : ReaderSettingsRepository {
     private val fontSizeKey = intPreferencesKey("font_size")
 }
 
 // Wrong — a private val hidden in a companion
-class ReaderSettingsRepositoryImpl(...) : ReaderSettingsRepository {
+internal class ReaderSettingsRepositoryImpl(...) : ReaderSettingsRepository {
     private companion object {
         val FONT_SIZE_KEY = intPreferencesKey("font_size")
     }
