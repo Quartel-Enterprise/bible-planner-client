@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.feature.readingplan.domain.tracker
 
 import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
-import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.readingplan.domain.usecase.impl.day
@@ -261,19 +260,11 @@ internal class ReadingStreakMilestoneTrackerTest {
     ): Boolean = tracker.onDaysChange(
         plan = plan,
         days = (1..planLength).map { number ->
-            planDay(
+            day(
                 number = number,
                 isRead = number in days,
             )
         },
-    )
-
-    private fun planDay(
-        number: Int,
-        isRead: Boolean,
-    ): DayModel = day(
-        number = number,
-        isRead = isRead,
     )
 
     private fun assertMilestones(

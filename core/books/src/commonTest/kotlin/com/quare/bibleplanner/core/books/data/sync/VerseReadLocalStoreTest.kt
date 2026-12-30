@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.books.data.sync
 import com.quare.bibleplanner.core.books.data.dto.VerseReadDto
 import com.quare.bibleplanner.core.books.data.mapper.VerseReadMapper
 import com.quare.bibleplanner.core.books.fake.ThrowingVerseDao
+import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.provider.room.relation.PendingVerseRead
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -11,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 internal class VerseReadLocalStoreTest {
@@ -22,15 +24,27 @@ internal class VerseReadLocalStoreTest {
         readUpdatedAt = 1_000L,
     )
 
+    private val remoteRead = VerseReadDto(
+        userId = "user-1",
+        bookId = "JHN",
+        chapterNumber = 3,
+        verseNumber = 16,
+        isRead = true,
+        updatedAt = "1970-01-01T00:00:02Z",
+    )
+
     private lateinit var verseDao: PendingVerseReadDao
+    private lateinit var ownReadingMarks: FakeOwnReadingMarks
     private lateinit var store: VerseReadLocalStore
 
     @BeforeTest
     fun setUp() {
         verseDao = PendingVerseReadDao(listOf(pendingVerse))
+        ownReadingMarks = FakeOwnReadingMarks(hasMarked = true)
         store = VerseReadLocalStore(
             verseDao = verseDao,
             verseReadMapper = VerseReadMapper(),
+            ownReadingMarks = ownReadingMarks,
         )
     }
 
@@ -83,6 +97,27 @@ internal class VerseReadLocalStoreTest {
     }
 
     @Test
+    fun `GIVEN a mark made here WHEN a sync changes a verse THEN what changed is no longer that mark`() = runTest {
+        // When
+        store.applyRemote(remoteRead)
+
+        // Then
+        assertFalse(ownReadingMarks.hasJustMarked())
+    }
+
+    @Test
+    fun `GIVEN a mark made here WHEN the sync brings that same mark back THEN it is still that mark`() = runTest {
+        // Given
+        verseDao.changedRows = 0
+
+        // When
+        store.applyRemote(remoteRead)
+
+        // Then
+        assertTrue(ownReadingMarks.hasJustMarked())
+    }
+
+    @Test
     fun `GIVEN a pending verse read WHEN converting it THEN builds the remote row for the user`() {
         // When
         val dto = store.toDto(
@@ -119,6 +154,7 @@ private class PendingVerseReadDao(
     private val pending: List<PendingVerseRead>,
 ) : ThrowingVerseDao() {
     val calls = mutableListOf<String>()
+    var changedRows = 1
 
     override fun getPendingReadSyncVersesFlow(): Flow<List<PendingVerseRead>> = flowOf(pending)
 
@@ -139,8 +175,9 @@ private class PendingVerseReadDao(
         verseNumber: Int,
         isRead: Boolean,
         remoteUpdatedAt: Long,
-    ) {
+    ): Int {
         calls += "applyRemoteVerseRead($bookId, $chapterNumber, $verseNumber, $isRead, $remoteUpdatedAt)"
+        return changedRows
     }
 
     override suspend fun markLegacyVerseReadsPending(now: Long) {

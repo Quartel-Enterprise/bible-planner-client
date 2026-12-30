@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.books.data.sync
 
 import com.quare.bibleplanner.core.books.data.dto.VerseReadDto
 import com.quare.bibleplanner.core.books.data.mapper.VerseReadMapper
+import com.quare.bibleplanner.core.books.domain.OwnReadingMarks
 import com.quare.bibleplanner.core.provider.room.dao.VerseDao
 import com.quare.bibleplanner.core.provider.room.relation.PendingVerseRead
 import com.quare.bibleplanner.core.sync.domain.SyncLocalStore
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 internal class VerseReadLocalStore(
     private val verseDao: VerseDao,
     private val verseReadMapper: VerseReadMapper,
+    private val ownReadingMarks: OwnReadingMarks,
 ) : SyncLocalStore<PendingVerseRead, VerseReadDto> {
     override fun observePending(): Flow<List<PendingVerseRead>> = verseDao.getPendingReadSyncVersesFlow()
 
@@ -31,13 +33,16 @@ internal class VerseReadLocalStore(
     }
 
     override suspend fun applyRemote(dto: VerseReadDto) {
-        verseDao.applyRemoteVerseRead(
+        val changed = verseDao.applyRemoteVerseRead(
             bookId = dto.bookId,
             chapterNumber = dto.chapterNumber,
             verseNumber = dto.verseNumber,
             isRead = dto.isRead,
             remoteUpdatedAt = verseReadMapper.toEpochMillis(dto.updatedAt),
         )
+        if (changed > 0) {
+            ownReadingMarks.onSyncApplied()
+        }
     }
 
     override fun toDto(
