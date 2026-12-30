@@ -20,6 +20,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadDataUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadHeaderUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -28,10 +29,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import software.quare.connectivity.NetworkConnectivityObserver
+import kotlinx.coroutines.flow.transformLatest
 import software.quare.loadable.Loadable
 import software.quare.loadable.loadedOrNull
 import software.quare.loadable.toLoaded
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ReadDataPresentationModelFactory(
@@ -42,9 +45,10 @@ internal class ReadDataPresentationModelFactory(
     private val getReadNavigationSuggestionsModelFlow: GetReadNavigationSuggestionsModelUseCase,
     private val observeChapterAnnotations: ObserveChapterAnnotations,
     private val observeFirstReadingDownload: ObserveFirstReadingDownload,
-    private val networkConnectivityObserver: NetworkConnectivityObserver,
     private val chapterVersesUiModelMapper: ChapterVersesUiModelMapper,
 ) : ObserveReadData {
+    private val downloadStallTimeout: Duration = 8.seconds
+
     override fun invoke(
         bookId: BookId,
         chapterNumber: Int,
@@ -70,8 +74,8 @@ internal class ReadDataPresentationModelFactory(
                     getSelectedVersionIdFlow(),
                     observeSelectedBible(),
                     observeFirstReadingDownload(),
-                    networkConnectivityObserver.observe().onStart { emit(true) }.distinctUntilChanged(),
-                ) { chapterResults, versionId, selectedBible, isFirstReadingDownload, isOnline ->
+                    observeIsDownloadStalled(),
+                ) { chapterResults, versionId, selectedBible, isFirstReadingDownload, isDownloadStalled ->
                     val chapterResult = chapterResults[prependedChapters.size]
                     val chapter = (chapterResult as? ChapterLoadResult.Loaded)?.chapter
                     ReadDataUiModel(
@@ -92,7 +96,7 @@ internal class ReadDataPresentationModelFactory(
                                 .mapNotNull { (it as? ChapterLoadResult.Loaded)?.chapter },
                             selectedBible = selectedBible,
                             isFirstReadingDownload = isFirstReadingDownload,
-                            isOnline = isOnline,
+                            isDownloadStalled = isDownloadStalled,
                         ),
                     )
                 },
@@ -104,13 +108,25 @@ internal class ReadDataPresentationModelFactory(
         .map<BibleModel?, Loadable<BibleModel?>>(BibleModel?::toLoaded)
         .onStart { emit(Loadable.Loading) }
 
+    private fun observeIsDownloadStalled(): Flow<Boolean> = getSelectedBibleFlow()
+        .map { bible -> bible?.downloadStatus }
+        .distinctUntilChanged()
+        .transformLatest { status ->
+            emit(false)
+            if (status is DownloadStatusModel.InProgress.Downloading) {
+                delay(downloadStallTimeout)
+                emit(true)
+            }
+        }.onStart { emit(false) }
+        .distinctUntilChanged()
+
     private fun toContent(
         chapterResult: ChapterLoadResult,
         precedingChapters: List<ReadChapterUiModel>,
         followingChapters: List<ReadChapterUiModel>,
         selectedBible: Loadable<BibleModel?>,
         isFirstReadingDownload: Boolean,
-        isOnline: Boolean,
+        isDownloadStalled: Boolean,
     ): ReadContentUiState = when (chapterResult) {
         ChapterLoadResult.ChapterMissing -> ReadContentUiState.Error.Unknown(
             errorUiEvent = ReadUiEvent.OnRetryClick,
@@ -121,14 +137,14 @@ internal class ReadDataPresentationModelFactory(
             ReadContentUiState.Error.ChapterNotFound(
                 errorUiEvent = ReadUiEvent.ManageBibleVersions,
                 selectedBibleVersionName = bible?.version?.name.orEmpty(),
-                downloadStatus = if (isFirstReadingDownload && isOnline) {
+                downloadStatus = if (isFirstReadingDownload) {
                     // Why: it is about to start by itself, so the screen never offers it as if it had to be asked for.
                     DownloadStatusModel.InProgress.Downloading(progress = 0f)
                 } else {
                     bible?.downloadStatus ?: DownloadStatusModel.NotStarted
                 },
                 versionSizeInBytes = bible?.version?.size,
-                isOffline = !isOnline,
+                isDownloadStalled = isDownloadStalled,
             )
         } ?: ReadContentUiState.Loading
 

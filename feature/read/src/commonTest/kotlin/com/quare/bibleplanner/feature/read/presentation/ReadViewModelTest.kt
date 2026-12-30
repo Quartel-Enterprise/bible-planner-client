@@ -1157,7 +1157,7 @@ internal class ReadViewModelTest {
                     selectedBibleVersionName = "Almeida",
                     downloadStatus = DownloadStatusModel.InProgress.Paused(progress = 0.5f),
                     versionSizeInBytes = null,
-                    isOffline = false,
+                    isDownloadStalled = false,
                 ),
                 downloaderFacade = downloader,
                 getSelectedVersionIdFlow = { flowOf("ACF") },

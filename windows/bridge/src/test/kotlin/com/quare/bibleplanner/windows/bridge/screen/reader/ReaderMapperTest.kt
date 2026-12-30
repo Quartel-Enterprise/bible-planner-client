@@ -78,7 +78,7 @@ internal class ReaderMapperTest {
         selectedBibleVersionName = "A version",
         downloadStatus = DownloadStatusModel.InProgress.Paused(progress = 0.5f),
         versionSizeInBytes = 4_300_000,
-        isOffline = true,
+        isDownloadStalled = true,
     )
 
     @Test
@@ -176,7 +176,7 @@ internal class ReaderMapperTest {
                     progressText = "50",
                 ),
                 sizeInBytes = 4_300_000,
-                isOffline = true,
+                isStalled = true,
             ),
             readerState.missingChapter,
         )

@@ -29,24 +29,29 @@ internal class ReadVersionDownloader(
         val missing = content as? ReadContentUiState.Error.ChapterNotFound
         // Why: a first run without a connection has no list of versions, and none can be downloaded before it.
         if (missing?.selectedBibleVersionName?.isEmpty() == true) initializeBibleVersions()
+        val versionId = getSelectedVersionIdFlow().first()
+        // Why: asking for a download that is still trying changes nothing, so the stalled one makes room for a new one.
+        if (missing?.isDownloadStalled == true) downloaderFacade.pauseDownload(versionId)
         start(
-            isResume = missing?.downloadStatus is DownloadStatusModel.InProgress.Paused,
+            versionId = versionId,
+            isResume = missing?.downloadStatus is DownloadStatusModel.InProgress,
             source = SOURCE_READER,
         )
         requestDownloadNotificationPermission()
     }
 
-    // Why: collected for as long as the reader is open, since the connection and the list of versions may only come later.
+    // Why: collected for as long as the reader is open, since the list of versions may only load later.
     suspend fun downloadForFirstReading(content: Flow<ReadContentUiState>) {
         combine(
-            content.map { state -> (state as? ReadContentUiState.Error.ChapterNotFound)?.isOffline == false },
+            content.map { state -> state is ReadContentUiState.Error.ChapterNotFound },
             observeFirstReadingDownload(),
-        ) { canDownload, isFirstReading -> canDownload && isFirstReading }
+        ) { isMissing, isFirstReading -> isMissing && isFirstReading }
             .distinctUntilChanged()
             .collect { shouldDownload ->
                 // Why: read again, since a version deleted meanwhile may reach one of the flows before the other.
                 if (shouldDownload && observeFirstReadingDownload().first()) {
                     start(
+                        versionId = getSelectedVersionIdFlow().first(),
                         isResume = false,
                         source = SOURCE_FIRST_READING,
                     )
@@ -54,11 +59,11 @@ internal class ReadVersionDownloader(
             }
     }
 
-    private suspend fun start(
+    private fun start(
+        versionId: String,
         isResume: Boolean,
         source: String,
     ) {
-        val versionId = getSelectedVersionIdFlow().first()
         downloaderFacade.downloadVersion(versionId)
         trackEvent(
             name = AnalyticsEventNames.BIBLE_VERSION_DOWNLOAD_STARTED,

@@ -71,7 +71,8 @@ public enum NoteIcon
 }
 
 /// <param name="VersionName">Empty while the versions couldn't be loaded.</param>
-public sealed record MissingChapterState(string VersionName, DownloadState Download, long? SizeInBytes, bool IsOffline);
+/// <param name="IsStalled">Whether the download goes on with nothing to show for it, as without a connection.</param>
+public sealed record MissingChapterState(string VersionName, DownloadState Download, long? SizeInBytes, bool IsStalled);
 
 /// <param name="Ruler">Null while the reading ruler is off.</param>
 public sealed record ReaderSettingsState(

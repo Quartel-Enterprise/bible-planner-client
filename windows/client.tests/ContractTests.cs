@@ -251,7 +251,7 @@ public sealed class ContractTests
         var missing = Read<ReaderState>("reader-missing-state.json");
         Assert.Equal(ReaderContent.ChapterMissing, missing.Content);
         Assert.Equal(
-            new MissingChapterState("A version", new DownloadState(DownloadStatus.Paused, 0.5, "50"), 4_300_000, IsOffline: true),
+            new MissingChapterState("A version", new DownloadState(DownloadStatus.Paused, 0.5, "50"), 4_300_000, IsStalled: true),
             missing.MissingChapter);
     }
 
