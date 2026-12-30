@@ -17,8 +17,6 @@ struct ChatView: View {
     /// doesn't cross the threshold doesn't redraw the screen. It starts from the screen's or the window's width, so
     /// the first frame already has the layout the first measure confirms.
     @State private var isWideEnoughForHistoryColumn = WideLayout.isLikely(atLeast: ChatLayout.historyColumnMinWidth)
-    /// The two sides of an open iPhone Duo's fold, nil where none runs between the conversations and the thread.
-    @State private var foldColumns: FoldColumns?
     /// Lora's PostScript name for the words the answers quote, loaded while the thread loads so the bubbles open in
     /// it rather than switching from the system serif, which would change their height under the scroll position.
     @State private var quotePostScriptName: String?
@@ -41,22 +39,23 @@ struct ChatView: View {
         let strings = ChatText(localization: localization)
         Group {
             if let state = model.state {
-                HStack(spacing: 0) {
-                    if showsHistoryColumn {
-                        ChatHistoryColumn(model: model, history: state.history, strings: strings)
-                            .frame(width: foldColumns?.leadingWidth ?? ChatLayout.historyColumnWidth)
-                        Divider()
-                            .frame(width: foldColumns?.gap)
-                            .ignoresSafeArea(edges: .bottom)
+                FoldColumnsReader { foldColumns in
+                    HStack(spacing: 0) {
+                        if showsHistoryColumn {
+                            ChatHistoryColumn(model: model, history: state.history, strings: strings)
+                                .frame(width: foldColumns?.leadingWidth ?? ChatLayout.historyColumnWidth)
+                            Divider()
+                                .frame(width: foldColumns?.gap)
+                                .ignoresSafeArea(edges: .bottom)
+                        }
+                        ChatThreadView(
+                            model: model,
+                            state: state,
+                            strings: strings,
+                            quotePostScriptName: quotePostScriptName
+                        )
                     }
-                    ChatThreadView(
-                        model: model,
-                        state: state,
-                        strings: strings,
-                        quotePostScriptName: quotePostScriptName
-                    )
                 }
-                .readsFoldColumns($foldColumns)
             } else {
                 ChatSkeleton(label: strings.text("loading"))
             }
@@ -202,15 +201,18 @@ private struct ChatThreadView: View {
         .scrollDismissesKeyboard(.interactively)
         .onScrollGeometryChange(for: ChatScrollMetrics.self, of: ChatScrollMetrics.init) { old, new in
             isAtEnd = new.isAtEnd
-            let isNewWidth = new.width != old.width
-            if isNewWidth { reflowingWidth = new.width }
-            guard isFollowing, isNewWidth || new.contentHeight != old.contentHeight else { return }
-            if state.isAnswering || isNewWidth || reflowingWidth != nil {
+            if new.width != old.width {
+                reflowingWidth = new.width
+            } else if new.contentHeight == old.contentHeight {
+                return
+            }
+            if isFollowing, state.isAnswering || reflowingWidth != nil {
                 position.scrollTo(edge: .bottom)
             }
         }
         // Why: a thread at its end stays there as its width changes. The lazy stack measures its new height over a few
-        // layouts, and `defaultScrollAnchor` for size changes lands past the end or back at the top meanwhile.
+        // layouts, and `defaultScrollAnchor` for size changes lands past the end or back at the top meanwhile. The height
+        // may change before the width does, so `isFollowing` says whether it was at its end, not the last metrics.
         .task(id: reflowingWidth) {
             guard reflowingWidth != nil else { return }
             try? await Task.sleep(for: Self.reflowDuration)
@@ -221,9 +223,11 @@ private struct ChatThreadView: View {
         .onScrollPhaseChange { oldPhase, phase in
             switch phase {
             case .tracking, .interacting: isFollowing = false
-            // Only a scroll the user drove decides; an animated scroll to the end that the streamed answer outgrew
-            // must not release a thread the user never touched.
-            case .idle where oldPhase != .animating: isFollowing = isAtEnd
+            // Only a scroll the user drove decides while an answer is written; an animated scroll to the end that the
+            // streamed answer outgrew must not release a thread the user never touched. With no answer under way, the
+            // animated scroll is the user's too: a tap on the status bar goes to the top.
+            case .idle where oldPhase != .animating || !(state.isAnswering || reflowingWidth != nil):
+                isFollowing = isAtEnd
             default: break
             }
         }

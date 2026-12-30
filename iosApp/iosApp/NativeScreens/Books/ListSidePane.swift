@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The book beside the Books list, or the series beside the Episodes list, on a wide window instead of over it. One
 /// for the app, since the list and the item are separate screens the root lays out: the list closes the open item
-/// before it opens another, and marks its row.
+/// before it opens another. The Books list also marks the open book's row.
 @Observable
 final class ListSidePane {
     static let shared = ListSidePane()

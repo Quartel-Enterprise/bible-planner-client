@@ -106,8 +106,6 @@ private struct BooksContent: View {
 
     /// Whether the books have a wide screen's room: two columns in the list, and a grid that fits what it can.
     @State private var isWide = false
-    /// The two sides of an open iPhone Duo's fold in the two-column list, nil where none runs between the columns.
-    @State private var foldColumns: FoldColumns?
     private let sidePane = ListSidePane.shared
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #if os(iOS)
@@ -239,29 +237,30 @@ private struct BooksContent: View {
     /// second, so a row stays short enough to read its name and its progress together.
     private func twoColumnList(state: BooksUiStateSuccess) -> some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
-                if state.shouldShowTestamentToggle {
-                    testamentPicker(state: state)
-                        .frame(maxWidth: foldColumns?.leadingWidth ?? 420)
-                        .id(RowID.top)
-                    ForEach(state.visibleGroups, id: \.groupKey) { presentationGroup in
-                        gridHeader(strings.groupTitle(presentationGroup.group))
-                        bookColumns(presentationGroup.books, state: state)
+            FoldColumnsReader { foldColumns in
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    if state.shouldShowTestamentToggle {
+                        testamentPicker(state: state)
+                            .frame(maxWidth: foldColumns?.leadingWidth ?? 420)
+                            .id(RowID.top)
+                        ForEach(state.visibleGroups, id: \.groupKey) { presentationGroup in
+                            gridHeader(strings.groupTitle(presentationGroup.group))
+                            bookColumns(presentationGroup.books, state: state, foldColumns: foldColumns)
+                        }
+                    } else {
+                        Group {
+                            searchCorrection(state: state)
+                            reference(state: state)
+                        }
+                        .leadingColumn(foldColumns)
+                        if !state.filteredBooks.isEmpty {
+                            gridHeader(strings.booksCount(state.filteredBooks.count))
+                                .id(resultsHeaderID(state))
+                        }
+                        bookColumns(state.filteredBooks, state: state, foldColumns: foldColumns)
                     }
-                } else {
-                    Group {
-                        searchCorrection(state: state)
-                        reference(state: state)
-                    }
-                    .leadingColumn(foldColumns)
-                    if !state.filteredBooks.isEmpty {
-                        gridHeader(strings.booksCount(state.filteredBooks.count))
-                            .id(resultsHeaderID(state))
-                    }
-                    bookColumns(state.filteredBooks, state: state)
                 }
             }
-            .readsFoldColumns($foldColumns)
             .padding()
             .frame(maxWidth: regularContentMaxWidth)
             .frame(maxWidth: .infinity)
@@ -269,7 +268,11 @@ private struct BooksContent: View {
         .background(Color(uiColor: .systemGroupedBackground))
     }
 
-    private func bookColumns(_ books: [BookPresentationModel], state: BooksUiStateSuccess) -> some View {
+    private func bookColumns(
+        _ books: [BookPresentationModel],
+        state: BooksUiStateSuccess,
+        foldColumns: FoldColumns?
+    ) -> some View {
         BookColumns(
             books: books,
             searchQuery: state.highlightQuery,

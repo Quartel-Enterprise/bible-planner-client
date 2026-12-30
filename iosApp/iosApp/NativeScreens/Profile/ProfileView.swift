@@ -61,8 +61,6 @@ private struct ProfileList: View {
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
-    /// The two sides of an open iPhone Duo's fold, nil where none runs between the columns.
-    @State private var foldColumns: FoldColumns?
     private let sidePane = ProfileSidePane.shared
 
     private var isLoggedIn: Bool {
@@ -109,23 +107,24 @@ private struct ProfileList: View {
     /// Duo the account and the legal links go in a column too, or they would lie across the fold.
     private var twoColumns: some View {
         ScrollView {
-            VStack(spacing: ProfileColumns.sectionSpacing) {
-                if foldColumns == nil { accountSection }
-                HStack(alignment: .top, spacing: foldColumns?.gap ?? ProfileColumns.spacing) {
-                    VStack(spacing: ProfileColumns.sectionSpacing) {
-                        if foldColumns != nil { accountSection }
-                        leadingSections
+            FoldColumnsReader { foldColumns in
+                VStack(spacing: ProfileColumns.sectionSpacing) {
+                    if foldColumns == nil { accountSection }
+                    HStack(alignment: .top, spacing: foldColumns?.gap ?? ProfileColumns.spacing) {
+                        VStack(spacing: ProfileColumns.sectionSpacing) {
+                            if foldColumns != nil { accountSection }
+                            leadingSections
+                        }
+                        .leadingColumn(foldColumns)
+                        VStack(spacing: ProfileColumns.sectionSpacing) {
+                            trailingSections
+                            if foldColumns != nil { cardsFooter }
+                        }
+                        .frame(maxWidth: .infinity)
                     }
-                    .leadingColumn(foldColumns)
-                    VStack(spacing: ProfileColumns.sectionSpacing) {
-                        trailingSections
-                        if foldColumns != nil { cardsFooter }
-                    }
-                    .frame(maxWidth: .infinity)
+                    if foldColumns == nil { cardsFooter }
                 }
-                if foldColumns == nil { cardsFooter }
             }
-            .readsFoldColumns($foldColumns)
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
             .frame(maxWidth: ProfileColumns.maxWidth)

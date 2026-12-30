@@ -54,8 +54,6 @@ private struct ReadingPlanContent: View {
     #endif
     @StateObject private var rowVisibility = ReadingPlanRowVisibility()
     @State private var screenWidth: CGFloat = 0
-    /// The two sides of an open iPhone Duo's fold, nil where none runs between the overview and the weeks.
-    @State private var foldColumns: FoldColumns?
     /// The room at the end of a list for its last row to scroll clear of the floating shortcut, which grows with the
     /// text size.
     @ScaledMetric(relativeTo: .subheadline) private var floatingShortcutRoom: CGFloat = 64
@@ -159,16 +157,17 @@ private struct ReadingPlanContent: View {
     private var lists: some View {
         Group {
             if isSplit {
-                HStack(spacing: foldColumns?.gap ?? listSpacing) {
-                    List { overviewSections }
-                        .frame(width: foldColumns?.leadingWidth)
-                        .frame(maxWidth: foldColumns == nil ? overviewMaxWidth : nil)
-                    List { weekSections }
-                        .withFloatingShortcut(room: floatingShortcutMode == nil ? 0 : floatingShortcutRoom) {
-                            floatingShortcut
-                        }
+                FoldColumnsReader { foldColumns in
+                    HStack(spacing: foldColumns?.gap ?? listSpacing) {
+                        List { overviewSections }
+                            .frame(width: foldColumns?.leadingWidth)
+                            .frame(maxWidth: foldColumns == nil ? overviewMaxWidth : nil)
+                        List { weekSections }
+                            .withFloatingShortcut(room: floatingShortcutMode == nil ? 0 : floatingShortcutRoom) {
+                                floatingShortcut
+                            }
+                    }
                 }
-                .readsFoldColumns($foldColumns)
                 .background(Color(uiColor: .systemGroupedBackground))
             } else {
                 List {

@@ -13,29 +13,37 @@ struct FoldColumns: Equatable {
     }
 }
 
-extension View {
-    /// Keeps `columns` on the two sides of the fold that runs down this view, nil where none does. The view must be
-    /// the one that holds the columns, since the widths are measured from its leading edge.
-    @ViewBuilder
-    func readsFoldColumns(_ columns: Binding<FoldColumns?>) -> some View {
-        #if os(iOS)
-        background {
-            ReadFoldReader(
-                fold: Binding(
-                    get: { nil },
-                    set: { fold in
-                        // The fold's frame also changes with the view's height, which the columns don't depend on.
-                        let newColumns = FoldColumns(fold: fold)
-                        if newColumns != columns.wrappedValue { columns.wrappedValue = newColumns }
-                    }
-                )
-            )
-        }
-        #else
-        self
-        #endif
+/// Draws two columns with the two sides of the fold that runs down them, nil where none does. It wraps the view that
+/// holds the columns, since the widths are measured from its leading edge.
+///
+/// Why: a view of its own, so the columns it read leave with it. Kept by a screen that swaps the columns for one list as
+/// the device closes, they would still be there when two columns come back on a screen with no fold.
+struct FoldColumnsReader<Content: View>: View {
+    @ViewBuilder let content: (FoldColumns?) -> Content
+    @State private var columns: FoldColumns?
+
+    var body: some View {
+        content(columns)
+            #if os(iOS)
+            .background { ReadFoldReader(fold: foldBinding) }
+            #endif
     }
 
+    #if os(iOS)
+    private var foldBinding: Binding<CGRect?> {
+        Binding(
+            get: { nil },
+            set: { fold in
+                // The fold's frame also changes with the view's height, which the columns don't depend on.
+                let newColumns = FoldColumns(fold: fold)
+                if newColumns != columns { columns = newColumns }
+            }
+        )
+    }
+    #endif
+}
+
+extension View {
     /// The leading one of two equal columns, which ends at the fold where there is one.
     func leadingColumn(_ columns: FoldColumns?) -> some View {
         frame(width: columns?.leadingWidth)
