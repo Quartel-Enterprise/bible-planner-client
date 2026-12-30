@@ -127,6 +127,27 @@ internal class OpenWearRouteTest {
         )
     }
 
+    @Test
+    fun `GIVEN the player just opened WHEN tapping to listen to the same episode THEN opens no second one`() {
+        // Given
+        val player = episode(
+            number = 2,
+            shouldResume = false,
+        )
+        val backStack = NavBackStack<NavKey>(WearRoute.Home, player)
+
+        // When
+        backStack.open(
+            episode(
+                number = 2,
+                shouldResume = true,
+            ),
+        )
+
+        // Then
+        assertEquals(listOf(WearRoute.Home, player), backStack.toList())
+    }
+
     private fun openPlayer(
         backStack: List<WearRoute>,
         nowPlaying: WatchNowPlayingModel,

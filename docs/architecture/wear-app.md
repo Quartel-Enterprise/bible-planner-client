@@ -135,7 +135,8 @@ same extension makes the system's media controls open the player instead of the 
 
 Neither tap says which player to open: `WearActivity` only passes the request on, and the app looks at what is playing at
 that moment. With nothing playing anymore, the home opens. `openPlayer` never opens a second player: it goes back to the one
-already open, or puts the one playing in its place.
+already open, or puts the one playing in its place. A player that went on to the next episode by itself counts as another
+one, since its route still has the first: it is opened again on the episode playing, with the captions back on.
 
 An episode opened this way stays paused if it was paused (`shouldResume` in `WearRoute.EpisodePlayer`), while one tapped to
 listen to resumes. A chapter played by itself doesn't say which day of the plan it was opened from, so

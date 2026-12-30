@@ -96,12 +96,6 @@ class WatchEpisodePlayerPresenter internal constructor(
     private val countdown = EpisodeCountdown(coroutineScope) { secondsLeft ->
         localState.update { state -> state.copy(countdownSeconds = secondsLeft) }
     }
-    private val loadedStatuses = setOf(
-        EpisodePlaybackStatusModel.PREPARING,
-        EpisodePlaybackStatusModel.PLAYING,
-        EpisodePlaybackStatusModel.PAUSED,
-        EpisodePlaybackStatusModel.INTERRUPTED,
-    )
 
     // Why: shared, since each collector registers its own callbacks with the system.
     private val isOutputReady: Flow<Boolean> = watchAudioOutput
@@ -441,7 +435,7 @@ class WatchEpisodePlayerPresenter internal constructor(
         ?.takeIf { session -> session.isOf(localState.value.episodeNumber) }
 
     private fun findLoadedSessionOrNull(): EpisodePlaybackSessionModel? = findSessionOrNull()
-        ?.takeIf { session -> session.status in loadedStatuses }
+        ?.takeIf { session -> session.status.isLoaded }
 
     private fun EpisodePlaybackSessionModel.isOf(episodeNumber: Int): Boolean =
         bookId == this@WatchEpisodePlayerPresenter.bookId && episode == episodeNumber

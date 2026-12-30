@@ -19,6 +19,7 @@ import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesPres
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlancePresenter
 import com.quare.bibleplanner.core.watch.presentation.glance.WatchGlanceTimelinePresenter
 import com.quare.bibleplanner.core.watch.presentation.listening.WatchListeningPresenter
+import com.quare.bibleplanner.core.watch.presentation.nowplaying.WatchNowPlayingPresenter
 import com.quare.bibleplanner.core.watch.presentation.reader.WatchReaderPresenter
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayPresenter
 import io.github.jan.supabase.functions.Functions
@@ -101,6 +102,7 @@ internal class WatchModulesTest {
             WatchEpisodePlayerPresenter::class,
             WatchChapterPresenter::class,
             WatchGlancePresenter::class,
+            WatchNowPlayingPresenter::class,
             WatchGlanceTimelinePresenter::class,
         )
         val definedTypes = flatten(watchModules)

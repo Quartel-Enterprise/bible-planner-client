@@ -41,7 +41,7 @@ import com.quare.bibleplanner.wear.component.PlanBadge
 import com.quare.bibleplanner.wear.component.SecondaryText
 import com.quare.bibleplanner.wear.component.StreakLabel
 import com.quare.bibleplanner.wear.component.trimTapTarget
-import com.quare.bibleplanner.wear.nowplaying.nowPlayingItem
+import com.quare.bibleplanner.wear.nowplaying.createNowPlayingItem
 
 // Why: the button of what is playing takes the room of the second line.
 private const val READING_LINES_WHILE_PLAYING = 1
@@ -56,14 +56,10 @@ internal fun WearTodayScreen(
     onEvent: (WatchTodayUiEvent) -> Unit,
     onNowPlayingClick: () -> Unit,
 ) {
-    val nowPlayingItem: (TransformingLazyColumnScope.() -> Unit)? = nowPlaying?.let { playing ->
-        {
-            nowPlayingItem(
-                nowPlaying = playing,
-                onClick = onNowPlayingClick,
-            )
-        }
-    }
+    val nowPlayingItem = createNowPlayingItem(
+        nowPlaying = nowPlaying,
+        onClick = onNowPlayingClick,
+    )
     when (uiState) {
         WatchTodayUiState.Loading -> LoadingScreen()
 

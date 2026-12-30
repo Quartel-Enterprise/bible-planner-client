@@ -4,7 +4,6 @@ import com.quare.bibleplanner.core.chapterlistening.domain.audio.ListeningAudioO
 import com.quare.bibleplanner.core.chapterlistening.domain.controller.ChapterListeningController
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningChapterTitle
@@ -59,7 +58,7 @@ internal class ObserveWatchNowPlayingUseCase(
     private fun observeEpisode(): Flow<WatchNowPlayingModel?> = episodePlaybackController.state
         .map { state ->
             state.session
-                ?.takeIf { session -> session.status.canGoOn() }
+                ?.takeIf { session -> session.status.isLoaded }
                 ?.toNowPlaying()
         }.distinctUntilChanged()
 
@@ -101,18 +100,6 @@ internal class ObserveWatchNowPlayingUseCase(
         ListeningStatusModel.LIMIT_REACHED,
         ListeningStatusModel.NEXT_LOCKED,
         ListeningStatusModel.FINISHED,
-        -> false
-    }
-
-    private fun EpisodePlaybackStatusModel.canGoOn(): Boolean = when (this) {
-        EpisodePlaybackStatusModel.PREPARING,
-        EpisodePlaybackStatusModel.PLAYING,
-        EpisodePlaybackStatusModel.PAUSED,
-        EpisodePlaybackStatusModel.INTERRUPTED,
-        -> true
-
-        EpisodePlaybackStatusModel.FINISHED,
-        EpisodePlaybackStatusModel.UNAVAILABLE,
         -> false
     }
 }

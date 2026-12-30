@@ -2,7 +2,6 @@ package com.quare.bibleplanner.core.chapterlistening.domain.episode
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackRequestModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackSessionModel
-import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.model.book.BookId
@@ -23,13 +22,6 @@ class EpisodePlaybackStarter(
     private val isPlayerScreenAvailable: IsEpisodePlayerScreenAvailable,
     private val trackEvent: TrackEvent,
 ) {
-    private val toggledStatuses = setOf(
-        EpisodePlaybackStatusModel.PREPARING,
-        EpisodePlaybackStatusModel.PLAYING,
-        EpisodePlaybackStatusModel.PAUSED,
-        EpisodePlaybackStatusModel.INTERRUPTED,
-    )
-
     // Why: true when the episode plays afterwards, so the screen opens its player and watches it.
     fun start(
         bookId: BookId,
@@ -69,7 +61,7 @@ class EpisodePlaybackStarter(
         episode: EpisodeModel,
     ): Boolean {
         val session = playbackController.state.value.session ?: return false
-        return session.isOf(bookId, episode) && session.status in toggledStatuses
+        return session.isOf(bookId, episode) && session.status.isLoaded
     }
 
     /*

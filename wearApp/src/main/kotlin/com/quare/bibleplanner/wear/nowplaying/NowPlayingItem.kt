@@ -36,17 +36,19 @@ private val contentPadding = PaddingValues(horizontal = 8.dp)
 
 /*
  * Why: takes the place of the page's first line instead of adding one, since on a small watch another line leaves the
- * button at the bottom no room for its text.
+ * button at the bottom no room for its text. Null with nothing playing, when the page keeps its own line.
  */
-internal fun TransformingLazyColumnScope.nowPlayingItem(
-    nowPlaying: WatchNowPlayingModel,
+internal fun createNowPlayingItem(
+    nowPlaying: WatchNowPlayingModel?,
     onClick: () -> Unit,
-) {
-    item {
-        NowPlayingButton(
-            nowPlaying = nowPlaying,
-            onClick = onClick,
-        )
+): (TransformingLazyColumnScope.() -> Unit)? = nowPlaying?.let { playing ->
+    {
+        item {
+            NowPlayingButton(
+                nowPlaying = playing,
+                onClick = onClick,
+            )
+        }
     }
 }
 

@@ -32,7 +32,7 @@ import com.quare.bibleplanner.wear.component.KickerText
 import com.quare.bibleplanner.wear.component.LoadingScreen
 import com.quare.bibleplanner.wear.component.SecondaryText
 import com.quare.bibleplanner.wear.component.trimTapTarget
-import com.quare.bibleplanner.wear.nowplaying.nowPlayingItem
+import com.quare.bibleplanner.wear.nowplaying.createNowPlayingItem
 
 // Why: the crown switches the home pages, so nothing here scrolls with it.
 @Composable
@@ -42,14 +42,10 @@ internal fun WearEpisodesScreen(
     onEvent: (WatchEpisodesUiEvent) -> Unit,
     onNowPlayingClick: () -> Unit,
 ) {
-    val nowPlayingItem: (TransformingLazyColumnScope.() -> Unit)? = nowPlaying?.let { playing ->
-        {
-            nowPlayingItem(
-                nowPlaying = playing,
-                onClick = onNowPlayingClick,
-            )
-        }
-    }
+    val nowPlayingItem = createNowPlayingItem(
+        nowPlaying = nowPlaying,
+        onClick = onNowPlayingClick,
+    )
     when (uiState) {
         WatchEpisodesUiState.Loading -> LoadingScreen()
 
