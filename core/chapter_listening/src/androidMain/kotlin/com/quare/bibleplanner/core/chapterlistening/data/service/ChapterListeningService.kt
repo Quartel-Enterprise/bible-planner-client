@@ -12,6 +12,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
@@ -66,7 +67,7 @@ internal class ChapterListeningService :
     override fun onCreate() {
         super.onCreate()
         setMediaNotificationProvider(
-            createNotificationProvider().apply { setSmallIcon(R.drawable.ic_listening_notification) },
+            createNotificationProvider(),
         )
         mediaSession = MediaSession
             .Builder(this, player)
@@ -209,13 +210,14 @@ internal class ChapterListeningService :
         .setSlots(slot)
         .build()
 
-    private fun createNotificationProvider(): DefaultMediaNotificationProvider = extension
+    private fun createNotificationProvider(): MediaNotification.Provider = extension
         ?.let { serviceExtension ->
             ExtendedMediaNotificationProvider(
                 context = this,
                 extension = serviceExtension,
-            )
-        } ?: DefaultMediaNotificationProvider(this)
+            ).apply { setSmallIcon(R.drawable.ic_listening_notification) }
+        }?.let(::OngoingMediaNotificationProvider)
+        ?: DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_listening_notification) }
 
     private fun createSessionActivity(): PendingIntent? = extension?.createSessionActivity() ?: createLaunchIntent()
 

@@ -55,8 +55,9 @@ import kotlinx.coroutines.withContext
 
 /*
  * Why: the shared player holds the session, so leaving this screen doesn't stop the episode, and opening it again on one
- * already loaded goes on with it, still paused if the person only came back to it. The next episode plays here too, so the screen follows its number, not the route's.
- * The countdown to it needs this screen, as on the phone: it is where the person sees it and can cancel it.
+ * already loaded goes on with it, still paused if the person only came back to it. The next episode plays here too, so
+ * the screen follows its number, not the route's. The countdown to it needs this screen, as on the phone: it is where
+ * the person sees it and can cancel it.
  */
 class WatchEpisodePlayerPresenter internal constructor(
     private val bookId: BookId,

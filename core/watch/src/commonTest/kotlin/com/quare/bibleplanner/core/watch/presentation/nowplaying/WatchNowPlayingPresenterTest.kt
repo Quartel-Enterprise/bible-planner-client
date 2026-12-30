@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.watch.domain.model.WatchNowPlayingModel
 import com.quare.bibleplanner.core.watch.fake.dayLocation
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -189,6 +190,7 @@ internal class WatchNowPlayingPresenterTest {
         )
         if (isScreenCollecting) {
             backgroundScope.launch { presenter.uiAction.collect(actions::add) }
+            backgroundScope.launch { presenter.uiState.collect() }
         }
     }
 }

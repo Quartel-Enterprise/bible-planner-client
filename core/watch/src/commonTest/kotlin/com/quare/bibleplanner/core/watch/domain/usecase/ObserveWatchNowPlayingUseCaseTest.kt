@@ -91,17 +91,37 @@ internal class ObserveWatchNowPlayingUseCaseTest {
                 ListeningStatusModel.PLAYING to true,
                 ListeningStatusModel.PAUSED to false,
                 ListeningStatusModel.INTERRUPTED to false,
-                ListeningStatusModel.NEEDS_CONNECTION to null,
-                ListeningStatusModel.NEEDS_SIGN_IN to null,
-                ListeningStatusModel.VERSION_UNAVAILABLE to null,
-                ListeningStatusModel.AUDIO_UNAVAILABLE to null,
-                ListeningStatusModel.NARRATION_PAUSED to null,
+                ListeningStatusModel.NEEDS_CONNECTION to false,
+                ListeningStatusModel.NEEDS_SIGN_IN to false,
+                ListeningStatusModel.VERSION_UNAVAILABLE to false,
+                ListeningStatusModel.AUDIO_UNAVAILABLE to false,
+                ListeningStatusModel.NARRATION_PAUSED to false,
                 ListeningStatusModel.LIMIT_REACHED to null,
                 ListeningStatusModel.NEXT_LOCKED to null,
                 ListeningStatusModel.FINISHED to null,
             ),
             isPlayingByStatus,
         )
+    }
+
+    @Test
+    fun `GIVEN a chapter still waiting for its mark WHEN the next one is locked THEN is offered`() = runTest {
+        // Given
+        prepareScenario(
+            owner = ListeningAudioOwner.CHAPTER,
+            listening = daySession(status = ListeningStatusModel.NEXT_LOCKED).copy(
+                finishedChapter = chapterLocation(
+                    bookId = BookId.GEN,
+                    chapterNumber = 1,
+                ),
+            ),
+        )
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(false, emissions.last()?.isPlaying)
     }
 
     @Test
