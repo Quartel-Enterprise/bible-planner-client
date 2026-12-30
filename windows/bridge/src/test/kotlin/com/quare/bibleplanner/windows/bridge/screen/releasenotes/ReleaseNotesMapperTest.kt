@@ -39,6 +39,32 @@ internal class ReleaseNotesMapperTest {
     }
 
     @Test
+    fun `GIVEN no version to tell WHEN mapping the state THEN says it is the first version`() {
+        // Given
+        val state = ReleaseNotesUiState.Success(
+            latestRelease = null,
+            upcomingReleases = emptyList(),
+            pastReleases = emptyList(),
+            currentTab = ReleaseNotesTab.LATEST,
+            availableTabs = listOf(ReleaseNotesTab.PAST_VERSIONS, ReleaseNotesTab.LATEST),
+        )
+
+        // When
+        val mapped = mapper.mapState(state)
+
+        // Then
+        assertEquals(
+            ReleaseNotesState(
+                content = ReleaseNotesContent.FirstVersion,
+                tabs = emptyList(),
+                tab = null,
+                releases = emptyList(),
+            ),
+            mapped,
+        )
+    }
+
+    @Test
     fun `GIVEN the latest tab WHEN mapping the state THEN has the tabs and only the latest version`() {
         // Given
         val state = successState(currentTab = ReleaseNotesTab.LATEST)

@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.feature.releasenotes.domain.usecase.impl
 
+import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.feature.releasenotes.domain.model.ReleaseNoteModel
 import com.quare.bibleplanner.feature.releasenotes.domain.repository.ReleaseNotesRepository
+import com.quare.bibleplanner.feature.releasenotes.domain.utils.PlatformVersionsFilter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
@@ -78,6 +80,32 @@ internal class ObserveReleaseNotesUseCaseTest {
         )
     }
 
+    @Test
+    fun `GIVEN Windows and its first version WHEN observing THEN every list holds only the versions after it`() =
+        runTest {
+            // Given
+            prepareScenario(
+                emissions = listOf(
+                    notesOf("2.19.0", "2.20.0", "2.21.0"),
+                    notesOf("2.20.0", "2.21.0", "2.22.0"),
+                ),
+                platform = Platform.Desktop.Windows,
+                firstWindowsVersion = "2.20.0",
+            )
+
+            // When
+            val emissions = useCase().toList()
+
+            // Then
+            assertEquals(
+                listOf(
+                    listOf("2.21.0"),
+                    listOf("2.22.0", "2.21.0"),
+                ),
+                emissions.map { notes -> notes.map(ReleaseNoteModel::version) },
+            )
+        }
+
     private fun notesOf(vararg versions: String): List<ReleaseNoteModel> = versions.map { version ->
         ReleaseNoteModel(
             version = version,
@@ -86,13 +114,21 @@ internal class ObserveReleaseNotesUseCaseTest {
         )
     }
 
-    private fun prepareScenario(emissions: List<List<ReleaseNoteModel>>) {
+    private fun prepareScenario(
+        emissions: List<List<ReleaseNoteModel>>,
+        platform: Platform = Platform.Android,
+        firstWindowsVersion: String? = null,
+    ) {
         useCase = ObserveReleaseNotesUseCase(
             releaseNotesRepository = object : ReleaseNotesRepository {
                 override fun observeReleaseNotes(): Flow<List<ReleaseNoteModel>> = flowOf(*emissions.toTypedArray())
 
                 override suspend fun refreshReleaseNotes(): Result<Unit> = error("unused")
             },
+            platformVersionsFilter = PlatformVersionsFilter(
+                platform = platform,
+                firstWindowsVersion = firstWindowsVersion,
+            ),
         )
     }
 }

@@ -6,5 +6,8 @@ import kotlinx.serialization.Serializable
 internal enum class ReleaseNotesContent {
     Loading,
     Loaded,
+
+    // Why: no version has come out on Windows after the first one, so there is nothing to tell yet.
+    FirstVersion,
     Failed,
 }

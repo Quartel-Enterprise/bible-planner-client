@@ -39,7 +39,7 @@ public sealed class HelpModelTests
     {
         _notes.Update(Notes);
 
-        Assert.Equal((false, "", 1), (_notes.IsLoading, _notes.Error, _notes.TabIndex));
+        Assert.Equal((false, "", 1), (_notes.IsLoading, _notes.Notice, _notes.TabIndex));
         Assert.Equal(["Past Versions", "Latest Update", "Future Versions"], _notes.Tabs);
         var release = Assert.Single(_notes.Releases);
         Assert.Equal(("2.18.0", "Yesterday", "LATEST"), (release.Version, release.Date, release.Tag));
@@ -62,10 +62,22 @@ public sealed class HelpModelTests
     public void Says_that_the_versions_failed_to_load()
     {
         _notes.Update(new ReleaseNotesState(ReleaseNotesContent.Loading, [], null, []));
-        Assert.Equal((true, "", -1), (_notes.IsLoading, _notes.Error, _notes.TabIndex));
+        Assert.Equal((true, "", -1), (_notes.IsLoading, _notes.Notice, _notes.TabIndex));
 
         _notes.Update(new ReleaseNotesState(ReleaseNotesContent.Failed, [], null, []));
-        Assert.Equal((false, "Failed to load release notes. Please try again later."), (_notes.IsLoading, _notes.Error));
+        Assert.Equal((false, "Failed to load release notes. Please try again later."), (_notes.IsLoading, _notes.Notice));
+    }
+
+    [Fact]
+    public void Says_it_is_the_first_version_while_no_other_came_out()
+    {
+        _notes.Update(new ReleaseNotesState(ReleaseNotesContent.FirstVersion, [], null, []));
+
+        Assert.Equal(
+            (false, "This is the first version of Bible Planner for Windows. What changes in the next ones will show here."),
+            (_notes.IsLoading, _notes.Notice));
+        Assert.Empty(_notes.Tabs);
+        Assert.Empty(_notes.Releases);
     }
 
     [Fact]

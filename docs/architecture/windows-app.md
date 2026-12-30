@@ -322,7 +322,8 @@ The release notes and the legal texts are pages, and support, connecting a watch
 flattens a legal text's blocks in one shape (`LegalBlockState`), which `LegalBlocks` draws, and a link goes back to it as it
 came. The app opens the links, the email app and the clipboard itself. The login dialog's two legal links still open on the
 site, since a page would open under it. The release notes leave the Mac's own out (`PlatformReleaseNotesMapper`,
-`SavedReleaseNotesMapper`).
+`SavedReleaseNotesMapper`) and start after the first version for Windows (`PlatformVersionsFilter`); while there is none after
+it, the page says so.
 
 ### The reading reminder
 

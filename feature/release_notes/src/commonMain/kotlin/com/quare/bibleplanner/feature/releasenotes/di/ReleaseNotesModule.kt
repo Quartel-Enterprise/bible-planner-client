@@ -14,6 +14,8 @@ import com.quare.bibleplanner.feature.releasenotes.domain.usecase.ObserveRelease
 import com.quare.bibleplanner.feature.releasenotes.domain.usecase.RefreshReleaseNotes
 import com.quare.bibleplanner.feature.releasenotes.domain.usecase.impl.ObserveReleaseNotesUseCase
 import com.quare.bibleplanner.feature.releasenotes.domain.usecase.impl.RefreshReleaseNotesUseCase
+import com.quare.bibleplanner.feature.releasenotes.domain.utils.FIRST_WINDOWS_VERSION
+import com.quare.bibleplanner.feature.releasenotes.domain.utils.PlatformVersionsFilter
 import com.quare.bibleplanner.feature.releasenotes.presentation.factory.ReleaseNotesUiStateFactory
 import com.quare.bibleplanner.feature.releasenotes.presentation.viewmodel.ReleaseNotesViewModel
 import org.koin.core.module.dsl.factoryOf
@@ -29,6 +31,12 @@ val releaseNotesModule = module {
     factoryOf(::SiteReleaseNotesRemoteDataSource).bind<ReleaseNotesRemoteDataSource>()
     factoryOf(::FileBundledReleaseNotesDataSource).bind<BundledReleaseNotesDataSource>()
     factoryOf(::ReleaseNotesRepositoryImpl).bind<ReleaseNotesRepository>()
+    factory {
+        PlatformVersionsFilter(
+            platform = get(),
+            firstWindowsVersion = FIRST_WINDOWS_VERSION,
+        )
+    }
     factoryOf(::ObserveReleaseNotesUseCase).bind<ObserveReleaseNotes>()
     factoryOf(::RefreshReleaseNotesUseCase).bind<RefreshReleaseNotes>()
     factoryOf(::ReleaseNotesUiStateFactory)

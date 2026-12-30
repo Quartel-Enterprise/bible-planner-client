@@ -6,6 +6,9 @@ public enum ReleaseNotesContent
 {
     Loading,
     Loaded,
+
+    /// <summary>Nothing came out after the first version on Windows.</summary>
+    FirstVersion,
     Failed,
 }
 

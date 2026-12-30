@@ -14,12 +14,11 @@ internal class ReleaseNotesMapper {
 
         ReleaseNotesUiState.Error -> createEmpty(ReleaseNotesContent.Failed)
 
-        is ReleaseNotesUiState.Success -> ReleaseNotesState(
-            content = ReleaseNotesContent.Loaded,
-            tabs = state.availableTabs,
-            tab = state.currentTab,
-            releases = state.toVisibleNotes().map(::mapRelease),
-        )
+        is ReleaseNotesUiState.Success -> if (state.hasNoReleases()) {
+            createEmpty(ReleaseNotesContent.FirstVersion)
+        } else {
+            mapLoaded(state)
+        }
     }
 
     fun mapEvent(event: ReleaseNotesEvent): ReleaseNotesUiEvent = when (event) {
@@ -32,6 +31,16 @@ internal class ReleaseNotesMapper {
     fun mapAction(action: ReleaseNotesUiAction): LinkAction = when (action) {
         is ReleaseNotesUiAction.OpenUrl -> LinkAction.OpenLink(action.url)
     }
+
+    private fun ReleaseNotesUiState.Success.hasNoReleases(): Boolean =
+        latestRelease == null && upcomingReleases.isEmpty() && pastReleases.isEmpty()
+
+    private fun mapLoaded(state: ReleaseNotesUiState.Success): ReleaseNotesState = ReleaseNotesState(
+        content = ReleaseNotesContent.Loaded,
+        tabs = state.availableTabs,
+        tab = state.currentTab,
+        releases = state.toVisibleNotes().map(::mapRelease),
+    )
 
     private fun createEmpty(content: ReleaseNotesContent): ReleaseNotesState = ReleaseNotesState(
         content = content,
