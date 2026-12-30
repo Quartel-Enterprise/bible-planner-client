@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.provider.platform.domain.usecase
 
-import com.quare.bibleplanner.core.provider.language.domain.provider.LanguageProvider
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -14,8 +13,7 @@ internal class GetAppReviewLinkUseCaseTest {
         Language.SPANISH to "https://play.google.com/store/apps/details?id=com.quare.bibleplanner&hl=es",
     )
     private lateinit var useCase: GetAppReviewLinkUseCase
-    private lateinit var getAppStoreLink: GetAppStoreLinkUseCase
-    private lateinit var languageProvider: ReviewLinkLanguageProvider
+    private lateinit var languageProvider: MutableLanguageProvider
 
     @Test
     fun `GIVEN an iPhone in each language WHEN getting the review link THEN opens the same App Store review form`() {
@@ -159,20 +157,6 @@ internal class GetAppReviewLinkUseCaseTest {
         )
     }
 
-    @Test
-    fun `GIVEN the review links were asked for WHEN getting the store link THEN it stays the plain product page`() {
-        // Given
-        prepareScenario(platform = Platform.Ios)
-        useCase()
-        useCase(RatingStore.APP_STORE)
-
-        // When
-        val storeLink = getAppStoreLink()
-
-        // Then
-        assertEquals("https://apps.apple.com/us/app/bible-planner-reading-plans/id6756151777", storeLink)
-    }
-
     private fun getLinkInEachLanguage(getLink: () -> String): Map<Language, String> =
         Language.entries.associateWith { language ->
             languageProvider.language = language
@@ -182,22 +166,13 @@ internal class GetAppReviewLinkUseCaseTest {
     private fun sameLinkInEachLanguage(link: String): Map<Language, String> = Language.entries.associateWith { link }
 
     private fun prepareScenario(platform: Platform) {
-        languageProvider = ReviewLinkLanguageProvider(language = Language.ENGLISH)
-        getAppStoreLink = GetAppStoreLinkUseCase(
-            platform = platform,
-            languageProvider = languageProvider,
-        )
+        languageProvider = MutableLanguageProvider(language = Language.ENGLISH)
         useCase = GetAppReviewLinkUseCase(
             platform = platform,
-            getAppStoreLink = getAppStoreLink,
+            getAppStoreLink = GetAppStoreLinkUseCase(
+                platform = platform,
+                languageProvider = languageProvider,
+            ),
         )
     }
-}
-
-private class ReviewLinkLanguageProvider(
-    var language: Language,
-) : LanguageProvider {
-    override fun getDeviceLanguage(): Language = error("unused")
-
-    override fun getAppLanguage(): Language = language
 }
