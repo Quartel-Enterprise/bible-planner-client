@@ -39,9 +39,9 @@ public sealed partial class AccountDetailsPage : UserControl, IRoutePage
     };
 
     /// <summary>Drawn, since the font has no watch.</summary>
-    public static Visibility WhenDrawn(DeviceFormFactor formFactor) => Visible.When(formFactor == DeviceFormFactor.WATCH);
+    public static bool IsDrawn(DeviceFormFactor formFactor) => formFactor == DeviceFormFactor.WATCH;
 
-    public static Visibility WhenGlyph(DeviceFormFactor formFactor) => Visible.WhenNot(formFactor == DeviceFormFactor.WATCH);
+    public static Visibility WhenGlyph(DeviceFormFactor formFactor) => Visible.WhenNot(IsDrawn(formFactor));
 
     public void ApplyTexts(AppTexts texts)
     {

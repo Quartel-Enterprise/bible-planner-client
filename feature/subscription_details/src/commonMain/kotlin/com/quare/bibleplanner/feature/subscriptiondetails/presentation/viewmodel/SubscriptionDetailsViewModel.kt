@@ -139,7 +139,7 @@ class SubscriptionDetailsViewModel(
     private var openPageJob: Job? = null
     private val openPageRepeatGuard = 1.seconds
 
-    // Why: fifty years, leap days included; no plan sold lasts anywhere near it.
+    // Why: fifty years, leap days included; a grant for life is saved as two hundred.
     private val endlessThreshold = (50 * 365.25).days
 
     override fun handleEvent(event: SubscriptionDetailsUiEvent) {
@@ -220,7 +220,7 @@ class SubscriptionDetailsViewModel(
         }
         // Why: a confirmation whose subject went away (a cancel from another device) closes, and never comes back.
         if (dialog != interaction.dialog) this.interaction.update { it.copy(dialog = null) }
-        val isEndless = status.expirationTimestamp?.let(::isTooFarToMatter) == true
+        val isEndless = management == SubscriptionManagement.GRANTED && isForLife(status)
         return SubscriptionDetailsUiState.Loaded(
             planType = status.planType,
             purchaseDate = status.purchaseTimestamp?.let(localDateTimeProvider::getLocalDateTime),
@@ -250,8 +250,12 @@ class SubscriptionDetailsViewModel(
         )
     }
 
-    private fun isTooFarToMatter(expirationTimestamp: Long): Boolean =
-        (expirationTimestamp - currentTimestampProvider.getCurrentTimestamp()).milliseconds > endlessThreshold
+    // Why: counted from the day it was granted, since the web's clock is the device's, which may be years off.
+    private fun isForLife(status: SubscriptionStatus.Pro): Boolean {
+        val expirationTimestamp = status.expirationTimestamp ?: return false
+        val startTimestamp = status.purchaseTimestamp ?: currentTimestampProvider.getCurrentTimestamp()
+        return (expirationTimestamp - startTimestamp).milliseconds > endlessThreshold
+    }
 
     private fun managementOf(status: SubscriptionStatus.Pro): SubscriptionManagement {
         val soldHere = appSubscriptionCatalog.isSold(status.productIdentifier)

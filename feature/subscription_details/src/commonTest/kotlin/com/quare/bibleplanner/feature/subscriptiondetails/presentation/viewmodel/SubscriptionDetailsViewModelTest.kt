@@ -442,6 +442,35 @@ internal class SubscriptionDetailsViewModelTest {
         }
 
     @Test
+    fun `GIVEN a store plan ending centuries from now WHEN observing THEN keeps its date`() = runTest(testDispatcher) {
+        // Given
+        val farDate = LocalDateTime(
+            year = 2226,
+            month = 11,
+            day = 12,
+            hour = 0,
+            minute = 0,
+        )
+        prepareScenario(
+            status = proStatus(
+                planType = ProPlanType.ANNUAL,
+                productIdentifier = PLAY_ANNUAL_PRODUCT,
+                store = PurchaseStore.PLAY_STORE,
+                expirationDate = farDate,
+            ),
+        )
+
+        // When
+        val state = loadedState()
+
+        // Then
+        assertEquals(
+            listOf(farDate, false),
+            listOf(state.expirationDate, state.isEndless),
+        )
+    }
+
+    @Test
     fun `GIVEN a Google Play plan seen on an iPhone WHEN observing THEN Google Play manages it with a page`() =
         runTest(testDispatcher) {
             // Given
