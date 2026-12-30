@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.login.presentation.model
 
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import com.quare.bibleplanner.core.model.legal.LegalPage
 import com.quare.bibleplanner.core.presentation.UiEvent
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -66,5 +67,12 @@ sealed interface LoginUiEvent : UiEvent {
                 AnalyticsEventNames.LOGIN_FAILED,
             ),
         )
+    }
+
+    // Why: only a debug build offers it, and what a developer does there says nothing about the people who use the app.
+    data class TestAccountClick(
+        val account: TestAccount,
+    ) : LoginUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
     }
 }

@@ -224,6 +224,8 @@ internal class SignInMapperTest {
     ): LoginUiState = LoginUiState(
         enabledProviders = enabledProviders,
         loadingProvider = loadingProvider,
+        testAccounts = emptyList(),
+        loadingTestAccount = null,
         error = error,
         showGoogleSignInUnavailableDialog = false,
     )

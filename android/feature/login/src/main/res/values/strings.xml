@@ -18,4 +18,6 @@
     <string name="login_terms_of_service">Terms of Service</string>
     <string name="login_privacy_policy">Privacy Policy</string>
     <string name="login_terms_agreement_part_3">.</string>
+    <string name="login_test_account_free">Test account: Free</string>
+    <string name="login_test_account_pro">Test account: Pro</string>
 </resources>

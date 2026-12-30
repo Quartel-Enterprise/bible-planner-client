@@ -108,10 +108,9 @@ class CommandParser(
         )
     }
 
-    private fun parseTestAccount(name: String): TestAccount =
-        requireNotNull(TestAccount.entries.find { account -> account.name.equals(name, ignoreCase = true) }) {
-            "usage: sign-in <${getTestAccountNames()}>"
-        }
+    private fun parseTestAccount(name: String): TestAccount = requireNotNull(TestAccount.fromNameOrNull(name)) {
+        "usage: sign-in <${getTestAccountNames()}>"
+    }
 
     // Why: `wait path = Loaded` reads better than `= "Loaded"`, so a bare word is taken as text.
     private fun parseValue(value: String): JsonElement {

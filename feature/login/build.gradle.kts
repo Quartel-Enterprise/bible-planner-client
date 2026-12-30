@@ -33,6 +33,7 @@ kotlin {
         }
         commonMain.dependencies {
             // Core
+            api(projects.core.devSignIn)
             implementation(projects.core.model)
             api(projects.core.presentation)
             implementation(projects.core.user)

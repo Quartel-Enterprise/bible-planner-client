@@ -1,8 +1,10 @@
 package com.quare.bibleplanner.di
 
 import com.quare.bibleplanner.NativeAppRoot
+import com.quare.bibleplanner.R
 import com.quare.bibleplanner.android.navigation.RequiredNativeEntryProvider
 import com.quare.bibleplanner.android.navigation.loadNativeEntryFactories
+import com.quare.bibleplanner.core.devsignin.domain.provider.DevSignInSecretProvider
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.AlarmReadingReminderScheduler
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.ReadingReminderAlarm
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.ReadingReminderNotifier
@@ -16,6 +18,7 @@ import com.quare.bibleplanner.notification.NotificationStringProvider
 import com.quare.bibleplanner.reminder.AndroidReadingReminderAlarm
 import com.quare.bibleplanner.reminder.AndroidReadingReminderNotifier
 import com.quare.bibleplanner.watch.AndroidWatchConnectedNotifier
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
@@ -41,4 +44,15 @@ internal val androidAppModule: Module = module {
     }.bind<ReadingReminderScheduler>()
     single<RequiredNativeEntryProvider> { AndroidNativeEntryProvider(loadNativeEntryFactories()) }
     single<NativeAppRoot> { AndroidAppRoot(nativeEntries = get()) }
+}
+
+/*
+ * Why: the secret is a string resource only the debug build type fills, so a shipped build offers no test account.
+ * Apart from the module above, which the end-to-end flows bind too: they sign in to no real backend.
+ */
+internal val androidDevSignInModule: Module = module {
+    factory<DevSignInSecretProvider> {
+        val context = androidContext()
+        DevSignInSecretProvider { context.getString(R.string.dev_sign_in_secret) }
+    }
 }
