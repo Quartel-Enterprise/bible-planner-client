@@ -614,6 +614,7 @@ internal class SyncCoordinatorTest {
             synchronizers = synchronizers,
             snapshotPuller = SnapshotPuller(
                 synchronizers = synchronizers,
+                runInTransaction = { block -> block() },
                 trackEvent = trackEvent,
             ),
             realtime = realtime,
@@ -682,7 +683,7 @@ private class RecordingSynchronizer(
         if (shouldFailFetch) {
             error("fetch failed")
         }
-        return FetchedSnapshot {
+        return FetchedSnapshot { _ ->
             if (shouldFailApply) {
                 error("apply failed")
             }

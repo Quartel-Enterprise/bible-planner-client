@@ -34,20 +34,6 @@ internal class SyncedPreferenceLocalStore(
         )
     }
 
-    // Why: a setting and the switch that turns its sync off are two rows, and the first alone would be followed.
-    override suspend fun applyRemoteSnapshot(dtos: List<UserPreferenceDto>) {
-        dao.applyRemoteSnapshot(
-            dtos.map { dto ->
-                SyncedPreferenceEntity(
-                    key = dto.key,
-                    value = dto.value,
-                    updatedAt = mapper.toEpochMillis(dto.updatedAt),
-                    pendingSync = false,
-                )
-            },
-        )
-    }
-
     override fun toDto(
         userId: String,
         entity: SyncedPreferenceEntity,
