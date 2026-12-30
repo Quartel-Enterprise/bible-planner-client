@@ -25,7 +25,7 @@
                     IsEnabled="{x:Bind app:Visible.Not(IsComingSoon), Mode=OneWay}"
                     Style="{StaticResource RowButtonStyle}"
                     Tag="{x:Bind}">
-                    <Grid ColumnSpacing="12" Opacity="{x:Bind app:Visible.DimWhen(IsComingSoon), Mode=OneWay}">
+                    <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -33,7 +33,8 @@
                         <local:EpisodePicture
                             Width="112"
                             Height="63"
-                            Address="{x:Bind ImageUrl, Mode=OneWay}" />
+                            Address="{x:Bind ImageUrl, Mode=OneWay}"
+                            Opacity="{x:Bind app:Visible.FadeWhen(IsComingSoon), Mode=OneWay}" />
                         <StackPanel
                             Grid.Column="1"
                             VerticalAlignment="Center"
@@ -114,7 +115,10 @@
                             Modifiers="Control" />
                     </AutoSuggestBox.KeyboardAccelerators>
                 </AutoSuggestBox>
-                <DropDownButton x:Name="FilterButton" Grid.Column="1">
+                <DropDownButton
+                    x:Name="FilterButton"
+                    Grid.Column="1"
+                    MinHeight="{StaticResource ClickableSize}">
                     <Grid>
                         <FontIcon FontSize="16" Glyph="&#xE71C;" />
                         <!-- Says the series aren't all of them. -->
@@ -137,7 +141,10 @@
                         </MenuFlyout>
                     </DropDownButton.Flyout>
                 </DropDownButton>
-                <DropDownButton x:Name="SortButton" Grid.Column="2">
+                <DropDownButton
+                    x:Name="SortButton"
+                    Grid.Column="2"
+                    MinHeight="{StaticResource ClickableSize}">
                     <Grid>
                         <FontIcon FontSize="16" Glyph="&#xE8CB;" />
                         <!-- Says the series aren't in the Bible's order. -->
@@ -149,8 +156,9 @@
                     </Grid>
                     <DropDownButton.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <ToggleMenuFlyoutItem x:Name="AscendingItem" Click="OnSortClick" />
-                            <ToggleMenuFlyoutItem x:Name="DescendingItem" Click="OnSortClick" />
+                            <RadioMenuFlyoutItem x:Name="BibleOrderItem" Click="OnSortClick" GroupName="EpisodesSort" />
+                            <RadioMenuFlyoutItem x:Name="AscendingItem" Click="OnSortClick" GroupName="EpisodesSort" />
+                            <RadioMenuFlyoutItem x:Name="DescendingItem" Click="OnSortClick" GroupName="EpisodesSort" />
                         </MenuFlyout>
                     </DropDownButton.Flyout>
                 </DropDownButton>
@@ -192,7 +200,10 @@
                                         Margin="0,4"
                                         AutomationProperties.AccessibilityView="Raw"
                                         Value="{x:Bind Model.ContinueProgress, Mode=OneWay}" />
-                                    <Button Click="OnContinueClick" Style="{StaticResource AccentButtonStyle}">
+                                    <Button
+                                        AutomationProperties.Name="{x:Bind Model.ContinueName, Mode=OneWay}"
+                                        Click="OnContinueClick"
+                                        Style="{StaticResource AccentButtonStyle}">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <FontIcon FontSize="14" Glyph="{x:Bind local:EpisodeItem.StateGlyph(x:False, Model.IsContinueLocked), Mode=OneWay}" />
                                             <TextBlock Text="{x:Bind Model.ContinueText, Mode=OneWay}" />
@@ -200,6 +211,7 @@
                                     </Button>
                                     <Button
                                         Margin="0,8,0,0"
+                                        AutomationProperties.Name="{x:Bind Model.ProContinuationName, Mode=OneWay}"
                                         Click="OnProContinuationClick"
                                         Visibility="{x:Bind app:Visible.When(Model.HasProContinuation), Mode=OneWay}">
                                         <StackPanel Orientation="Horizontal" Spacing="8">

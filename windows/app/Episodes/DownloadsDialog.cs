@@ -97,6 +97,7 @@ public sealed partial class DownloadsDialog : RouteDialog
             Style = (Style)Application.Current.Resources["RowButtonStyle"],
         };
         Labels.Set(remove, row.RemoveName);
+        PassFirstFocusOver(remove);
         remove.Click += async (_, _) =>
         {
             MoveFocusFrom(row);

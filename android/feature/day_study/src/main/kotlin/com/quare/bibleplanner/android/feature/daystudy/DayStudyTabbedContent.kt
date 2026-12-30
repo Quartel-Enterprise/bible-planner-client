@@ -128,7 +128,7 @@ internal fun DayStudyTabbedContent(
     }
 }
 
-// Why: one pager for the page and for the flat half of a tabletop, which fill each tab's page differently.
+// Why: one pager for the page and for the half of a foldable with the cards, which fill each tab's page differently.
 @Composable
 internal fun DayStudyPagerContent(
     pagerState: PagerState,

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.tools.agentcli.command
 
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -76,6 +77,8 @@ class CommandParser(
 
             "wait" -> parseWait(rest)
 
+            "sign-in" -> Command.SignIn(account = parseTestAccount(rest))
+
             "log" -> Command.Log
 
             "quit", "exit" -> Command.Quit
@@ -103,6 +106,10 @@ class CommandParser(
             timeout = options.getInt(TIMEOUT)?.milliseconds ?: defaultWaitTimeout,
             isApp = APP in options.flags,
         )
+    }
+
+    private fun parseTestAccount(name: String): TestAccount = requireNotNull(TestAccount.fromNameOrNull(name)) {
+        "usage: sign-in <${getTestAccountNames()}>"
     }
 
     // Why: `wait path = Loaded` reads better than `= "Loaded"`, so a bare word is taken as text.

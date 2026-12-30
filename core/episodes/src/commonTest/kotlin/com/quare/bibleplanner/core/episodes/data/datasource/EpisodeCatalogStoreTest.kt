@@ -43,6 +43,7 @@ internal class EpisodeCatalogStoreTest {
                 chapters = null,
                 version = 1,
                 path = null,
+                thumbnail = null,
                 languages = mapOf(
                     "pt-BR" to SeriesEpisodeLanguageDto(
                         title = "Antes de começar",
@@ -58,6 +59,7 @@ internal class EpisodeCatalogStoreTest {
                 ),
                 version = 3,
                 path = "01/v3",
+                thumbnail = "01/v4/cover.webp",
                 languages = emptyMap(),
             ),
         ),
@@ -223,6 +225,30 @@ internal class EpisodeCatalogStoreTest {
         // Then
         assertNull(found)
     }
+
+    @Test
+    fun `GIVEN a catalog saved before episodes had drawings WHEN finding it THEN returns its episodes without one`() =
+        runTest {
+            // Given
+            val olderCatalog = listOf(
+                exodus.copy(episodes = listOf(genesis.episodes.last().copy(thumbnail = null))),
+            )
+            saveInEarlierSession(
+                catalog = listOf(genesis),
+                mediaBaseUrl = null,
+            )
+            overwriteSavedValue(
+                """{"catalog": [{"book": "exodus", "parts": [], "episodeCount": 13, "episodes": [{"number": 1, """ +
+                    """"chapters": [1, 2], "version": 3, "path": "01/v3", "languages": {}}]}]}""",
+            )
+            prepareScenario()
+
+            // When
+            val found = store.findOrNull()
+
+            // Then
+            assertEquals(olderCatalog, found)
+        }
 
     @Test
     fun `GIVEN a saved value that cannot be read WHEN saving a catalog THEN it is found again`() = runTest {

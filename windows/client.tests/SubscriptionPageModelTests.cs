@@ -17,6 +17,8 @@ public sealed class SubscriptionPageModelTests
         IsOffline: false,
         Dialog: null);
 
+    private static readonly ProPerk[] AllPerks = Enum.GetValues<ProPerk>();
+
     private readonly Recorder _shared = new();
     private readonly SubscriptionPageModel _model;
 
@@ -121,13 +123,22 @@ public sealed class SubscriptionPageModelTests
     [Fact]
     public void Tells_an_account_without_one_from_one_that_loads()
     {
-        _model.Update(new SubscriptionState(SubscriptionContent.Loading, null));
+        _model.Update(new SubscriptionState(SubscriptionContent.Loading, null, []));
         Assert.Equal((true, false, false), (_model.IsLoading, _model.IsFree, _model.IsLoaded));
 
         Show(Monthly);
-        _model.Update(new SubscriptionState(SubscriptionContent.Free, null));
+        _model.Update(new SubscriptionState(SubscriptionContent.Free, null, AllPerks));
         Assert.Equal((false, true, false), (_model.IsLoading, _model.IsFree, _model.IsLoaded));
-        Assert.Equal(4, _model.Perks.Count);
+    }
+
+    [Fact]
+    public void Lists_only_what_Pro_gives_here()
+    {
+        _model.Update(new SubscriptionState(SubscriptionContent.Free, null, [ProPerk.DAY_STUDY, ProPerk.CHAT, ProPerk.LISTENING]));
+        Assert.Equal(["Unlimited AI day study", "Unlimited AI chat", "Unlimited chapter listening"], _model.Perks);
+
+        _model.Update(new SubscriptionState(SubscriptionContent.Free, null, AllPerks));
+        Assert.Equal("No ads", _model.Perks[^1]);
     }
 
     [Fact]
@@ -167,5 +178,5 @@ public sealed class SubscriptionPageModelTests
         Assert.NotNull(_model.CancellationQuestion());
     }
 
-    private void Show(LoadedSubscriptionState state) => _model.Update(new SubscriptionState(SubscriptionContent.Loaded, state));
+    private void Show(LoadedSubscriptionState state) => _model.Update(new SubscriptionState(SubscriptionContent.Loaded, state, AllPerks));
 }

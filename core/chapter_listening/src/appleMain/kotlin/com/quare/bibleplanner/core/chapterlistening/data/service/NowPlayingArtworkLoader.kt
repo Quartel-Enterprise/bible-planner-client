@@ -51,9 +51,11 @@ internal class NowPlayingArtworkLoader(
         val url = NSURL.URLWithString(requested.url) ?: return
         val dataTask = NSURLSession.sharedSession.dataTaskWithURL(url) { data, response, _ ->
             val statusCode = (response as? NSHTTPURLResponse)?.statusCode?.toLong()
+            // Why: a downloaded episode's picture is a file, whose answer has no HTTP status; a missing one has no data.
+            val isSuccessful = url.fileURL || statusCode in successfulStatusCodes
             // Why: an exception escaping this block crashes the app; a picture that fails to decode is left out.
             val artwork = data
-                ?.takeIf { statusCode in successfulStatusCodes }
+                ?.takeIf { isSuccessful }
                 ?.let { bytes -> runCatching { createArtwork(bytes) }.getOrNull() }
             dispatch_async(dispatch_get_main_queue()) {
                 if (artwork != null && requestedUrl == requested.url) {

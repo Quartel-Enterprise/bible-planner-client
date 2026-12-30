@@ -61,9 +61,9 @@
 "logout_success_message" = "Você saiu com segurança";
 
 "delete_account_title" = "Excluir sua conta?";
-"delete_account_message" = "Esta ação é permanente e não pode ser desfeita. Serão apagados:";
+"delete_account_message" = "Esta ação é permanente e não pode ser desfeita. Serão excluídos:";
 "delete_account_removes_progress" = "Progresso, sequência e planos de leitura";
-"delete_account_removes_notes" = "Destaques, notas e conversas com a IA";
+"delete_account_removes_notes" = "Destaques, anotações e conversas com a IA";
 "delete_account_removes_preferences" = "Preferências e dados sincronizados";
 "delete_account_subscription_warning" = "Sua assinatura Pro não é cancelada automaticamente. Cancele %@ antes de excluir a conta.";
 "delete_account_store_google_play" = "na Google Play";
@@ -79,17 +79,17 @@
 "delete_account_success_message" = "Conta excluída. Sentiremos sua falta.";
 "delete_account_error_message" = "Não foi possível excluir sua conta. Tente novamente.";
 
-"delete_all_progress_title" = "Apagar todo o progresso?";
+"delete_all_progress_title" = "Excluir todo o progresso?";
 "delete_all_progress_message" = "Remove de todos os seus dispositivos e da nuvem:";
 "delete_all_progress_message_signed_out" = "Remove deste dispositivo:";
 "delete_all_progress_removes_chapters" = "Capítulos lidos e sequência de leitura";
 "delete_all_progress_removes_plans" = "Planos em andamento e concluídos";
 "delete_all_progress_keeps_account" = "Sua conta, assinatura e preferências são mantidas";
 "delete_all_progress_keeps_preferences" = "Sua assinatura e preferências são mantidas";
-"delete_all_progress_deleting" = "Apagando seu progresso…";
-"delete_all_progress_deleted" = "Progresso apagado";
+"delete_all_progress_deleting" = "Excluindo seu progresso…";
+"delete_all_progress_deleted" = "Progresso excluído";
 "delete_all_progress_cancel" = "Cancelar";
-"delete_all_progress_confirm" = "Apagar";
+"delete_all_progress_confirm" = "Excluir";
 
 /* Expanded photo and crop screen */
 "edit_profile_close" = "Fechar";

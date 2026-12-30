@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -49,6 +50,7 @@ internal fun ReadingPlanTabletopLayout(
     currentWeekListState: LazyListState,
     lazyListState: LazyListState,
     header: @Composable (Modifier) -> Unit,
+    otherWeeks: LazyListScope.(Dp) -> Unit,
     onEvent: (ReadingPlanUiEvent) -> Unit,
 ) {
     val loadedState = state as? ReadingPlanUiState.Loaded
@@ -145,14 +147,7 @@ internal fun ReadingPlanTabletopLayout(
                 contentPadding = listPadding,
                 verticalArrangement = Arrangement.spacedBy(readingPlanItemSpacing),
             ) {
-                weekItems(
-                    loadedState = loadedState,
-                    shimmer = shimmer,
-                    itemWidth = paneWidth,
-                    transitionScopes = transitionScopes,
-                    includesGroup = { group -> group != WeekGroup.Current },
-                    onEvent = onEvent,
-                )
+                otherWeeks(paneWidth)
             }
         }
     }

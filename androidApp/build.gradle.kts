@@ -1,4 +1,5 @@
 import com.bibleplanner.buildlogic.loadAppCheckDebugToken
+import com.bibleplanner.buildlogic.loadDevSignInSecret
 import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
@@ -43,7 +44,7 @@ val deviceTestMinSdk = libs.versions.android.deviceTestMinSdk
 android {
     namespace = "com.quare.bibleplanner"
     buildFeatures {
-        // Why: the App Check debug token reaches the debug build as a string resource.
+        // Why: the App Check debug token and the test accounts' secret reach the debug build as string resources.
         resValues = true
     }
     compileSdk {
@@ -74,6 +75,7 @@ android {
         manifestPlaceholders["admobAppId"] = admobAppId
         // Why: only the debug build type below carries the token, so a shipped build never does.
         resValue("string", "app_check_debug_token", "")
+        resValue("string", "dev_sign_in_secret", "")
         // Why: MainApplication starts Koin itself, and each end-to-end flow starts its own graph.
         testInstrumentationRunner = "com.quare.bibleplanner.e2e.E2eTestRunner"
     }
@@ -116,6 +118,7 @@ android {
     buildTypes {
         getByName("debug") {
             resValue("string", "app_check_debug_token", loadAppCheckDebugToken())
+            resValue("string", "dev_sign_in_secret", loadDevSignInSecret())
         }
         getByName("release") {
             isMinifyEnabled = true

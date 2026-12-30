@@ -30,7 +30,7 @@ public sealed class DeviceModel(string id) : Observable
         Name = device.Name;
         var lastActive = RelativeTimeTexts.Of(device.LastActive, texts);
         Detail = device.Location is { } location ? $"{location} · {lastActive}" : lastActive;
-        Current = device.IsCurrent ? texts.Strings.Get("account_details_this_device") : "";
+        Current = device.IsCurrent ? texts.Strings.Get("windows_this_pc") : "";
         MoreName = $"{texts.Strings.Get("account_details_device_options")}, {Name}";
         FormFactor = device.FormFactor;
         IsSigningOut = device.IsSigningOut;

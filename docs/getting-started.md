@@ -134,6 +134,40 @@ browser console (`App Check debug token: <token>`). A production build ignores b
 starts on the first edge function call, so a page that makes none loads no reCAPTCHA.
 Without it, or when App Check can't get a token, the calls go out without one.
 
+### Test accounts
+
+To try what needs an account, or Pro, without going through Google's or Apple's page, a debug build signs in to one of
+two test accounts: `free`, and `pro`, which has a promotional entitlement in RevenueCat. They are real accounts of the
+production backend, so what they do counts: a study spends the free account's quota (the `reset_*_quota.py` scripts of
+the admin repo give it back).
+
+It needs the `DEV_SIGN_IN_SECRET` key of `local.properties` (which `start-task` copies into each worktree), the same
+value as the secret of that name in Supabase:
+
+```text
+DEV_SIGN_IN_SECRET=<the secret>
+```
+
+Keep the secret to letters and digits (it is 64 hexadecimal ones): the Android build writes it into a string resource
+as it is.
+
+Without it, or in a release build, nothing offers the test accounts. Only a debug build made on a machine that has
+the key carries the secret, as it carries the App Check debug token: a release build never does, and the builds of CI
+have no such key. So don't hand a debug build of yours to someone else. The login by email and password stays off on
+the backend, so this opens nothing to the people who use the app. How the backend answers is in the `dev-sign-in`
+function's README, in the `bible-planner-api` repo.
+
+Where a debug build has the key, the login offers a **Test account** button for each of the two, and the app can
+start already signed in:
+
+| Where | The login's buttons | Starting signed in |
+| --- | --- | --- |
+| Android | yes | `adb -s <device> shell am start -n com.quare.bibleplanner/.MainActivity --es test_account pro` |
+| [Agent CLI](agent-cli.md) | no screen | `sign-in free`, `sign-in pro`: `scripts/agent-cli.sh` hands the key to the session it starts, and a `DEV_SIGN_IN_SECRET` environment variable overrides it |
+
+An app that already has an account signed in ignores the account its launch names: sign out first. The other apps
+don't offer it yet.
+
 ## Build and run the Android app
 
 Use the run configuration in your IDE's run widget, or build it from the terminal:

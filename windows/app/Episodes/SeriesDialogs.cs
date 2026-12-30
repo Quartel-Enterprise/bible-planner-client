@@ -1,4 +1,5 @@
 using BiblePlanner.App.Dialogs;
+using BiblePlanner.Client.Episodes;
 using BiblePlanner.Client.Localization;
 
 namespace BiblePlanner.App.Episodes;
@@ -8,7 +9,7 @@ internal static class SeriesDialogs
 {
     public static QuestionDialog CreateRemoval(int episodeNumber, AppStrings strings, Func<Task> onRemove, Func<Task> onKeep) => new(
         strings.Get("episodes_download_remove_title"),
-        strings.Get("episodes_download_remove_message", episodeNumber),
+        EpisodeTexts.RemovalMessageOf(episodeNumber, strings),
         strings.Get("episodes_download_remove"),
         strings.Get("episodes_download_keep"),
         onRemove,

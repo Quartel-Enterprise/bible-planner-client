@@ -7,7 +7,7 @@
     <string name="donation_usdt">USDT</string>
     <string name="donation_usdt_description">ERC20 / TRC20</string>
     <string name="donation_pix">PIX</string>
-    <string name="donation_pix_description">Chave Aleatória e QR Code</string>
+    <string name="donation_pix_description">Chave aleatória e QR Code</string>
     <string name="donation_gh_sponsors">GitHub Sponsors</string>
     <string name="donation_gh_sponsors_description">Mensal ou pagamento único</string>
     <string name="donation_onchain">On-chain</string>
@@ -15,6 +15,6 @@
     <string name="donation_trc20">TRC20</string>
     <string name="donation_erc20">ERC20</string>
     <string name="donation_address_copied">Endereço copiado</string>
-    <string name="donation_pix_random_key">Chave Aleatória</string>
+    <string name="donation_pix_random_key">Chave aleatória</string>
     <string name="donation_pix_qr_code">QR Code</string>
 </resources>

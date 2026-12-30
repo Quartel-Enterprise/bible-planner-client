@@ -40,6 +40,7 @@
                         Visibility="{x:Bind app:Visible.When(IsFlashing), Mode=OneWay}" />
                     <RichTextBlock
                         local:VerseInk.Marks="{x:Bind local:VerseInk.Boxed(Marks), Mode=OneWay}"
+                        local:VerseInk.NumberBrush="{ThemeResource TextFillColorSecondaryBrush}"
                         local:VerseInk.PhraseBrush="{ThemeResource AccentFillColorDefaultBrush}"
                         local:VerseInk.SpokenTextBrush="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
                         local:VerseInk.TextBrush="{ThemeResource TextFillColorPrimaryBrush}"
@@ -57,12 +58,12 @@
                         TextWrapping="Wrap">
                         <!--
                           The number is a link so the keyboard and a screen reader can select the verse too. Its click and its name
-                          are set in OnVerseLoaded: a link in a template fails to load with either one here.
+                          are set in OnVerseLoaded: a link in a template fails to load with either one here. Its color is
+                          NumberBrush's.
                         -->
                         <Paragraph><Hyperlink
                                 FontFamily="Segoe UI Variable Text"
                                 FontWeight="SemiBold"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 UnderlineStyle="None"><Run FontSize="{x:Bind Style.NumberSize, Mode=OneWay}" Text="{x:Bind Number}" /></Hyperlink><Run Text=" " /><Run Text="{x:Bind Text}" /></Paragraph>
                     </RichTextBlock>
                     <Button
@@ -118,7 +119,7 @@
                     IsEnabled="{x:Bind app:Visible.Not(IsOpeningStudy), Mode=OneWay}"
                     Tag="{x:Bind}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="16" Glyph="&#xE945;" />
+                        <app:DrawnIcon Width="16" Height="16" Drawing="Sparkle" />
                         <TextBlock Text="{x:Bind StudyText, Mode=OneWay}" />
                     </StackPanel>
                 </Button>
@@ -152,6 +153,7 @@
         </Grid.ColumnDefinitions>
 
         <Grid
+            x:Name="Bar"
             Grid.ColumnSpan="2"
             Padding="24,12"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -176,16 +178,18 @@
             <Button
                 x:Name="ReadButton"
                 Grid.Column="1"
+                MinHeight="{StaticResource ClickableSize}"
                 AutomationProperties.Name="{x:Bind Model.ReadText, Mode=OneWay}"
                 Click="OnReadClick"
                 Visibility="{x:Bind app:Visible.When(Model.HasReadButton), Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon FontSize="16" Glyph="{x:Bind app:Visible.ReadGlyph(Model.IsRead), Mode=OneWay}" />
-                    <TextBlock Text="{x:Bind Model.ReadText, Mode=OneWay}" />
+                    <TextBlock x:Name="ReadLabel" Text="{x:Bind Model.ReadText, Mode=OneWay}" />
                 </StackPanel>
             </Button>
             <Button
                 Grid.Column="2"
+                MinHeight="{StaticResource ClickableSize}"
                 AutomationProperties.Name="{x:Bind Listening.ListenText, Mode=OneWay}"
                 Click="OnListenClick"
                 ToolTipService.ToolTip="{x:Bind Listening.ListenText, Mode=OneWay}"
@@ -195,10 +199,11 @@
             <Button
                 x:Name="StudyButton"
                 Grid.Column="3"
+                MinHeight="{StaticResource ClickableSize}"
                 Click="OnStudyClick"
                 IsEnabled="{x:Bind app:Visible.Not(Model.IsOpeningStudy), Mode=OneWay}"
                 Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
-                <FontIcon FontSize="16" Glyph="&#xE945;" />
+                <app:DrawnIcon Width="16" Height="16" Drawing="Sparkle" />
             </Button>
             <Button
                 Grid.Column="4"
@@ -210,6 +215,7 @@
             <Button
                 x:Name="AnnotationsButton"
                 Grid.Column="5"
+                MinHeight="{StaticResource ClickableSize}"
                 Click="OnAnnotationsClick">
                 <FontIcon FontSize="16" Glyph="&#xE7E6;" />
             </Button>
@@ -330,6 +336,12 @@
                 </StackPanel>
             </Grid>
         </ScrollViewer>
+
+        <!-- Says the text has the keyboard, in place of the outline. -->
+        <Border
+            x:Name="TextFocusLine"
+            Grid.Row="1"
+            Style="{StaticResource TextFocusLineStyle}" />
 
         <!-- Over the text, so it never pushes it down. -->
         <ProgressRing

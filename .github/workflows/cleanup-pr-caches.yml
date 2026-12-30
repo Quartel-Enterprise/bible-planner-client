@@ -186,7 +186,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           pending_runs() {
-            # workflow_dispatch: the runs run-ui-tests started for the pull request's label.
+            # workflow_dispatch: the runs run-ui-tests and run-apple-builds started for the pull request's labels.
             for event in pull_request workflow_dispatch; do
               gh run list --commit "$HEAD_SHA" --event "$event" --limit 100 \
                 --json databaseId,status --jq '.[] | select(.status != "completed") | .databaseId'

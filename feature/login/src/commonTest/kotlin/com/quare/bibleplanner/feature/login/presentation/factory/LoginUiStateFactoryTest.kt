@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.login.presentation.factory
 
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.feature.login.domain.model.LoginProvider
 import com.quare.bibleplanner.feature.login.presentation.model.LoginUiState
@@ -22,6 +23,8 @@ internal class LoginUiStateFactoryTest {
             LoginUiState(
                 enabledProviders = listOf(LoginProvider.APPLE, LoginProvider.GOOGLE),
                 loadingProvider = null,
+                testAccounts = emptyList(),
+                loadingTestAccount = null,
                 error = null,
                 showGoogleSignInUnavailableDialog = false,
             ),
@@ -41,7 +44,55 @@ internal class LoginUiStateFactoryTest {
         assertEquals(listOf(LoginProvider.GOOGLE, LoginProvider.APPLE), state.enabledProviders)
     }
 
-    private fun prepareScenario(platform: Platform) {
-        factory = LoginUiStateFactory(platform)
+    @Test
+    fun `GIVEN a build with the test sign-in WHEN creating the state THEN lists the free account before the Pro one`() {
+        // Given
+        prepareScenario(
+            platform = Platform.Android,
+            isTestSignInAvailable = true,
+        )
+
+        // When
+        val state = factory.create()
+
+        // Then
+        assertEquals(listOf(TestAccount.FREE, TestAccount.PRO), state.testAccounts)
+    }
+
+    @Test
+    fun `GIVEN an apple build with the test sign-in WHEN creating the state THEN lists the same test accounts`() {
+        // Given
+        prepareScenario(
+            platform = Platform.Ios,
+            isTestSignInAvailable = true,
+        )
+
+        // When
+        val state = factory.create()
+
+        // Then
+        assertEquals(listOf(TestAccount.FREE, TestAccount.PRO), state.testAccounts)
+    }
+
+    @Test
+    fun `GIVEN a build without the test sign-in WHEN creating the state THEN lists no test account`() {
+        // Given
+        prepareScenario(platform = Platform.Android)
+
+        // When
+        val state = factory.create()
+
+        // Then
+        assertEquals(emptyList(), state.testAccounts)
+    }
+
+    private fun prepareScenario(
+        platform: Platform,
+        isTestSignInAvailable: Boolean = false,
+    ) {
+        factory = LoginUiStateFactory(
+            platform = platform,
+            isTestSignInAvailable = { isTestSignInAvailable },
+        )
     }
 }

@@ -22,6 +22,7 @@ import com.quare.bibleplanner.core.books.data.repository.BibleRepositoryImpl
 import com.quare.bibleplanner.core.books.data.repository.BibleTextRepositoryImpl
 import com.quare.bibleplanner.core.books.data.repository.BibleVersionRepositoryImpl
 import com.quare.bibleplanner.core.books.data.repository.BooksRepositoryImpl
+import com.quare.bibleplanner.core.books.data.repository.DeletedVersionRepositoryImpl
 import com.quare.bibleplanner.core.books.data.sync.ChapterReadLocalStore
 import com.quare.bibleplanner.core.books.data.sync.ChapterReadRemoteStore
 import com.quare.bibleplanner.core.books.data.sync.FavoritesLocalStore
@@ -34,6 +35,7 @@ import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import com.quare.bibleplanner.core.books.domain.repository.BibleTextRepository
 import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepository
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
+import com.quare.bibleplanner.core.books.domain.repository.DeletedVersionRepository
 import com.quare.bibleplanner.core.books.domain.usecase.CalculateBibleProgressUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ClearLocalReadingDataUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.DownloadChapter
@@ -143,6 +145,7 @@ val booksModule = module {
 
     singleOf(::BooksRepositoryImpl).bind<BooksRepository>()
     singleOf(::BibleRepositoryImpl).bind<BibleRepository>()
+    singleOf(::DeletedVersionRepositoryImpl).bind<DeletedVersionRepository>()
 
     single<Synchronizer>(named("favoritesSync")) {
         OfflineFirstSynchronizer(

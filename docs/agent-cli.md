@@ -58,6 +58,7 @@ Options for `start` and `repl`:
 | `events [ViewModel]` | The `UiEvent`s the top screen accepts, with their arguments. |
 | `event [ViewModel.]Name [{json}]` | Builds an event and sends it to `onEvent`. |
 | `functions [ViewModel]` | The public functions of the top screen's ViewModels. |
+| `sign-in <free\|pro>` | Signs in to a [test account](getting-started.md#test-accounts), as a login does. |
 | `call ViewModel.function [{json}]` | Calls a public function with named arguments and answers its result. |
 | `wait <path>[ = json] [--timeout ms] [--app]` | Waits until a state path exists, or equals a value (a bare word is text). |
 | `settle [ms]` | Waits until nothing changed for that long. |
@@ -102,9 +103,11 @@ text already resolved is a `Text`.
   data. Started without the script, it refuses to run while `XDG_DATA_HOME` or `APPDATA`
   points elsewhere.
 - **The backend is real.** Supabase, RevenueCat and the AI study functions are the ones the apps
-  call, as an anonymous user. Generating a study costs what it costs from the app.
+  call, as an anonymous user until `sign-in`. Generating a study costs what it costs from the app.
 - **Analytics stay local.** Every event goes to the `analytics` log.
-- **No sign-in.** Signing in on the JVM opens a browser, so the session stays anonymous.
+- **Signed in only to a test account.** Signing in with Google or Apple on the JVM opens a browser, so a session
+  starts anonymous. `sign-in free` and `sign-in pro` start a real session of a
+  [test account](getting-started.md#test-accounts), the second one with Pro, and `--fresh` signs out.
 - **No Bible text on a fresh start**, as on a fresh install: download a version first.
 
   ```bash

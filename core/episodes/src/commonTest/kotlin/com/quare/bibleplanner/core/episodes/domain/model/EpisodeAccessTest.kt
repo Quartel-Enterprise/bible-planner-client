@@ -49,6 +49,7 @@ internal class EpisodeAccessTest {
         number = number,
         chapters = null,
         version = 1,
+        drawingUrl = null,
         languages = emptyMap(),
     )
 }

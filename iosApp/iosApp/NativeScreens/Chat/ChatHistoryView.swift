@@ -199,8 +199,7 @@ private struct ChatHistoryRow: View {
                     .foregroundStyle(Color.secondary)
             }
         }
-        // The open conversation is selected, not accented: the neutral fill a selected row takes.
-        .listRowBackground(conversation.isActive ? Color.primary.opacity(0.1) : nil)
+        .listRowBackground(conversation.isActive ? GroupedCard.selectedRowBackground : nil)
         .accessibilityAddTraits(conversation.isActive ? .isSelected : [])
         .swipeActions(edge: .trailing) {
             Button(action: delete) {

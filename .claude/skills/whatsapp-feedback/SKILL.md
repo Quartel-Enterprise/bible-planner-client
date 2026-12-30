@@ -201,7 +201,8 @@ worktree's idle Gradle daemon exits after 15 minutes (`org.gradle.daemon.idletim
 `gradle.properties`), so the worktrees waiting in the queue don't hold its memory for long. So start
 every session at once in step 6 and let the queue pace the builds: never hold a piece back to start
 it later. An emulator or simulator is not queued: each session boots one only when it needs to see
-the screen, and closes it (`scripts/close-task-apps.sh`) as soon as it has.
+the screen, and shuts it down as soon as it has (`xcrun simctl shutdown <udid>`, or "Shut down" in
+[`task-emulator.md`](../task-emulator.md)): `scripts/close-task-apps.sh` only quits the Mac app.
 
 That is not only about speed. Claude Desktop starts a session only on a turn that comes from the
 person's own message: a turn that a session's note or another event started is refused, and the
@@ -249,7 +250,9 @@ Every brief is self-contained, since the session sees nothing of this conversati
 - How it ends: start with `worktree-start-task`, run from the main checkout (with an emulator only
   when it needs to see the screen), and work only in the worktree it makes, never in the main
   checkout other sessions share; verify the fix on a device when it is visual (`scripts/agent-cli.sh` for a ViewModel
-  change), close what it opened (`scripts/close-task-apps.sh`), and open the PR with `create-pr`,
+  change), close what it opened (`scripts/close-task-apps.sh` for the Mac app, and
+  `xcrun simctl shutdown <udid>` or `adb -s <serial> emu kill` for the simulator or emulator it
+  booted), and open the PR with `create-pr`,
   which labels it `merge-when-green` and drives it until it merges. It skips `create-pr`'s step that
   refreshes the README's image: this session does that once for every piece, at the end (step 8).
   Its PR description must still say whether its change shows in that image, and on which platforms

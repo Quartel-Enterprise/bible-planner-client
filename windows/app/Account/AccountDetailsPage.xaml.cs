@@ -12,11 +12,11 @@ namespace BiblePlanner.App.Account;
 /// <summary>Who the account is, how it signs in and the devices it is signed in on.</summary>
 public sealed partial class AccountDetailsPage : UserControl, IRoutePage
 {
-    private readonly Action<string> _showNotice;
+    private readonly Action<AppNotice> _showNotice;
     private AppStrings _strings;
     private MenuFlyout? _deviceMenu;
 
-    public AccountDetailsPage(Func<object, Task> send, Action<string> showNotice, AppTexts texts)
+    public AccountDetailsPage(Func<object, Task> send, Action<AppNotice> showNotice, AppTexts texts)
     {
         (_showNotice, _strings) = (showNotice, texts.Strings);
         Model = new AccountDetailsModel(send);
@@ -53,7 +53,7 @@ public sealed partial class AccountDetailsPage : UserControl, IRoutePage
         Model.UpdateTexts(texts);
     }
 
-    public void Handle(AccountDetailsAction action) => _showNotice(AccountDetailsModel.MessageText(action.Message, _strings));
+    public void Handle(AccountDetailsAction action) => _showNotice(AccountDetailsModel.NoticeOf(action.Message, _strings));
 
     public void Leave() => _deviceMenu?.Hide();
 

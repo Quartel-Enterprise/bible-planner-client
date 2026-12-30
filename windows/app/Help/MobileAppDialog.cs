@@ -68,6 +68,7 @@ public sealed partial class MobileAppDialog : RouteDialog
     {
         var button = new Button { Content = name };
         button.Click += async (_, _) => await _send(HelpEvents.OpenStore(store));
+        PassFirstFocusOver(button);
         return button;
     }
 }

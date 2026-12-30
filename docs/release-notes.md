@@ -94,7 +94,12 @@ own bucket (`PlatformReleaseNotesMapper`), so a note never reaches someone who c
 | `mac` | `desktop` | The Mac app, the Mac App Store. The bucket keeps the name it had before the fragments |
 | `web` | `web` | The web app |
 
-The Windows app, not released yet, reads the notes for `all` alone: a `windows` platform joins when it has notes of its own.
+The Windows app reads the notes for `all` alone: a `windows` platform joins when it has notes of its own. And it reads only the
+versions after the first one published on Windows, since the older ones, and what the first one changed on the other apps, tell of
+changes to an app nobody had there. `FIRST_WINDOWS_VERSION` (`PlatformVersionsFilter`) is that version, 2.18.0. Up to it, the
+page says this is the first version for Windows, or shows what came out after it. A later version with no note to tell says
+nothing changed. It is changed by hand: if another version goes up to the Microsoft Store first, set it to that one in the
+same build, which already reads it (see [the first release](microsoft-store.md)).
 
 A note for two platforms is written into both buckets. Within a bucket the notes come in the order `new`, `improved`,
 `fixed`, and within a kind in the order of their fragments' names.

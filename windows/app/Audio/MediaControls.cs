@@ -1,6 +1,7 @@
 using BiblePlanner.Client.Audio;
 using Windows.Media;
 using Windows.Media.Playback;
+using Windows.Storage;
 using Windows.Storage.Streams;
 
 namespace BiblePlanner.App.Audio;
@@ -52,10 +53,31 @@ internal sealed class MediaControls(Action<MediaButton> onPress)
         display.Type = MediaPlaybackType.Music;
         display.MusicProperties.Title = playing.Title;
         display.MusicProperties.Artist = playing.Subtitle;
-        display.Thumbnail = Uri.TryCreate(playing.ArtworkUrl, UriKind.Absolute, out var artwork)
-            ? RandomAccessStreamReference.CreateFromUri(artwork)
-            : null;
+        var artwork = Uri.TryCreate(playing.ArtworkUrl, UriKind.Absolute, out var address) ? address : null;
+        display.Thumbnail = artwork is { IsFile: false } ? RandomAccessStreamReference.CreateFromUri(artwork) : null;
         display.Update();
+        // CreateFromUri refuses a file, which is what a downloaded episode's picture is: it comes after the titles.
+        if (artwork is { IsFile: true }) _ = ShowFileAsync(display, artwork.LocalPath, texts);
+    }
+
+    private async Task ShowFileAsync(
+        SystemMediaTransportControlsDisplayUpdater display,
+        string path,
+        (string Title, string Subtitle, string? Artwork) texts)
+    {
+        try
+        {
+            var file = await StorageFile.GetFileFromPathAsync(path);
+            // Another episode may be playing by now, or none.
+            if (_shown != texts) return;
+            display.Thumbnail = RandomAccessStreamReference.CreateFromFile(file);
+            display.Update();
+        }
+        catch (Exception exception)
+        {
+            // The titles are there already; only the picture is missing.
+            AppLog.Write($"The media controls didn't show the picture: {exception}");
+        }
     }
 
     private SystemMediaTransportControls Create(MediaPlayer player)

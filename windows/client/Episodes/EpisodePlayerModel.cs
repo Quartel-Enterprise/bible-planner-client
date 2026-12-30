@@ -370,9 +370,7 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
             ({ } first, { } last) => strings.Get("episode_player_chapters", state.BookName, first, last),
             _ => state.BookName,
         };
-        var place = state.EpisodeCount is { } count
-            ? strings.Get("episode_player_episode_of", state.EpisodeNumber, count)
-            : strings.Get("episode_player_episode", state.EpisodeNumber);
+        var place = EpisodeTexts.NumberInFullOf(state.EpisodeNumber, state.EpisodeCount, strings);
         // The minutes the series' row has, so the two agree; the audio's own until the series loads.
         var minutes = state.Episodes.FirstOrDefault(episode => episode.Number == state.EpisodeNumber)?.Minutes
             ?? (int)Math.Ceiling(state.DurationSeconds / 60);

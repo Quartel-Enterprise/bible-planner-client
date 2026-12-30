@@ -51,7 +51,7 @@ fun EpisodeTile(
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
-        // Why: the thumbnail already shows the episode's number, so the badge stands in only without it.
+        // Why: the row beside it says the episode's number, so the badge only fills a tile with no picture.
         EpisodeArtImage(
             imageUrl = imageUrl,
             fallback = { EpisodeNumberBadge(episodeNumber) },

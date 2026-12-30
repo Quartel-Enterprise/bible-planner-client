@@ -41,11 +41,12 @@ internal fun EpisodesBookRow(
     isOpen: Boolean,
     shape: Shape,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     // Why: a book still coming has nothing to open, so its row isn't a button and is read as one item.
     if (book.isComingSoon) {
         Surface(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .semantics(mergeDescendants = true) {},
             shape = shape,
@@ -56,7 +57,7 @@ internal fun EpisodesBookRow(
     } else {
         Surface(
             onClick = onClick,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth(),
             shape = shape,
             // Why: the series open in the panel beside the list is marked in it.
             color = if (isOpen) {

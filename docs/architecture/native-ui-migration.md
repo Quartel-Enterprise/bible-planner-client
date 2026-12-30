@@ -348,7 +348,9 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   is faded out. The text keeps its first row at the top inset, so an inset that changes under the finger moves the text,
   and that move reads as a turn of the scroll that brings the bars back. Only the small views that move with the bars
   read `areBarsHidden` (`ReaderBarsFollower`, `ReaderBarsDrop`, `ReadBottomStack`). In paged reading the bars also
-  come back at the end of the text, where the chapter is marked read.
+  come back at the end of the text, where the chapter is marked read. The reader turns off the navigation bar's own
+  minimization (`ReaderBarsWithoutSystemMinimization`): on an iPhone Duo iOS 27 minimizes the bar as the text scrolls
+  down, which changes the text's inset, and `setNavigationBarHidden(false)` doesn't undo it.
 - Selecting a phrase (`Read/ReadPhraseGestures.swift`): `VerseTextLayout` finds the character under a touch, and a
   handle's place, in the `Text.Layout` SwiftUI made of the verse (`Text.LayoutKey`), so the words stay a plain `Text`
   and there is no second text engine to keep in step with it. Each row leaves its layout and frame in
@@ -490,6 +492,11 @@ name:
   removes the principal item too, so it is only for a bar that shows neither.
 - An iPhone on its side (`verticalSizeClass == .compact`) lays out in two columns, whatever its width class, with
   the compact version of a tall card.
+- The columns of a screen meet at the fold of an iPhone Duo held open on its side, flat or half open: the plan's two
+  lists, the two-column Books and Profile, and the chat with its conversations read where the fold crosses them
+  (`FoldColumnsReader`, over the root's `verticalFoldFrame`) and leave its room as the gap. The middle of the screen's
+  safe area is not the fold: the system's bar at one side moves it. On the fold the profile's account and legal links
+  go in a column, since across both they would lie on it.
 - A list row doesn't stretch across a wide screen: from 600 points the Books list lays each group out as two cards
   side by side, read down the first and then the second (`BookColumns`), in a scroll view, since two `List`s would
   scroll apart. A card drawn by hand takes `GroupedCard.cornerRadius`, the system's own for a grouped section, and a
@@ -675,7 +682,9 @@ with the SwiftUI screens, without Compose:
   its own (`NativeRootController.panePage`), laid over the room the main page leaves at its trailing side, so a window
   that narrows or widens only changes that page's frame and bar and its view never leaves the window. One
   book at a time: the list pops the open book before it opens another (`ListSidePane.closeOpenItem`), and a tab
-  switch or the Mac's Back command pops it too. A page pushed from the book (the reader) covers both.
+  switch or the Mac's Back command pops it too. The list marks the open book's row or card
+  (`ListSidePane.shownBookId`) with `GroupedCard.selectedRowBackground`, the fill Profile and the chat's history mark
+  their open row with too; the Episodes list marks none. A page pushed from the book (the reader) covers both.
 - The Episodes tab (`Episodes/`) shows in the SwiftUI root's `TabView` where `MainScreenViewModel`'s tab list holds
   it (`NativeRootTabsModel.tabs`), which is every Apple platform. A series opened from it is a
   `BesideListScreen` too, so it shows beside the list on a wide window as a book does beside Books; the list hands
@@ -904,7 +913,7 @@ what is pushed over it. `EpisodeLinkPresenter` (the shared `EpisodeLinkViewModel
 slug (`FindEpisodeBookId`) and the episode in its series, then starts it itself, at the link's point and in its audio
 (`EpisodePlaybackStarter.startAt`; one already loaded to go on only moves to that point), and opens its player, which
 finds it playing. Otherwise it holds the locked state (a Pro episode for a free or signed-out person: "Conhecer o Pro"
-opens the paywall through the same access gate as a tap, "Ouvir o episódio 0" plays the free introduction) or the
+opens the paywall through the same access gate as a tap, "Ouvir a introdução" plays the free introduction) or the
 unavailable one (no such book or episode, or not published: "Ver episódios" leaves for the Episodes tab). A series
 that couldn't load (offline) shows the Episodes tab's own failure with its retry instead, so an outage never reads as a
 missing episode; only a Pro episode waits for the subscription to be known. The paywall
@@ -967,7 +976,7 @@ is a panel route too, owned by the Episodes tab as a book is by Books (`tabOfKin
 only while its tab is the selected one, and `ScreenControls.isPanel` tells it so): beside the list on the desktop with a
 close button, in the tab's place below. Its ViewModel closes the open series before opening another. The series card
 of a book's page (`BookEpisodesSectionPresenter`) opens the series over the book, where it is a framed screen of its
-own with the breadcrumb back to it. A locked episode opens the paywall, under the login warning when signed out, and an
+own with the breadcrumb back to it. A locked episode opens the paywall, signed out too, and an
 episode that fails to play says so in the root snackbar.
 
 An episode opens its watch page (`src/features/episodes/EpisodePlayerScreen.tsx`, over `EpisodePlayerPresenter`, board
@@ -1551,8 +1560,8 @@ iOS's, which builds the `macosArm64` framework for the Mac SDK.
   layout that crosses a width class or the width of the pane beside a list schedules the render for the next turn
   (`renderAfterLayout`), and until then `layoutPages` places the pages by the window's new size.
 
-The `macos-app` job of the `ios-app` workflow builds it on every pull request, Debug and unsigned (see
-[CI](../ci.md#ios-app-build)). The Now Playing controls (`NowPlayingControls` in `appleMain` of
+The `macos-app` job of the `ios-app` workflow builds it on every push to `main` and on a pull request labeled
+`run-apple-builds`, Debug and unsigned (see [CI](../ci.md#ios-app-build)). The Now Playing controls (`NowPlayingControls` in `appleMain` of
 `:core:chapter_listening`, which both media sessions share) and StoreKit's review prompt (`StoreKitReviewRequester`,
 handed to `initializeKoinForMacos`) work on the Mac as on iOS, and so do crash reports, analytics and remote config:
 the target links Firebase's `FirebaseCore`, `FirebaseCrashlytics`, `FirebaseAnalyticsCore` and `FirebaseRemoteConfig`

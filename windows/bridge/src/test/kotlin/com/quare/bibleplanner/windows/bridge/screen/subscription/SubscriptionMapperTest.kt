@@ -6,6 +6,7 @@ import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.Pen
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanChangeMessage
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanSwitchTiming
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanSwitchUiModel
+import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.ProPerk
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsDialog
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsUiAction
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsUiEvent
@@ -19,6 +20,7 @@ import kotlin.test.assertEquals
 
 internal class SubscriptionMapperTest {
     private val mapper = SubscriptionMapper()
+    private val perks = listOf(ProPerk.DAY_STUDY, ProPerk.CHAT)
     private val webSubscription = SubscriptionDetailsUiState.Loaded(
         planType = ProPlanType.MONTHLY,
         purchaseDate = LocalDateTime.parse("2026-12-01T23:59:00"),
@@ -37,24 +39,31 @@ internal class SubscriptionMapperTest {
         isOffline = false,
         isBusy = false,
         dialog = null,
+        perks = perks,
     )
 
     @Test
-    fun `GIVEN a subscription that loads and none WHEN mapping the state THEN has only its content`() {
+    fun `GIVEN a subscription that loads and none WHEN mapping THEN has only its content and perks`() {
         // Given
-        val uiStates = listOf(SubscriptionDetailsUiState.Loading, SubscriptionDetailsUiState.Free)
+        val uiStates = listOf(SubscriptionDetailsUiState.Loading, SubscriptionDetailsUiState.Free(perks))
 
         // When
         val states = uiStates.map(mapper::mapState)
 
         // Then
         assertEquals(
-            listOf(SubscriptionContent.Loading, SubscriptionContent.Free).map { content ->
+            listOf(
                 SubscriptionState(
-                    content = content,
+                    content = SubscriptionContent.Loading,
                     loaded = null,
-                )
-            },
+                    perks = emptyList(),
+                ),
+                SubscriptionState(
+                    content = SubscriptionContent.Free,
+                    loaded = null,
+                    perks = perks,
+                ),
+            ),
             states,
         )
     }
@@ -87,6 +96,7 @@ internal class SubscriptionMapperTest {
                     isOffline = false,
                     dialog = null,
                 ),
+                perks = perks,
             ),
             state,
         )

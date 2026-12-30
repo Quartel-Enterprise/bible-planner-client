@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeFailureMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeMediaBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
+import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
 import com.quare.bibleplanner.core.episodes.data.model.PODCASTS_FOLDER
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
@@ -55,6 +56,7 @@ internal class EpisodeDownloadRepositoryImpl(
     private val remoteDataSource: EpisodesRemoteDataSource,
     private val filesDownloader: EpisodeFilesDownloader,
     private val seriesFetcher: EpisodeSeriesFetcher,
+    private val seriesMapper: SeriesMapper,
     private val accessRequester: EpisodeAccessRequester,
     private val mediaBuilder: EpisodeMediaBuilder,
     private val urlBuilder: EpisodeUrlBuilder,
@@ -353,8 +355,9 @@ internal class EpisodeDownloadRepositoryImpl(
             language = key.language,
         )
         val series = seriesFetcher.fetchSeries(book)
-        val version = series.episodes.find { episode -> episode.number == key.episode }?.version
+        val publishedEpisode = series.episodes.find { episode -> episode.number == key.episode }
             ?: throw EpisodeDownloadException(NOT_FOUND_STATUS)
+        val version = publishedEpisode.version
         val baseUrl = grant.baseUrl.trimEnd('/') + "/"
         val basePath = Url(baseUrl).encodedPath.trim('/').decodeURLPart()
         // Why: an empty folder would put the episode's files at the root, where deleting it deletes every download.
@@ -402,8 +405,12 @@ internal class EpisodeDownloadRepositoryImpl(
         }
         try {
             val sizeBytes = filesDownloader.downloadAll(
-                files = files.others,
-                audio = files.audio,
+                files = files,
+                drawingUrl = seriesMapper.toDrawingUrlOrNull(
+                    bookId = key.bookId,
+                    dto = publishedEpisode,
+                ),
+                languageTag = languageTag,
                 baseUrl = baseUrl,
                 basePath = basePath,
                 grant = grant,

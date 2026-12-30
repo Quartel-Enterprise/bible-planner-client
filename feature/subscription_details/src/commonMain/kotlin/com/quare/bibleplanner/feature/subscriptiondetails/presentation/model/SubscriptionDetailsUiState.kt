@@ -22,8 +22,12 @@ sealed interface SubscriptionDetailsUiState {
         // Why: a plan change waits on the store's sheet; the buttons stay off until it answers.
         val isBusy: Boolean,
         val dialog: SubscriptionDetailsDialog?,
+        // Why: what canceling loses.
+        val perks: List<ProPerk>,
     ) : SubscriptionDetailsUiState
 
     // Why: no Pro subscription (it ended while the screen was open), so the screen invites to the Pro.
-    data object Free : SubscriptionDetailsUiState
+    data class Free(
+        val perks: List<ProPerk>,
+    ) : SubscriptionDetailsUiState
 }

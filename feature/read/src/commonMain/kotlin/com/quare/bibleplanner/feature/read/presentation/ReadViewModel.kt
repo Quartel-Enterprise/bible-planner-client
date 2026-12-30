@@ -1,8 +1,6 @@
 package com.quare.bibleplanner.feature.read.presentation
 
 import androidx.lifecycle.viewModelScope
-import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
-import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyTargetModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.PendingVerseFocusModel
 import com.quare.bibleplanner.core.loginnudge.domain.usecase.RequestLoginNudgeIfNeeded
@@ -10,7 +8,6 @@ import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.book.ChapterRef
-import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.model.navigation.StudyPaneSupport
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
@@ -27,13 +24,13 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.Platform
-import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestDownloadNotificationPermission
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseSelection
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReaderSettings
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadChapterUseCases
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadStudyUseCases
 import com.quare.bibleplanner.feature.read.presentation.daycompletion.ReadDayCompletionFactory
+import com.quare.bibleplanner.feature.read.presentation.download.ReadVersionDownloader
 import com.quare.bibleplanner.feature.read.presentation.factory.ObserveReadData
 import com.quare.bibleplanner.feature.read.presentation.mapper.ReadUiStateMapper
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
@@ -58,7 +55,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -73,9 +69,7 @@ class ReadViewModel internal constructor(
     private val chapterStudyOpener: ReadChapterStudyOpener,
     private val shortcutsHandler: ReadShortcutsHandler,
     private val requestLoginNudgeIfNeeded: RequestLoginNudgeIfNeeded,
-    private val downloaderFacade: BibleVersionDownloaderFacade,
-    private val getSelectedVersionIdFlow: GetSelectedVersionIdFlow,
-    private val requestDownloadNotificationPermission: RequestDownloadNotificationPermission,
+    private val versionDownloader: ReadVersionDownloader,
     private val observeReaderSettings: ObserveReaderSettings,
     private val navigator: Navigator,
     val platform: Platform,
@@ -238,6 +232,7 @@ class ReadViewModel internal constructor(
         prefetchStudyQuotaForDaysAboutToFinish()
         observeVerticalReading()
         showStudyOfVisibleChapter()
+        viewModelScope.launch { versionDownloader.downloadForFirstReading(uiState.map { state -> state.content }) }
         /*
          * Why: pushing is driven by the store, not the tap, so any way a selection starts opens
          * the panel; the navigator ignores a route already on the stack. Closing is never reactive.
@@ -555,19 +550,12 @@ class ReadViewModel internal constructor(
 
     private fun downloadSelectedVersion() {
         viewModelScope.launch {
-            val versionId = getSelectedVersionIdFlow().first()
-            val isResume = (uiState.value.content as? ReadContentUiState.Error.ChapterNotFound)
-                ?.downloadStatus is DownloadStatusModel.InProgress.Paused
-            downloaderFacade.downloadVersion(versionId)
-            trackEvent(
-                name = AnalyticsEventNames.BIBLE_VERSION_DOWNLOAD_STARTED,
-                params = mapOf(
-                    AnalyticsParams.VERSION_ID to versionId,
-                    AnalyticsParams.IS_RESUME to isResume,
-                    AnalyticsParams.SOURCE to SOURCE_READER,
-                ),
-            )
-            requestDownloadNotificationPermission()
+            val content = uiState.value.content
+            versionDownloader.download(content)
+            // Why: the new attempt starts from the same progress, so only reading again gives it its own time to move.
+            if ((content as? ReadContentUiState.Error.ChapterNotFound)?.isDownloadStalled == true) {
+                retryCount.update { it + 1 }
+            }
         }
     }
 

@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.lifecycleScope
+import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccountAtLaunch
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
@@ -52,6 +53,7 @@ class MainActivity : ComponentActivity() {
     private val episodeShareLinkOpener: EpisodeShareLinkOpener by inject()
     private val watchPhoneLinkOpener: WatchPhoneLinkOpener by inject()
     private val openReminderDay: OpenReminderDay by inject()
+    private val signInToTestAccountAtLaunch: SignInToTestAccountAtLaunch by inject()
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase.withAppLanguage())
@@ -67,6 +69,7 @@ class MainActivity : ComponentActivity() {
             handleLink(intent)
             handleReadingReminder(intent)
             handleWatchConnectedNotice(intent)
+            handleTestAccount(intent)
         }
 
         setContent {
@@ -106,6 +109,7 @@ class MainActivity : ComponentActivity() {
         handleLink(intent)
         handleReadingReminder(intent)
         handleWatchConnectedNotice(intent)
+        handleTestAccount(intent)
     }
 
     /*
@@ -151,6 +155,14 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    // Why: `adb shell am start --es test_account pro` opens a debug build signed in; any other build ignores it.
+    private fun handleTestAccount(intent: Intent?) {
+        if (intent == null || intent.isReopenedFromRecents()) return
+        // Why: read first, so a launch without it, as every launch of a shipped app is, builds nothing of the sign-in.
+        val accountName = intent.getStringExtra(EXTRA_TEST_ACCOUNT) ?: return
+        signInToTestAccountAtLaunch(accountName)
+    }
+
     private fun Intent.shouldOpenBibleVersionManager(): Boolean =
         getBooleanExtra(AndroidBibleVersionDownloadNotifier.EXTRA_NAVIGATE_TO_BIBLE_VERSIONS, false)
 
@@ -164,5 +176,9 @@ class MainActivity : ComponentActivity() {
         } else {
             light(color, color)
         }
+    }
+
+    private companion object {
+        const val EXTRA_TEST_ACCOUNT = "test_account"
     }
 }

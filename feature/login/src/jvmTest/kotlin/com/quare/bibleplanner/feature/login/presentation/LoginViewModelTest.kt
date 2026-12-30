@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.login.presentation
 
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.legal.LegalPage
@@ -17,6 +18,8 @@ import com.quare.bibleplanner.feature.login.presentation.model.LoginUiAction
 import com.quare.bibleplanner.feature.login.presentation.model.LoginUiEvent
 import com.quare.bibleplanner.feature.login.presentation.model.LoginUiState
 import com.quare.bibleplanner.feature.login.presentation.model.SocialSignInResult
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +47,7 @@ internal class LoginViewModelTest {
     private lateinit var actions: List<LoginUiAction>
     private lateinit var commands: List<NavigationCommand>
     private lateinit var trackedEvents: List<Pair<String, Map<String, Any>>>
+    private lateinit var testSignIns: List<TestAccount>
     private var addGoogleAccountLaunches = 0
 
     @BeforeTest
@@ -69,6 +73,8 @@ internal class LoginViewModelTest {
             LoginUiState(
                 enabledProviders = listOf(LoginProvider.GOOGLE, LoginProvider.APPLE),
                 loadingProvider = null,
+                testAccounts = emptyList(),
+                loadingTestAccount = null,
                 error = null,
                 showGoogleSignInUnavailableDialog = false,
             ),
@@ -545,6 +551,210 @@ internal class LoginViewModelTest {
         assertEquals(listOf(openLegal(LegalPage.TERMS_OF_SERVICE)), commands)
     }
 
+    @Test
+    fun `GIVEN a build with the test sign-in WHEN opening THEN offers the free and the Pro test accounts`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isTestSignInAvailable = true)
+
+            // When
+            val state = viewModel.state.value
+
+            // Then
+            assertEquals(listOf(TestAccount.FREE, TestAccount.PRO), state.testAccounts)
+            assertNull(state.loadingTestAccount)
+        }
+
+    @Test
+    fun `GIVEN the test accounts WHEN clicking one THEN signs in to that account`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(isTestSignInAvailable = true)
+
+        // When
+        viewModel.onEvent(LoginUiEvent.TestAccountClick(TestAccount.PRO))
+
+        // Then
+        assertEquals(listOf(TestAccount.PRO), testSignIns)
+    }
+
+    @Test
+    fun `GIVEN a test sign in still running WHEN clicking the account THEN shows only that account loading`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignInGate = CompletableDeferred(),
+            )
+
+            // When
+            viewModel.onEvent(LoginUiEvent.TestAccountClick(TestAccount.FREE))
+
+            // Then
+            assertEquals(TestAccount.FREE, viewModel.state.value.loadingTestAccount)
+            assertNull(viewModel.state.value.loadingProvider)
+            assertNull(viewModel.state.value.error)
+        }
+
+    @Test
+    fun `GIVEN a test sign in still running WHEN clicking another account THEN starts no second sign in`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignInGate = CompletableDeferred(),
+            )
+            viewModel.onEvent(LoginUiEvent.TestAccountClick(TestAccount.FREE))
+
+            // When
+            viewModel.onEvent(LoginUiEvent.TestAccountClick(TestAccount.PRO))
+
+            // Then
+            assertEquals(listOf(TestAccount.FREE), testSignIns)
+            assertEquals(TestAccount.FREE, viewModel.state.value.loadingTestAccount)
+        }
+
+    @Test
+    fun `GIVEN a test sign in still running WHEN clicking a provider THEN starts no social sign in`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignInGate = CompletableDeferred(),
+            )
+            viewModel.onEvent(LoginUiEvent.TestAccountClick(TestAccount.FREE))
+
+            // When
+            viewModel.onEvent(LoginUiEvent.SocialLoginClick(LoginProvider.GOOGLE))
+
+            // Then
+            assertNull(viewModel.state.value.loadingProvider)
+        }
+
+    @Test
+    fun `GIVEN a social sign in still running WHEN clicking a test account THEN starts no test sign in`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isTestSignInAvailable = true)
+            viewModel.onEvent(LoginUiEvent.SocialLoginClick(LoginProvider.GOOGLE))
+
+            // When
+            viewModel.onEvent(LoginUiEvent.TestAccountClick(TestAccount.PRO))
+
+            // Then
+            assertEquals(emptyList(), testSignIns)
+        }
+
+    @Test
+    fun `GIVEN an error on the sheet WHEN clicking a test account THEN clears the error while it signs in`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignInGate = CompletableDeferred(),
+            )
+            finishSignIn(SocialSignInResult.NetworkError)
+
+            // When
+            viewModel.onEvent(LoginUiEvent.TestAccountClick(TestAccount.PRO))
+
+            // Then
+            assertNull(viewModel.state.value.error)
+            assertEquals(TestAccount.PRO, viewModel.state.value.loadingTestAccount)
+        }
+
+    @Test
+    fun `GIVEN a test sign in that fails WHEN clicking the account THEN stops loading and shows a generic error`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignInResult = Result.failure(IllegalStateException("Unauthorized")),
+            )
+
+            // When
+            viewModel.onEvent(LoginUiEvent.TestAccountClick(TestAccount.PRO))
+
+            // Then
+            assertNull(viewModel.state.value.loadingTestAccount)
+            assertEquals(LoginError.GENERIC, viewModel.state.value.error)
+        }
+
+    @Test
+    fun `GIVEN a test sign in that times out WHEN clicking the account THEN stops loading with a connection error`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignInResult = Result.failure(
+                    HttpRequestTimeoutException(
+                        url = "https://example.test/functions/v1/dev-sign-in",
+                        timeoutMillis = 1_000,
+                    ),
+                ),
+            )
+
+            // When
+            viewModel.onEvent(LoginUiEvent.TestAccountClick(TestAccount.FREE))
+
+            // Then
+            assertNull(viewModel.state.value.loadingTestAccount)
+            assertEquals(LoginError.CONNECTION, viewModel.state.value.error)
+        }
+
+    @Test
+    fun `GIVEN a test sign in that succeeds WHEN clicking the account THEN leaves closing the sheet to the session`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isTestSignInAvailable = true)
+
+            // When
+            viewModel.onEvent(LoginUiEvent.TestAccountClick(TestAccount.PRO))
+
+            // Then
+            assertEquals(
+                LoginUiState(
+                    enabledProviders = listOf(LoginProvider.GOOGLE, LoginProvider.APPLE),
+                    loadingProvider = null,
+                    testAccounts = listOf(TestAccount.FREE, TestAccount.PRO),
+                    loadingTestAccount = TestAccount.PRO,
+                    error = null,
+                    showGoogleSignInUnavailableDialog = false,
+                ),
+                viewModel.state.value,
+            )
+            assertTrue(commands.isEmpty())
+            assertTrue(actions.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a test sign in that succeeds WHEN clicking the account THEN tracks no analytics event`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isTestSignInAvailable = true)
+
+            // When
+            viewModel.onEvent(LoginUiEvent.TestAccountClick(TestAccount.FREE))
+
+            // Then
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a test sign in that fails WHEN clicking the account THEN tracks no analytics event`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isTestSignInAvailable = true,
+                testSignInResult = Result.failure(IllegalStateException("Unauthorized")),
+            )
+
+            // When
+            viewModel.onEvent(LoginUiEvent.TestAccountClick(TestAccount.FREE))
+
+            // Then
+            assertTrue(trackedEvents.isEmpty())
+        }
+
     private fun openLegal(page: LegalPage): NavigationCommand = NavigationCommand.Navigate(
         LegalDocumentNavRoute(
             page = page,
@@ -577,8 +787,13 @@ internal class LoginViewModelTest {
         signInResult: Result<SignInStart> = Result.success(SignInStart.STARTED),
         isNewAccount: Boolean = false,
         pendingRedirectProvider: LoginProvider? = null,
+        isTestSignInAvailable: Boolean = false,
+        testSignInResult: Result<Unit> = Result.success(Unit),
+        testSignInGate: CompletableDeferred<Unit>? = null,
     ) {
         val navigator = Navigator()
+        val recordedTestSignIns = mutableListOf<TestAccount>()
+        testSignIns = recordedTestSignIns
         val recordedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
         trackedEvents = recordedEvents
         addGoogleAccountLaunches = 0
@@ -592,10 +807,18 @@ internal class LoginViewModelTest {
             isGoogleCredentialUnavailable = { error -> error === credentialUnavailableException },
             addGoogleAccountLauncher = { addGoogleAccountLaunches++ },
             isNewAccount = { isNewAccount },
+            signInToTestAccount = { account ->
+                recordedTestSignIns += account
+                testSignInGate?.await()
+                testSignInResult
+            },
             navigator = navigator,
             route = route,
             observeAuthenticatedUserId = { authenticatedUserId },
-            uiStateFactory = LoginUiStateFactory(Platform.Android),
+            uiStateFactory = LoginUiStateFactory(
+                platform = Platform.Android,
+                isTestSignInAvailable = { isTestSignInAvailable },
+            ),
             pendingRedirectSignIn = FakePendingRedirectSignIn(pendingRedirectProvider),
             trackEvent = { name, params -> recordedEvents += name to params },
         )

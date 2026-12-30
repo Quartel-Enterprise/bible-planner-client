@@ -251,7 +251,7 @@ public sealed class ContractTests
         var missing = Read<ReaderState>("reader-missing-state.json");
         Assert.Equal(ReaderContent.ChapterMissing, missing.Content);
         Assert.Equal(
-            new MissingChapterState("A version", new DownloadState(DownloadStatus.Paused, 0.5, "50"), 4_300_000),
+            new MissingChapterState("A version", new DownloadState(DownloadStatus.Paused, 0.5, "50"), 4_300_000, IsStalled: true),
             missing.MissingChapter);
     }
 
@@ -854,8 +854,10 @@ public sealed class ContractTests
     [Fact]
     public void Reads_and_writes_the_subscription_as_the_bridge_does()
     {
+        var subscription = Read<SubscriptionState>("subscription-state.json");
+        Assert.Equal(SubscriptionContent.Loaded, subscription.Content);
         Assert.Equal(
-            new SubscriptionState(SubscriptionContent.Loaded, new LoadedSubscriptionState(
+            new LoadedSubscriptionState(
                 SubscriptionPlan.MONTHLY,
                 new DateOnly(2026, 12, 1),
                 new DateOnly(2027, 1, 1),
@@ -865,8 +867,9 @@ public sealed class ContractTests
                 HasManagePage: true,
                 new PlanSwitchState(SubscriptionPlan.ANNUAL, "$29.99", 37),
                 IsOffline: false,
-                SubscriptionDialog.CONFIRM_PLAN_SWITCH)),
-            Read<SubscriptionState>("subscription-state.json"));
+                SubscriptionDialog.CONFIRM_PLAN_SWITCH),
+            subscription.Loaded);
+        Assert.Equal(Enum.GetValues<ProPerk>(), subscription.Perks);
         AssertWrites(
             "subscription-events.jsonl",
             SubscriptionEvents.Manage,

@@ -46,7 +46,7 @@ struct EpisodeWatchActions: View {
         }
         .removalConfirmation(
             title: episodesText.text("download_remove_title"),
-            message: episodesText.format("download_remove_message", Int(state.episodeNumber)),
+            message: episodesText.downloadRemoveMessage(state.episodeNumber),
             isPresented: $isConfirmingRemoval,
             strings: episodesText,
             onRemove: { onEvent(EpisodePlayerUiEventOnDeleteDownloadClick(episodeNumber: state.episodeNumber)) }
@@ -382,7 +382,7 @@ private struct EpisodeWatchRow: View {
                             .padding(4)
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(strings.format("row_title", Int(row.number), row.title))
+                        Text(strings.rowTitle(row))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(isCurrent ? Color.accentColor : Color.primary)
                             .lineLimit(2)

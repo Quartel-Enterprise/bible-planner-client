@@ -9,6 +9,7 @@ import com.quare.bibleplanner.feature.contactsupport.presentation.viewmodel.Cont
 import com.quare.bibleplanner.feature.legal.presentation.viewmodel.LegalDocumentViewModel
 import com.quare.bibleplanner.feature.mobileapp.presentation.MobileAppQrCode
 import com.quare.bibleplanner.feature.mobileapp.presentation.viewmodel.MobileAppViewModel
+import com.quare.bibleplanner.feature.releasenotes.domain.utils.PlatformVersionsFilter
 import com.quare.bibleplanner.feature.releasenotes.presentation.viewmodel.ReleaseNotesViewModel
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.ViewModelBridgeScreen
@@ -42,12 +43,19 @@ internal fun createReleaseNotesScreen(
     koin: Koin,
     json: Json,
 ): BridgeScreen {
+    val isFirstVersion = koin.get<PlatformVersionsFilter>().isFirstVersion()
     val holder = ViewModelHolder(ReleaseNotesViewModel::class) { koin.get() }
     val viewModel = holder.viewModel
     return ViewModelBridgeScreen(
         stateWatcher = viewModel.stateWatcher,
         encodeState = { state ->
-            json.encodeToJsonElement(ReleaseNotesState.serializer(), releaseNotesMapper.mapState(state))
+            json.encodeToJsonElement(
+                ReleaseNotesState.serializer(),
+                releaseNotesMapper.mapState(
+                    state = state,
+                    isFirstVersion = isFirstVersion,
+                ),
+            )
         },
         watchActions = { onAction ->
             viewModel.actionWatcher.observe { action ->

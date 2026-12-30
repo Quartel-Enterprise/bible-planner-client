@@ -80,7 +80,7 @@
                     Style="{StaticResource RowButtonStyle}"
                     Tag="{x:Bind}">
                     <StackPanel>
-                        <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        <TextBlock Text="{x:Bind TitleLine}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                         <TextBlock
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Style="{StaticResource CaptionTextBlockStyle}"
@@ -199,7 +199,11 @@
                         <TextBlock x:Name="NewText" />
                     </StackPanel>
                 </Button>
-                <Button x:Name="HistoryButton" Grid.Column="2" Click="OnHistoryClick">
+                <Button
+                    x:Name="HistoryButton"
+                    Grid.Column="2"
+                    MinHeight="{StaticResource ClickableSize}"
+                    Click="OnHistoryClick">
                     <FontIcon FontSize="16" Glyph="&#xE81C;" />
                 </Button>
             </Grid>
@@ -313,6 +317,7 @@
                     <Button
                         x:Name="SendButton"
                         Grid.Column="1"
+                        MinHeight="{StaticResource ClickableSize}"
                         VerticalAlignment="Bottom"
                         Click="OnSendClick"
                         IsEnabled="{x:Bind Model.CanSend, Mode=OneWay}"

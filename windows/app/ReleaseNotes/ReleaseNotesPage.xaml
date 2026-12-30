@@ -97,12 +97,13 @@
                         SelectionChanged="OnTabChanged" />
                     <TextBlock
                         Style="{StaticResource SecondaryTextStyle}"
-                        Text="{x:Bind Model.Error, Mode=OneWay}"
+                        Text="{x:Bind Model.Notice, Mode=OneWay}"
                         TextWrapping="Wrap"
-                        Visibility="{x:Bind app:Visible.WithText(Model.Error), Mode=OneWay}" />
+                        Visibility="{x:Bind app:Visible.WithText(Model.Notice), Mode=OneWay}" />
                     <ItemsRepeater ItemTemplate="{StaticResource ReleaseTemplate}" ItemsSource="{x:Bind Model.Releases, Mode=OneWay}" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>
+        <Border x:Name="TextFocusLine" Style="{StaticResource TextFocusLineStyle}" />
     </Grid>
 </UserControl>

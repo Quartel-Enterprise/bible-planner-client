@@ -18,4 +18,6 @@
     <string name="login_terms_of_service">Términos de Servicio</string>
     <string name="login_privacy_policy">Política de Privacidad</string>
     <string name="login_terms_agreement_part_3">.</string>
+    <string name="login_test_account_free">Cuenta de prueba: Free</string>
+    <string name="login_test_account_pro">Cuenta de prueba: Pro</string>
 </resources>
