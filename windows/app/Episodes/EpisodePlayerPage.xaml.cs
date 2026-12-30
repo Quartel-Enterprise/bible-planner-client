@@ -53,7 +53,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         // The picture takes what they leave of the whole screen, and they are lower with the time beside the buttons.
         Controls.SizeChanged += (_, _) =>
         {
-            if (IsFullScreen) Arrange();
+            if (IsFullScreen) SizeStage();
         };
         Model.PropertyChanged += OnModelChanged;
         // Not before, since the screen the page tells is still opening.
@@ -242,6 +242,11 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         StageHost.CornerRadius = new CornerRadius(IsFullScreen ? 0 : 8);
         Scroller.VerticalScrollMode = IsFullScreen ? ScrollMode.Disabled : ScrollMode.Auto;
         Scroller.VerticalScrollBarVisibility = IsFullScreen ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        SizeStage();
+    }
+
+    private void SizeStage()
+    {
         var width = Layout.ActualWidth - SideColumn.Width.Value - 2 * Player.Padding.Left;
         if (IsFullScreen)
         {

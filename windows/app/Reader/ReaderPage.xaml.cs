@@ -102,14 +102,6 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
 
     public ReaderListeningModel Listening { get; }
 
-    // The title keeps its place in a narrow window: the read button gives up its words, which the end of the text has too.
-    private void FitBar(bool isWide)
-    {
-        Bar.Padding = isWide ? new Thickness(24, 12, 24, 12) : new Thickness(12);
-        Bar.ColumnSpacing = isWide ? 8 : 4;
-        ReadLabel.Visibility = BiblePlanner.App.Visible.When(isWide);
-    }
-
     /// <summary>What the appearance menu opens from.</summary>
     public FrameworkElement AppearanceAnchor => AppearanceButton;
 
@@ -187,6 +179,14 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
             _padding.Top,
             side,
             _padding.Bottom + BottomStack.ActualHeight + Ruler.Reserve);
+    }
+
+    // The title keeps its place in a narrow window: the read button gives up its words, which the end of the text has too.
+    private void FitBar(bool isWide)
+    {
+        Bar.Padding = isWide ? new Thickness(24, 12, 24, 12) : new Thickness(12);
+        Bar.ColumnSpacing = isWide ? 8 : 4;
+        ReadLabel.Visibility = BiblePlanner.App.Visible.When(isWide);
     }
 
     private void ApplyReadButton() => ReadButton.Style = (Style)Application.Current.Resources[
