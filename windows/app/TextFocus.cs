@@ -31,7 +31,7 @@ internal sealed class TextFocus
     public TextFocus(UserControl page, ScrollViewer text, Border line, Func<string> nameOf)
     {
         (_page, _text, _line, _nameOf) = (page, text, line, nameOf);
-        (text.IsTabStop, text.UseSystemFocusVisuals) = (true, false);
+        text.UseSystemFocusVisuals = false;
         text.KeyDown += OnKeyDown;
         // A text that comes under another page has no size until that one goes.
         text.SizeChanged += (_, size) =>
@@ -87,6 +87,8 @@ internal sealed class TextFocus
         HasTaken = true;
         // Set only here: the reader's title goes on to the next chapters as they are scrolled to, and each would be said aloud.
         AutomationProperties.SetName(_text, _nameOf());
+        // Not before: a text that never comes would be a stop with no name and nothing to scroll.
+        _text.IsTabStop = true;
         _text.Focus(FocusState.Programmatic);
     }
 
