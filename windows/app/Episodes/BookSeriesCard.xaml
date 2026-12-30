@@ -11,11 +11,16 @@
         Style="{StaticResource CardStyle}"
         Visibility="{x:Bind app:Visible.When(Model.IsShown), Mode=OneWay}">
         <Grid ColumnSpacing="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Button
+                x:Name="OpenButton"
                 Padding="8"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
@@ -53,6 +58,7 @@
                 </Grid>
             </Button>
             <Button
+                x:Name="ContinueButton"
                 Grid.Column="1"
                 Margin="0,0,8,0"
                 VerticalAlignment="Center"

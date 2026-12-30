@@ -19,6 +19,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     // Under it, the series goes under the picture.
     private const double WidePage = 900;
     private const double SideWidth = 380;
+    private const double TimeBesideButtonsWidth = 500;
     private const double SideUnderHeight = 480;
     // Leaves the title in view under the picture.
     private const double TallestPicture = 0.68;
@@ -226,6 +227,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         _isArranging = false;
         var isWide = hasRoom && !Model.IsTheaterOn;
         SideColumn.Width = new GridLength(isWide && !IsFullScreen ? SideWidth : 0);
+        PlaceTime(Layout.ActualWidth - SideColumn.Width.Value >= TimeBesideButtonsWidth);
         // Not only narrowed, or the keyboard would still reach what is out of view.
         SideBeside.Visibility = SideUnder.Visibility = Details.Visibility = Visible.When(Model.IsLoaded && !IsFullScreen);
         MoveSide(isWide ? SideBeside : SideUnder);
@@ -245,6 +247,22 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         var height = Math.Min(width * 9 / 16, Layout.ActualHeight * (Model.IsTheaterOn ? TallestInTheater : TallestPicture));
         StageHost.Height = Math.Max(0, height);
         StageHost.Width = StageHost.Height * 16 / 9;
+    }
+
+    private void PlaceTime(bool isBesideButtons)
+    {
+        if (isBesideButtons == (TimeUnderSlider.Child is null)) return;
+        if (isBesideButtons)
+        {
+            TimeUnderSlider.Child = null;
+            PlayButtons.Children.Add(TimeText);
+        }
+        else
+        {
+            PlayButtons.Children.Remove(TimeText);
+            TimeUnderSlider.Child = TimeText;
+        }
+        TimeText.Margin = isBesideButtons ? new Thickness(8, 0, 8, 0) : new Thickness(0, 0, 0, 8);
     }
 
     private void MoveSide(Border place)

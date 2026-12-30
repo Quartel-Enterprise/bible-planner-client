@@ -23,6 +23,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
 
     // Past the ruler's handle.
     private const double RulerSide = 40;
+    private const double WideBarWidth = 640;
     private readonly Thickness _padding;
     private readonly DispatcherTimer _flash = new() { Interval = FlashTime };
     private IReadOnlyList<VerseModel> _flashing = [];
@@ -71,6 +72,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         _placement.Tick += (_, _) => PlacePanel();
         SizeChanged += (_, size) =>
         {
+            FitBar(size.NewSize.Width >= WideBarWidth);
             var wasBeside = size.PreviousSize.Width >= PanelBesideWidth;
             if (_panel is not null && (wasBeside != size.NewSize.Width >= PanelBesideWidth || !wasBeside)) PlacePanel();
         };
@@ -99,6 +101,14 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     public ReaderPageModel Model { get; }
 
     public ReaderListeningModel Listening { get; }
+
+    // The title keeps its place in a narrow window: the read button gives up its words, which the end of the text has too.
+    private void FitBar(bool isWide)
+    {
+        Bar.Padding = isWide ? new Thickness(24, 12, 24, 12) : new Thickness(12);
+        Bar.ColumnSpacing = isWide ? 8 : 4;
+        ReadLabel.Visibility = BiblePlanner.App.Visible.When(isWide);
+    }
 
     /// <summary>What the appearance menu opens from.</summary>
     public FrameworkElement AppearanceAnchor => AppearanceButton;
