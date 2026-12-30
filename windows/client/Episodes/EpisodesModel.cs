@@ -29,6 +29,8 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
     private bool _canContinue;
     private bool _isContinueLocked;
     private bool _hasProContinuation;
+    private string _continueName = "";
+    private string _proContinuationName = "";
     private string _continueReason = "";
     private string _about = "";
     private string _proContinuationTitle = "";
@@ -88,9 +90,13 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
     public bool HasProContinuation { get => _hasProContinuation; private set => Set(ref _hasProContinuation, value); }
     public string ProContinuationTitle { get => _proContinuationTitle; private set => Set(ref _proContinuationTitle, value); }
     public string ProContinuationEpisode { get => _proContinuationEpisode; private set => Set(ref _proContinuationEpisode, value); }
+    public string ProContinuationName { get => _proContinuationName; private set => Set(ref _proContinuationName, value); }
     public string ContinueTitle { get => _continueTitle; private set => Set(ref _continueTitle, value); }
     public string ContinuePlace { get => _continuePlace; private set => Set(ref _continuePlace, value); }
     public string ContinueText { get => _continueText; private set => Set(ref _continueText, value); }
+
+    /// <summary>What it says aloud, with what its lock shows.</summary>
+    public string ContinueName { get => _continueName; private set => Set(ref _continueName, value); }
     public string? ContinueImageUrl { get => _continueImageUrl; private set => Set(ref _continueImageUrl, value); }
 
     /// <summary>From 0 to 100.</summary>
@@ -200,6 +206,7 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
         ContinueReason = EpisodeTexts.SuggestionOf(episode, texts.Strings);
         About = EpisodeTexts.AboutOf(episode, texts.Strings);
         ContinueText = EpisodeTexts.ActionOf(episode, texts.Strings);
+        ContinueName = episode.IsLocked ? $"{ContinueText}, {texts.Strings.Get("episodes_pro")}" : ContinueText;
         ContinueImageUrl = episode.ImageUrl;
         ContinueProgress = episode.Percent;
         IsContinueLocked = episode.IsLocked;
@@ -207,6 +214,7 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
         if (episode.ProContinuation is not { } next) return;
         ProContinuationTitle = texts.Strings.Get("episodes_continue_book", next.BookName);
         ProContinuationEpisode = $"{texts.Strings.Get("episodes_continue_book_episode", next.EpisodeNumber, next.Title)} · {texts.Strings.Get("episodes_pro")}";
+        ProContinuationName = $"{ProContinuationTitle}, {ProContinuationEpisode}";
     }
 
     private void DrawSections(LoadedEpisodesState state, AppTexts texts)
