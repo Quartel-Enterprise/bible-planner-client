@@ -12,4 +12,5 @@ internal fun createOpenPlayerIntent(context: Context): Intent = Intent(
     WearActivity::class.java,
 ).setAction(OPEN_PLAYER_ACTION)
 
+// Why: the recents may bring it back from an earlier tap, and the player is what to open there too while one is on.
 internal fun Intent.isOpenPlayer(): Boolean = action == OPEN_PLAYER_ACTION
