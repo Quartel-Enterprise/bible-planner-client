@@ -34,6 +34,7 @@ class WearEpisodePlayerScreenTest : WearScreenTest() {
         isPlaying = true,
         positionSeconds = 492,
         durationSeconds = 820,
+        progress = 0.6f,
         speed = 1f,
         sleepTimer = ListeningSleepTimerOption.OFF,
         isCaptionShown = true,

@@ -80,7 +80,7 @@ struct WatchEpisodePlayerView: View {
     private var controls: some View {
         WatchPlaybackControls(
             isPlaying: state.isPlaying,
-            progress: progress,
+            progress: Double(state.progress),
             back: .init(symbol: "gobackward.10", label: "episode_skip_backward") {
                 onEvent(WatchEpisodePlayerUiEventOnSkipBackwardClick.shared)
             },
@@ -89,11 +89,6 @@ struct WatchEpisodePlayerView: View {
             },
             onPlayPause: { onEvent(WatchEpisodePlayerUiEventOnPlayPauseClick.shared) }
         )
-    }
-
-    private var progress: Double {
-        guard state.durationSeconds > 0 else { return 0 }
-        return min(max(Double(state.positionSeconds) / Double(state.durationSeconds), 0), 1)
     }
 
     private var times: String {

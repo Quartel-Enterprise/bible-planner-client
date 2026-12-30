@@ -60,6 +60,7 @@ struct WatchPlaybackControls: View {
 
     /// The players are used without looking, so a light tap on the wrist says that the button was hit.
     @State private var tapCount = 0
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     var body: some View {
         HStack {
@@ -72,7 +73,7 @@ struct WatchPlaybackControls: View {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                     .font(.title2)
                     .frame(width: 54, height: 54)
-                    .background(.quaternary, in: .circle)
+                    .background { playBackground }
                     .overlay { progressRing }
             }
             .accessibilityLabel(WatchText.text(isPlaying ? "listening_pause" : "listening_play"))
@@ -84,15 +85,26 @@ struct WatchPlaybackControls: View {
         .sensoryFeedback(.selection, trigger: tapCount)
     }
 
-    private var progressRing: some View {
-        ZStack {
-            Circle().stroke(.quaternary, lineWidth: 3)
-            Circle()
-                .trim(from: 0, to: progress)
-                .stroke(.tint, style: .init(lineWidth: 3, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+    /// Outlined on the always-on screen, where a filled button would stay lit for as long as the audio plays.
+    @ViewBuilder private var playBackground: some View {
+        if isLuminanceReduced {
+            Circle().strokeBorder(.quaternary, lineWidth: 1)
+        } else {
+            Circle().fill(.quaternary)
         }
-        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var progressRing: some View {
+        if !isLuminanceReduced {
+            ZStack {
+                Circle().stroke(.quaternary, lineWidth: 3)
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(.tint, style: .init(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            .accessibilityHidden(true)
+        }
     }
 
     private func stepButton(_ step: Step) -> some View {

@@ -7,12 +7,14 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
@@ -69,9 +71,11 @@ private fun SeriesScreen(
     series: List<WatchEpisodeSeriesModel>,
     onEvent: (WatchEpisodeListUiEvent) -> Unit,
 ) {
-    val columnState = rememberTransformingLazyColumnState()
+    val failedCovers = remember { mutableStateListOf<String>() }
+    val isTopEdgeToEdge = series.firstOrNull()?.hasCover(failedCovers) == true
+    // Why: a cover that fails to load gives its place to a shorter header, which the old position would leave off the top.
+    val columnState = key(isTopEdgeToEdge) { rememberTransformingLazyColumnState() }
     val transformationSpec = rememberTransformationSpec()
-    val isTopEdgeToEdge = series.firstOrNull()?.coverUrl != null
     val isAmbient = isAmbient()
     ScreenScaffold(scrollState = columnState) { contentPadding ->
         TransformingLazyColumn(
@@ -83,9 +87,11 @@ private fun SeriesScreen(
             series.forEachIndexed { index, bookSeries ->
                 seriesItems(
                     series = bookSeries,
-                    topPadding = if (index == 0) contentPadding.calculateTopPadding() else null,
+                    isFirst = index == 0,
+                    hasCover = bookSeries.hasCover(failedCovers),
                     isAmbient = isAmbient,
                     transformationSpec = transformationSpec,
+                    onCoverFailed = { bookSeries.coverUrl?.let(failedCovers::add) },
                     onEvent = onEvent,
                 )
             }
@@ -95,24 +101,27 @@ private fun SeriesScreen(
 
 private fun TransformingLazyColumnScope.seriesItems(
     series: WatchEpisodeSeriesModel,
-    topPadding: Dp?,
+    isFirst: Boolean,
+    hasCover: Boolean,
     isAmbient: Boolean,
     transformationSpec: TransformationSpec,
+    onCoverFailed: () -> Unit,
     onEvent: (WatchEpisodeListUiEvent) -> Unit,
 ) {
-    if (series.coverUrl == null) {
+    if (hasCover) {
+        item {
+            SeriesCoverHeader(
+                series = series,
+                isFirst = isFirst,
+                isAmbient = isAmbient,
+                onCoverFailed = onCoverFailed,
+            )
+        }
+    } else {
         headerItems(
             series = series,
             transformationSpec = transformationSpec,
         )
-    } else {
-        item {
-            SeriesCoverHeader(
-                series = series,
-                topPadding = topPadding,
-                isAmbient = isAmbient,
-            )
-        }
     }
     items(
         items = series.rows,
@@ -176,6 +185,9 @@ internal fun WatchEpisodeSeriesModel.getCompletedLabel(): String = pluralStringR
     completedCount,
     episodeCount,
 )
+
+private fun WatchEpisodeSeriesModel.hasCover(failedCovers: List<String>): Boolean =
+    coverUrl != null && coverUrl !in failedCovers
 
 private fun WatchEpisodeRowStatus.toIconOrNull(): ImageVector? = when (this) {
     WatchEpisodeRowStatus.TO_LISTEN -> null

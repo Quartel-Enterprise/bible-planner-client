@@ -9,18 +9,27 @@ enum WatchCover: Equatable {
     /// With no picture, or once it couldn't load, the screens keep their text alone.
     case missing
 
+    /// The decoded ones, about half a megabyte each: without them, each screen that opens would decode its own again.
+    private static let decoded: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 10
+        return cache
+    }()
+
     static func initial(url: String?) -> WatchCover {
-        url == nil ? .missing : .loading
+        guard let url else { return .missing }
+        return decoded.object(forKey: url as NSString).map(WatchCover.loaded) ?? .loading
     }
 
     /// Nil when it was canceled, which says nothing about the picture. The system keeps the ones already downloaded.
     static func load(url: String?) async -> WatchCover? {
-        guard let url = url.flatMap(URL.init(string:)) else { return .missing }
+        guard let url, let address = URL(string: url) else { return .missing }
         do {
-            let (data, response) = try await URLSession.shared.data(from: url)
+            let (data, response) = try await URLSession.shared.data(from: address)
             guard (response as? HTTPURLResponse)?.statusCode == 200, let image = WatchWebpDecoder.decode(data) else {
                 return .missing
             }
+            decoded.setObject(image, forKey: url as NSString)
             return .loaded(image)
         } catch {
             return Task.isCancelled ? nil : .missing
@@ -31,6 +40,8 @@ enum WatchCover: Equatable {
 /// The picture shaded at the top for the clock, and fading out under the text below it.
 struct WatchCoverImage: View {
     static let aspectRatio: CGFloat = 16 / 9
+    /// The `topShade` of a picture with the clock over it.
+    static let clockShade = 0.5
 
     let cover: WatchCover
     let width: CGFloat
@@ -88,9 +99,8 @@ private struct WatchCoverLoader: ViewModifier {
             if coverUrl != url {
                 coverUrl = url
                 cover = .initial(url: url)
-            } else if case .loaded = cover {
-                return
             }
+            if case .loaded = cover { return }
             // Canceled after its download, it would replace the cover of the next url.
             if let loaded = await WatchCover.load(url: url), !Task.isCancelled { cover = loaded }
         }

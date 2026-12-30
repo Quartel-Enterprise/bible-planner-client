@@ -23,6 +23,7 @@ import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiEvent
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiState
 import com.quare.bibleplanner.wear.R
+import com.quare.bibleplanner.wear.component.COVER_CLOCK_SHADE_ALPHA
 import com.quare.bibleplanner.wear.component.CoverImage
 import com.quare.bibleplanner.wear.component.PlayPauseStyle
 import com.quare.bibleplanner.wear.component.PlayerActionsRow
@@ -36,7 +37,6 @@ import com.quare.bibleplanner.wear.component.rememberCoverPainterOrNull
 import com.quare.bibleplanner.wear.component.rememberWearVolume
 
 private const val TITLE_MAX_LINES = 2
-private const val TOP_SHADE_ALPHA = 0.5f
 private const val COVER_ALPHA = 0.38f
 private val textSpacing = 2.dp
 
@@ -59,7 +59,7 @@ internal fun PlayingEpisodeScreen(
                 CoverImage(
                     painter = coverPainter,
                     alpha = COVER_ALPHA,
-                    topShadeAlpha = TOP_SHADE_ALPHA,
+                    topShadeAlpha = COVER_CLOCK_SHADE_ALPHA,
                 )
             }
         },
@@ -69,7 +69,7 @@ internal fun PlayingEpisodeScreen(
                 playPauseStyle = if (isAmbient) {
                     PlayPauseStyle.Outlined
                 } else {
-                    PlayPauseStyle.WithProgress(state.calculateProgress())
+                    PlayPauseStyle.WithProgress(state.progress)
                 },
                 onEvent = onEvent,
             )
@@ -106,11 +106,7 @@ internal fun PlayingEpisodeScreen(
         title = state.title,
         details = listOf(
             state.getPositionLabel(),
-            stringResource(
-                R.string.wear_episode_time,
-                DateUtils.formatElapsedTime(state.positionSeconds),
-                DateUtils.formatElapsedTime(state.durationSeconds),
-            ),
+            state.getTimesLabel(),
         ),
         onDismiss = { areOptionsShown = false },
     ) { transformationSpec ->
@@ -169,15 +165,16 @@ private fun EpisodeText(
 }
 
 @Composable
+private fun WatchEpisodePlayerUiState.Player.getTimesLabel(): String = stringResource(
+    R.string.wear_episode_time,
+    DateUtils.formatElapsedTime(positionSeconds),
+    DateUtils.formatElapsedTime(durationSeconds),
+)
+
+@Composable
 private fun WatchEpisodePlayerUiState.Player.getPositionLabel(): String {
     val bookName = bookId.getBookName()
     return episodeCount?.let { count ->
         stringResource(R.string.wear_episode_position, bookName, episodeNumber, count)
     } ?: stringResource(R.string.wear_episode_position_only, bookName, episodeNumber)
-}
-
-private fun WatchEpisodePlayerUiState.Player.calculateProgress(): Float = if (durationSeconds > 0) {
-    (positionSeconds.toFloat() / durationSeconds).coerceIn(0f, 1f)
-} else {
-    0f
 }

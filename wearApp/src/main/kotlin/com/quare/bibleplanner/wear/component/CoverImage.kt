@@ -22,6 +22,8 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.size.Dimension
 
+internal const val COVER_CLOCK_SHADE_ALPHA = 0.5f
+internal const val COVER_TEXT_PADDING_FRACTION = 0.1f
 private const val ASPECT_RATIO = 16f / 9f
 private const val TOP_SHADE_END = 0.3f
 private const val BOTTOM_FADE_START = 0.5f

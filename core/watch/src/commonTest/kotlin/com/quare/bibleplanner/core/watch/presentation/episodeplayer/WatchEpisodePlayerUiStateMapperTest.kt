@@ -245,6 +245,7 @@ internal class WatchEpisodePlayerUiStateMapperTest {
                 isPlaying = true,
                 positionSeconds = 61,
                 durationSeconds = 600,
+                progress = 61f / 600,
                 speed = 1.5f,
                 sleepTimer = ListeningSleepTimerOption.FIFTEEN_MINUTES,
                 isCaptionShown = true,
@@ -258,6 +259,36 @@ internal class WatchEpisodePlayerUiStateMapperTest {
             ),
             state,
         )
+    }
+
+    @Test
+    fun `GIVEN an episode whose duration is not known yet WHEN mapping THEN its progress is empty`() {
+        // Given
+        val session = genesisSession(
+            status = EpisodePlaybackStatusModel.PLAYING,
+            position = 5.seconds,
+        ).copy(duration = Duration.ZERO)
+
+        // When
+        val state = mapToPlayer(session)
+
+        // Then
+        assertEquals(0f, state.progress)
+    }
+
+    @Test
+    fun `GIVEN a position past the duration WHEN mapping THEN its progress is full`() {
+        // Given
+        val session = genesisSession(
+            status = EpisodePlaybackStatusModel.PLAYING,
+            position = 11.minutes,
+        )
+
+        // When
+        val state = mapToPlayer(session)
+
+        // Then
+        assertEquals(1f, state.progress)
     }
 
     @Test
