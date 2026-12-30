@@ -20,6 +20,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterStudyBa
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadHeaderUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
+import com.quare.bibleplanner.feature.read.presentation.model.findStudyBadgeOrNull
 import com.quare.bibleplanner.feature.read.presentation.screen.component.toUntrimmed
 import com.quare.bibleplanner.feature.read.presentation.screen.content.shouldListChapterStudyCard
 
@@ -163,11 +164,7 @@ internal fun LazyListScope.chapterContent(
             )
             ChapterStudyEntryCard(
                 chapterLabel = chapterLabel.takeIf { settings.isVerticalReadingEnabled },
-                badge = studyBadges
-                    .firstOrNull { badge ->
-                        badge.chapter.bookId == chapter.chapter.bookId &&
-                            badge.chapter.chapterNumber == chapter.chapter.chapterNumber
-                    }?.badge,
+                badge = studyBadges.findStudyBadgeOrNull(chapter.chapter),
                 onClick = {
                     onEvent(
                         ReadUiEvent.OnChapterStudyClick(

@@ -215,6 +215,9 @@ failed) for the card and for both study pages, which only differ in the prefix o
 exists opens by itself once, as on Android. The functions let the desktop through without App Check (see `EXEMPT_PLATFORMS` in
 the backend), so studies are generated here too.
 
+Both buttons of the reader that open a chapter's study start it at once, so before the click they say how many are left for free:
+the chapter's `freeStudiesLeft`, from the shared badge, which is null for Pro and for a study already generated.
+
 A day read to its last chapter suggests its study, in a dialog of the back stack (`completion`) or in the reader's banner
 (`completionBanner`), as the preference says. The banner has no route: the reader's state gives the day a number
 (`CompletedDayRegistry`), which its screen opens with. `backgroundStudies` is open while the app is, and draws under every page
