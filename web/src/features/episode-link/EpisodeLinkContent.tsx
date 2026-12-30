@@ -1,7 +1,7 @@
 import { Lock, Unlink } from 'lucide-react'
 
 import { LoadingState } from '@/components/LoadingState'
-import { EpisodesFailed } from '@/components/EpisodesFailed'
+import { EpisodesFailed } from '@/components/EpisodesMessage'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 

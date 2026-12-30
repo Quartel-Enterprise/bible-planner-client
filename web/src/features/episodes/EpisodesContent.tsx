@@ -16,7 +16,7 @@ import {
 import { useId } from 'react'
 
 import type { BookTitles } from '@/bridge/useBookTitles'
-import { EpisodesFailed, EpisodesMessage } from '@/components/EpisodesFailed'
+import { EpisodesFailed, EpisodesMessage } from '@/components/EpisodesMessage'
 import { SearchField } from '@/components/SearchField'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'

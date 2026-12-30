@@ -1,7 +1,7 @@
 import { ArrowLeft, MonitorPlay, Play, X } from 'lucide-react'
 import { useId } from 'react'
 
-import { EpisodesFailed, EpisodesMessage } from '@/components/EpisodesFailed'
+import { EpisodesFailed, EpisodesMessage } from '@/components/EpisodesMessage'
 import { FrameHeader } from '@/components/FrameHeader'
 import { ScreenBreadcrumb } from '@/components/ScreenBreadcrumb'
 import { Button } from '@/components/ui/button'

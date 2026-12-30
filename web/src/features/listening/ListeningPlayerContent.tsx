@@ -32,7 +32,8 @@ import {
   unavailableKey,
   verseReference,
 } from '@/components/listening/format'
-import type { ListeningPlayer, ListeningPlayerEvents, ListeningPlayerState } from '@/components/listening/model'
+import type { ListeningPlayer } from '@/components/listening/model'
+import type { ListeningPlayerEvents, ListeningPlayerState } from './model'
 
 /** The steps of the position slider, fine enough to land on any verse of the longest chapter. */
 const SLIDER_STEPS = 1000

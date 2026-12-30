@@ -1,9 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import type { ListeningPlayerState } from '@/components/listening/model'
-import { aPlayer, aPlayerState, fakePlayerEvents } from '@/components/listening/testData'
+import { aPlayer } from '@/components/listening/testData'
 import { ListeningPlayerContent } from './ListeningPlayerContent'
+import type { ListeningPlayerState } from './model'
+import { aPlayerState, fakePlayerEvents } from './testData'
 
 const bookNames: ReadonlyMap<string, string> = new Map([['GEN', 'Genesis']])
 

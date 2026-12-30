@@ -54,14 +54,30 @@ export interface HighlightColor {
   readonly lightness: number | null | undefined
 }
 
+/** The preset a color is, null for a custom color and for a preset this app doesn't know yet. */
+export function presetOf(color: HighlightColor): HighlightPresetKey | null {
+  return isHighlightPreset(color.preset) ? color.preset : null
+}
+
 /*
  * Why: the same colors the shared UI's HighlightColorExtensions draw, so a highlight looks alike on every platform: a
  * preset's swatch, or a custom color's hue, saturation and lightness. An unknown preset shows as grey.
  */
 export function swatchColor(color: HighlightColor): string {
-  if (isHighlightPreset(color.preset)) return presetSwatch(color.preset)
+  const preset = presetOf(color)
+  if (preset) return presetSwatch(preset)
   if (color.hue != null && color.lightness != null) return customSwatch(color.hue, color.saturation ?? DEFAULT_CUSTOM_SATURATION, color.lightness)
   return 'rgb(128 128 128)'
+}
+
+/** The translucent color a highlighted passage's tile is filled with, the tint of its swatch. */
+export function highlightBackground(color: HighlightColor): string {
+  const preset = presetOf(color)
+  if (preset) return presetBackground(preset)
+  if (color.hue != null && color.lightness != null) {
+    return customBackground(color.hue, color.saturation ?? DEFAULT_CUSTOM_SATURATION, color.lightness)
+  }
+  return 'rgb(128 128 128 / 0.3)'
 }
 
 // Why: the last digit is the number itself, so "000" is a zero with two leading zeros.

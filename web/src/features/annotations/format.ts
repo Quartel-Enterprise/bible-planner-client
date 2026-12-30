@@ -1,11 +1,6 @@
-import type { AnnotationsMessages, HighlightPresetKey, Locale } from '@/i18n/messages'
+import type { AnnotationsMessages, Locale } from '@/i18n/messages'
 import { formatPlanDate, labelOf, parsePlanDate, verseReference } from '@/lib/format'
-import {
-  customBackground,
-  DEFAULT_CUSTOM_SATURATION,
-  isHighlightPreset,
-  presetBackground,
-} from '@/lib/highlightColors'
+import { presetOf } from '@/lib/highlightColors'
 import type { AnnotationGroup, AnnotationItem, AnnotationsContent, BookNames, HighlightColor } from './model'
 
 /** A passage's reference as the other UIs write it ("John 3:16-17"). */
@@ -65,20 +60,6 @@ export function periodLabel(
   }
   if (period === 'any' && isButton) return strings.filterDate
   return labelOf(strings.periods, period)
-}
-
-function presetOf(color: HighlightColor): HighlightPresetKey | null {
-  return isHighlightPreset(color.preset) ? color.preset : null
-}
-
-/** The translucent color a highlighted passage's tile is filled with, the tint of the swatch swatchColor gives. */
-export function highlightBackground(color: HighlightColor): string {
-  const preset = presetOf(color)
-  if (preset) return presetBackground(preset)
-  if (color.hue != null && color.lightness != null) {
-    return customBackground(color.hue, color.saturation ?? DEFAULT_CUSTOM_SATURATION, color.lightness)
-  }
-  return 'rgb(128 128 128 / 0.3)'
 }
 
 /** A color's name for screen readers ("Teal", or "custom color"). */

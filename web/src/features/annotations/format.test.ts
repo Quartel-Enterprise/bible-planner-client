@@ -5,7 +5,6 @@ import {
   colorName,
   customRangeText,
   groupTitle,
-  highlightBackground,
   isSelectableDate,
   passageTitle,
   periodLabel,
@@ -65,21 +64,10 @@ describe('periodLabel', () => {
   })
 })
 
-describe('colors', () => {
-  it('draws a preset on a translucent tile', () => {
-    expect(highlightBackground(yellow)).toBe('rgb(224 204 48 / 0.35)')
+describe('colorName', () => {
+  it('names a preset, and calls a custom color one', () => {
     expect(colorName(yellow, strings)).toBe('Yellow')
-  })
-
-  it('draws a custom color by its hue and lightness', () => {
-    expect(highlightBackground(customColor)).toBe('hsl(200 80% 50% / 0.35)')
     expect(colorName(customColor, strings)).toBe('custom color')
-  })
-
-  it('draws an unknown preset grey', () => {
-    const unknown = { key: 'blue', preset: 'blue', hue: null, saturation: null, lightness: null }
-
-    expect(highlightBackground(unknown)).toBe('rgb(128 128 128 / 0.3)')
   })
 })
 

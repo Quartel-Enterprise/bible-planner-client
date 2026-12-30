@@ -15,7 +15,6 @@ import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { useScreenLabel } from '@/navigation/screenPath'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
-import type { ReadListeningEvents, ReadListeningState } from '@/components/listening/model'
 import { displayFont, loadReaderFont, readerUprightPhoneQuery, readerWideQuery } from '@/lib/readerFonts'
 import { useIsPhraseDragging } from '@/lib/phraseDrag'
 import { ChapterSection, ReadStatusButton } from './ChapterSection'
@@ -30,7 +29,16 @@ import { useBarsOnScroll } from './useBarsOnScroll'
 import { usePhraseGestures } from './usePhraseGestures'
 import type { ChapterMargin } from './NoteMargin'
 import { useMarginWidth } from './useMarginWidth'
-import type { BookNames, ReadChapter, ReadChapterLink, ReadEvents, ReadMissingChapter, ReadState } from './model'
+import type {
+  BookNames,
+  ReadChapter,
+  ReadChapterLink,
+  ReadEvents,
+  ReadListeningEvents,
+  ReadListeningState,
+  ReadMissingChapter,
+  ReadState,
+} from './model'
 
 function ErrorContent({ state, bookNames, events }: { state: ReadState; bookNames: BookNames; events: ReadEvents }) {
   const { read: strings } = useMessages()

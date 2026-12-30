@@ -2,12 +2,11 @@ import { ArrowDown, ArrowUp, Check, Headphones, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { ListeningMiniPlayer } from '@/components/listening/ListeningMiniPlayer'
-import type { ReadListeningEvents, ReadListeningState } from '@/components/listening/model'
 import { useMessages } from '@/i18n/I18nProvider'
 import { chapterTitle } from '@/lib/chapter'
 import type { BookNames } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { ReadEvents } from './model'
+import type { ReadEvents, ReadListeningEvents, ReadListeningState } from './model'
 import type { useListeningFollow } from './listeningMarks'
 
 /** The listen button: labeled in the row over the text, an icon in the phone's bar. */
