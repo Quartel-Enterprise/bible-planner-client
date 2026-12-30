@@ -39,9 +39,9 @@ public sealed partial class AccountDetailsPage : UserControl, IRoutePage
     };
 
     /// <summary>Drawn, since the font has no watch.</summary>
-    public static Visibility WhenDrawn(DeviceFormFactor formFactor) => BiblePlanner.App.Visible.When(formFactor == DeviceFormFactor.WATCH);
+    public static Visibility WhenDrawn(DeviceFormFactor formFactor) => Visible.When(formFactor == DeviceFormFactor.WATCH);
 
-    public static Visibility WhenGlyph(DeviceFormFactor formFactor) => BiblePlanner.App.Visible.WhenNot(formFactor == DeviceFormFactor.WATCH);
+    public static Visibility WhenGlyph(DeviceFormFactor formFactor) => Visible.WhenNot(formFactor == DeviceFormFactor.WATCH);
 
     public void ApplyTexts(AppTexts texts)
     {
