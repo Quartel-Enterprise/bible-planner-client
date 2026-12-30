@@ -307,7 +307,7 @@ internal class UpdateDayReadStatusUseCaseTest {
             bookDao = bookDao,
             chapterDao = chapterDao,
             trackEvent = trackEvent,
-            bookCompletionNotifier = BookCompletionNotifier(),
+            bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks()),
         )
         useCase = UpdateDayReadStatusUseCase(
             dayRepository = dayRepository,
@@ -319,7 +319,7 @@ internal class UpdateDayReadStatusUseCaseTest {
                     currentTimestampProvider = timestampProvider,
                     trackEvent = trackEvent,
                     ownReadingMarks = FakeOwnReadingMarks(),
-                    bookCompletionNotifier = BookCompletionNotifier(),
+                    bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks()),
                 ),
                 updateWholeChapterReadStatus = UpdateWholeChapterReadStatusUseCase(
                     chapterDao = chapterDao,

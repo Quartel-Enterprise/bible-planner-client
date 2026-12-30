@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.readingreminder.domain.usecase.impl
 
+import com.quare.bibleplanner.core.books.domain.OwnReadingMarks
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCase
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -14,6 +15,7 @@ import com.quare.bibleplanner.core.readingreminder.domain.usecase.MarkReminderDa
  */
 internal class MarkReminderDayReadUseCase(
     private val updateDayReadStatus: UpdateDayReadStatusUseCase,
+    private val ownReadingMarks: OwnReadingMarks,
     private val trackEvent: TrackEvent,
 ) : MarkReminderDayRead {
     override suspend fun invoke(location: PlanDayLocationModel) {
@@ -27,12 +29,14 @@ internal class MarkReminderDayReadUseCase(
                 AnalyticsParams.SOURCE to SOURCE_READING_REMINDER,
             ),
         )
-        updateDayReadStatus(
-            weekNumber = location.weekNumber,
-            dayNumber = location.dayNumber,
-            isRead = true,
-            readingPlanType = location.readingPlanType,
-        )
+        ownReadingMarks.markOutsideApp {
+            updateDayReadStatus(
+                weekNumber = location.weekNumber,
+                dayNumber = location.dayNumber,
+                isRead = true,
+                readingPlanType = location.readingPlanType,
+            )
+        }
     }
 
     private companion object {

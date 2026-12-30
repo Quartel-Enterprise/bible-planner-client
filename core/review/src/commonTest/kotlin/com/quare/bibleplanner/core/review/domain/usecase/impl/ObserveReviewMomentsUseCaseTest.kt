@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.review.domain.usecase.impl
 
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
+import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.book.BookId
@@ -14,6 +15,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.TrackedEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.review.domain.ReviewSession
 import com.quare.bibleplanner.core.review.domain.model.ReviewTrigger
+import com.quare.bibleplanner.core.review.domain.usecase.StartReviewGracePeriod
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -218,6 +220,38 @@ internal class ObserveReviewMomentsUseCaseTest {
         assertEquals(OPENED_AT, reviewSession.startedAt)
     }
 
+    @Test
+    fun `GIVEN a request for a completed book that failed WHEN the visit goes on THEN still follows the moments`() =
+        runTest {
+            // Given
+            prepareScenario(onRequest = { error("the preferences can't be read") })
+            bookCompletionNotifier.onBookCompleted(BookId.GEN)
+            runCurrent()
+
+            // When
+            bookCompletionNotifier.onBookCompleted(BookId.EXO)
+            trackedEventNames.onEventTracked(AnalyticsEventNames.LOGIN_FAILED)
+            runCurrent()
+
+            // Then
+            assertEquals(2, requests.size)
+            assertTrue(reviewSession.isInterrupted)
+            assertTrue(observing.isActive)
+        }
+
+    @Test
+    fun `GIVEN a grace period that could not be recorded WHEN a book is completed THEN still asks for it`() = runTest {
+        // Given
+        prepareScenario(startReviewGracePeriod = { error("the preferences can't be written") })
+
+        // When
+        bookCompletionNotifier.onBookCompleted(BookId.GEN)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(ReviewTrigger.BOOK_COMPLETED), requests)
+    }
+
     private fun TestScope.leaveFor(timeAway: Duration) {
         appForegroundStateHolder.onBackgrounded()
         runCurrent()
@@ -226,18 +260,23 @@ internal class ObserveReviewMomentsUseCaseTest {
         runCurrent()
     }
 
-    private fun TestScope.prepareScenario(timeToDecide: Duration = Duration.ZERO) {
+    private fun TestScope.prepareScenario(
+        timeToDecide: Duration = Duration.ZERO,
+        startReviewGracePeriod: StartReviewGracePeriod = StartReviewGracePeriod { gracePeriodStarts++ },
+        onRequest: () -> Unit = {},
+    ) {
         appBackStack = AppBackStack()
         appForegroundStateHolder = AppForegroundStateHolder().apply { onForegrounded() }
         trackedEventNames = TrackedEventNames()
-        bookCompletionNotifier = BookCompletionNotifier()
+        bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks(hasMarked = true))
         reviewSession = ReviewSession { now }
         val observeReviewMoments = ObserveReviewMomentsUseCase(
-            startReviewGracePeriod = { gracePeriodStarts++ },
+            startReviewGracePeriod = startReviewGracePeriod,
             requestReviewIfNeeded = { trigger ->
                 requests += trigger
                 routesAtRequests += appBackStack.entries.value
                 delay(timeToDecide)
+                onRequest()
             },
             reviewSession = reviewSession,
             appForegroundStateHolder = appForegroundStateHolder,

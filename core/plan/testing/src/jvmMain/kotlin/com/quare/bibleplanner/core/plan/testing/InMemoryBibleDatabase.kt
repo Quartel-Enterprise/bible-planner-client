@@ -88,7 +88,7 @@ class InMemoryBibleDatabase(
             bookDao = bookDao,
             chapterDao = chapterDao,
             trackEvent = trackEvent,
-            bookCompletionNotifier = BookCompletionNotifier(),
+            bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks()),
         )
         return UpdatePassageReadStatusUseCase(
             updateBookReadStatus = UpdateBookReadStatusUseCase(
@@ -98,7 +98,7 @@ class InMemoryBibleDatabase(
                 currentTimestampProvider = currentTimestampProvider,
                 trackEvent = trackEvent,
                 ownReadingMarks = FakeOwnReadingMarks(),
-                bookCompletionNotifier = BookCompletionNotifier(),
+                bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks()),
             ),
             updateWholeChapterReadStatus = UpdateWholeChapterReadStatusUseCase(
                 chapterDao = chapterDao,

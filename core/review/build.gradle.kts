@@ -22,6 +22,7 @@ kotlin {
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.platform)
             implementation(projects.core.provider.dataStore)
+            implementation(projects.core.utils)
 
             // Coroutines
             implementation(libs.kotlinx.coroutines.core)
@@ -33,12 +34,16 @@ kotlin {
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
+
+            // Logging
+            implementation(libs.kermit)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
 
             // Shared fakes
+            implementation(projects.core.books.testing)
             implementation(projects.core.provider.dataStore.testing)
         }
     }

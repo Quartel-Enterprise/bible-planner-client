@@ -142,14 +142,32 @@ internal class UpdateBookReadStatusUseCaseTest {
         assertTrue(completedBooks.isEmpty())
     }
 
+    @Test
+    fun `GIVEN an unfinished book WHEN a reminder button completes it THEN tells no completion`() = runTest {
+        // Given
+        prepareScenario(chaptersRead = listOf(true, false))
+
+        // When
+        ownReadingMarks.markOutsideApp {
+            useCase(
+                bookId = BookId.GEN,
+                isRead = true,
+            )
+        }
+        runCurrent()
+
+        // Then
+        assertTrue(completedBooks.isEmpty())
+    }
+
     private fun TestScope.prepareScenario(chaptersRead: List<Boolean>) {
         trackedEvents = mutableListOf()
-        val bookCompletionNotifier = BookCompletionNotifier()
+        ownReadingMarks = FakeOwnReadingMarks()
+        val bookCompletionNotifier = BookCompletionNotifier(ownReadingMarks)
         completedBooks = mutableListOf<BookId>().also { collected ->
             backgroundScope.launch { bookCompletionNotifier.completedBooks.collect { collected += it } }
         }
         runCurrent()
-        ownReadingMarks = FakeOwnReadingMarks()
         useCase = UpdateBookReadStatusUseCase(
             bookDao = SilentBookDao(),
             chapterDao = SilentChapterDao(

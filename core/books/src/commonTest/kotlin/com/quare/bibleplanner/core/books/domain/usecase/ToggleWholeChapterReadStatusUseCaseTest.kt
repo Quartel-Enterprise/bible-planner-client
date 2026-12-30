@@ -37,7 +37,7 @@ internal class ToggleWholeChapterReadStatusUseCaseTest {
                     bookDao = database.bookDao,
                     chapterDao = database.chapterDao,
                     trackEvent = TrackEvent { _, _ -> },
-                    bookCompletionNotifier = BookCompletionNotifier(),
+                    bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks()),
                 ),
                 currentTimestampProvider = CurrentTimestampProvider { 0L },
                 ownReadingMarks = FakeOwnReadingMarks(),

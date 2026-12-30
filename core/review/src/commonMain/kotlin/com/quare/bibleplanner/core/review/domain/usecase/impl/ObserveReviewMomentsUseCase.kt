@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.review.domain.usecase.impl
 
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
@@ -11,6 +12,7 @@ import com.quare.bibleplanner.core.review.domain.model.ReviewTrigger
 import com.quare.bibleplanner.core.review.domain.usecase.ObserveReviewMoments
 import com.quare.bibleplanner.core.review.domain.usecase.RequestReviewIfNeeded
 import com.quare.bibleplanner.core.review.domain.usecase.StartReviewGracePeriod
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -29,7 +31,9 @@ internal class ObserveReviewMomentsUseCase(
 ) : ObserveReviewMoments {
     override suspend fun invoke() {
         coroutineScope {
-            launch { startReviewGracePeriod() }
+            launch {
+                keepObservingAfter("start the review grace period") { startReviewGracePeriod() }
+            }
             launch {
                 appForegroundStateHolder.isForeground.collect { isForeground ->
                     if (isForeground) reviewSession.onForegrounded() else reviewSession.onBackgrounded()
@@ -48,9 +52,31 @@ internal class ObserveReviewMomentsUseCase(
             launch {
                 bookCompletionNotifier.completedBooks.collect {
                     // Why: a request takes seconds to decide, and it is about the screens shown when the book ended.
-                    launch { requestReviewIfNeeded(ReviewTrigger.BOOK_COMPLETED) }
+                    launch {
+                        keepObservingAfter("request a review for a completed book") {
+                            requestReviewIfNeeded(ReviewTrigger.BOOK_COMPLETED)
+                        }
+                    }
                 }
             }
         }
+    }
+
+    // Why: a failure would cancel everything followed here and reach the scope of the whole app.
+    private suspend fun keepObservingAfter(
+        action: String,
+        block: suspend () -> Unit,
+    ) {
+        suspendRunCatching { block() }.onFailure { throwable ->
+            Logger.w(
+                tag = TAG,
+                throwable = throwable,
+                messageString = "Failed to $action",
+            )
+        }
+    }
+
+    private companion object {
+        const val TAG = "ObserveReviewMoments"
     }
 }

@@ -2,9 +2,8 @@ package com.quare.bibleplanner.feature.read.presentation.daycompletion
 
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
-import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
-import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.plan.domain.usecase.ObserveReadDaysCount
+import com.quare.bibleplanner.core.review.domain.isReaderOnTop
 import com.quare.bibleplanner.core.review.domain.model.ReviewTrigger
 import com.quare.bibleplanner.core.review.domain.usecase.RequestReviewIfNeeded
 import kotlinx.coroutines.flow.first
@@ -38,10 +37,7 @@ internal class DayCompletionReviewRequester(
         if (isReaderOnTop()) requestReviewIfNeeded(ReviewTrigger.DAY_COMPLETED)
     }
 
-    // Why: on a wide window the study beside the reader is an entry of its own, over the reader's.
-    private fun isReaderOnTop(): Boolean = appBackStack.entries.value.lastOrNull().let { route ->
-        route is ReadNavRoute || (route is ChapterStudyNavRoute && route.isCompanion)
-    }
+    private fun isReaderOnTop(): Boolean = appBackStack.entries.value.isReaderOnTop
 
     private companion object {
         const val MIN_READ_DAYS = 3

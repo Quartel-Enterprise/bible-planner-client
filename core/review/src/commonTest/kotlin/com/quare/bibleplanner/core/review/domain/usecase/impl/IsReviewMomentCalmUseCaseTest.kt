@@ -399,6 +399,20 @@ internal class IsReviewMomentCalmUseCaseTest {
         assertTrue(isCalm)
     }
 
+    @Test
+    fun `GIVEN the banner of the day in a reader another screen covers WHEN deciding THEN it is calm`() = runTest {
+        // Given
+        val coveringRoutes = shownRoutes + ThemeNavRoute
+        prepareScenario(currentRoutes = coveringRoutes)
+        dayCelebration.onShown(completedDay)
+
+        // When
+        val isCalm = isReviewMomentCalm(coveringRoutes)
+
+        // Then
+        assertTrue(isCalm)
+    }
+
     private fun prepareScenario(
         currentRoutes: List<NavKey> = shownRoutes,
         lastPromptedAt: Long? = null,

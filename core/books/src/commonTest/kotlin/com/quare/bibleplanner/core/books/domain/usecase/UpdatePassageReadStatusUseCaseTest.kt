@@ -36,7 +36,7 @@ internal class UpdatePassageReadStatusUseCaseTest {
             bookDao = database.bookDao,
             chapterDao = database.chapterDao,
             trackEvent = trackEvent,
-            bookCompletionNotifier = BookCompletionNotifier(),
+            bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks()),
         )
         useCase = UpdatePassageReadStatusUseCase(
             updateBookReadStatus = UpdateBookReadStatusUseCase(
@@ -46,7 +46,7 @@ internal class UpdatePassageReadStatusUseCaseTest {
                 currentTimestampProvider = timestampProvider,
                 trackEvent = trackEvent,
                 ownReadingMarks = FakeOwnReadingMarks(),
-                bookCompletionNotifier = BookCompletionNotifier(),
+                bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks()),
             ),
             updateWholeChapterReadStatus = UpdateWholeChapterReadStatusUseCase(
                 chapterDao = database.chapterDao,

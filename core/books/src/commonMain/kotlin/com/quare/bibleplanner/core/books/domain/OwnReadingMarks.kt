@@ -11,4 +11,10 @@ interface OwnReadingMarks {
     fun onSyncApplied()
 
     fun hasJustMarked(): Boolean
+
+    /*
+     * Why: a reminder's button marks a day over whatever the app shows, so what it marks is no moment to
+     * celebrate there.
+     */
+    suspend fun markOutsideApp(mark: suspend () -> Unit)
 }

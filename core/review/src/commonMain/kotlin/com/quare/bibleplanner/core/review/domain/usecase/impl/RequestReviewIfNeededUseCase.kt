@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.review.domain.usecase.impl
 
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
@@ -23,6 +24,7 @@ internal class RequestReviewIfNeededUseCase(
     private val reviewPreferences: ReviewPreferences,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val appBackStack: AppBackStack,
+    private val appForegroundStateHolder: AppForegroundStateHolder,
     private val trackEvent: TrackEvent,
     private val appVersion: String,
 ) : RequestReviewIfNeeded {
@@ -34,7 +36,9 @@ internal class RequestReviewIfNeededUseCase(
         // Why: each achievement watches its own moment, so one that waited for another would miss someone leaving.
         if (!shouldRequestReview() || !isReviewMomentCalm(shownRoutes)) return
         requestMutex.withLock {
-            if (shouldRequestReview()) requestReview(trigger)
+            // Why: the store may have kept an earlier request waiting, long enough for the person to move on.
+            val isStillThere = appForegroundStateHolder.isForeground.value && appBackStack.entries.value == shownRoutes
+            if (isStillThere && shouldRequestReview()) requestReview(trigger)
         }
     }
 

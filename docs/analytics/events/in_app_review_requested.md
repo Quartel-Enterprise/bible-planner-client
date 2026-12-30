@@ -15,7 +15,7 @@ About 2 seconds after an achievement, when the review policy allows a prompt and
 | `streak_milestone` | [reading_streak_milestone](reading_streak_milestone.md). |
 | `progress_milestone` | [bible_progress_milestone](bible_progress_milestone.md), for a step of up to 1% of the Bible. |
 
-An achievement the person did not just earn never asks: a plan switch and a sync that brings progress are left out for every trigger. Many days marked at once are left out of the streak and progress milestones, but a book marked read as a whole is still a book completed.
+An achievement the person did not just earn never asks: a plan switch and a sync that brings progress are left out for every trigger. So is a day marked from a reading reminder's button, since the person isn't looking at the app's own screen. Many days marked at once are left out of the streak and progress milestones, but a book marked read as a whole is still a book completed.
 
 The policy allows it:
 

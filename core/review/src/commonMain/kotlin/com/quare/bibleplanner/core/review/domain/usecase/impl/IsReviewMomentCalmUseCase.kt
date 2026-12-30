@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.review.domain.DayCelebration
 import com.quare.bibleplanner.core.review.domain.ReviewSession
+import com.quare.bibleplanner.core.review.domain.isReaderOnTop
 import com.quare.bibleplanner.core.review.domain.isReviewInterruption
 import com.quare.bibleplanner.core.review.domain.usecase.IsReviewMomentCalm
 import kotlinx.coroutines.async
@@ -37,11 +38,11 @@ internal class IsReviewMomentCalmUseCase(
 
     override suspend fun invoke(shownRoutes: List<NavKey>): Boolean {
         // Why: the celebration of the day is still open, and closing it asks for itself.
-        if (dayCelebration.isShown || shownRoutes.any { it is DayReadingCompleteNavRoute }) return false
-        if (hasInterruption(shownRoutes)) return false
+        if (isCelebrating(shownRoutes) || shownRoutes.any { it is DayReadingCompleteNavRoute }) return false
+        if (shownRoutes.any { it.isReviewInterruption } || hasInterruption()) return false
         return isStayingCalm(shownRoutes) &&
-            !hasInterruption(shownRoutes) &&
-            !dayCelebration.isShown &&
+            !hasInterruption() &&
+            !isCelebrating(shownRoutes) &&
             !hasMovedOn(
                 shownRoutes = shownRoutes,
                 currentRoutes = appBackStack.entries.value,
@@ -82,7 +83,9 @@ internal class IsReviewMomentCalmUseCase(
         isForeground: Boolean,
     ): Boolean = !isForeground || currentRoutes != shownRoutes
 
-    private suspend fun hasInterruption(shownRoutes: List<NavKey>): Boolean = reviewSession.isInterrupted ||
-        shownRoutes.any { it.isReviewInterruption } ||
+    // Why: the banner stays in its reader while other screens cover it, out of sight.
+    private fun isCelebrating(shownRoutes: List<NavKey>): Boolean = dayCelebration.isShown && shownRoutes.isReaderOnTop
+
+    private suspend fun hasInterruption(): Boolean = reviewSession.isInterrupted ||
         (updatePromptPreferences.getLastPromptedAt() ?: 0L) >= reviewSession.startedAt
 }

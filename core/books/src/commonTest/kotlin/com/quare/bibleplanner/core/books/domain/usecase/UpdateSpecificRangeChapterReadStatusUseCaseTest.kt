@@ -35,7 +35,7 @@ internal class UpdateSpecificRangeChapterReadStatusUseCaseTest {
                 bookDao = database.bookDao,
                 chapterDao = database.chapterDao,
                 trackEvent = TrackEvent { _, _ -> },
-                bookCompletionNotifier = BookCompletionNotifier(),
+                bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks()),
             ),
             currentTimestampProvider = CurrentTimestampProvider { TIMESTAMP },
             ownReadingMarks = ownReadingMarks,

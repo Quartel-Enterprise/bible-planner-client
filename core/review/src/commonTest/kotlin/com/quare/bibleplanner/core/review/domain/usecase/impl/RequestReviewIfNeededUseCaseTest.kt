@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.review.domain.usecase.impl
 
 import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.route.MainNavRoute
@@ -105,6 +106,7 @@ internal class RequestReviewIfNeededUseCaseTest {
             reviewPreferences = preferences,
             currentTimestampProvider = { NOW },
             appBackStack = AppBackStack(),
+            appForegroundStateHolder = AppForegroundStateHolder().apply { onForegrounded() },
             trackEvent = { name, params -> trackedEvents += name to params },
             appVersion = APP_VERSION,
         )
@@ -288,6 +290,59 @@ internal class RequestReviewIfNeededUseCaseTest {
         assertTrue(trackedEvents.isEmpty())
     }
 
+    @Test
+    fun `GIVEN a request waiting for the store to answer another WHEN moving on meanwhile THEN does not ask`() =
+        runTest {
+            // Given
+            val appBackStack = AppBackStack()
+            var requests = 0
+            val requestReview = useCase(
+                requestInAppReview = {
+                    requests++
+                    delay(timeToDecide)
+                    false
+                },
+                appBackStack = appBackStack,
+                preferences = preferences(),
+            )
+            launch { requestReview(ReviewTrigger.STREAK_MILESTONE) }
+            launch { requestReview(ReviewTrigger.BOOK_COMPLETED) }
+            runCurrent()
+
+            // When
+            appBackStack.execute(NavigationCommand.Navigate(ThemeNavRoute))
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(1, requests)
+        }
+
+    @Test
+    fun `GIVEN a request waiting for the store to answer another WHEN leaving the app THEN does not ask`() = runTest {
+        // Given
+        val appForegroundStateHolder = AppForegroundStateHolder().apply { onForegrounded() }
+        var requests = 0
+        val requestReview = useCase(
+            requestInAppReview = {
+                requests++
+                delay(timeToDecide)
+                false
+            },
+            appForegroundStateHolder = appForegroundStateHolder,
+            preferences = preferences(),
+        )
+        launch { requestReview(ReviewTrigger.STREAK_MILESTONE) }
+        launch { requestReview(ReviewTrigger.BOOK_COMPLETED) }
+        runCurrent()
+
+        // When
+        appForegroundStateHolder.onBackgrounded()
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(1, requests)
+    }
+
     private fun preferences(): FakeReviewPreferences = FakeReviewPreferences(
         firstEligibleAt = NOW,
         lastPromptedAt = null,
@@ -299,6 +354,7 @@ internal class RequestReviewIfNeededUseCaseTest {
         isReviewMomentCalm: IsReviewMomentCalm = IsReviewMomentCalm { true },
         requestInAppReview: RequestInAppReview = RequestInAppReview { true },
         appBackStack: AppBackStack = AppBackStack(),
+        appForegroundStateHolder: AppForegroundStateHolder = AppForegroundStateHolder().apply { onForegrounded() },
         preferences: FakeReviewPreferences,
     ): RequestReviewIfNeededUseCase = RequestReviewIfNeededUseCase(
         shouldRequestReview = { shouldRequest },
@@ -307,6 +363,7 @@ internal class RequestReviewIfNeededUseCaseTest {
         reviewPreferences = preferences,
         currentTimestampProvider = { NOW },
         appBackStack = appBackStack,
+        appForegroundStateHolder = appForegroundStateHolder,
         trackEvent = { name, params -> trackedEvents += name to params },
         appVersion = APP_VERSION,
     )

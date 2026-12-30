@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.books.domain.usecase
 import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
 import com.quare.bibleplanner.core.books.fake.ThrowingBookDao
 import com.quare.bibleplanner.core.books.fake.ThrowingChapterDao
+import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.room.entity.BookEntity
@@ -127,12 +128,32 @@ internal class UpdateWholeBookReadStatusIfNeededUseCaseTest {
         assertTrue(completedBooks.isEmpty())
     }
 
+    @Test
+    fun `GIVEN no mark made in the app WHEN the book is completed THEN tells no completion but still tracks it`() =
+        runTest {
+            // Given
+            prepareScenario(
+                isBookRead = false,
+                chaptersRead = listOf(true, true),
+                hasJustMarked = false,
+            )
+
+            // When
+            useCase(BookId.GEN)
+            runCurrent()
+
+            // Then
+            assertTrue(completedBooks.isEmpty())
+            assertEquals(1, trackedEvents.size)
+        }
+
     private fun TestScope.prepareScenario(
         isBookRead: Boolean,
         chaptersRead: List<Boolean>,
+        hasJustMarked: Boolean = true,
     ) {
         trackedEvents = mutableListOf()
-        val bookCompletionNotifier = BookCompletionNotifier()
+        val bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks(hasMarked = hasJustMarked))
         completedBooks = mutableListOf<BookId>().also { collected ->
             backgroundScope.launch { bookCompletionNotifier.completedBooks.collect { collected += it } }
         }

@@ -831,7 +831,7 @@ internal class BookDetailsViewModelTest {
                 currentTimestampProvider = { TIMESTAMP },
                 trackEvent = { _, _ -> },
                 ownReadingMarks = FakeOwnReadingMarks(),
-                bookCompletionNotifier = BookCompletionNotifier(),
+                bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks()),
             ),
             requestLoginNudgeIfNeeded = { loginNudgeRequests.value++ },
             navigator = navigator,

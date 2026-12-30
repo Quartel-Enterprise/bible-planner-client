@@ -43,6 +43,7 @@ val reviewModule = module {
             reviewPreferences = get(),
             currentTimestampProvider = get(),
             appBackStack = get(),
+            appForegroundStateHolder = get(),
             trackEvent = get(),
             appVersion = ReviewBuildKonfig.APP_VERSION,
         )
