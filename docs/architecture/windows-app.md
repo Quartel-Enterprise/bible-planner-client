@@ -268,8 +268,9 @@ failure included. The Store knows nothing of a run without the package, which ge
 
 `RequestStoreReview` stands for the shared `RequestInAppReview`, so `:core:review` decides when to ask, as on the other
 platforms. The Store draws its own dialog (`RequestRateAndReviewAppAsync`) and answers once the person closes it: true
-whatever they did there, false when it failed to come up. Whoever asked waits meanwhile, for five minutes at most, and a second
-request made over the first gets false.
+whatever they did there, false when it failed to come up. Whoever asked waits meanwhile, for five minutes at most: a failure is
+told at once, so a request still unanswered by then has its dialog up and counts as shown. A second request made over the first
+gets false.
 
 "Rate the app", in the profile, never asks for that dialog: it opens the app's review form in the Store
 (`GetAppReviewLinkUseCase`). `OpenableAddress` lets the app open web pages and exactly that address.

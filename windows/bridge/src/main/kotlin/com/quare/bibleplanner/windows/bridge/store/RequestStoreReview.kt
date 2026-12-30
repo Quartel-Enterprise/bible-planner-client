@@ -7,8 +7,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 /*
- * Why: the Store only answers once the person closes its dialog, and whoever asks stops until then, the reading plan's
- * progress included. The limit is for an answer that never comes, which counts as a review that wasn't asked for.
+ * Why: the Store only answers once the person closes its dialog, and whoever asks stops until then, so the wait has a
+ * limit. The app tells a request that failed at once, so past the limit the dialog is still up: it was shown.
  */
 internal class RequestStoreReview(
     private val queue: StoreRequestQueue,
@@ -21,7 +21,7 @@ internal class RequestStoreReview(
         if (!mutex.tryLock()) return false
         return try {
             val answer = withTimeoutOrNull(timeout) { queue.request(StoreRequest::Review) }
-            (answer as? StoreAnswer.Review)?.wasShown == true
+            answer == null || (answer as? StoreAnswer.Review)?.wasShown == true
         } finally {
             mutex.unlock()
         }

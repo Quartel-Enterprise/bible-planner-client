@@ -112,7 +112,7 @@ internal class RequestStoreReviewTest {
     }
 
     @Test
-    fun `GIVEN an app that never answers WHEN asking for a review THEN it was not shown after the limit`() = runTest {
+    fun `GIVEN an app that never answers WHEN asking for a review THEN it counts as shown after the limit`() = runTest {
         // Given
         prepareScenario()
 
@@ -120,7 +120,7 @@ internal class RequestStoreReviewTest {
         val wasAsked = requestStoreReview()
 
         // Then
-        assertFalse(wasAsked)
+        assertTrue(wasAsked)
         assertEquals(timeout.inWholeMilliseconds, currentTime)
     }
 

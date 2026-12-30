@@ -5,6 +5,10 @@ namespace BiblePlanner.Client.Tests;
 
 public sealed class OpenableAddressTests
 {
+    [Fact]
+    public void Opens_the_review_form_the_bridge_sends() =>
+        Assert.Equal(OpenableAddress.StoreReview, File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "contract", "store-review-link.txt")).Trim());
+
     [Theory]
     [InlineData("https://bibleplanner.app/privacy?lang=pt")]
     [InlineData("ms-windows-store://review/?ProductId=9PLK9PWG0G7W")]
