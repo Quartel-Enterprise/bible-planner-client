@@ -986,7 +986,7 @@ The source maps go to Crashlytics with `firebase crashlytics:sourcemap:upload`, 
 [Crash reports on the web](architecture/native-ui-migration.md#crash-reports-on-the-web)), so the stack of an error
 of that build is read back to its source. The step reads the Production environment's
 `FIREBASE_CRASHLYTICS_SERVICE_ACCOUNT_JSON`, the key of a service account with the roles Firebase Telemetry Admin
-Admin, Storage Object User and Storage Bucket Viewer. Those roles can't create the bucket the maps go to
+Admin (`roles/firebasetelemetryadmin.admin`: the doubled word is its name), Storage Object User and Storage Bucket Viewer. Those roles can't create the bucket the maps go to
 (`firebasecrashlytics-sourcemaps-<project number>-<location>`), so an Owner runs the upload once from a checkout
 before the first deploy, which creates it. Crashlytics for the web is a preview, so a missing secret or a
 failed upload, of every map or of some, only warns: the site is published and its errors are reported with minified stacks. The maps are

@@ -34,8 +34,10 @@ inputs:
     default: 'false'
   firebase-service-account:
     description: >-
-      The key (JSON) of a service account that may upload source maps to Crashlytics: Firebase Telemetry Admin Admin,
-      plus Storage Object User and Storage Bucket Viewer on the maps' bucket, which has to exist (see docs/ci.md). Without it the errors of this build keep minified stacks.
+      The key (JSON) of a service account that may upload source maps to Crashlytics, with the roles Firebase
+      Telemetry Admin Admin (roles/firebasetelemetryadmin.admin, the doubled word is its name), Storage Object User
+      and Storage Bucket Viewer on the maps' bucket, which has to exist (see docs/ci.md). Without it the errors of
+      this build keep minified stacks.
     required: false
     default: ''
   cache-encryption-key:
@@ -96,23 +98,27 @@ runs:
       env:
         FIREBASE_SERVICE_ACCOUNT: ${{ inputs.firebase-service-account }}
       run: |
+        version="$(node web/app-version.mjs || true)"
         if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
           echo "::warning::No Firebase service account: the source maps were not uploaded to Crashlytics."
+        elif [ -z "$version" ]; then
+          echo "::warning::The build's version can't be read: the source maps were not uploaded to Crashlytics."
         else
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
-          # The command also exits 0 when some files failed, and only says so in its summary line.
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          (umask 077 && printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS")
+          # The command also exits 0 when some files failed, and only says so in its summary line, "Uploaded N
+          # (M failed) mapping files" in the version pinned here: check that wording when changing the version.
           log="$RUNNER_TEMP/sourcemap-upload.log"
           if ! npx --yes firebase-tools@16.0.1 crashlytics:sourcemap:upload \
             --project bible-planner-98ad6 \
             --app 1:169733566422:web:3542938d5ec11a004a7e77 \
-            --app-version "$(node web/app-version.mjs)" \
+            --app-version "$version" \
             web/dist 2>&1 | tee "$log"; then
             echo "::warning::The source maps were not uploaded to Crashlytics."
           elif grep -Eq '\([1-9][0-9]* failed\)' "$log"; then
             echo "::warning::Some source maps were not uploaded to Crashlytics."
           fi
-          rm -f "$GOOGLE_APPLICATION_CREDENTIALS"
         fi
         find web/dist -name '*.map' -delete
 

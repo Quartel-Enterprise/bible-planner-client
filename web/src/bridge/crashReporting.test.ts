@@ -42,10 +42,10 @@ describe('startCrashReporting', () => {
   it('starts Crashlytics on the published site, under the version of the build', async () => {
     const { startCrashReporting } = await load()
 
-    const recorder = startCrashReporting(published, '2.17.0 (abc1234)')
+    const isReporting = startCrashReporting(published, '2.17.0-abc1234')
 
-    expect(firebase.getCrashlytics).toHaveBeenCalledWith(app, { appVersion: '2.17.0 (abc1234)' })
-    expect(recorder).not.toBeNull()
+    expect(firebase.getCrashlytics).toHaveBeenCalledWith(app, { appVersion: '2.17.0-abc1234' })
+    expect(isReporting).toBe(true)
   })
 
   it('shares the Firebase app App Check already started', async () => {
@@ -65,63 +65,57 @@ describe('startCrashReporting', () => {
     ['a production build served on 127.0.0.1', { ...published, hostname: '127.0.0.1' }],
     ['a seeded capture', { ...published, isStoreScreenshots: true }],
   ])('starts nothing on %s', async (_name, env) => {
-    const { startCrashReporting, reportError } = await load()
+    const { startCrashReporting, reportCaughtError } = await load()
 
-    const recorder = startCrashReporting(env, '2.17.0')
-    reportError(error)
+    const isReporting = startCrashReporting(env, '2.17.0')
+    reportCaughtError(error)
 
-    expect(recorder).toBeNull()
+    expect(isReporting).toBe(false)
     expect(firebase.getCrashlytics).not.toHaveBeenCalled()
     expect(firebase.recordError).not.toHaveBeenCalled()
-  })
-
-  it('records an error handed to its recorder', async () => {
-    const { startCrashReporting } = await load()
-
-    startCrashReporting(published, '2.17.0')?.(error)
-
-    expect(firebase.recordError).toHaveBeenCalledWith(crashlytics, error)
   })
 
   it('keeps the page going when Crashlytics fails to start', async () => {
     firebase.getCrashlytics.mockImplementation(() => {
       throw new Error('blocked')
     })
-    const { startCrashReporting, reportError } = await load()
+    const { startCrashReporting, reportCaughtError } = await load()
 
-    const recorder = startCrashReporting(published, '2.17.0')
+    const isReporting = startCrashReporting(published, '2.17.0')
 
-    expect(recorder).toBeNull()
+    expect(isReporting).toBe(false)
     expect(() => {
-      reportError(error)
+      reportCaughtError(error)
     }).not.toThrow()
+  })
+})
+
+describe('reportCaughtError', () => {
+  it('records the error once the page started Crashlytics', async () => {
+    const { startCrashReporting, reportCaughtError } = await load()
+    startCrashReporting(published, '2.17.0')
+
+    reportCaughtError(error)
+
+    expect(firebase.recordError).toHaveBeenCalledWith(crashlytics, error)
   })
 
   it('keeps the page going when recording fails', async () => {
     firebase.recordError.mockImplementation(() => {
       throw new Error('offline')
     })
-    const { startCrashReporting } = await load()
-    const recorder = startCrashReporting(published, '2.17.0')
-
-    expect(() => recorder?.(error)).not.toThrow()
-  })
-})
-
-describe('reportError', () => {
-  it('records through the recorder the page started', async () => {
-    const { startCrashReporting, reportError } = await load()
+    const { startCrashReporting, reportCaughtError } = await load()
     startCrashReporting(published, '2.17.0')
 
-    reportError(error)
-
-    expect(firebase.recordError).toHaveBeenCalledWith(crashlytics, error)
+    expect(() => {
+      reportCaughtError(error)
+    }).not.toThrow()
   })
 
   it('does nothing on a page that never started Crashlytics', async () => {
-    const { reportError } = await load()
+    const { reportCaughtError } = await load()
 
-    reportError(error)
+    reportCaughtError(error)
 
     expect(firebase.recordError).not.toHaveBeenCalled()
   })

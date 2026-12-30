@@ -825,10 +825,11 @@ use).
 - `startCrashReporting` (`web/src/bridge/crashReporting.ts`) starts it in `main.tsx`, before the shared library, and
   only on the published site: not on the dev server, a production build served on `localhost` (`vite preview`, the
   captures) nor a seeded capture. The SDK has no switch for collection, so there it is never started.
-- Once started, the SDK listens to the window's `error` and `unhandledrejection` events by itself, which is also where
-  an uncaught coroutine exception of the shared library ends up, so `configureUnhandledExceptionReporting()` does
-  nothing on the web.
-- An error something catches never reaches those events. `reportError` sends the ones the page catches
+- Once started, the SDK listens to the window's `error` and `unhandledrejection` events by itself. An uncaught
+  coroutine exception of the shared library ends up there too: on JS, kotlinx.coroutines hands it to the page's
+  `reportError`, which dispatches that event. So `configureUnhandledExceptionReporting()` does nothing on the web.
+  An error thrown while the page's modules load, before `main.tsx` runs, is not reported.
+- An error something catches never reaches those events. `reportCaughtError` sends the ones the page catches
   (`RootErrorBoundary`, a failed start in `main.tsx`), and the recorder handed to `startBiblePlanner` sends the shared
   library's: `CallbackCrashReporter` (`:core:provider:crashlytics`) gives `Logger.e(throwable)` non-fatals to it
   through `CrashReporterLogWriter`, as on the other platforms, and keeps the collection switch the SDK lacks.
@@ -839,7 +840,8 @@ use).
 - The build writes source maps (`build.sourcemap`, hidden: the bundles don't name them), and `sharedLibrarySourceMaps` in `vite.config.ts` hands Vite the
   map of each module of the shared library, so a stack reaches the Kotlin file and line rather than the generated
   JavaScript.
-- The SDK has no user id. It sends errors only: its breadcrumbs and traces (`features`) are off.
+- The SDK has no user id. It sends errors only: breadcrumbs and traces are a `features` option, which isn't passed.
+  App Check starts later, on the first edge function call, and the SDK adds its token to its requests from then on.
 - The page's API key is restricted to the APIs it calls, so Crashlytics needs Firebase Installations and Client
   Telemetry among them (Google Cloud console, APIs & Services > Credentials).
 

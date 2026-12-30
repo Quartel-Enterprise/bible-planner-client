@@ -24,8 +24,9 @@ let recorder: ErrorRecorder | null = null
  * production build served on this machine (vite preview, the captures) and a seeded page would file their own errors
  * under the version people use. The SDK has no switch to turn collection off, so there it is never started.
  */
-export function startCrashReporting(env: CrashReportingEnv, appVersion: string): ErrorRecorder | null {
-  if (!env.PROD || env.isStoreScreenshots || localHostnames.has(env.hostname)) return null
+/** Starts Crashlytics where the page reports its errors, and says whether it did. */
+export function startCrashReporting(env: CrashReportingEnv, appVersion: string): boolean {
+  if (!env.PROD || env.isStoreScreenshots || localHostnames.has(env.hostname)) return false
   try {
     // Why: from here on the SDK listens for uncaught errors and unhandled rejections, the Kotlin library's included.
     const crashlytics = getCrashlytics(getFirebaseApp(), { appVersion })
@@ -41,10 +42,13 @@ export function startCrashReporting(env: CrashReportingEnv, appVersion: string):
     console.warn('Crashlytics failed to start', error)
     recorder = null
   }
-  return recorder
+  return recorder !== null
 }
 
-/** Reports an error the page caught itself, which never reaches the window's error event. */
-export function reportError(error: unknown) {
+/*
+ * Why: an error something caught never reaches the window's error event, so it is sent here. Not named reportError:
+ * that is a global of the page, which a call without the import would reach instead.
+ */
+export const reportCaughtError: ErrorRecorder = (error) => {
   recorder?.(error)
 }

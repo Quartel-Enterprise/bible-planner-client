@@ -7,6 +7,8 @@ name: web-site
 # CLOUDFLARE_ACCOUNT_ID secrets; without them the job only uploads the artifact.
 # It also needs the repository secrets REVENUECAT_WEB_BILLING_API_KEY and REVENUECAT_WEB_PURCHASE_LINK, unless
 # LOCAL_PROPERTIES holds them: it fails when either has no value in both.
+# With the Production environment's FIREBASE_CRASHLYTICS_SERVICE_ACCOUNT_JSON it uploads the build's source maps to
+# Crashlytics; without it the site's errors are reported with minified stacks (see docs/ci.md).
 # A stable release deploys the site as well (release.yml's `react` job), at the released version and with its notes;
 # run this one by hand from the Actions tab on main to publish main between releases, never while a release is
 # going: until its merge-back lands, main still has the previous version and would replace the release's deploy.

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 
 import { App } from '@/app/App'
 import { ErrorFallback, RootErrorBoundary } from '@/app/RootErrorBoundary'
-import { reportError, startCrashReporting } from '@/bridge/crashReporting'
+import { reportCaughtError, startCrashReporting } from '@/bridge/crashReporting'
 import { startShared, startStoreScreenshotsIfAsked } from '@/bridge/shared'
 import { sessionLinkStorage, takeAddressLink } from '@/features/episode-link/link'
 import { I18nProvider } from '@/i18n/I18nProvider'
@@ -16,8 +16,8 @@ import './index.css'
  */
 const addressLink = takeAddressLink(window.location, window.history, sessionLinkStorage(), Date.now())
 
-// Why: before the shared app starts, so an error of its start is reported too.
-const recordError = startCrashReporting(
+// Why: before startShared, so an error of that start is reported too. One thrown while the modules above load isn't.
+const isReportingErrors = startCrashReporting(
   {
     PROD: import.meta.env.PROD,
     hostname: window.location.hostname,
@@ -43,7 +43,7 @@ const render = (node: ReactNode) => {
 
 try {
   await startStoreScreenshotsIfAsked()
-  startShared(recordError)
+  startShared(isReportingErrors ? reportCaughtError : null)
   render(
     <RootErrorBoundary>
       <App addressLink={addressLink} />
@@ -52,6 +52,6 @@ try {
 } catch (error) {
   // Why: Koin failing to start happens before React renders, so the boundary can't catch it.
   console.error('The shared app failed to start', error)
-  reportError(error)
+  reportCaughtError(error)
   render(<ErrorFallback />)
 }
