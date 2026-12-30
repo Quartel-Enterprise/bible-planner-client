@@ -144,10 +144,10 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <FontIcon
-                                    FontSize="20"
-                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                    Glyph="{x:Bind studies:PendingStudyView.OfferGlyph(Study.Study.IsLocked), Mode=OneWay}" />
+                                <studies:StudyOfferIcon
+                                    Width="20"
+                                    Height="20"
+                                    IsLocked="{x:Bind Study.Study.IsLocked, Mode=OneWay}" />
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                     <TextBlock
                                         AutomationProperties.HeadingLevel="Level2"

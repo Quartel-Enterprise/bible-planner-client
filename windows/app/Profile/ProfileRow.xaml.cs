@@ -36,6 +36,11 @@ public sealed partial class ProfileRow : UserControl
     public bool OpensNothing { get; set; }
 
     public string Glyph { get; set; } = "";
+
+    /// <summary>In place of the glyph, when the font has none.</summary>
+    public Drawing Drawing { get; set; }
+    public bool IsDrawn => Drawing != Drawing.None;
+
     public ProfileItem Item { get; set; }
 
     /// <summary>Whether it opens outside the app, in the browser or in the Microsoft Store.</summary>
