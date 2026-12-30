@@ -381,7 +381,7 @@ internal class EpisodesViewModelSearchTest {
         }
 
     @Test
-    fun `GIVEN a signed out user WHEN clicking a Pro search episode THEN asks to sign in over the paywall`() =
+    fun `GIVEN a signed out user WHEN clicking a Pro search episode THEN opens the paywall`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(userId = null)

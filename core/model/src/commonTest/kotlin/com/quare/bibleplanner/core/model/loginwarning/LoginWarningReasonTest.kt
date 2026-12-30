@@ -55,6 +55,18 @@ internal class LoginWarningReasonTest {
     }
 
     @Test
+    fun `GIVEN the retired episodes key WHEN restoring the reason THEN restores the purchase one`() {
+        // Given
+        val key = "episodes"
+
+        // When
+        val restored = LoginWarningReason.fromKey(key)
+
+        // Then
+        assertEquals(LoginWarningReason.Purchase, restored)
+    }
+
+    @Test
     fun `GIVEN an unknown key WHEN restoring the reason THEN fails`() {
         // Given
         val key = "unknown"

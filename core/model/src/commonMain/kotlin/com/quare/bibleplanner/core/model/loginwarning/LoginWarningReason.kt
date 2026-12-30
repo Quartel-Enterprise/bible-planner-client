@@ -46,16 +46,25 @@ sealed interface LoginWarningReason {
     }
 
     companion object {
-        fun fromKey(key: String): LoginWarningReason = listOf(
-            Purchase,
-            DayStudy,
-            ChapterStudy,
-            AiChat,
-            ChapterListening,
-            Preferences.Theme,
-            Preferences.Language,
-            Preferences.StudySuggestion,
-            Preferences.BibleVersion,
-        ).first { it.key == key }
+        /*
+         * Why: a locked episode used to open its own login warning over the paywall. A back stack saved with it (the
+         * web's sign-in return stack, across a deploy) still carries the key, and reads as the paywall's purchase one.
+         */
+        private const val RETIRED_EPISODES_KEY = "episodes"
+
+        fun fromKey(key: String): LoginWarningReason {
+            if (key == RETIRED_EPISODES_KEY) return Purchase
+            return listOf(
+                Purchase,
+                DayStudy,
+                ChapterStudy,
+                AiChat,
+                ChapterListening,
+                Preferences.Theme,
+                Preferences.Language,
+                Preferences.StudySuggestion,
+                Preferences.BibleVersion,
+            ).first { it.key == key }
+        }
     }
 }
