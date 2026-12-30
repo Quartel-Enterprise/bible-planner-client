@@ -7,19 +7,25 @@ import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.Sub
 import com.quare.bibleplanner.windows.bridge.screen.help.LinkAction
 
 internal class SubscriptionMapper {
-    fun mapState(state: SubscriptionDetailsUiState): SubscriptionState = SubscriptionState(
-        content = when (state) {
-            SubscriptionDetailsUiState.Loading -> SubscriptionContent.Loading
-            is SubscriptionDetailsUiState.Free -> SubscriptionContent.Free
-            is SubscriptionDetailsUiState.Loaded -> SubscriptionContent.Loaded
-        },
-        loaded = (state as? SubscriptionDetailsUiState.Loaded)?.let(::mapLoaded),
-        perks = when (state) {
-            SubscriptionDetailsUiState.Loading -> emptyList()
-            is SubscriptionDetailsUiState.Free -> state.perks
-            is SubscriptionDetailsUiState.Loaded -> state.perks
-        },
-    )
+    fun mapState(state: SubscriptionDetailsUiState): SubscriptionState = when (state) {
+        SubscriptionDetailsUiState.Loading -> SubscriptionState(
+            content = SubscriptionContent.Loading,
+            loaded = null,
+            perks = emptyList(),
+        )
+
+        is SubscriptionDetailsUiState.Free -> SubscriptionState(
+            content = SubscriptionContent.Free,
+            loaded = null,
+            perks = state.perks,
+        )
+
+        is SubscriptionDetailsUiState.Loaded -> SubscriptionState(
+            content = SubscriptionContent.Loaded,
+            loaded = mapLoaded(state),
+            perks = state.perks,
+        )
+    }
 
     /*
      * Why: the app closes a question as it is answered. Offline the ViewModel takes no answer and keeps it open, so

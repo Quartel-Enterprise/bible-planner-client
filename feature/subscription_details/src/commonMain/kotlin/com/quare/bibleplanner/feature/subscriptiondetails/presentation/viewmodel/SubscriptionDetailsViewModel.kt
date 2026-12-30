@@ -61,14 +61,19 @@ class SubscriptionDetailsViewModel(
     private val undoSubscriptionPlanChange: UndoSubscriptionPlanChange,
     private val appSubscriptionCatalog: AppSubscriptionCatalog,
     private val localDateTimeProvider: LocalDateTimeProvider,
-    private val rewardedAdService: RewardedAdService,
     getSubscriptionStatusFlow: GetSubscriptionStatusFlowUseCase?,
     getOfferings: GetOfferingsResultUseCase,
     observePendingPlanChange: ObservePendingPlanChange,
     observeSystemTimeZone: ObserveSystemTimeZone,
     networkConnectivityObserver: NetworkConnectivityObserver,
+    rewardedAdService: RewardedAdService,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<SubscriptionDetailsUiEvent>(trackEvent) {
+    // Why: having no ads is only something to gain, or to lose, where there are ads.
+    private val perks: List<ProPerk> = ProPerk.entries.filter { perk ->
+        perk != ProPerk.AD_FREE || rewardedAdService.isSupported
+    }
+
     private val interaction = MutableStateFlow(
         SubscriptionDetailsInteraction(
             isBusy = false,
@@ -180,7 +185,7 @@ class SubscriptionDetailsViewModel(
         if (status == null) return SubscriptionDetailsUiState.Loading
         if (status !is SubscriptionStatus.Pro) {
             current = null
-            return SubscriptionDetailsUiState.Free(perks = getPerks())
+            return SubscriptionDetailsUiState.Free(perks = perks)
         }
         val management = managementOf(status)
         current = CurrentSubscription(
@@ -230,13 +235,8 @@ class SubscriptionDetailsViewModel(
             isOffline = !isOnline,
             isBusy = interaction.isBusy,
             dialog = dialog,
-            perks = getPerks(),
+            perks = perks,
         )
-    }
-
-    // Why: having no ads is only something to gain, or to lose, where there are ads.
-    private fun getPerks(): List<ProPerk> = ProPerk.entries.filter { perk ->
-        perk != ProPerk.AD_FREE || rewardedAdService.isSupported
     }
 
     private fun managementOf(status: SubscriptionStatus.Pro): SubscriptionManagement {

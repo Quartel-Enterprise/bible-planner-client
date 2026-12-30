@@ -276,12 +276,13 @@ internal class SubscriptionDetailsViewModelTest {
                 status = playMonthly,
                 hasAds = false,
             )
-            val whilePro = assertIs<SubscriptionDetailsUiState.Loaded>(viewModel.uiState.value)
+            val stateWhilePro = viewModel.uiState.value
 
             // When
             statusFlow.value = SubscriptionStatus.Free
 
             // Then
+            val whilePro = assertIs<SubscriptionDetailsUiState.Loaded>(stateWhilePro)
             val whileFree = assertIs<SubscriptionDetailsUiState.Free>(viewModel.uiState.value)
             val perks = listOf(ProPerk.DAY_STUDY, ProPerk.CHAT, ProPerk.LISTENING)
             assertEquals(listOf(perks, perks), listOf(whilePro.perks, whileFree.perks))
