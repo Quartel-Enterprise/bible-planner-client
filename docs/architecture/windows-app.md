@@ -132,7 +132,7 @@ The main screen's tabs are the app's own state, as on the other UIs. A tab's scr
 the plan, which the app starts on. The app tells the `navigation` screen which tab it shows and each press on one, only for
 the analytics.
 
-The shared code also opens routes only another app draws, such as the one that asks to update it. One of those
+The shared code also opens routes only another app draws, such as the one that asks for the notifications. One of those
 leaves the stack at once (`ObserveNavigationState`). Don't draw a button that only leads to one.
 
 ### Signing in
@@ -246,7 +246,7 @@ The edge functions only give the episodes to an app that passes App Check, and F
 installed app the Microsoft Store vouches for it instead (`LoadStoreAppCheckToken`):
 
 1. The process asks `get-windows-app-check`, of the backend, for a ticket.
-2. It asks the app, through the `storeKey` screen, for the Store's key with it (`StoreKey`), since the Store wants the window.
+2. It asks the app for the Store's key with it, through [the `store` screen](#the-microsoft-store).
 3. It exchanges the key for a token of an hour. The next ones come from the same key, until the Store refuses it.
 
 Without a key, as for who isn't signed in to the Microsoft Store, no token goes and the tab says it couldn't verify the app.
@@ -258,6 +258,44 @@ A development build passes with the project's debug token: `:windows:bridge:brid
 `local.properties` and the debug token, and the app hands its path to the process (`-Dbibleplanner.appCheckDebug`).
 `FirebaseExchangeDebugToken` trades it for a real token. The file is beside the runtime and not in it, so an installer
 never takes it. A development build without it sends no token.
+
+### The Microsoft Store
+
+Only the app can ask the Store for something, since a desktop app has to give it its window. So the `store` screen, open while
+the app is, takes each request to the app as an action (`StoreRequest`) and brings back its answer (`StoreAnswer`), matched by
+id. `MicrosoftStore` asks, on the window's thread and always through the same `StoreContext`, and answers a failure too, except
+once the window is closing, when whoever asked is ending as well. The Store knows nothing of a run without the package, which gets no key and no review.
+
+`RequestStoreReview` stands for the shared `RequestInAppReview`, so `:core:review` decides when to ask, as on the other
+platforms. The Store draws its own dialog (`RequestRateAndReviewAppAsync`), tells a failure soon, and answers for a dialog only
+once the person closes it. The shared code records the prompt after the answer, so it doesn't wait for the person: a request the
+app got and hasn't answered in 20 seconds counts as shown. One made with the window minimized, over a dialog still up or in an
+automated run gets false.
+
+"Rate the app", in the profile, never asks for that dialog: it opens the app's review form in the Store
+(`GetAppReviewLinkUseCase`). `OpenableAddress` lets the app open web pages and exactly that address.
+
+### Updates
+
+The same screen carries the updates. `CheckStoreForUpdate` asks whether there is one
+([`GetAppAndOptionalStorePackageUpdatesAsync`](https://learn.microsoft.com/en-us/uwp/api/windows.services.store.storecontext.getappandoptionalstorepackageupdatesasync)),
+both when the app comes to the foreground and from "Check for updates" in the profile; `:core:in_app_update` decides when to
+prompt, in the `inAppUpdate` dialog. The Store looks for one every half an hour at most, ten times a day, and repeats its last
+answer in between. A run without the package can't check, and says so. Microsoft doesn't say whether the package the Store lists
+has the new version or the one installed, so the prompt names a version only when it is above the one running (`StoreUpdate`), and
+an update without one is still offered. `app.log` has both, to settle it once the app is in the Store.
+
+"Update" goes in two steps, with Windows' own question before each, and `StartStoreUpdate` between them:
+
+1. `DownloadUpdateAsync` downloads it while the app goes on. The profile's row says so, and a notice says when it failed.
+2. The shared code waits for the window to be in view with nothing playing and no study being generated
+   (`IsBackgroundWorkInProgress`, as on Android), and asks for the install (`StoreRequest.Install`, which has no answer).
+3. `InstallUpdateAsync` installs that same download, for which Windows closes the app. It gives the app 30 seconds, and Microsoft
+   doesn't say what happens meanwhile to a process with no window, as the bridge. So the app ends the bridge before it asks, which
+   saves everything as closing the window does. Whoever declines goes back to the main screen, on a new process.
+
+Windows only opens an app again after an update [when it asked for that](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/desktop-to-uwp-extensions#updates)
+(`AppRestart`), and never one that was open for less than a minute.
 
 ### The subscription
 
@@ -350,7 +388,10 @@ The README's image shows the app on a sample reading, which only a build with a 
 ### Not there yet
 
 Whether the Store gives a key for a free app, and what it answers who isn't signed in, is only known once the app is
-certified: until then no installed app has loaded an episode. The episode
+certified: until then no installed app has loaded an episode. The Store's review dialog and the link to the app's review form
+were never seen either: both need the app listed and installed from the Store. The same goes for the updates: the check, the
+download, the install and the app opening again after it were only written from Microsoft's documentation, and need a second
+version in the Store too. The episode
 player has no small video over the other pages and no way to change its keys.
 The books and the episodes can't be searched by voice, and the
 reader's study and its player open over the text, never beside it. While the voice reads a chapter's

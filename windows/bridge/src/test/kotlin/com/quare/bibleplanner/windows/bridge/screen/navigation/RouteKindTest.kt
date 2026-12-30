@@ -40,6 +40,7 @@ import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
+import com.quare.bibleplanner.core.model.route.NotificationPermissionNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
@@ -182,6 +183,10 @@ internal class RouteKindTest {
                 episodeNumber = 2,
             ),
             ExpandedPhotoNavRoute,
+            InAppUpdateNavRoute(
+                versionName = null,
+                source = "test",
+            ),
         )
 
         // When
@@ -242,6 +247,7 @@ internal class RouteKindTest {
                 RouteKind.DeleteColor,
                 RouteKind.EpisodePlayer,
                 RouteKind.ExpandedPhoto,
+                RouteKind.InAppUpdate,
             ),
             kinds,
         )
@@ -250,10 +256,7 @@ internal class RouteKindTest {
     @Test
     fun `GIVEN a route the app does not draw WHEN getting its kind THEN there is none`() {
         // Given
-        val route = InAppUpdateNavRoute(
-            versionName = null,
-            source = "test",
-        )
+        val route = NotificationPermissionNavRoute
 
         // When
         val kind = route.toRouteKindOrNull()

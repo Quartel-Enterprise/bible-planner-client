@@ -44,6 +44,10 @@ public sealed partial class MainWindow : Window
     private readonly IconElement _profileIcon;
     private AppStrings _strings = new(DeviceLocale());
     private BridgeClient? _bridge;
+    private BridgeProcess? _process;
+    // The end of the process an update stopped, with what it still saves.
+    private Task _lastSaves = Task.CompletedTask;
+    private bool _isDownloadingUpdate;
     private BridgeScreen? _planScreen;
     private BridgeScreen? _navigationScreen;
     // Opened once the plan is there, so starting the app doesn't wait for them: the books with their tab.
@@ -54,7 +58,7 @@ public sealed partial class MainWindow : Window
     private Task<BridgeScreen>? _studiesScreen;
     private Task<BridgeScreen>? _miniPlayerScreen;
     private Task<BridgeScreen>? _audioScreen;
-    private Task<BridgeScreen>? _storeKeyScreen;
+    private Task<BridgeScreen>? _storeScreen;
     private readonly WindowsAudio _audio;
     private Task<BridgeScreen>? _remindersScreen;
     // None in an automated run, whose reminders would come up on the person's desktop, nor in one on another data folder,
@@ -129,10 +133,7 @@ public sealed partial class MainWindow : Window
             _isWantedAgain = true;
             return;
         }
-        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
-        {
-            presenter.Restore();
-        }
+        if (IsMinimized) ((OverlappedPresenter)AppWindow.Presenter).Restore();
         Present();
     }
 
@@ -164,12 +165,14 @@ public sealed partial class MainWindow : Window
     private async Task StartAsync()
     {
         StoppedPanel.Visibility = Visibility.Collapsed;
+        InstallingText.Visibility = Visibility.Collapsed;
         Loading.IsActive = true;
         BridgeClient? bridge = null;
         try
         {
+            _process = BridgeProcess.Start(BridgeRuntime.Find(AppContext.BaseDirectory), AppLog.PathOf("bridge.log"));
             bridge = new BridgeClient(
-                BridgeProcess.Start(BridgeRuntime.Find(AppContext.BaseDirectory), AppLog.PathOf("bridge.log")),
+                _process,
                 action => DispatcherQueue.TryEnqueue(() => action()));
             _bridge = bridge;
             bridge.Stopped += async exception =>
@@ -243,12 +246,12 @@ public sealed partial class MainWindow : Window
                     if (!_isClosing) _audio.Handle(command.Deserialize<AudioCommand>(BridgeJson.Options)!);
                 },
                 message => AppLog.Write($"The audio didn't open: {message}"));
-            _storeKeyScreen = bridge.OpenAsync<EmptyState>(
-                "storeKey",
+            _storeScreen = bridge.OpenAsync<EmptyState>(
+                "store",
                 null,
                 _ => { },
-                request => _ = AnswerStoreKeyAsync(request.Deserialize<StoreKeyRequest>(BridgeJson.Options)!),
-                message => AppLog.Write($"The Microsoft Store's key can't be asked for: {message}"));
+                request => _ = AnswerStoreAsync(request.Deserialize<StoreRequest>(BridgeJson.Options)!),
+                message => AppLog.Write($"The Microsoft Store can't be asked for anything: {message}"));
             OpenReminders(bridge);
             await UpdateForegroundAsync();
         }
@@ -260,19 +263,75 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async Task AnswerStoreKeyAsync(StoreKeyRequest request)
+    private async Task AnswerStoreAsync(StoreRequest request)
     {
+        // Its window is hidden, so nothing may come up over it, and the process that asked is ending.
+        if (_isClosing) return;
         // The process that asked: one started meanwhile counts its requests from 1 again.
-        var screen = _storeKeyScreen;
+        var screen = _storeScreen;
         try
         {
-            var key = await StoreKey.RequestAsync(WindowNative.GetWindowHandle(this), request.Ticket);
-            await RouteHost.SendAsync(screen, new StoreKeyAnswer(request.Id, key));
+            switch (request.Type)
+            {
+                case StoreRequest.Update:
+                    await DownloadUpdateAsync(screen, request.Id);
+                    return;
+                case StoreRequest.Install:
+                    await InstallUpdateAsync();
+                    return;
+            }
+            // The Store's dialog would take the focus an automated run must leave alone.
+            var answer = request.Type == StoreRequest.Review && TestArea is not null
+                ? StoreAnswers.Review(request.Id, wasShown: false)
+                : await MicrosoftStore.AnswerAsync(WindowNative.GetWindowHandle(this), request);
+            await RouteHost.SendAsync(screen, answer);
         }
         catch (Exception exception)
         {
-            AppLog.Write($"The Microsoft Store's key didn't reach the shared code: {exception.Message}");
+            AppLog.Write($"The Microsoft Store's answer didn't reach the shared code: {exception.Message}");
         }
+    }
+
+    // What it downloads waits for the shared code to say when to install it, since that closes the app.
+    private async Task DownloadUpdateAsync(Task<BridgeScreen>? screen, int request)
+    {
+        // Asked by a process that started meanwhile, while the update the one before asked for is still on its way.
+        if (_isDownloadingUpdate)
+        {
+            await RouteHost.SendAsync(screen, StoreAnswers.Update(request, StoreUpdateDownload.Declined));
+            return;
+        }
+        _isDownloadingUpdate = true;
+        ProfilePage.Model.UpdateStep = StoreUpdateStep.Downloading;
+        var download = await MicrosoftStore.DownloadUpdateAsync(WindowNative.GetWindowHandle(this));
+        _isDownloadingUpdate = false;
+        var isWaiting = download == StoreUpdateDownload.Downloaded && screen == _storeScreen;
+        ProfilePage.Model.UpdateStep = isWaiting ? StoreUpdateStep.Waiting : StoreUpdateStep.None;
+        if (download == StoreUpdateDownload.Failed && !_isClosing) ShowNotice(_strings.Get("in_app_update_download_failed"));
+        await RouteHost.SendAsync(screen, StoreAnswers.Update(request, download));
+    }
+
+    // Windows closes the app to install and may not wait for the shared code's process, so everything is saved first, as
+    // when the window closes. Whoever declines the install, which Windows asks about, starts over from the main screen.
+    private async Task InstallUpdateAsync()
+    {
+        var bridge = _bridge;
+        if (_process is { } process) process.IsBeingReplaced = true;
+        ForgetBridge();
+        StoppedPanel.Visibility = Visibility.Collapsed;
+        Navigation.Visibility = Visibility.Collapsed;
+        Loading.IsActive = true;
+        InstallingText.Visibility = Visibility.Visible;
+        _lastSaves = bridge?.DisposeAsync().AsTask() ?? Task.CompletedTask;
+        await _lastSaves;
+        if (_notifications is { } notifications) await notifications.WhenPlannedAsync();
+        // The window was closed meanwhile, so the app is ending, or was opened again since and has a process of its own.
+        if (_isClosing || _bridge is not null) return;
+        AppRestart.Register();
+        var hasFailed = await MicrosoftStore.InstallUpdateAsync(WindowNative.GetWindowHandle(this));
+        if (_isClosing || _bridge is not null) return;
+        await StartAsync();
+        if (hasFailed) ShowNotice(_strings.Get("windows_update_install_failed"));
     }
 
     /// <summary>Opens what a notification is about, now or once the shared code is there.</summary>
@@ -572,6 +631,7 @@ public sealed partial class MainWindow : Window
         StoppedTitle.Text = _strings.Get("windows_bridge_stopped_title");
         StoppedMessage.Text = _strings.Get("windows_bridge_stopped_message");
         RetryButton.Content = _strings.Get("windows_try_again");
+        InstallingText.Text = _strings.Get("windows_update_installing");
         AutomationProperties.SetName(Loading, _strings.Get("windows_loading"));
     }
 
@@ -597,9 +657,11 @@ public sealed partial class MainWindow : Window
         if (args.DidPresenterChange || args.DidSizeChange || args.DidVisibilityChange) await UpdateForegroundAsync();
     }
 
+    private bool IsMinimized => AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized };
+
     private async Task UpdateForegroundAsync()
     {
-        var isForeground = AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized };
+        var isForeground = !IsMinimized;
         if (_bridge is not { } bridge || _planScreen is null || isForeground == _isForeground) return;
         _isForeground = isForeground;
         await bridge.SetForegroundAsync(isForeground);
@@ -607,13 +669,14 @@ public sealed partial class MainWindow : Window
 
     private async void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
-        if (_isClosing || (_bridge is null && _notifications is null)) return;
+        if (_isClosing || (_bridge is null && _notifications is null && _lastSaves.IsCompleted)) return;
         _isClosing = true;
         // The window goes at once, and the app after it, once the shared code saved what was on screen.
         args.Cancel = true;
         sender.Hide();
         _audio.Stop();
         if (_bridge is { } bridge) await bridge.DisposeAsync();
+        await _lastSaves;
         // Or a plan cut halfway would leave days without their reminder, also after the process stopped by itself.
         if (_notifications is { } notifications) await notifications.WhenPlannedAsync();
         if (!_isWantedAgain)
@@ -631,15 +694,17 @@ public sealed partial class MainWindow : Window
     // Without telling the process, which is gone or going.
     private void ForgetBridge()
     {
-        (_bridge, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null);
+        (_bridge, _process, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null, null);
         (_booksScreen, _episodesScreen, _profileScreen) = (null, null, null);
         (_studiesScreen, _miniPlayerScreen, _episodeBarScreen) = (null, null, null);
-        (_remindersScreen, _reminders, _audioScreen, _storeKeyScreen) = (null, null, null, null);
+        (_remindersScreen, _reminders, _audioScreen, _storeScreen) = (null, null, null, null);
         _audio.Stop();
         // Nothing plays without the process.
         MiniPlayer.Model.Connect(_ => Task.CompletedTask);
         EpisodeBar.Model.Connect(_ => Task.CompletedTask);
         _routes.Connect(null);
+        // Nobody is left to say when to install what was downloaded. The next check finds it again.
+        if (ProfilePage.Model.UpdateStep == StoreUpdateStep.Waiting) ProfilePage.Model.UpdateStep = StoreUpdateStep.None;
         CloseNotice();
     }
 

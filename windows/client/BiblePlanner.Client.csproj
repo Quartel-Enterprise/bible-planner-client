@@ -74,6 +74,9 @@
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/add_notes_free_warning/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>add_notes_free_warning/%(Folder)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/in_app_update/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>in_app_update/%(Folder)</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/profile/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>profile/%(Folder)</LogicalName>
     </EmbeddedResource>

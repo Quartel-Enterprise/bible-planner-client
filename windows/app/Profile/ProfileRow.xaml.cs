@@ -16,6 +16,9 @@ public sealed partial class ProfileRow : UserControl
     public static readonly DependencyProperty NoteProperty =
         DependencyProperty.Register(nameof(Note), typeof(string), typeof(ProfileRow), new PropertyMetadata(""));
 
+    public static readonly DependencyProperty IsBusyProperty =
+        DependencyProperty.Register(nameof(IsBusy), typeof(bool), typeof(ProfileRow), new PropertyMetadata(false));
+
     public ProfileRow() => InitializeComponent();
 
     public event Action<ProfileItem>? Opened;
@@ -26,10 +29,16 @@ public sealed partial class ProfileRow : UserControl
     /// <summary>A second line under the subtitle.</summary>
     public string Note { get => (string)GetValue(NoteProperty); set => SetValue(NoteProperty, value); }
 
+    /// <summary>Whether what the row does is still going on.</summary>
+    public bool IsBusy { get => (bool)GetValue(IsBusyProperty); set => SetValue(IsBusyProperty, value); }
+
+    /// <summary>Whether what it does stays on the page, so nothing at its end says otherwise.</summary>
+    public bool OpensNothing { get; set; }
+
     public string Glyph { get; set; } = "";
     public ProfileItem Item { get; set; }
 
-    /// <summary>Whether it opens in the browser.</summary>
+    /// <summary>Whether it opens outside the app, in the browser or in the Microsoft Store.</summary>
     public bool IsLink { get; set; }
 
     public static string FullName(string title, string subtitle, string note) =>

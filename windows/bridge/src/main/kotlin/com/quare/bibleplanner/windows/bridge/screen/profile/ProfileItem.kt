@@ -20,7 +20,9 @@ internal enum class ProfileItem {
     Watch,
     MobileApp,
     Support,
+    RateApp,
     ReleaseNotes,
+    CheckForUpdate,
     Privacy,
     Terms,
 }

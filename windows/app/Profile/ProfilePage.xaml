@@ -162,6 +162,12 @@
                         Item="Support"
                         Opened="OnOpened" />
                     <local:ProfileRow
+                        x:Name="RateAppRow"
+                        Glyph="&#xE8E1;"
+                        IsLink="True"
+                        Item="RateApp"
+                        Opened="OnOpened" />
+                    <local:ProfileRow
                         x:Name="DonateRow"
                         Glyph="&#xEB51;"
                         Item="Donate"
@@ -172,6 +178,14 @@
                         Glyph="&#xE8A1;"
                         Item="ReleaseNotes"
                         Opened="OnOpened" />
+                    <local:ProfileRow
+                        x:Name="UpdateRow"
+                        Glyph="&#xE777;"
+                        IsBusy="{x:Bind Model.IsBusyWithUpdate, Mode=OneWay}"
+                        Item="CheckForUpdate"
+                        Opened="OnOpened"
+                        OpensNothing="True"
+                        Subtitle="{x:Bind Model.UpdateStatus, Mode=OneWay}" />
                     <local:ProfileRow
                         x:Name="MobileAppRow"
                         Glyph="&#xE8EA;"

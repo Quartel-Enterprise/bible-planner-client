@@ -208,7 +208,7 @@ logged once for the whole flow by `WearAccountRoot` and `WatchConnectScreen`, `w
 | `SubscriptionDetailsNavRoute` | `subscription_details` | `responsive` | — |
 | `ThemeNavRoute` | `theme_selection` | `responsive` | — |
 
-`InAppUpdateNavRoute` carries `version_name` and `source` args, but — like `LoginNavRoute` — they are not mapped onto `screen_view`; the richer funnel parameters live on the dedicated [update_prompt_shown](events/update_prompt_shown.md) event instead. The route is only reached on iOS: Android hands straight over to the Google Play in-app update flow, so it produces `update_prompt_shown` without a matching `screen_view`.
+`InAppUpdateNavRoute` carries `version_name` and `source` args, but — like `LoginNavRoute` — they are not mapped onto `screen_view`; the richer funnel parameters live on the dedicated [update_prompt_shown](events/update_prompt_shown.md) event instead. The route is only reached on iOS and, after 2.17.0, on Windows: Android hands straight over to the Google Play in-app update flow, so it produces `update_prompt_shown` without a matching `screen_view`.
 
 `MaterialYouBottomSheetNavRoute` is named after an earlier bottom-sheet implementation but currently renders as a centered `Dialog` (`feature/material_you/.../MaterialYouDialog.kt`) — classified by actual rendering, not by route name.
 

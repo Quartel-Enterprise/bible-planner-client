@@ -158,7 +158,7 @@ internal class GetAppStoreLinkUseCaseTest {
     }
 }
 
-private class MutableLanguageProvider(
+internal class MutableLanguageProvider(
     var language: Language,
 ) : LanguageProvider {
     override fun getDeviceLanguage(): Language = error("unused")

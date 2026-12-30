@@ -2,11 +2,11 @@
 
 **Tier:** P1 | **Domain:** Updates
 
-Captures the user choosing to update from the "Atualização disponível" sheet. Together with [update_prompt_shown](update_prompt_shown.md) it gives the accept rate of the update prompt, split by `source`.
+Captures the user choosing to update from the "Atualização disponível" sheet, a dialog on Windows. Together with [update_prompt_shown](update_prompt_shown.md) it gives the accept rate of the update prompt, split by `source`.
 
 ## When it fires
 
-The user taps "Abrir na App Store" on the update sheet, which opens the store. **iOS only** — Android never shows the sheet (it goes straight to the Google Play flexible update flow), so the accept/decline step there happens inside Play's own dialog and is not observable.
+The user taps "Abrir na App Store" on the update sheet, which opens the store, or "Atualizar" in the Windows dialog, which starts the download from the Microsoft Store. **iOS and Windows only** — Android never shows the sheet (it goes straight to the Google Play flexible update flow), so the accept/decline step there happens inside Play's own dialog and is not observable.
 
 ## Trigger source
 
@@ -20,6 +20,7 @@ The user taps "Abrir na App Store" on the update sheet, which opens the store. *
 
 ## Notes
 
-- Platform is not a parameter (Firebase segments by platform automatically), but in practice every event comes from iOS.
+- Platform is not a parameter (Firebase segments by platform automatically), but in practice every event comes from iOS or, after 2.17.0, from Windows.
 - On Android, a successful download arrives as [update_install_started](update_install_started.md) with no preceding `update_accepted`; a failed one as [update_download_failed](update_download_failed.md).
-- The final successful install is covered by Firebase's auto-collected `app_update` event on next launch, so it is not logged manually.
+- On Windows, Windows itself asks the person again before the download and before the install, so an accepted prompt can still end in neither [update_install_started](update_install_started.md) nor [update_download_failed](update_download_failed.md): they declined there.
+- The final successful install is covered by Firebase's auto-collected `app_update` event on next launch, so it is not logged manually. Windows has no such event: compare the `app_version` of what it sends next.

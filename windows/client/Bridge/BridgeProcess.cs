@@ -14,6 +14,11 @@ public sealed class BridgeProcess : IBridgeTransport
     // Its first message says it is ready. Before it, few of the classes have loaded.
     private volatile bool _hasSpoken;
 
+    /// <summary>
+    /// Whether another version takes this one's place once it ends, which has no use for what would make this one start faster.
+    /// </summary>
+    public bool IsBeingReplaced { get; set; }
+
     private BridgeProcess(Process process, ClassArchive? classArchive)
     {
         _process = process;
@@ -111,7 +116,7 @@ public sealed class BridgeProcess : IBridgeTransport
             // It saves what the screens showed before it goes; only one that hangs is ended by force.
             using var timeout = new CancellationTokenSource(ExitTimeout);
             await _process.WaitForExitAsync(timeout.Token);
-            if (_hasSpoken && _process.ExitCode == 0 && _classArchive is not null) await Task.Run(_classArchive.MakeInBackground);
+            if (_hasSpoken && !IsBeingReplaced && _process.ExitCode == 0 && _classArchive is not null) await Task.Run(_classArchive.MakeInBackground);
         }
         catch (Exception exception) when (exception is OperationCanceledException or IOException)
         {

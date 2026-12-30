@@ -136,6 +136,7 @@ public sealed class ContractTests
             new DeleteProgressState(DeleteProgressStatus.Asking, IsSignedIn: true),
             Read<DeleteProgressState>("delete-progress-state.json"));
         Assert.Equal(new NotesLimitState(3, NotesLimitType.DAY), Read<NotesLimitState>("notes-limit-state.json"));
+        Assert.Equal(new InAppUpdateState("2.18.0"), Read<InAppUpdateState>("in-app-update-state.json"));
     }
 
     [Fact]
@@ -474,7 +475,7 @@ public sealed class ContractTests
         Assert.Equal((AppTheme.DARK, "pt-BR", "A version", 0.5), (profile.Theme, profile.Locale, profile.BibleVersion, profile.DownloadProgress));
         Assert.Equal((new DateOnly(2026, 1, 5), new DateOnly(2026, 12, 26)), (profile.StartDate!.Value, profile.Today));
         Assert.Equal((true, true, "2.17.0"), (profile.CanBecomePro, profile.HasInstagram, profile.AppVersion));
-        Assert.Equal((true, true), (profile.IsPro, profile.CanDonate));
+        Assert.Equal((true, true, true), (profile.IsPro, profile.CanDonate, profile.IsCheckingForUpdate));
         Assert.Equal(
             [
                 new ProfileAction("openLink", Url: "https://example.com"),
@@ -1213,18 +1214,27 @@ public sealed class ContractTests
     }
 
     [Fact]
-    public void Reads_the_requests_for_the_stores_key_the_bridge_writes() =>
+    public void Reads_the_requests_to_the_store_the_bridge_writes() =>
         Assert.Equal(
-            [new StoreKeyRequest(Id: 3, Ticket: "the.store.ticket")],
-            File.ReadLines(PathOf("store-key-requests.jsonl"))
-                .Select(line => JsonSerializer.Deserialize<StoreKeyRequest>(line, BridgeJson.Options)));
+            [
+                new StoreRequest(StoreRequest.Key, Id: 3, Ticket: "the.store.ticket"),
+                new StoreRequest(StoreRequest.Review, Id: 4),
+                new StoreRequest(StoreRequest.CheckForUpdate, Id: 5),
+                new StoreRequest(StoreRequest.Update, Id: 6),
+                new StoreRequest(StoreRequest.Install, Id: 7),
+            ],
+            ReadLines<StoreRequest>("store-requests.jsonl"));
 
     [Fact]
-    public void Writes_the_answers_with_the_stores_key_the_bridge_reads() =>
-        Assert.Equal(
-            File.ReadLines(PathOf("store-key-answers.jsonl")),
-            new[] { new StoreKeyAnswer(Id: 3, Key: "the.store.key"), new StoreKeyAnswer(Id: 4, Key: null) }
-                .Select(answer => JsonSerializer.Serialize(answer, BridgeJson.Options)));
+    public void Writes_the_answers_of_the_store_the_bridge_reads() =>
+        AssertWrites(
+            "store-answers.jsonl",
+            StoreAnswers.Key(3, "the.store.key"),
+            StoreAnswers.Key(4, null),
+            StoreAnswers.Review(5, true),
+            StoreAnswers.CheckForUpdate(6, StoreUpdateCheck.Available, "2.18.0"),
+            StoreAnswers.CheckForUpdate(7, StoreUpdateCheck.UpToDate, null),
+            StoreAnswers.Update(8, StoreUpdateDownload.Downloaded));
 
     [Fact]
     public void Reads_the_audio_commands_the_bridge_writes()
@@ -1275,5 +1285,5 @@ public sealed class ContractTests
     private static T Read<T>(string file) =>
         JsonSerializer.Deserialize<T>(File.ReadAllText(PathOf(file)), BridgeJson.Options)!;
 
-    private static string PathOf(string file) => Path.Combine(AppContext.BaseDirectory, "contract", file);
+    internal static string PathOf(string file) => Path.Combine(AppContext.BaseDirectory, "contract", file);
 }

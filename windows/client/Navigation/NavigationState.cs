@@ -61,6 +61,7 @@ public enum RouteKind
     DeleteColor,
     EpisodePlayer,
     ExpandedPhoto,
+    InAppUpdate,
 }
 
 public static class NavigationEvents

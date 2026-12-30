@@ -41,7 +41,8 @@ public sealed record ProfileState(
     ReminderSummaryState? ReadingReminder,
     StudySuggestionSummary? StudySuggestion,
     bool HasInstagram,
-    string AppVersion);
+    string AppVersion,
+    bool IsCheckingForUpdate);
 
 public sealed record ReminderSummaryState(bool IsOn, TimeOnly Time);
 
@@ -71,7 +72,9 @@ public enum ProfileItem
     Watch,
     MobileApp,
     Support,
+    RateApp,
     ReleaseNotes,
+    CheckForUpdate,
     Privacy,
     Terms,
 }
@@ -82,6 +85,8 @@ public enum ProfileNotice
     LoginRequiresInternet,
     LogoutRequiresInternet,
     DeleteAccountRequiresInternet,
+    UpToDate,
+    UpdateCheckFailed,
 }
 
 /// <param name="Url">What openLink opens.</param>
