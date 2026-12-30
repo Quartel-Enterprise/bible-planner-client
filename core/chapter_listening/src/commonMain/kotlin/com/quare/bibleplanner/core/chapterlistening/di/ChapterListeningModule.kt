@@ -30,6 +30,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningT
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningWordsUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetTodayListeningDay
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.IsChapterOpenOnDevice
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.IsListeningInProgress
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveChapterListeningAvailability
@@ -48,6 +49,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetChapt
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetListeningChapterTitleUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.GetTodayListeningDayUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.IsChapterOpenOnDeviceUseCase
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.IsListeningInProgressUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveActiveListeningOwnerUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveChapterListeningAvailabilityUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl.ObserveEpisodeAutoPlayEnabledUseCase
@@ -160,6 +162,12 @@ val chapterListeningModule = module {
             getListeningWords = get(),
             trackEvent = get(),
             observeAuthenticatedUserId = get(),
+        )
+    }
+    factory<IsListeningInProgress> {
+        IsListeningInProgressUseCase(
+            chapterState = get<ChapterListeningController>().state,
+            episodeState = get<EpisodePlaybackController>().state,
         )
     }
     factory<ObserveActiveListeningOwner> {

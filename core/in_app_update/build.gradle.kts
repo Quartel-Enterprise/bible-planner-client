@@ -49,6 +49,7 @@ kotlin {
 
         commonMain.dependencies {
             // Core
+            implementation(projects.core.chapterListening)
             implementation(projects.core.date)
             implementation(projects.core.model)
             implementation(projects.core.network)
@@ -85,6 +86,7 @@ kotlin {
             implementation(projects.core.provider.dataStore.testing)
         }
         androidMain.dependencies {
+            implementation(libs.androidx.lifecycle.process)
             implementation(libs.koin.android)
             implementation(libs.play.app.update)
             implementation(libs.play.app.update.ktx)
