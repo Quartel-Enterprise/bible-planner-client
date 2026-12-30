@@ -73,6 +73,12 @@ internal sealed class TextFocus
         if (!HasTaken) Want();
     }
 
+    /// <summary>The app changed language with the page open. Not for the reader, whose title follows the scroll.</summary>
+    public void Rename()
+    {
+        if (HasTaken) AutomationProperties.SetName(_text, _nameOf());
+    }
+
     private void TakeSoon()
     {
         if (_isWanted) _page.DispatcherQueue.TryEnqueue(Take);

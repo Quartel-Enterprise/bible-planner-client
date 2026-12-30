@@ -60,6 +60,7 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
         AutomationProperties.SetName(ReportButton, ReportText.Text);
         _pending.ApplyTexts(_strings);
         Model.UpdateTexts(texts);
+        _textFocus.Rename();
     }
 
     public async void Update(DayStudyState state) => await Model.UpdateAsync(state);

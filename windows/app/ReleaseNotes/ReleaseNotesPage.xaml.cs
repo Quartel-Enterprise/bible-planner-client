@@ -35,6 +35,7 @@ public sealed partial class ReleaseNotesPage : UserControl, IRoutePage
         PageTitle.Text = texts.Strings.Get("release_notes_title");
         AllButton.Content = texts.Strings.Get("release_notes_view_all_github");
         Model.UpdateTexts(texts);
+        _textFocus.Rename();
     }
 
     public void Leave()

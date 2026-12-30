@@ -58,6 +58,7 @@ public sealed partial class ChapterStudyPage : UserControl, IRoutePage
         AutomationProperties.SetName(ReportButton, ReportText.Text);
         _pending.ApplyTexts(_strings);
         Model.UpdateTexts(texts);
+        _textFocus.Rename();
     }
 
     public void Leave() => _own.Close();

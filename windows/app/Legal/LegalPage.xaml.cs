@@ -36,6 +36,7 @@ public sealed partial class LegalPage : UserControl, IRoutePage
         FailedBody.Text = texts.Strings.Get("legal_load_failed_body");
         RetryButton.Content = texts.Strings.Get("legal_retry");
         Model.UpdateTexts(texts);
+        _textFocus.Rename();
     }
 
     public async void Handle(LegalAction action)
