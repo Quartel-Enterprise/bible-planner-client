@@ -104,6 +104,7 @@ public sealed partial class MainWindow : Window
             _ = _navigationScreen?.SendAsync(NavigationEvents.ReportAiContent(report.Source, step));
         // Once the bar is gone, so nothing takes it from there.
         MiniPlayer.FocusLost += () => DispatcherQueue.TryEnqueue(FocusView);
+        EpisodeBar.FocusLost += () => DispatcherQueue.TryEnqueue(FocusView);
         _noticeTimer.Tick += (_, _) => CloseNotice();
         _profileIcon = ProfileItem.Icon;
         ProfilePage.Model.PropertyChanged += (_, change) =>

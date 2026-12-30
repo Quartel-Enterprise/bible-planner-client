@@ -9,9 +9,16 @@ namespace BiblePlanner.App.Episodes;
 /// <summary>The episode being listened to, under whichever page is in view.</summary>
 public sealed partial class EpisodeBar : UserControl
 {
-    public EpisodeBar() => InitializeComponent();
+    public EpisodeBar()
+    {
+        FocusWithin.WatchHiding(this, Model, nameof(Model.IsShown), () => Model.IsShown, () => FocusLost?.Invoke());
+        InitializeComponent();
+    }
 
     public EpisodeBarModel Model { get; } = new();
+
+    /// <summary>The bar leaves with the focus in it, which would fall to the top of the window.</summary>
+    public event Action? FocusLost;
 
     public void ApplyTexts(AppTexts texts)
     {

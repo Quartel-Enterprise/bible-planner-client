@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -19,4 +20,20 @@ internal static class FocusWithin
         }
         return null;
     }
+
+    /// <summary>
+    /// Tells when an element is about to be hidden with the focus in it, which would fall to the top of the window. Called
+    /// before the element's InitializeComponent: once its own bindings hide it, the focus is already out of it.
+    /// </summary>
+    /// <param name="element">What gets hidden.</param>
+    /// <param name="model">What says so.</param>
+    /// <param name="property">The model's property that shows it.</param>
+    /// <param name="isShown">What the property says now.</param>
+    /// <param name="onLost">What to do about the focus.</param>
+    public static void WatchHiding(
+        FrameworkElement element, INotifyPropertyChanged model, string property, Func<bool> isShown, Action onLost) =>
+        model.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == property && !isShown() && Find(element) is not null) onLost();
+        };
 }
