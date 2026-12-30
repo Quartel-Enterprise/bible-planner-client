@@ -168,6 +168,8 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     /// <summary>Suggests something under the text, or nothing anymore.</summary>
     public void ShowBanner(CompletionBanner? banner) => BannerHost.Content = banner;
 
+    public bool FocusText() => _textFocus.TakeBack();
+
     public void Leave() => EndFlash();
 
     public Task GoBackAsync() => Model.GoBackAsync();

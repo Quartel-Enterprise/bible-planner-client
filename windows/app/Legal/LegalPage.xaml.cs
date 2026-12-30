@@ -51,6 +51,8 @@ public sealed partial class LegalPage : UserControl, IRoutePage
     {
     }
 
+    public bool FocusText() => _textFocus.TakeBack();
+
     public Task GoBackAsync() => Model.GoBackAsync();
 
     private void DrawBlocks()
