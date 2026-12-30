@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
 import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterRead
 import com.quare.bibleplanner.core.books.domain.usecase.ToggleWholeChapterReadStatus
+import com.quare.bibleplanner.core.books.testing.FakeBibleVersionDownloaderFacade
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyAccessModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyBadgeModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyQuotaModel
@@ -50,6 +51,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.review.domain.DayCelebration
 import com.quare.bibleplanner.core.studyunlock.domain.store.StudyUnlockResultStore
+import com.quare.bibleplanner.core.sync.domain.model.InitialSyncStatus
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseSelection
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
@@ -58,6 +60,7 @@ import com.quare.bibleplanner.feature.read.domain.model.ReaderFocusAid
 import com.quare.bibleplanner.feature.read.domain.model.ReaderFontSize
 import com.quare.bibleplanner.feature.read.domain.model.ReaderRulerLines
 import com.quare.bibleplanner.feature.read.domain.model.ReaderSettingsModel
+import com.quare.bibleplanner.feature.read.domain.model.ReadingBibleModel
 import com.quare.bibleplanner.feature.read.domain.usecase.GetNextChapter
 import com.quare.bibleplanner.feature.read.domain.usecase.GetPreviousChapter
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadChapterUseCases
@@ -158,6 +161,7 @@ internal class ReadViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var viewModel: ReadViewModel
+    private lateinit var observeReadData: FakeObserveReadData
     private val navigator = Navigator()
     private lateinit var viewModelStore: ViewModelStore
     private lateinit var commands: List<NavigationCommand>
@@ -1177,6 +1181,32 @@ internal class ReadViewModelTest {
                 actual = notificationPermissionRequests,
             )
             assertTrue(trackedEvents.contains("bible_version_download_started"))
+        }
+
+    @Test
+    fun `GIVEN a stalled download WHEN trying again THEN reads the chapter again to time the new attempt`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                content = ReadContentUiState.Error.ChapterNotFound(
+                    errorUiEvent = ReadUiEvent.ManageBibleVersions,
+                    selectedBibleVersionName = "Almeida",
+                    downloadStatus = DownloadStatusModel.InProgress.Downloading(progress = 0f),
+                    versionSizeInBytes = null,
+                    isDownloadStalled = true,
+                ),
+                downloaderFacade = FakeBibleVersionDownloaderFacade(),
+                getSelectedVersionIdFlow = { flowOf("ACF") },
+            )
+            runCurrent()
+            val readsBefore = observeReadData.readCount
+
+            // When
+            viewModel.onEvent(ReadUiEvent.OnDownloadSelectedVersionClick)
+            runCurrent()
+
+            // Then
+            assertEquals(readsBefore + 1, observeReadData.readCount)
         }
 
     @Test
@@ -2933,6 +2963,7 @@ internal class ReadViewModelTest {
                 content = content ?: ReadContentUiState.Success(chapters = listOf(chapter)),
             ),
         )
+        observeReadData = FakeObserveReadData(data)
         val settings = MutableStateFlow(
             ReaderSettingsModel(
                 fontSizeSp = ReaderFontSize.DEFAULT,
@@ -2980,7 +3011,7 @@ internal class ReadViewModelTest {
                             isFromBookDetails = false,
                             targetVerseNumbers = targetVerseNumbers,
                         ),
-                        observeReadData = FakeObserveReadData(data),
+                        observeReadData = observeReadData,
                         chapterUseCases = ReadChapterUseCases(
                             toggleWholeChapterReadStatus = toggleWholeChapterReadStatus,
                             isWholeChapterRead = isWholeChapterRead,
@@ -3018,7 +3049,15 @@ internal class ReadViewModelTest {
                             downloaderFacade = downloaderFacade,
                             getSelectedVersionIdFlow = getSelectedVersionIdFlow,
                             initializeBibleVersions = { error("unused") },
-                            observeFirstReadingDownload = { isFirstReadingDownload },
+                            observeReadingBible = {
+                                isFirstReadingDownload.map { isFirstReading ->
+                                    ReadingBibleModel(
+                                        bible = null,
+                                        isFirstReadingDownload = isFirstReading,
+                                    )
+                                }
+                            },
+                            observeInitialSyncStatus = { MutableStateFlow(InitialSyncStatus.IDLE) },
                             requestDownloadNotificationPermission = { notificationPermissionRequests++ },
                             trackEvent = trackEvent,
                         ),

@@ -9,7 +9,6 @@ import com.quare.bibleplanner.feature.read.domain.usecase.GetNextChapter
 import com.quare.bibleplanner.feature.read.domain.usecase.GetPreviousChapter
 import com.quare.bibleplanner.feature.read.domain.usecase.GetReadNavigationSuggestionsModelUseCase
 import com.quare.bibleplanner.feature.read.domain.usecase.IsFirstReadingDownloadAutomatic
-import com.quare.bibleplanner.feature.read.domain.usecase.ObserveFirstReadingDownload
 import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReaderSettings
 import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReadingBible
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadChapterUseCases
@@ -24,7 +23,6 @@ import com.quare.bibleplanner.feature.read.domain.usecase.SetReaderVerticalReadi
 import com.quare.bibleplanner.feature.read.domain.usecase.impl.GetAdjacentListeningChapterUseCase
 import com.quare.bibleplanner.feature.read.domain.usecase.impl.GetNextChapterUseCase
 import com.quare.bibleplanner.feature.read.domain.usecase.impl.GetPreviousChapterUseCase
-import com.quare.bibleplanner.feature.read.domain.usecase.impl.ObserveFirstReadingDownloadUseCase
 import com.quare.bibleplanner.feature.read.domain.usecase.impl.ObserveReaderSettingsUseCase
 import com.quare.bibleplanner.feature.read.domain.usecase.impl.ObserveReadingBibleUseCase
 import com.quare.bibleplanner.feature.read.domain.usecase.impl.SetReaderFocusAidUseCase
@@ -78,7 +76,6 @@ val featureReadModule = module {
 
     factory { IsFirstReadingDownloadAutomatic { false } }
     factoryOf(::ObserveReadingBibleUseCase).bind<ObserveReadingBible>()
-    factoryOf(::ObserveFirstReadingDownloadUseCase).bind<ObserveFirstReadingDownload>()
     factoryOf(::ReadVersionDownloader)
     factoryOf(::GetReadNavigationSuggestionsModelUseCase)
     singleOf(::PhraseHintRepositoryImpl).bind<PhraseHintRepository>()

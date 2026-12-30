@@ -254,7 +254,8 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
             null => state.Content == ReaderContent.Failed ? strings.Get("read_unknown_error_occurred") : "",
             // A first run without a connection doesn't know the versions yet.
             { VersionName: "" } => strings.Get("windows_versions_not_loaded"),
-            { IsStalled: true } or { Download.Status: Versions.DownloadStatus.Paused } => strings.Get("windows_version_download_stopped", missing.VersionName),
+            { IsStalled: true } => strings.Get("windows_version_download_stopped", missing.VersionName),
+            { Download.Status: Versions.DownloadStatus.Paused } => strings.Get("windows_version_download_paused", missing.VersionName),
             { Download.Status: Versions.DownloadStatus.Downloading } => strings.Get("windows_version_downloading", missing.VersionName),
             _ => strings.Get(
                 "read_chapter_not_downloaded_error",
@@ -269,7 +270,7 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
             null => "",
             { VersionName: "" } or { IsStalled: true } => strings.Get("windows_try_again"),
             { Download.Status: Versions.DownloadStatus.Downloading } => "",
-            { Download.Status: Versions.DownloadStatus.Paused } => strings.Get("windows_try_again"),
+            { Download.Status: Versions.DownloadStatus.Paused } => strings.Get("read_resume_download"),
             { SizeInBytes: { } size } => strings.Get("read_download_version_with_size", DownloadTexts.Size(size, strings)),
             _ => strings.Get("read_download_version"),
         };

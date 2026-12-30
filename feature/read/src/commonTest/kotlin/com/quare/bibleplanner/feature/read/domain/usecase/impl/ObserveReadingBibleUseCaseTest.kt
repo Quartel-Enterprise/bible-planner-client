@@ -5,7 +5,9 @@ import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeDeletedVersionRepository
 import com.quare.bibleplanner.core.books.testing.bibleModel
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -15,7 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-internal class ObserveFirstReadingDownloadUseCaseTest {
+internal class ObserveReadingBibleUseCaseTest {
     private val selectedVersionId = "ACF"
     private val neverDownloaded = listOf(
         bibleModel(
@@ -30,7 +32,7 @@ internal class ObserveFirstReadingDownloadUseCaseTest {
     )
     private lateinit var bibleRepository: FakeBibleRepository
     private lateinit var deletedVersionRepository: FakeDeletedVersionRepository
-    private lateinit var useCase: ObserveFirstReadingDownloadUseCase
+    private lateinit var useCase: ObserveReadingBibleUseCase
 
     @Test
     fun `GIVEN no version ever downloaded WHEN observing on Windows THEN downloads for the first reading`() = runTest {
@@ -38,7 +40,7 @@ internal class ObserveFirstReadingDownloadUseCaseTest {
         prepareScenario()
 
         // When
-        val isFirstReading = useCase().first()
+        val isFirstReading = useCase().first().isFirstReadingDownload
 
         // Then
         assertTrue(isFirstReading)
@@ -51,7 +53,7 @@ internal class ObserveFirstReadingDownloadUseCaseTest {
             prepareScenario(isAutomatic = false)
 
             // When
-            val isFirstReading = useCase().first()
+            val isFirstReading = useCase().first().isFirstReadingDownload
 
             // Then
             assertFalse(isFirstReading)
@@ -63,7 +65,7 @@ internal class ObserveFirstReadingDownloadUseCaseTest {
         prepareScenario(bibles = biblesWithOther(DownloadStatusModel.Downloaded))
 
         // When
-        val isFirstReading = useCase().first()
+        val isFirstReading = useCase().first().isFirstReadingDownload
 
         // Then
         assertFalse(isFirstReading)
@@ -75,7 +77,7 @@ internal class ObserveFirstReadingDownloadUseCaseTest {
         prepareScenario(bibles = biblesWithOther(DownloadStatusModel.InProgress.Downloading(progress = 0f)))
 
         // When
-        val isFirstReading = useCase().first()
+        val isFirstReading = useCase().first().isFirstReadingDownload
 
         // Then
         assertFalse(isFirstReading)
@@ -87,7 +89,7 @@ internal class ObserveFirstReadingDownloadUseCaseTest {
         prepareScenario(bibles = biblesWithOther(DownloadStatusModel.InProgress.Paused(progress = 0f)))
 
         // When
-        val isFirstReading = useCase().first()
+        val isFirstReading = useCase().first().isFirstReadingDownload
 
         // Then
         assertFalse(isFirstReading)
@@ -99,7 +101,7 @@ internal class ObserveFirstReadingDownloadUseCaseTest {
         prepareScenario(hasDeletedVersion = true)
 
         // When
-        val isFirstReading = useCase().first()
+        val isFirstReading = useCase().first().isFirstReadingDownload
 
         // Then
         assertFalse(isFirstReading)
@@ -111,7 +113,7 @@ internal class ObserveFirstReadingDownloadUseCaseTest {
         prepareScenario(bibles = neverDownloaded.filterNot(BibleModel::isSelected))
 
         // When
-        val isFirstReading = useCase().first()
+        val isFirstReading = useCase().first().isFirstReadingDownload
 
         // Then
         assertFalse(isFirstReading)
@@ -157,7 +159,11 @@ internal class ObserveFirstReadingDownloadUseCaseTest {
 
     private fun TestScope.collectEmissions(): List<Boolean> {
         val emissions = mutableListOf<Boolean>()
-        backgroundScope.launch { useCase().collect(emissions::add) }
+        backgroundScope.launch {
+            useCase().map { it.isFirstReadingDownload }.distinctUntilChanged().collect(
+                emissions::add,
+            )
+        }
         runCurrent()
         return emissions
     }
@@ -172,12 +178,10 @@ internal class ObserveFirstReadingDownloadUseCaseTest {
             selectedVersionId = selectedVersionId,
         )
         deletedVersionRepository = FakeDeletedVersionRepository(hasDeletedVersion)
-        useCase = ObserveFirstReadingDownloadUseCase(
-            ObserveReadingBibleUseCase(
-                isFirstReadingDownloadAutomatic = { isAutomatic },
-                bibleRepository = bibleRepository,
-                deletedVersionRepository = deletedVersionRepository,
-            ),
+        useCase = ObserveReadingBibleUseCase(
+            isFirstReadingDownloadAutomatic = { isAutomatic },
+            bibleRepository = bibleRepository,
+            deletedVersionRepository = deletedVersionRepository,
         )
     }
 }

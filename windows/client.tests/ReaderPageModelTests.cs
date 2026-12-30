@@ -235,8 +235,8 @@ public sealed class ReaderPageModelTests
         "Downloading 50% · 2.1 MB of 4.3 MB")]
     [InlineData(
         DownloadStatus.Paused,
-        "The download of \"A version\" stopped. Check your connection and try again, or choose another version.",
-        "Try again",
+        "\"A version\" hasn't finished downloading yet. Resume the download to read here, or choose another version.",
+        "Resume download",
         "Paused 50% · 2.1 MB of 4.3 MB")]
     public void Offers_the_download_of_a_chapter_that_is_not_here(DownloadStatus status, string error, string button, string progress)
     {

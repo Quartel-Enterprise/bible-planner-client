@@ -549,7 +549,14 @@ class ReadViewModel internal constructor(
     }
 
     private fun downloadSelectedVersion() {
-        viewModelScope.launch { versionDownloader.download(uiState.value.content) }
+        viewModelScope.launch {
+            val content = uiState.value.content
+            versionDownloader.download(content)
+            // Why: the new attempt starts from the same progress, so only reading again gives it its own time to move.
+            if ((content as? ReadContentUiState.Error.ChapterNotFound)?.isDownloadStalled == true) {
+                retryCount.update { it + 1 }
+            }
+        }
     }
 
     private fun ReadNavigationSuggestionModel.toDirection(): String =

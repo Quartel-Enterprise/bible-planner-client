@@ -70,9 +70,8 @@ internal class ReadDataPresentationModelFactory(
                 combine(
                     combine(chapterFlows) { results -> results.toList() },
                     getSelectedVersionIdFlow(),
-                    observeLoadableReadingBible(),
-                    observeIsDownloadStalled(),
-                ) { chapterResults, versionId, readingBible, isDownloadStalled ->
+                    observeReadingDownload(),
+                ) { chapterResults, versionId, readingDownload ->
                     val chapterResult = chapterResults[prependedChapters.size]
                     val chapter = (chapterResult as? ChapterLoadResult.Loaded)?.chapter
                     ReadDataUiModel(
@@ -91,8 +90,7 @@ internal class ReadDataPresentationModelFactory(
                             followingChapters = chapterResults
                                 .drop(prependedChapters.size + 1)
                                 .mapNotNull { (it as? ChapterLoadResult.Loaded)?.chapter },
-                            readingBible = readingBible,
-                            isDownloadStalled = isDownloadStalled,
+                            readingDownload = readingDownload,
                         ),
                     )
                 },
@@ -100,36 +98,39 @@ internal class ReadDataPresentationModelFactory(
         }
     }
 
-    private fun observeLoadableReadingBible(): Flow<Loadable<ReadingBibleModel>> = observeReadingBible()
-        .map<ReadingBibleModel, Loadable<ReadingBibleModel>>(ReadingBibleModel::toLoaded)
-        .onStart { emit(Loadable.Loading) }
-
-    private fun observeIsDownloadStalled(): Flow<Boolean> = observeReadingBible()
-        // Why: the version too, or one that starts right after another stalled would seem to have stalled as well.
-        .map { (bible) -> bible?.version?.id to bible?.downloadStatus }
+    private fun observeReadingDownload(): Flow<Loadable<ReadingDownload>> = observeReadingBible()
         .distinctUntilChanged()
-        .transformLatest { (_, status) ->
-            emit(false)
-            if (status is DownloadStatusModel.InProgress.Downloading) {
+        .transformLatest { reading ->
+            emit(
+                ReadingDownload(
+                    reading = reading,
+                    isStalled = false,
+                ).toLoaded(),
+            )
+            if (reading.bible?.downloadStatus is DownloadStatusModel.InProgress.Downloading) {
                 delay(downloadStallTimeout)
-                emit(true)
+                emit(
+                    ReadingDownload(
+                        reading = reading,
+                        isStalled = true,
+                    ).toLoaded(),
+                )
             }
-        }.onStart { emit(false) }
-        .distinctUntilChanged()
+        }.onStart<Loadable<ReadingDownload>> { emit(Loadable.Loading) }
 
     private fun toContent(
         chapterResult: ChapterLoadResult,
         precedingChapters: List<ReadChapterUiModel>,
         followingChapters: List<ReadChapterUiModel>,
-        readingBible: Loadable<ReadingBibleModel>,
-        isDownloadStalled: Boolean,
+        readingDownload: Loadable<ReadingDownload>,
     ): ReadContentUiState = when (chapterResult) {
         ChapterLoadResult.ChapterMissing -> ReadContentUiState.Error.Unknown(
             errorUiEvent = ReadUiEvent.OnRetryClick,
         )
 
-        ChapterLoadResult.TextMissing -> readingBible.loadedOrNull()?.let { loaded ->
-            val (bible, isFirstReadingDownload) = loaded.value
+        ChapterLoadResult.TextMissing -> readingDownload.loadedOrNull()?.let { loaded ->
+            val (reading, isDownloadStalled) = loaded.value
+            val (bible, isFirstReadingDownload) = reading
             ReadContentUiState.Error.ChapterNotFound(
                 errorUiEvent = ReadUiEvent.ManageBibleVersions,
                 selectedBibleVersionName = bible?.version?.name.orEmpty(),
@@ -207,4 +208,9 @@ internal class ReadDataPresentationModelFactory(
             },
         )
     }
+
+    private data class ReadingDownload(
+        val reading: ReadingBibleModel,
+        val isStalled: Boolean,
+    )
 }

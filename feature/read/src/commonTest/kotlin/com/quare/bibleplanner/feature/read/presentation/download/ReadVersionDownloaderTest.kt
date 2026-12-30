@@ -1,11 +1,15 @@
 package com.quare.bibleplanner.feature.read.presentation.download
 
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionDownloaderFacade
+import com.quare.bibleplanner.core.books.testing.bibleModel
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
-import com.quare.bibleplanner.feature.read.domain.usecase.ObserveFirstReadingDownload
+import com.quare.bibleplanner.core.sync.domain.model.InitialSyncStatus
+import com.quare.bibleplanner.feature.read.domain.model.ReadingBibleModel
+import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReadingBible
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -19,6 +23,8 @@ internal class ReadVersionDownloaderTest {
     private val versionId = "ACF"
     private val content = MutableStateFlow<ReadContentUiState>(ReadContentUiState.Loading)
     private val isFirstReading = MutableStateFlow(true)
+    private val hasVersions = MutableStateFlow(true)
+    private val syncStatus = MutableStateFlow(InitialSyncStatus.IDLE)
     private val trackedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
     private var notificationPermissionRequests = 0
     private lateinit var downloaderFacade: FakeBibleVersionDownloaderFacade
@@ -77,6 +83,7 @@ internal class ReadVersionDownloaderTest {
     @Test
     fun `GIVEN no list of versions WHEN tapping download THEN loads the list before downloading`() = runTest {
         // Given
+        isFirstReading.value = false
         prepareScenario()
 
         // When
@@ -88,6 +95,90 @@ internal class ReadVersionDownloaderTest {
             actual = downloaderFacade.calls,
         )
     }
+
+    @Test
+    fun `GIVEN a list of versions that does not load WHEN tapping download THEN starts and tracks nothing`() = runTest {
+        // Given
+        isFirstReading.value = false
+        hasVersions.value = false
+        prepareScenario()
+
+        // When
+        downloader.download(missingChapter(versionName = ""))
+
+        // Then
+        assertEquals(listOf("load versions"), downloaderFacade.calls)
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a first reading without a list of versions WHEN tapping download loads it THEN downloads only once`() =
+        runTest {
+            // Given
+            isFirstReading.value = false
+            hasVersions.value = false
+            content.value = missingChapter(versionName = "")
+            prepareScenario(
+                onLoadVersions = {
+                    hasVersions.value = true
+                    isFirstReading.value = true
+                },
+            )
+            openReader()
+
+            // When
+            downloader.download(content.value)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf("load versions", "download ACF"), downloaderFacade.calls)
+            assertEquals(
+                listOf(
+                    downloadStarted(
+                        isResume = false,
+                        source = "first_reading",
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN the account data on its way WHEN it brings another version THEN starts nothing`() = runTest {
+        // Given
+        syncStatus.value = InitialSyncStatus.BRINGING_DATA
+        prepareScenario()
+        openReader()
+        content.value = missingChapter()
+        runCurrent()
+
+        // When
+        isFirstReading.value = false
+        syncStatus.value = InitialSyncStatus.COMPLETED
+        runCurrent()
+
+        // Then
+        assertTrue(downloaderFacade.calls.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the account data on its way WHEN it arrives with no other version THEN downloads the version`() =
+        runTest {
+            // Given
+            syncStatus.value = InitialSyncStatus.BRINGING_DATA
+            content.value = missingChapter()
+            prepareScenario()
+            openReader()
+            val callsWhileSyncing = downloaderFacade.calls.toList()
+
+            // When
+            syncStatus.value = InitialSyncStatus.COMPLETED
+            runCurrent()
+
+            // Then
+            assertTrue(callsWhileSyncing.isEmpty())
+            assertEquals(listOf("download ACF"), downloaderFacade.calls)
+        }
 
     @Test
     fun `GIVEN a paused download WHEN tapping download THEN downloads it without pausing it again`() = runTest {
@@ -290,7 +381,7 @@ internal class ReadVersionDownloaderTest {
     fun `GIVEN a version deleted right after the decision WHEN about to start THEN starts nothing`() = runTest {
         // Given
         val answers = ArrayDeque(listOf(true, false))
-        prepareScenario(observeFirstReadingDownload = { flowOf(answers.removeFirst()) })
+        prepareScenario(observeReadingBible = { flowOf(readingBible(isFirstReading = answers.removeFirst())) })
         openReader()
 
         // When
@@ -301,6 +392,14 @@ internal class ReadVersionDownloaderTest {
         assertTrue(downloaderFacade.calls.isEmpty())
         assertTrue(trackedEvents.isEmpty())
     }
+
+    private fun readingBible(
+        isFirstReading: Boolean,
+        hasVersions: Boolean = true,
+    ): ReadingBibleModel = ReadingBibleModel(
+        bible = bibleModel(id = versionId).takeIf { hasVersions },
+        isFirstReadingDownload = isFirstReading,
+    )
 
     private fun missingChapter(
         versionName: String = "Almeida",
@@ -334,14 +433,26 @@ internal class ReadVersionDownloaderTest {
     }
 
     private fun prepareScenario(
-        observeFirstReadingDownload: ObserveFirstReadingDownload = ObserveFirstReadingDownload { isFirstReading },
+        observeReadingBible: ObserveReadingBible = ObserveReadingBible {
+            combine(isFirstReading, hasVersions) { isFirstReading, hasVersions ->
+                readingBible(
+                    isFirstReading = isFirstReading,
+                    hasVersions = hasVersions,
+                )
+            }
+        },
+        onLoadVersions: () -> Unit = {},
     ) {
         downloaderFacade = FakeBibleVersionDownloaderFacade()
         downloader = ReadVersionDownloader(
             downloaderFacade = downloaderFacade,
             getSelectedVersionIdFlow = { flowOf(versionId) },
-            initializeBibleVersions = { downloaderFacade.calls += "load versions" },
-            observeFirstReadingDownload = observeFirstReadingDownload,
+            initializeBibleVersions = {
+                downloaderFacade.calls += "load versions"
+                onLoadVersions()
+            },
+            observeReadingBible = observeReadingBible,
+            observeInitialSyncStatus = { syncStatus },
             requestDownloadNotificationPermission = { notificationPermissionRequests++ },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
