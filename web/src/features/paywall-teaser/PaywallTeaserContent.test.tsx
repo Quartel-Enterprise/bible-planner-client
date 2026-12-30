@@ -17,8 +17,8 @@ describe('PaywallTeaserContent', () => {
   it('tells what Pro adds for its reason', () => {
     render(<PaywallTeaserContent reason="highlight_custom_color" events={fakeEvents()} />)
 
-    expect(screen.getByRole('dialog', { name: 'Custom colors are Pro' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Use the default palette' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'More colors with Pro' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Use the free colors' })).toBeTruthy()
   })
 
   it('subscribes once, ignoring a later dismissal', () => {

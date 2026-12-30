@@ -1122,7 +1122,7 @@ public sealed class ContractTests
         Assert.Equal("paywall_teaser_chapter_listening_limit_dismiss", limit.TextNames.Dismiss);
         // What is only a style of its own offers the free one instead.
         Assert.Equal(
-            ["Not now", "Not now", "Not now", "Not now", "Use the default palette", "Use the free styles"],
+            ["Not now", "Not now", "Not now", "Not now", "Use the free colors", "Use the free styles"],
             Enum.GetValues<ProLimitReason>().Select(reason => strings.Get(new ProLimitState(reason).TextNames.Dismiss)));
     }
 
