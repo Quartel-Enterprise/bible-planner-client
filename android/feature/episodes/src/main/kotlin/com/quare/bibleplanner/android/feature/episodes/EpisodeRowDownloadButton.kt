@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.fold.foldHalfDialog
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 
 private const val FULL_PERCENT = 100f
@@ -104,6 +105,7 @@ internal fun EpisodeRowDownloadButton(
     }
     if (isConfirmingDelete && isDownloaded) {
         AlertDialog(
+            modifier = Modifier.foldHalfDialog(),
             onDismissRequest = { isConfirmingDelete = false },
             title = { Text(text = stringResource(R.string.episodes_download_remove_title)) },
             text = {

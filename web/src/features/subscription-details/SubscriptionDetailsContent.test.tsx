@@ -44,6 +44,7 @@ function aState(
     isOffline: false,
     isBusy: false,
     dialog: null,
+    perks: ['day_study', 'chat', 'listening'],
     ...overrides,
   }
 }
@@ -270,6 +271,39 @@ describe('SubscriptionDetailsContent', () => {
     fireEvent.click(screen.getByRole('button', { name: 'See Pro' }))
 
     expect(events.handleSeePro).toHaveBeenCalledOnce()
+  })
+
+  it('lists only what Pro gives here, to gain it and to lose it', () => {
+    const listed = () =>
+      screen.getAllByRole('listitem').map((item) => item.textContent)
+    const { rerender } = render(
+      <SubscriptionDetailsContent
+        state={aState({ status: 'free' })}
+        events={fakeEvents()}
+      />,
+    )
+    const perks = listed()
+
+    expect(perks).toHaveLength(3)
+    expect(perks).not.toContain('No ads')
+    rerender(
+      <SubscriptionDetailsContent
+        state={aState({ dialog: 'confirm_cancel' })}
+        events={fakeEvents()}
+      />,
+    )
+    expect(listed().slice(0, -1)).toEqual(perks)
+  })
+
+  it('lists no ads where the app has them', () => {
+    render(
+      <SubscriptionDetailsContent
+        state={aState({ status: 'free', perks: ['ad_free'] })}
+        events={fakeEvents()}
+      />,
+    )
+
+    expect(screen.getByRole('listitem').textContent).toBe('No ads')
   })
 
   it('closes once, from Close or Escape', () => {

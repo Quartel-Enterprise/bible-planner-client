@@ -84,6 +84,34 @@ public sealed class BooksModelTests
         Assert.True(book.IsFavorite);
     }
 
+    [Theory]
+    [InlineData(null, NameSortOrder.AlphabeticalAscending, """{"type":"selectSortOrder","sortOrder":"AlphabeticalAscending"}""")]
+    [InlineData(NameSortOrder.AlphabeticalAscending, NameSortOrder.AlphabeticalDescending, """{"type":"selectSortOrder","sortOrder":"AlphabeticalDescending"}""")]
+    [InlineData(NameSortOrder.AlphabeticalAscending, null, """{"type":"selectSortOrder","sortOrder":"AlphabeticalAscending"}""")]
+    [InlineData(NameSortOrder.AlphabeticalAscending, NameSortOrder.AlphabeticalAscending, """{"type":"dismissSort"}""")]
+    [InlineData(null, null, """{"type":"dismissSort"}""")]
+    public async Task Asks_for_the_order_picked(NameSortOrder? inUse, NameSortOrder? picked, string sent)
+    {
+        Show(Groups with { SortOrder = inUse });
+
+        await _model.SelectSortOrderAsync(picked);
+
+        Assert.Equal([sent], _sent);
+    }
+
+    [Fact]
+    public async Task Tells_a_second_pick_from_the_first_before_the_order_changes_on_screen()
+    {
+        Show(Groups);
+
+        await _model.SelectSortOrderAsync(NameSortOrder.AlphabeticalAscending);
+        await _model.SelectSortOrderAsync(NameSortOrder.AlphabeticalAscending);
+        await _model.SelectSortOrderAsync(null);
+
+        const string Ascending = """{"type":"selectSortOrder","sortOrder":"AlphabeticalAscending"}""";
+        Assert.Equal([Ascending, """{"type":"dismissSort"}""", Ascending], _sent);
+    }
+
     [Fact]
     public void Leaves_the_chapters_out_of_the_densest_cards()
     {

@@ -111,6 +111,7 @@ fun main(arguments: Array<String>) {
             encoder = encoder,
             timeSource = TimeSource.Monotonic,
             initialRoute = MainNavRoute,
+            signInToTestAccount = koin.get(),
         ),
         session = session,
         log = log,

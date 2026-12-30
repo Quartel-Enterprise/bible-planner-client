@@ -5,7 +5,13 @@
     <string name="windows_bridge_stopped_message">Tu progreso está guardado en este PC. Intenta abrirlo de nuevo.</string>
     <string name="windows_try_again">Intentar de nuevo</string>
     <string name="windows_loading">Cargando</string>
+    <string name="windows_listening_not_loaded">En pausa · haz clic en play para escuchar</string>
+    <string name="windows_listening_finished">Capítulo terminado · haz clic en play para escucharlo de nuevo</string>
+    <string name="windows_release_notes_first_version">Esta es la primera versión de Bible Planner para Windows. Lo que cambie en las próximas aparecerá aquí.</string>
+    <string name="windows_release_notes_empty">Nada ha cambiado en Bible Planner para Windows desde su primera versión.</string>
     <string name="windows_view_options">Opciones de vista</string>
+    <string name="windows_click_to_download">Haz clic para descargar</string>
+    <string name="windows_sort_bible_order">Orden de la Biblia</string>
     <string name="windows_card_background_violet">Violeta</string>
     <string name="windows_card_background_midnight">Medianoche</string>
     <string name="windows_card_background_parchment">Pergamino</string>
@@ -17,7 +23,9 @@
     <string name="windows_range_start">Desde</string>
     <string name="windows_range_end">Hasta (opcional)</string>
     <string name="windows_login_in_browser">Termina de iniciar sesión en el navegador y vuelve aquí.</string>
+    <string name="windows_this_pc">ESTE PC</string>
     <string name="windows_zoom">Zoom</string>
+    <string name="windows_photo_from_pc">Elegir un archivo de este PC</string>
     <string name="windows_mobile_app_option">Descargar la app en el teléfono</string>
     <string name="windows_mobile_app_platforms">Android y iPhone</string>
     <string name="windows_mobile_app_title">Descarga la app en tu teléfono</string>
@@ -25,9 +33,12 @@
     <string name="windows_mobile_app_code">Código QR para descargar Planner Bíblico</string>
     <string name="windows_mobile_app_instruction">Apunta la cámara de tu teléfono al código para abrir la tienda.</string>
     <string name="windows_reading_reminder_description">Solo te avisa si la lectura de hoy aún no está marcada, incluso con la app cerrada.</string>
+    <string name="windows_reading_reminder_blocked">Las notificaciones están desactivadas en este PC. Actívalas para recibir el recordatorio.</string>
     <string name="windows_checkout_waiting">Completa el pago en la pestaña que se abrió en el navegador. Pro se activa aquí automáticamente.</string>
-    <string name="windows_checkout_reopen">Abrir de nuevo</string>
+    <string name="windows_reopen_page">Abrir de nuevo</string>
     <string name="windows_custom_color_hint">Haz clic derecho en un color personalizado para quitarlo de la paleta</string>
+    <string name="windows_note_icon_description">Marca los versículos con notas; haz clic para abrirlas</string>
+    <string name="windows_annotations_empty_body">Mientras lees, haz clic en un versículo para destacarlo, guardarlo o anotarlo. Todo aparece aquí.</string>
     <string name="windows_color_hue">Matiz</string>
     <string name="windows_color_saturation">Saturación</string>
     <string name="windows_color_lightness">Brillo</string>
@@ -38,6 +49,7 @@
     <string name="windows_report_description">Abriremos tu app de correo con el texto ya en el mensaje. Cuenta qué tiene de malo y envíalo.</string>
     <string name="windows_report_subject">Denuncia de contenido de la IA</string>
     <string name="windows_report_question">¿Qué tiene de malo y en qué parte?</string>
+    <string name="windows_chat_welcome">¡Hola! Puedo ayudarte a entender la lectura de hoy (%1$s). Pregunta lo que quieras o haz clic en una sugerencia.</string>
     <string name="windows_update_description">Microsoft Store descarga la nueva versión. Bible Planner se cierra para instalarla y luego se vuelve a abrir.</string>
     <string name="windows_update_waiting">Descargada. Se instalará cuando no se esté reproduciendo ni generando nada.</string>
     <string name="windows_update_installing">Instalando la actualización\u2026</string>

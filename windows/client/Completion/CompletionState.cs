@@ -1,3 +1,4 @@
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Localization;
 
 namespace BiblePlanner.Client.Completion;
@@ -49,10 +50,11 @@ public sealed record CompletionAction(string Type, CompletionMessage? Message = 
     public const string Dismiss = "dismiss";
 
     /// <summary>Null when there is nothing to say.</summary>
-    public string? Text(AppStrings strings) => Message switch
+    public AppNotice? ToNotice(AppStrings strings) => Message switch
     {
-        CompletionMessage.OFFLINE => strings.Get("day_reading_complete_offline_message"),
-        CompletionMessage.NEVER_SHOW_CONFIRMATION => strings.Get("day_reading_complete_never_show_confirmation"),
+        CompletionMessage.OFFLINE => AppNotice.Error(strings.Get("day_reading_complete_offline_message")),
+        CompletionMessage.NEVER_SHOW_CONFIRMATION =>
+            AppNotice.Success(strings.Get("day_reading_complete_never_show_confirmation")),
         _ => null,
     };
 }

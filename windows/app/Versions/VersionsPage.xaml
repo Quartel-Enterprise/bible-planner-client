@@ -182,7 +182,10 @@
                         x:Name="SearchBox"
                         QueryIcon="Find"
                         TextChanged="OnSearchChanged" />
-                    <DropDownButton x:Name="FilterButton" Grid.Column="1">
+                    <DropDownButton
+                        x:Name="FilterButton"
+                        Grid.Column="1"
+                        MinHeight="{StaticResource ClickableSize}">
                         <Grid>
                             <FontIcon FontSize="16" Glyph="&#xE71C;" />
                             <InfoBadge

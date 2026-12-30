@@ -163,7 +163,7 @@ public sealed class AnnotationsPageModel(Func<object, Task> send) : Observable
         HasAnnotations = !IsEmpty;
         var isElsewhere = content.OtherVersions.Count > 0;
         EmptyTitle = strings.Get(isElsewhere ? "annotations_other_versions_empty_title" : "annotations_empty_title");
-        EmptyMessage = strings.Get(isElsewhere ? "annotations_other_versions_empty_body" : "annotations_empty_body");
+        EmptyMessage = strings.Get(isElsewhere ? "annotations_other_versions_empty_body" : "windows_annotations_empty_body");
         var query = state.SearchQuery.Trim();
         NoResultsTitle = IsEmpty || content.ShownCount > 0 ? ""
             : query == "" ? strings.Get("annotations_no_results_title")

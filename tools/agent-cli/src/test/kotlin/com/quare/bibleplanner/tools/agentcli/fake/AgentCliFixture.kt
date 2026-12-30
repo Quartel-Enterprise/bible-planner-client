@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.tools.agentcli.fake
 
 import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccount
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.navigationSavedStateConfiguration
@@ -36,6 +37,7 @@ import kotlin.time.Duration.Companion.milliseconds
 internal class AgentCliFixture(
     val cli: AgentCli,
     val session: AgentSession,
+    val navigator: Navigator,
     val trackedRoutes: List<NavKey>,
 )
 
@@ -44,6 +46,7 @@ internal suspend fun TestScope.createAgentCliFixture(
     mainDispatcher: CoroutineDispatcher,
     isWide: Boolean,
     isStudyPaneOpen: Flow<Boolean> = flowOf(false),
+    signInToTestAccount: SignInToTestAccount = SignInToTestAccount { Result.success(Unit) },
 ): AgentCliFixture {
     Dispatchers.setMain(mainDispatcher)
     val trackedRoutes = mutableListOf<NavKey>()
@@ -110,6 +113,7 @@ internal suspend fun TestScope.createAgentCliFixture(
             encoder = encoder,
             timeSource = testTimeSource,
             initialRoute = MainNavRoute,
+            signInToTestAccount = signInToTestAccount,
         ),
         session = session,
         log = log,
@@ -119,6 +123,7 @@ internal suspend fun TestScope.createAgentCliFixture(
     return AgentCliFixture(
         cli = cli,
         session = session,
+        navigator = koin.get(),
         trackedRoutes = trackedRoutes,
     )
 }

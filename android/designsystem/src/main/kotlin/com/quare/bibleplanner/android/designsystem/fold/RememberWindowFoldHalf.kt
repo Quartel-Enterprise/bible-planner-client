@@ -26,7 +26,7 @@ fun rememberWindowFoldHalf(): WindowFoldHalf? {
             val windowWidth = windowSize.width.toDp()
             when {
                 bookSplit != null -> {
-                    val startInset = bookSplit.startPaneWidth + bookSplit.foldWidth
+                    val startInset = bookSplit.endPaneStart
                     val halfCenterPx = if (layoutDirection == LayoutDirection.Ltr) {
                         (fold.bounds.right + windowSize.width) / 2
                     } else {

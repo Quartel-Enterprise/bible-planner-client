@@ -15,6 +15,7 @@ kotlin {
             implementation(projects.core.date)
             implementation(projects.core.model)
             api(projects.core.presentation)
+            implementation(projects.core.provider.ads)
             implementation(projects.core.provider.billing)
 
             // Koin
@@ -31,6 +32,7 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+            implementation(projects.core.provider.ads.testing)
         }
     }
 }

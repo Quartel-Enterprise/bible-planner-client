@@ -32,7 +32,6 @@ public sealed record LoginWarningState(string Reason)
         "day_study" or "chapter_study" => "login_warning_message_day_study",
         "ai_chat" => "login_warning_message_ai_chat",
         "chapter_listening" => "login_warning_message_chapter_listening",
-        "episodes" => "login_warning_message_episodes",
         "preferences_theme" => "login_warning_message_theme",
         "preferences_language" => "login_warning_message_language",
         "preferences_bible_version" => "login_warning_message_bible_version",

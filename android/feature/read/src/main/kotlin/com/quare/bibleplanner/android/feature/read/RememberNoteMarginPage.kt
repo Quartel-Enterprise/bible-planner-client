@@ -27,7 +27,7 @@ internal fun rememberNoteMarginPage(
     val isWholeWindow = with(LocalDensity.current) { readerWidth.roundToPx() } >= windowWidthPx
     if (LocalWindowFold.current?.isHalfOpened != true || readUiState.isChapterStudyBeside || !isWholeWindow) return null
     val textPadding = if (readUiState.settings.isRulerEnabled) rulerPagePadding else pagePadding
-    val marginStart = split.startPaneWidth + split.foldWidth
+    val marginStart = split.endPaneStart
     return NoteMarginPlacement(
         state = state,
         readerPaneWidth = split.startPaneWidth,

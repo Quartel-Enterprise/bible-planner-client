@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.designsystem.fold
 
+import android.view.WindowManager.LayoutParams.WRAP_CONTENT
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.ime
@@ -10,6 +11,7 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.platform.LocalDensity
@@ -56,19 +58,34 @@ fun getFoldHalfSheetInsets(): WindowInsets {
  * composed where it is applied, inside the dialog, where the hosting window is the dialog's own.
  */
 fun Modifier.foldHalfDialog(): Modifier = composed {
-    val half = rememberWindowFoldHalf() ?: return@composed Modifier
+    val half = rememberWindowFoldHalf()
     val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
-    val offset = if (half.isLyingFlat && isKeyboardShown()) IntOffset.Zero else half.centerOffset
-    DisposableEffect(dialogWindow, offset) {
+    val defaultWindowWidthPx = remember(dialogWindow) { dialogWindow?.getDefaultWidthPx() ?: WRAP_CONTENT }
+    val windowWidthPx = getDialogWindowWidthPx(
+        half = half,
+        defaultWindowWidthPx = defaultWindowWidthPx,
+        density = LocalDensity.current,
+    )
+    val offset = when {
+        half == null -> IntOffset.Zero
+        half.isLyingFlat && isKeyboardShown() -> IntOffset.Zero
+        else -> half.centerOffset
+    }
+    // Why: with no half the defaults are written back, since the device may be opened flat under an open dialog.
+    DisposableEffect(dialogWindow, windowWidthPx, offset) {
         dialogWindow?.let { window ->
-            window.attributes = window.attributes.apply {
-                x = offset.x
-                y = offset.y
+            val attributes = window.attributes
+            if (attributes.width != windowWidthPx || attributes.x != offset.x || attributes.y != offset.y) {
+                window.attributes = attributes.apply {
+                    width = windowWidthPx
+                    x = offset.x
+                    y = offset.y
+                }
             }
         }
         onDispose {}
     }
-    if (half.isLyingFlat) Modifier else Modifier.widthIn(max = half.width - dialogHalfMargin * 2)
+    if (half == null || half.isLyingFlat) Modifier else Modifier.widthIn(max = half.width - dialogHalfMargin * 2)
 }
 
 @Composable

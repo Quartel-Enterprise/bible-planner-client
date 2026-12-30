@@ -26,7 +26,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
 
     private readonly Func<object, Task> _send;
     private readonly nint _window;
-    private readonly Action<string> _showNotice;
+    private readonly Action<AppNotice> _showNotice;
     private readonly LeaveOnce _leave;
     private AppStrings _strings;
     private ShareImageState? _state;
@@ -39,7 +39,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
     // Whether the card has what it should behind its colors.
     private Task<bool> _photo = Task.FromResult(true);
 
-    public ShareImagePage(Func<object, Task> send, nint window, Action<string> showNotice, AppTexts texts)
+    public ShareImagePage(Func<object, Task> send, nint window, Action<AppNotice> showNotice, AppTexts texts)
     {
         (_send, _window, _showNotice, _strings) = (send, window, showNotice, texts.Strings);
         _leave = new LeaveOnce(send, ShareImageEvents.Dismiss, TimeProvider.System);
@@ -95,7 +95,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
 
     public async void Handle(ShareImageAction action)
     {
-        if (action.Type == ShareImageAction.PhotoFailed) _showNotice(_strings.Get("share_verse_photo_load_failed"));
+        if (action.Type == ShareImageAction.PhotoFailed) _showNotice(AppNotice.Error(_strings.Get("share_verse_photo_load_failed")));
         if (action.Type == ShareImageAction.PickPhoto) await PickPhotoAsync();
     }
 
@@ -177,7 +177,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         catch (Exception exception)
         {
             AppLog.Write($"The photo wasn't read: {exception}");
-            _showNotice(_strings.Get("share_verse_photo_load_failed"));
+            _showNotice(AppNotice.Error(_strings.Get("share_verse_photo_load_failed")));
         }
         finally
         {
@@ -342,7 +342,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         picker.FileTypeChoices.Add("PNG", [".png"]);
         if (await picker.PickSaveFileAsync() is not { } picked) return;
         await File.WriteAllBytesAsync(picked.Path, image);
-        _showNotice(_strings.Get("share_verse_image_saved"));
+        _showNotice(AppNotice.Success(_strings.Get("share_verse_image_saved")));
         await _send(ShareImageEvents.Saved);
     }
 
@@ -363,7 +363,7 @@ public sealed partial class ShareImagePage : UserControl, IRoutePage
         catch (Exception exception)
         {
             AppLog.Write($"The image wasn't shared or saved: {exception}");
-            _showNotice(_strings.Get("share_verse_image_save_failed"));
+            _showNotice(AppNotice.Error(_strings.Get("share_verse_image_save_failed")));
         }
         finally
         {
