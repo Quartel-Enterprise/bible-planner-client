@@ -93,6 +93,26 @@ public sealed class EpisodesModelTests
         Assert.Equal(NameSortOrder.AlphabeticalDescending, _model.SortOrder);
     }
 
+    [Fact]
+    public async Task Goes_back_to_the_order_of_the_Bible_by_picking_the_one_in_use_again()
+    {
+        Show(Series with { SortOrder = NameSortOrder.AlphabeticalDescending });
+
+        await _model.SelectSortOrderAsync(null);
+
+        Assert.Equal(["""{"type":"selectSortOrder","sortOrder":"AlphabeticalDescending"}"""], _recorder.Sent);
+    }
+
+    [Fact]
+    public async Task Only_closes_the_menu_when_the_order_picked_is_the_one_in_use()
+    {
+        Show(Series with { SortOrder = NameSortOrder.AlphabeticalDescending });
+
+        await _model.SelectSortOrderAsync(NameSortOrder.AlphabeticalDescending);
+
+        Assert.Equal(["""{"type":"dismissSort"}"""], _recorder.Sent);
+    }
+
     [Theory]
     [InlineData(EpisodeSuggestionReason.CONTINUE, "Continue listening")]
     [InlineData(EpisodeSuggestionReason.START, "Start here")]

@@ -263,13 +263,14 @@
                         </Grid>
                         <DropDownButton.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                <RadioMenuFlyoutItem x:Name="ListItem" Click="OnLayoutClick" />
-                                <RadioMenuFlyoutItem x:Name="GridItem" Click="OnLayoutClick" />
-                                <RadioMenuFlyoutItem x:Name="GridMediumItem" Click="OnLayoutClick" />
-                                <RadioMenuFlyoutItem x:Name="GridDenseItem" Click="OnLayoutClick" />
+                                <RadioMenuFlyoutItem x:Name="ListItem" Click="OnLayoutClick" GroupName="Layout" />
+                                <RadioMenuFlyoutItem x:Name="GridItem" Click="OnLayoutClick" GroupName="Layout" />
+                                <RadioMenuFlyoutItem x:Name="GridMediumItem" Click="OnLayoutClick" GroupName="Layout" />
+                                <RadioMenuFlyoutItem x:Name="GridDenseItem" Click="OnLayoutClick" GroupName="Layout" />
                                 <MenuFlyoutSeparator />
-                                <ToggleMenuFlyoutItem x:Name="AscendingItem" Click="OnSortClick" />
-                                <ToggleMenuFlyoutItem x:Name="DescendingItem" Click="OnSortClick" />
+                                <RadioMenuFlyoutItem x:Name="BibleOrderItem" Click="OnSortClick" GroupName="Sort" />
+                                <RadioMenuFlyoutItem x:Name="AscendingItem" Click="OnSortClick" GroupName="Sort" />
+                                <RadioMenuFlyoutItem x:Name="DescendingItem" Click="OnSortClick" GroupName="Sort" />
                             </MenuFlyout>
                         </DropDownButton.Flyout>
                     </DropDownButton>
