@@ -1,0 +1,23 @@
+package com.quare.bibleplanner.windows.bridge.store
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+// Why: only the app can ask the Microsoft Store, for it has the window the Store wants. The answer repeats the id.
+@Serializable
+internal sealed interface StoreRequest {
+    val id: Int
+
+    @Serializable
+    @SerialName("key")
+    data class Key(
+        override val id: Int,
+        val ticket: String,
+    ) : StoreRequest
+
+    @Serializable
+    @SerialName("review")
+    data class Review(
+        override val id: Int,
+    ) : StoreRequest
+}

@@ -24,6 +24,7 @@ import com.quare.bibleplanner.windows.bridge.di.createWindowsReportingModule
 import com.quare.bibleplanner.windows.bridge.di.windowsAudioModule
 import com.quare.bibleplanner.windows.bridge.di.windowsEpisodesModule
 import com.quare.bibleplanner.windows.bridge.di.windowsRemindersModule
+import com.quare.bibleplanner.windows.bridge.di.windowsStoreModule
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
 import com.quare.bibleplanner.windows.bridge.reporting.WindowsAppException
 import com.quare.bibleplanner.windows.bridge.samplereading.createSampleReadingOrNull
@@ -79,6 +80,7 @@ private fun runBridge() {
             windowsAudioModule,
             windowsEpisodesModule,
             windowsRemindersModule,
+            windowsStoreModule,
             createWindowsReportingModule(isDevelopment),
         ),
         databaseBuilder = ::getDatabaseBuilder,

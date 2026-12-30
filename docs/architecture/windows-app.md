@@ -246,7 +246,7 @@ The edge functions only give the episodes to an app that passes App Check, and F
 installed app the Microsoft Store vouches for it instead (`LoadStoreAppCheckToken`):
 
 1. The process asks `get-windows-app-check`, of the backend, for a ticket.
-2. It asks the app, through the `storeKey` screen, for the Store's key with it (`StoreKey`), since the Store wants the window.
+2. It asks the app for the Store's key with it, through [the `store` screen](#the-microsoft-store).
 3. It exchanges the key for a token of an hour. The next ones come from the same key, until the Store refuses it.
 
 Without a key, as for who isn't signed in to the Microsoft Store, no token goes and the tab says it couldn't verify the app.
@@ -258,6 +258,21 @@ A development build passes with the project's debug token: `:windows:bridge:brid
 `local.properties` and the debug token, and the app hands its path to the process (`-Dbibleplanner.appCheckDebug`).
 `FirebaseExchangeDebugToken` trades it for a real token. The file is beside the runtime and not in it, so an installer
 never takes it. A development build without it sends no token.
+
+### The Microsoft Store
+
+Only the app can ask the Store for something, since a desktop app has to give it its window. So the `store` screen, open while
+the app is, takes each request to the app as an action (`StoreRequest`) and brings back its answer (`StoreAnswer`), matched by
+id. `MicrosoftStore` asks, on the window's thread and always through the same `StoreContext`, and answers every request, a
+failure included. The Store knows nothing of a run without the package, which gets no key and no review.
+
+`RequestStoreReview` stands for the shared `RequestInAppReview`, so `:core:review` decides when to ask, as on the other
+platforms. The Store draws its own dialog (`RequestRateAndReviewAppAsync`) and answers once the person closes it: true
+whatever they did there, false when it failed to come up. Whoever asked waits meanwhile, for five minutes at most, and a second
+request made over the first gets false.
+
+"Rate the app", in the profile, never asks for that dialog: it opens the app's review form in the Store
+(`GetAppReviewLinkUseCase`). `OpenableAddress` lets the app open web pages and exactly that address.
 
 ### The subscription
 
@@ -350,7 +365,8 @@ The README's image shows the app on a sample reading, which only a build with a 
 ### Not there yet
 
 Whether the Store gives a key for a free app, and what it answers who isn't signed in, is only known once the app is
-certified: until then no installed app has loaded an episode. The episode
+certified: until then no installed app has loaded an episode. The Store's review dialog and the link to the app's review form
+were never seen either: both need the app listed and installed from the Store. The episode
 player has no small video over the other pages and no way to change its keys.
 The books and the episodes can't be searched by voice, and the
 reader's study and its player open over the text, never beside it. While the voice reads a chapter's

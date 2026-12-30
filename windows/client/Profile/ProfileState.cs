@@ -71,6 +71,7 @@ public enum ProfileItem
     Watch,
     MobileApp,
     Support,
+    RateApp,
     ReleaseNotes,
     Privacy,
     Terms,

@@ -54,7 +54,7 @@ public sealed partial class MainWindow : Window
     private Task<BridgeScreen>? _studiesScreen;
     private Task<BridgeScreen>? _miniPlayerScreen;
     private Task<BridgeScreen>? _audioScreen;
-    private Task<BridgeScreen>? _storeKeyScreen;
+    private Task<BridgeScreen>? _storeScreen;
     private readonly WindowsAudio _audio;
     private Task<BridgeScreen>? _remindersScreen;
     // None in an automated run, whose reminders would come up on the person's desktop, nor in one on another data folder,
@@ -243,12 +243,12 @@ public sealed partial class MainWindow : Window
                     if (!_isClosing) _audio.Handle(command.Deserialize<AudioCommand>(BridgeJson.Options)!);
                 },
                 message => AppLog.Write($"The audio didn't open: {message}"));
-            _storeKeyScreen = bridge.OpenAsync<EmptyState>(
-                "storeKey",
+            _storeScreen = bridge.OpenAsync<EmptyState>(
+                "store",
                 null,
                 _ => { },
-                request => _ = AnswerStoreKeyAsync(request.Deserialize<StoreKeyRequest>(BridgeJson.Options)!),
-                message => AppLog.Write($"The Microsoft Store's key can't be asked for: {message}"));
+                request => _ = AnswerStoreAsync(request.Deserialize<StoreRequest>(BridgeJson.Options)!),
+                message => AppLog.Write($"The Microsoft Store can't be asked for anything: {message}"));
             OpenReminders(bridge);
             await UpdateForegroundAsync();
         }
@@ -260,18 +260,19 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async Task AnswerStoreKeyAsync(StoreKeyRequest request)
+    private async Task AnswerStoreAsync(StoreRequest request)
     {
+        // Its window is hidden, so nothing may come up over it, and the process that asked is ending.
+        if (_isClosing) return;
         // The process that asked: one started meanwhile counts its requests from 1 again.
-        var screen = _storeKeyScreen;
+        var screen = _storeScreen;
         try
         {
-            var key = await StoreKey.RequestAsync(WindowNative.GetWindowHandle(this), request.Ticket);
-            await RouteHost.SendAsync(screen, new StoreKeyAnswer(request.Id, key));
+            await RouteHost.SendAsync(screen, await MicrosoftStore.AnswerAsync(WindowNative.GetWindowHandle(this), request));
         }
         catch (Exception exception)
         {
-            AppLog.Write($"The Microsoft Store's key didn't reach the shared code: {exception.Message}");
+            AppLog.Write($"The Microsoft Store's answer didn't reach the shared code: {exception.Message}");
         }
     }
 
@@ -634,7 +635,7 @@ public sealed partial class MainWindow : Window
         (_bridge, _planScreen, _navigationScreen, _isForeground) = (null, null, null, null);
         (_booksScreen, _episodesScreen, _profileScreen) = (null, null, null);
         (_studiesScreen, _miniPlayerScreen, _episodeBarScreen) = (null, null, null);
-        (_remindersScreen, _reminders, _audioScreen, _storeKeyScreen) = (null, null, null, null);
+        (_remindersScreen, _reminders, _audioScreen, _storeScreen) = (null, null, null, null);
         _audio.Stop();
         // Nothing plays without the process.
         MiniPlayer.Model.Connect(_ => Task.CompletedTask);

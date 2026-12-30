@@ -112,6 +112,7 @@ internal class ProfileMapper {
         ProfileItem.Watch -> ProfileOptionItemType.CONNECT_WATCH
         ProfileItem.MobileApp -> ProfileOptionItemType.GET_MOBILE_APP
         ProfileItem.Support -> ProfileOptionItemType.CONTACT_SUPPORT
+        ProfileItem.RateApp -> ProfileOptionItemType.RATE_APP
         ProfileItem.ReleaseNotes -> ProfileOptionItemType.RELEASE_NOTES
         ProfileItem.Privacy -> ProfileOptionItemType.PRIVACY_POLICY
         ProfileItem.Terms -> ProfileOptionItemType.TERMS

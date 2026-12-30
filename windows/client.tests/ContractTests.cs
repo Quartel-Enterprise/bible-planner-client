@@ -1213,18 +1213,18 @@ public sealed class ContractTests
     }
 
     [Fact]
-    public void Reads_the_requests_for_the_stores_key_the_bridge_writes() =>
+    public void Reads_the_requests_to_the_store_the_bridge_writes() =>
         Assert.Equal(
-            [new StoreKeyRequest(Id: 3, Ticket: "the.store.ticket")],
-            File.ReadLines(PathOf("store-key-requests.jsonl"))
-                .Select(line => JsonSerializer.Deserialize<StoreKeyRequest>(line, BridgeJson.Options)));
+            [new StoreRequest(StoreRequest.Key, Id: 3, Ticket: "the.store.ticket"), new StoreRequest(StoreRequest.Review, Id: 4)],
+            ReadLines<StoreRequest>("store-requests.jsonl"));
 
     [Fact]
-    public void Writes_the_answers_with_the_stores_key_the_bridge_reads() =>
-        Assert.Equal(
-            File.ReadLines(PathOf("store-key-answers.jsonl")),
-            new[] { new StoreKeyAnswer(Id: 3, Key: "the.store.key"), new StoreKeyAnswer(Id: 4, Key: null) }
-                .Select(answer => JsonSerializer.Serialize(answer, BridgeJson.Options)));
+    public void Writes_the_answers_of_the_store_the_bridge_reads() =>
+        AssertWrites(
+            "store-answers.jsonl",
+            StoreAnswers.Key(3, "the.store.key"),
+            StoreAnswers.Key(4, null),
+            StoreAnswers.Review(5, true));
 
     [Fact]
     public void Reads_the_audio_commands_the_bridge_writes()
