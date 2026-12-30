@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 
 class FakeBibleRepository(
     bibles: List<BibleModel>,
@@ -43,8 +44,15 @@ class FakeBibleRepository(
 
     override fun observeSyncEnabled(): Flow<Boolean> = isSyncEnabled
 
-    override suspend fun setSyncEnabled(isEnabled: Boolean) {
+    override fun observeFollowedVersionId(): Flow<String?> = combine(
+        syncedVersionId,
+        isSyncEnabled,
+    ) { versionId, isEnabled -> versionId.takeIf { isEnabled } }
+
+    override suspend fun updateSyncEnabled(isEnabled: Boolean): Boolean {
+        val isChange = isSyncEnabled.value != isEnabled
         isSyncEnabled.value = isEnabled
+        return isChange
     }
 
     override suspend fun clearSelectedVersionId() {

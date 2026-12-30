@@ -27,9 +27,9 @@ internal class ObserveSelectedVersionSyncUseCase(
     private val bibleVersionDao: BibleVersionDao,
 ) : ObserveSelectedVersionSync {
     /*
-     * Why: the account's version and the switch that turns its sync off are two rows, which arrive one after the other.
-     * Following the first at once would leave this device in a version the second says not to follow, or in the
-     * account's old one.
+     * Why: another device turning the sync on changes two rows, the switch and the version, and realtime sends each on its
+     * own. Following the switch at once would leave this device in the account's old version. A whole pull has no such
+     * gap, since it is applied in one transaction.
      */
     private val rowsSettleTime: Duration = 1.seconds
 

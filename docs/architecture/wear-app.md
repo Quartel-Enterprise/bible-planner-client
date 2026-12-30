@@ -83,7 +83,7 @@ version by the phone's rule: one with no narration says so in the player.
 
 "Sync across devices", above the versions, is the switch of the other apps' version screen, and one for the whole account
 (`BIBLE_VERSION_SYNC_ENABLED`). On, a version picked on any device reaches the others. Off, each keeps its own, the watch
-too. Turned on, the version picked on that device becomes everyone's.
+too. Turned on, the version of that device becomes everyone's.
 
 The reader moves inside the day only: its "next" is the day's next chapter. It uses Lora, the phone reader's default
 font, from a copy in `wearApp/src/main/res/font`, because the watch can't depend on `:android:designsystem`.

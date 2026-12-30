@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.watch.presentation.version
 
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.usecase.GetBibleVersionsByLanguageUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBibleVersionsUseCase
@@ -10,6 +11,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
 import com.quare.bibleplanner.core.watch.presentation.trackAutomatically
 import kotlinx.coroutines.CoroutineScope
@@ -100,8 +102,12 @@ class WatchBibleVersionPresenter internal constructor(
 
     // Why: a list that did come shows by itself, whatever is set here.
     private suspend fun downloadList() {
+        // Why: the app's start already refreshes the list the watch has.
+        if (getBibleVersionsByLanguage().first().isNotEmpty()) return
         missingListState.value = WatchBibleVersionUiState.Loading
-        initializeBibleVersions()
+        // Why: a failure thrown out of the screen's scope would close the app instead of offering "Try again".
+        suspendRunCatching { initializeBibleVersions() }
+            .onFailure { throwable -> Logger.e(throwable) { "Could not download the Bible versions" } }
         delay(listArrivalTime)
         missingListState.value = if (networkConnectivityObserver.observe().first()) {
             WatchBibleVersionUiState.Failed
@@ -132,8 +138,7 @@ class WatchBibleVersionPresenter internal constructor(
     private fun toggleSync(isNewValueOn: Boolean) {
         coroutineScope.launch {
             withContext(NonCancellable) {
-                setSyncEnabled(isNewValueOn)
-                scheduleWatchSync()
+                if (setSyncEnabled(isNewValueOn)) scheduleWatchSync()
             }
         }
     }

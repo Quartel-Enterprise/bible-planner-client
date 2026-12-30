@@ -12,12 +12,11 @@ internal class ObserveAccountVersionIdUseCase(
     private val bibleVersionDao: BibleVersionDao,
 ) : ObserveAccountVersionId {
     override fun invoke(): Flow<String> = combine(
-        bibleRepository.observeSyncedVersionId(),
+        bibleRepository.observeFollowedVersionId(),
         bibleRepository.getSelectedVersionIdFlow(),
         bibleVersionDao.getAllVersionsFlow(),
-        bibleRepository.observeSyncEnabled(),
-    ) { syncedVersionId, selectedVersionId, versions, isSyncEnabled ->
-        syncedVersionId?.takeIf { isSyncEnabled }?.let { versionId ->
+    ) { followedVersionId, selectedVersionId, versions ->
+        followedVersionId?.let { versionId ->
             versions.findVersionToSwitchTo(
                 syncedVersionId = versionId,
                 selectedVersionId = selectedVersionId,

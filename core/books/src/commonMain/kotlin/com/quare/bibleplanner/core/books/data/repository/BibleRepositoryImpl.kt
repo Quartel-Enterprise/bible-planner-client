@@ -175,30 +175,26 @@ internal class BibleRepositoryImpl(
         .map { value -> value?.toBooleanStrictOrNull() != false }
         .distinctUntilChanged()
 
-    // Why: with the sync off this device waits for no version, whatever the account's is.
-    private fun observeFollowedVersionId(): Flow<String?> = combine(
+    override fun observeFollowedVersionId(): Flow<String?> = combine(
         observeSyncedVersionId(),
         observeSyncEnabled(),
     ) { syncedVersionId, isSyncEnabled ->
         syncedVersionId.takeIf { isSyncEnabled }
+    }.distinctUntilChanged()
+
+    override suspend fun updateSyncEnabled(isEnabled: Boolean): Boolean = withContext(NonCancellable) {
+        selectionMutex.withLock { writeSyncEnabled(isEnabled) }
     }
 
-    override suspend fun setSyncEnabled(isEnabled: Boolean) {
-        withContext(NonCancellable) {
-            selectionMutex.withLock { writeSyncEnabled(isEnabled) }
-        }
-    }
-
-    private suspend fun writeSyncEnabled(isEnabled: Boolean) {
+    private suspend fun writeSyncEnabled(isEnabled: Boolean): Boolean {
         // Why: a second tap would push this device's version again, over one just picked on another device.
-        if (observeSyncEnabled().first() == isEnabled) return
+        if (observeSyncEnabled().first() == isEnabled) return false
         val now = currentTimestampProvider.getCurrentTimestamp()
-        val pickedVersionId = dataStore.data.first()[bibleVersionKey]
         // Why: the version goes first, or with the sync already on this device would move to the account's old one.
-        if (isEnabled && pickedVersionId != null) {
+        if (isEnabled) {
             syncedPreferenceDao.setLocal(
                 key = SyncedPreferenceKeys.SELECTED_BIBLE_VERSION,
-                value = pickedVersionId,
+                value = getSelectedVersionIdFlow().first(),
                 updatedAt = now,
             )
         }
@@ -207,6 +203,7 @@ internal class BibleRepositoryImpl(
             value = isEnabled.toString(),
             updatedAt = now,
         )
+        return true
     }
 
     override suspend fun applySyncedVersionId(id: String) {

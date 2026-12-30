@@ -81,6 +81,7 @@ internal class WatchBibleVersionPresenterTest {
     private lateinit var isStorageAnswering: MutableStateFlow<Boolean>
     private var isServerFailing = false
     private var downloads = 0
+    private var isStorageFailing = false
     private lateinit var scheduledSyncs: MutableList<ScheduledSync>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var screenScope: CoroutineScope
@@ -125,15 +126,43 @@ internal class WatchBibleVersionPresenterTest {
     }
 
     @Test
-    fun `GIVEN a list already on the watch WHEN its refresh fails THEN still shows it`() = runTest {
+    fun `GIVEN a list already on the watch WHEN opening the screen THEN does not download it again`() = runTest {
         // Given
-        prepareScenario(isServerFailing = true)
+        prepareScenario()
 
         // When
-        runCurrent()
+        awaitList()
 
         // Then
         assertEquals(loaded(isSyncEnabled = true), presenter.uiState.value)
+        assertEquals(0, downloads)
+    }
+
+    @Test
+    fun `GIVEN the sync already on WHEN turning it on again THEN schedules no sync`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        presenter.onEvent(WatchBibleVersionUiEvent.OnSyncToggle(isNewValueOn = true))
+        runCurrent()
+
+        // Then
+        assertTrue(scheduledSyncs.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN no list on the watch WHEN storing the download throws THEN shows the failure`() = runTest {
+        // Given
+        prepareScenario(hasList = false)
+        isStorageFailing = true
+
+        // When
+        isServerAnswering.value = true
+        awaitList()
+
+        // Then
+        assertEquals(WatchBibleVersionUiState.Failed, presenter.uiState.value)
     }
 
     @Test
@@ -514,6 +543,7 @@ internal class WatchBibleVersionPresenterTest {
     private suspend fun downloadList() {
         downloads++
         isServerAnswering.first { isAnswering -> isAnswering }
+        if (isStorageFailing) error("The database is full")
         if (isOnline.value && !isServerFailing) {
             screenScope.launch {
                 delay(storedBiblesDelay)
@@ -559,7 +589,7 @@ internal class WatchBibleVersionPresenterTest {
             observeSyncEnabled = bibleRepository::observeSyncEnabled,
             setSyncEnabled = { isEnabled ->
                 awaitStorage()
-                bibleRepository.setSyncEnabled(isEnabled)
+                bibleRepository.updateSyncEnabled(isEnabled)
             },
             setSelectedVersion = { versionId ->
                 awaitStorage()
