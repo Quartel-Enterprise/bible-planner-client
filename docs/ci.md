@@ -967,7 +967,8 @@ empty secret or when one of its `REQUIRED_KEYS` has no value. The RevenueCat Web
 repository secrets `REVENUECAT_WEB_BILLING_API_KEY` and `REVENUECAT_WEB_PURCHASE_LINK`, which win over
 `LOCAL_PROPERTIES`.
 It then runs `scripts/build_web_site.sh` (the library, `npm ci` and
-`npm run build`), lint and the Vitest tests, uploads `web/dist` as the `web-site` artifact, and
+`npm run build`), lint and the Vitest tests, uploads the build's source maps to Firebase Crashlytics and deletes
+them (below), uploads `web/dist` as the `web-site` artifact, and
 deploys it with `wrangler pages deploy` to the Cloudflare Pages project `bible-planner-web`, served at
 `https://web.bibleplanner.app` (added under the Pages project's Custom domains, which Cloudflare
 needs before it serves the domain, plus a CNAME at the domain's DNS host to
@@ -980,6 +981,17 @@ waits rather than cancelling one that is deploying. GitHub keeps one pending job
 deploy cancels the one already waiting, which has to be run again. `web/public/_headers`, which Vite
 copies into `web/dist`, gives Pages the response headers: COOP and COEP (`credentialless`) so the
 SQLite worker's fallback OPFS VFS gets `SharedArrayBuffer`, and an immutable cache for `assets/`.
+The source maps go to Crashlytics with `firebase crashlytics:sourcemap:upload`, under the version the build baked in
+(`node web/app-version.mjs`, see
+[Crash reports on the web](architecture/native-ui-migration.md#crash-reports-on-the-web)), so the stack of an error
+of that build is read back to its source. The step reads the Production environment's
+`FIREBASE_CRASHLYTICS_SERVICE_ACCOUNT_JSON`, the key of a service account with the roles Firebase Telemetry Admin
+Admin, Storage Object User and Storage Bucket Viewer. Those roles can't create the bucket the maps go to
+(`firebasecrashlytics-sourcemaps-<project number>-<location>`), so an Owner runs the upload once from a checkout
+before the first deploy, which creates it. Crashlytics for the web is a preview, so a missing secret or a
+failed upload, of every map or of some, only warns: the site is published and its errors are reported with minified stacks. The maps are
+deleted from `web/dist` either way, before the artifact and the deploy, since they hold the app's source.
+firebase-tools is pinned to an exact version, as wrangler is.
 `index.html` loads the hashed bundles in `assets/`, which a host can cache for good, and the app
 fetches the files of `web/public` (the fonts) with relative URLs, so the site is served from the
 domain's root. The app never changes the URL, so it needs no rewrite of other paths to `index.html`. Its job

@@ -889,6 +889,7 @@ jobs:
           revenuecat-web-purchase-link: ${{ secrets.REVENUECAT_WEB_PURCHASE_LINK }}
           cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          firebase-service-account: ${{ secrets.FIREBASE_CRASHLYTICS_SERVICE_ACCOUNT_JSON }}
           require-deploy: 'true'
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 

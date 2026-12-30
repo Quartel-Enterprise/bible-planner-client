@@ -806,7 +806,7 @@ itself, as Swift does, but a presenter in `:shared`'s `jsMain` (`com.quare.bible
    `:core:presentation`'s `Watch` is a common `fun interface`. Each `UiEvent` the web sends becomes a method that
    calls `onEvent`, and `dispose()` clears the holder.
 
-`startBiblePlanner(getAppCheckToken)` starts Koin with the web graph (`initializeKoinForWeb()` in `:shared`'s `webMain`) before any presenter is created, with the page's App Check token source (`web/src/bridge/appCheck.ts`, on the Firebase JS SDK) as the `AppCheckTokenProvider`, and runs `InitializeAppContent` for the page's
+`startBiblePlanner(getAppCheckToken, recordError)` starts Koin with the web graph (`initializeKoinForWeb()` in `:shared`'s `webMain`) before any presenter is created, with the page's App Check token source (`web/src/bridge/appCheck.ts`, on the Firebase JS SDK) as the `AppCheckTokenProvider` and, where the page reports its errors, a `CallbackCrashReporter` over the page's recorder ([Crash reports on the web](#crash-reports-on-the-web)), and runs `InitializeAppContent` for the page's
 lifetime, as the Compose root's `AppViewModel` does elsewhere (it fills the books table, among others). It also
 maps the page's visibility (`visibilitychange`) to `AppForegroundStateHolder`, the web's analogue of the lifecycle
 events `AppViewModel` receives, since sync subscribes to Realtime, and pulls the account's data, only in the
@@ -814,6 +814,34 @@ foreground.
 A one-off `UiAction` the web acts on gets its own `observe<Action>(callback)` (`BooksPresenter.observeScrollToTop`),
 which React watches with `useAction`; an action that carries a value hands it to the callback
 (`DayPresenter.observeMessage`).
+
+### Crash reports on the web
+
+The web reports to the same Firebase Crashlytics as the phone apps, through
+[Crashlytics for the web](https://firebase.google.com/docs/crashlytics/web/get-started), a preview that ships in the
+Firebase JS SDK the page already loads for App Check (`web/src/bridge/firebaseApp.ts` is the one Firebase app both
+use).
+
+- `startCrashReporting` (`web/src/bridge/crashReporting.ts`) starts it in `main.tsx`, before the shared library, and
+  only on the published site: not on the dev server, a production build served on `localhost` (`vite preview`, the
+  captures) nor a seeded capture. The SDK has no switch for collection, so there it is never started.
+- Once started, the SDK listens to the window's `error` and `unhandledrejection` events by itself, which is also where
+  an uncaught coroutine exception of the shared library ends up, so `configureUnhandledExceptionReporting()` does
+  nothing on the web.
+- An error something catches never reaches those events. `reportError` sends the ones the page catches
+  (`RootErrorBoundary`, a failed start in `main.tsx`), and the recorder handed to `startBiblePlanner` sends the shared
+  library's: `CallbackCrashReporter` (`:core:provider:crashlytics`) gives `Logger.e(throwable)` non-fatals to it
+  through `CrashReporterLogWriter`, as on the other platforms, and keeps the collection switch the SDK lacks.
+- Every error is filed under the build's version, `<release>-<commit>` (`web/app-version.mjs`: the release of
+  `version.xcconfig` and the short commit, since the site is also published between releases). Vite bakes it in as
+  `__APP_VERSION__`, and the deploy uploads the source maps under the same version
+  ([docs/ci.md](../ci.md#react-web-app)).
+- The build writes source maps (`build.sourcemap`, hidden: the bundles don't name them), and `sharedLibrarySourceMaps` in `vite.config.ts` hands Vite the
+  map of each module of the shared library, so a stack reaches the Kotlin file and line rather than the generated
+  JavaScript.
+- The SDK has no user id. It sends errors only: its breadcrumbs and traces (`features`) are off.
+- The page's API key is restricted to the APIs it calls, so Crashlytics needs Firebase Installations and Client
+  Telemetry among them (Google Cloud console, APIs & Services > Credentials).
 
 ### The React web app
 

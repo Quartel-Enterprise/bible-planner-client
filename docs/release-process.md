@@ -755,8 +755,9 @@ environment:
 `GOOGLE_SERVICE_INFO_PLIST` (iOS's, which the Mac build reads too), `WATCH_GOOGLE_SERVICE_INFO_PLIST` (the Apple Watch's), `APP_STORE_CONNECT_API_KEY_ID`,
 `APP_STORE_CONNECT_API_ISSUER_ID`, `APP_STORE_CONNECT_API_KEY_P8`, `MATCH_PASSWORD`,
 `MATCH_SSH_PRIVATE_KEY`, `LOCAL_PROPERTIES`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
-(the website's deploy, see [docs/ci.md](ci.md)), and `SITE_RELEASE_NOTES_TOKEN`
-([The site's token](#the-sites-token)), the only one a release works without.
+(the website's deploy, see [docs/ci.md](ci.md)), `FIREBASE_CRASHLYTICS_SERVICE_ACCOUNT_JSON` (the website's source
+maps, same section), and `SITE_RELEASE_NOTES_TOKEN` ([The site's token](#the-sites-token)). A release works without
+the last two.
 
 `REVENUECAT_WEB_BILLING_API_KEY` and `REVENUECAT_WEB_PURCHASE_LINK` are repository secrets instead: the website's
 deploy adds them to its build, over any value in `LOCAL_PROPERTIES`, and fails when either has no value in both

@@ -1,7 +1,8 @@
 name: 'Build and deploy the website'
 description: >-
   Builds the React app in web/ (scripts/build_web_site.sh) with the production keys a browser may see, runs its lint
-  and unit tests, uploads web/dist as the web-site artifact and deploys it to the Cloudflare Pages project
+  and unit tests, uploads its source maps to Firebase Crashlytics and deletes them, uploads web/dist as the web-site
+  artifact and deploys it to the Cloudflare Pages project
   bible-planner-web, served at https://web.bibleplanner.app. The caller checks out the commit to publish, and sets
   GRADLE_CACHE_READ_ONLY=true on its job (see the gradle action for why that is an environment variable). Only
   for read-only Gradle caches: nested here, the gradle action's inputs reach setup-gradle's post step empty, so
@@ -31,6 +32,12 @@ inputs:
       green with the site left on the previous version.
     required: false
     default: 'false'
+  firebase-service-account:
+    description: >-
+      The key (JSON) of a service account that may upload source maps to Crashlytics: Firebase Telemetry Admin Admin,
+      plus Storage Object User and Storage Bucket Viewer on the maps' bucket, which has to exist (see docs/ci.md). Without it the errors of this build keep minified stacks.
+    required: false
+    default: ''
   cache-encryption-key:
     description: 'GRADLE_ENCRYPTION_KEY, for the Gradle configuration cache.'
     required: false
@@ -79,6 +86,35 @@ runs:
       shell: bash
       working-directory: web
       run: npm test
+
+    # Crashlytics reads the stack of an error through the maps of the version it came from, so the upload names the
+    # version the build baked in (web/app-version.mjs). Crashlytics for the web is a preview, so a failed upload
+    # warns instead of holding the site back: its errors are still reported, with minified stacks. The maps are
+    # deleted either way, before anything below publishes web/dist: they hold the app's source.
+    - name: Upload the source maps to Crashlytics
+      shell: bash
+      env:
+        FIREBASE_SERVICE_ACCOUNT: ${{ inputs.firebase-service-account }}
+      run: |
+        if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+          echo "::warning::No Firebase service account: the source maps were not uploaded to Crashlytics."
+        else
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          # The command also exits 0 when some files failed, and only says so in its summary line.
+          log="$RUNNER_TEMP/sourcemap-upload.log"
+          if ! npx --yes firebase-tools@16.0.1 crashlytics:sourcemap:upload \
+            --project bible-planner-98ad6 \
+            --app 1:169733566422:web:3542938d5ec11a004a7e77 \
+            --app-version "$(node web/app-version.mjs)" \
+            web/dist 2>&1 | tee "$log"; then
+            echo "::warning::The source maps were not uploaded to Crashlytics."
+          elif grep -Eq '\([1-9][0-9]* failed\)' "$log"; then
+            echo "::warning::Some source maps were not uploaded to Crashlytics."
+          fi
+          rm -f "$GOOGLE_APPLICATION_CREDENTIALS"
+        fi
+        find web/dist -name '*.map' -delete
 
     - name: Upload the site
       uses: actions/upload-artifact@v7

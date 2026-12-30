@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
+import { reportError } from '@/bridge/crashReporting'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 
@@ -37,6 +38,8 @@ export class RootErrorBoundary extends Component<{ children: ReactNode }, State>
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('The React app stopped on an error', error, info.componentStack)
+    // Why: React catches it, so it never reaches the window's error event Crashlytics listens to.
+    reportError(error)
   }
 
   override render() {
