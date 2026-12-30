@@ -1,34 +1,26 @@
 package com.quare.bibleplanner.android.feature.chapterstudy
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import com.quare.bibleplanner.android.designsystem.fold.BookHalvesLayout
-import com.quare.bibleplanner.android.designsystem.fold.BookTopBarEndSpacer
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
@@ -37,7 +29,7 @@ import com.quare.bibleplanner.android.designsystem.study.AiStudyBadge
 import com.quare.bibleplanner.android.designsystem.study.AiStudyErrorContent
 import com.quare.bibleplanner.android.designsystem.study.AiStudyGeneratingContent
 import com.quare.bibleplanner.android.designsystem.study.AiStudyHeroContent
-import com.quare.bibleplanner.android.designsystem.study.AiStudyTitleText
+import com.quare.bibleplanner.android.designsystem.study.AiStudyTopAppBar
 import com.quare.bibleplanner.core.books.util.getVerseReferenceLabel
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyContentUiState
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyHeroUiModel
@@ -45,7 +37,6 @@ import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStu
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyUiState
 import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChapterStudyContent(
     state: ChapterStudyUiState,
@@ -77,34 +68,11 @@ internal fun ChapterStudyContent(
         topBar = {
             // Why: beside the reader the chapter is already in sight and back leaves both panes.
             if (!isBesideReader) {
-                TopAppBar(
-                    title = {
-                        // Why: half a bar has no room for a title that wraps, and its height is fixed.
-                        val titleMaxLines = if (bookSplit == null) Int.MAX_VALUE else 1
-                        Column {
-                            AiStudyTitleText(
-                                text = stringResource(R.string.chapter_study_title),
-                                maxLines = titleMaxLines,
-                            )
-                            Text(
-                                text = chapterLabel,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                overflow = TextOverflow.Ellipsis,
-                                maxLines = titleMaxLines,
-                            )
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onNavigateBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(DesignSystemR.string.study_back),
-                            )
-                        }
-                    },
-                    actions = { bookSplit?.let { split -> BookTopBarEndSpacer(split) } },
-                    windowInsets = TopAppBarDefaults.windowInsets.asStable(),
+                AiStudyTopAppBar(
+                    title = stringResource(R.string.chapter_study_title),
+                    label = chapterLabel,
+                    bookSplit = bookSplit,
+                    onNavigateBack = onNavigateBack,
                 )
             }
         },

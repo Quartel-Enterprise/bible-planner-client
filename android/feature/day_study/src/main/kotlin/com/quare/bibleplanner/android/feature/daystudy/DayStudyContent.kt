@@ -20,21 +20,16 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -48,10 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.fold.BookTopBarEndSpacer
 import com.quare.bibleplanner.android.designsystem.fold.WindowFold
 import com.quare.bibleplanner.android.designsystem.fold.WindowFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.bookEndHalf
@@ -64,6 +57,7 @@ import com.quare.bibleplanner.android.designsystem.study.AiStudyErrorContent
 import com.quare.bibleplanner.android.designsystem.study.AiStudyGeneratingContent
 import com.quare.bibleplanner.android.designsystem.study.AiStudyHeroContent
 import com.quare.bibleplanner.android.designsystem.study.AiStudyTitleText
+import com.quare.bibleplanner.android.designsystem.study.AiStudyTopAppBar
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyCardMode
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyCardUiModel
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyGenerationError
@@ -77,7 +71,6 @@ import software.quare.loadable.isLoading
 import software.quare.loadable.valueOrNull
 import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DayStudyContent(
     state: DayStudyRouteUiState,
@@ -135,25 +128,11 @@ internal fun DayStudyContent(
                 )
             },
             topBar = {
-                TopAppBar(
-                    title = {
-                        DayStudyHeader(
-                            passageLabel = state.passageLabel,
-                            showIcon = false,
-                            // Why: half a bar has no room for a title that wraps, and its height is fixed.
-                            maxLines = if (bookSplit == null) Int.MAX_VALUE else 1,
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onNavigateBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(DesignSystemR.string.study_back),
-                            )
-                        }
-                    },
-                    actions = { bookSplit?.let { split -> BookTopBarEndSpacer(split) } },
-                    windowInsets = TopAppBarDefaults.windowInsets.asStable(),
+                AiStudyTopAppBar(
+                    title = stringResource(R.string.day_study_title),
+                    label = state.passageLabel,
+                    bookSplit = bookSplit,
+                    onNavigateBack = onNavigateBack,
                 )
             },
             contentWindowInsets = contentWindowInsets,
@@ -369,36 +348,27 @@ private fun DayStudyCardBadge(card: DayStudyCardUiModel) {
 @Composable
 internal fun DayStudyHeader(
     passageLabel: String?,
-    showIcon: Boolean,
     modifier: Modifier = Modifier,
-    maxLines: Int = Int.MAX_VALUE,
 ) {
     Column(modifier = modifier) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (showIcon) {
-                Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-            AiStudyTitleText(
-                text = stringResource(R.string.day_study_title),
-                maxLines = maxLines,
+            Icon(
+                imageVector = Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+                tint = MaterialTheme.colorScheme.primary,
             )
+            AiStudyTitleText(text = stringResource(R.string.day_study_title))
         }
         passageLabel?.let { label ->
             Text(
                 text = label,
-                modifier = Modifier.padding(start = if (showIcon) 30.dp else 0.dp),
+                modifier = Modifier.padding(start = 30.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = maxLines,
             )
         }
     }

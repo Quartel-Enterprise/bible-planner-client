@@ -61,7 +61,6 @@ internal fun DayStudyTabletopContent(
             Column(modifier = Modifier.fillMaxSize()) {
                 DayStudyHeader(
                     passageLabel = openStudy?.passageLabel ?: passageLabel,
-                    showIcon = true,
                     modifier = Modifier.padding(
                         start = halfPadding,
                         top = 16.dp,

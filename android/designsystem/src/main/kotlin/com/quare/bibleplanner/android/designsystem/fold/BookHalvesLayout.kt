@@ -61,7 +61,8 @@ fun Modifier.bookEndHalf(
 
 /*
  * Why: a top bar runs across both halves, and a long title in it would cross the hinge. The bar keeps its title clear
- * of its actions, so an empty one as wide as what follows the first half ends the title there.
+ * of its actions, so an empty one as wide as what follows the first half ends the title there. The bar must span the
+ * window, as the split does.
  */
 @Composable
 fun BookTopBarEndSpacer(split: WindowFoldPaneSplit) {
