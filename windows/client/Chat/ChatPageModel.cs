@@ -275,11 +275,15 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
                     conversation.Id,
                     conversation.Title,
                     LineBreaks.Join(conversation.Preview ?? ""),
-                    RelativeTimeTexts.Of(conversation.LastActive, texts),
+                    TimeOf(conversation.LastActive, texts),
                     conversation.IsActive,
                     $"{strings.Get("chat_conversation_options")}, {conversation.Title}"))])),
         ];
     }
+
+    // A conversation has a time, where a device says that it is active.
+    private static string TimeOf(RelativeTimeState time, AppTexts texts) =>
+        time.Kind == RelativeTimeKind.Now ? texts.Strings.Get("windows_chat_now") : RelativeTimeTexts.Of(time, texts);
 
     private string TitleOf(ConversationGroupState group, AppStrings strings)
     {

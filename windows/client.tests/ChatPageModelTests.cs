@@ -235,6 +235,30 @@ public sealed class ChatPageModelTests
         Assert.Equal("The\ncreation", conversation.Title);
     }
 
+    [Theory]
+    [InlineData("en", "Now")]
+    [InlineData("pt-BR", "Agora")]
+    [InlineData("es", "Ahora")]
+    public void Says_when_a_conversation_going_on_was_as_a_time(string language, string time)
+    {
+        _model.UpdateTexts(Recorder.Texts(language));
+
+        _model.Update(Empty with
+        {
+            HasConversations = true,
+            ConversationGroups =
+            [
+                new ConversationGroupState(
+                    ConversationGroupKind.Today,
+                    null,
+                    null,
+                    [Today with { LastActive = new RelativeTimeState(RelativeTimeKind.Now, null, null) }]),
+            ],
+        });
+
+        Assert.Equal(time, _model.Groups[0].Conversations[0].Time);
+    }
+
     [Fact]
     public void Lists_the_conversations_by_when_they_were()
     {
