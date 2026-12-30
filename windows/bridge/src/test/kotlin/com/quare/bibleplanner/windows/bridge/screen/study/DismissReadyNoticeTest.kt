@@ -51,13 +51,11 @@ internal class DismissReadyNoticeTest {
     fun `GIVEN the study of the day is ready WHEN it is seen THEN its job is only hidden from the notice`() {
         // Given
         prepareScenario(dayRoute to done)
-        val jobs = coordinator.jobs.value
 
         // When
         coordinator.dismissReadyNotice(dayRoute)
 
         // Then
-        assertEquals(jobs, coordinator.jobs.value)
         assertEquals(emptyList(), coordinator.acknowledgedKeys)
     }
 

@@ -98,6 +98,7 @@ public sealed partial class MainWindow : Window
             () => _routes.CoveredHeight,
             () => BackgroundStudies.Model.Studies.Count > 0);
         _studiesPlace.HeightChanged += PlaceNotice;
+        BackgroundStudies.Model.Studies.CollectionChanged += (_, _) => _studiesPlace.Refresh();
         _routes.CloseRequested += route => _ = _navigationScreen?.SendAsync(NavigationEvents.Close(route));
         _routes.ReportTold += (report, step) =>
             _ = _navigationScreen?.SendAsync(NavigationEvents.ReportAiContent(report.Source, step));

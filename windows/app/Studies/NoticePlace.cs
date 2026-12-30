@@ -39,17 +39,23 @@ internal sealed class NoticePlace
     {
         (_area, _notice, _pageInView, _covered, _isWanted) = (area, notice, pageInView, covered, isWanted);
         // Whatever moves the end of a page: another page, the window's size, a panel that opens, the player's bar.
-        area.LayoutUpdated += (_, _) =>
-        {
-            Follow();
-            if (Math.Abs(Height - _toldHeight) <= Slack) return;
-            _toldHeight = Height;
-            HeightChanged?.Invoke();
-        };
+        area.LayoutUpdated += (_, _) => Refresh();
     }
 
     /// <summary>The notice came, went, or stands somewhere else.</summary>
     public event Action? HeightChanged;
+
+    /// <summary>
+    /// There is something else to say, or nothing anymore. A notice that is out of sight takes no layout, so what comes into it
+    /// moves nothing that would bring it back.
+    /// </summary>
+    public void Refresh()
+    {
+        Follow();
+        if (Math.Abs(Height - _toldHeight) <= Slack) return;
+        _toldHeight = Height;
+        HeightChanged?.Invoke();
+    }
 
     /// <summary>How much of the area's end is under the notice; none without it.</summary>
     public double Height => _notice.Visibility == Visibility.Visible ? _notice.Margin.Bottom + _notice.ActualHeight : 0;

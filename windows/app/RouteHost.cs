@@ -877,6 +877,7 @@ public sealed class RouteHost(
     private void Leave(OpenPage page)
     {
         page.Page.Leave();
+        _leaving.Remove(page.Route.Id);
         _pages.Remove(page);
         pages.Children.Remove(page.View);
     }
