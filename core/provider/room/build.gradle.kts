@@ -79,10 +79,10 @@ room3 {
 }
 
 /*
- * Why: Room splits the generated onValidateSchema every 300 statements, which kept the 32 tables of AppDatabase in one
- * suspend function, at the JVM's 64 KB method limit: a 33rd failed the jvm and Android compile with "Method too
- * large". At 100 statements a part checks about ten tables in some 12 KB, and a new table adds a part instead of
- * growing one.
+ * Why: Room splits the generated onValidateSchema every 300 statements, which kept every table of AppDatabase in one
+ * suspend function, at the JVM's 64 KB method limit: one more failed the jvm and Android compile with "Method too
+ * large". At 100 statements a new table adds a function instead of growing one (measured when this was added, with 32
+ * tables: three functions of 9 to 13 KB). SchemaValidationSplitTest fails if a Room release stops taking the option.
  */
 ksp {
     arg("room.validationSplitSize", "100")

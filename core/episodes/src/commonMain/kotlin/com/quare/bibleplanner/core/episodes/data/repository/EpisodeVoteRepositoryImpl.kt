@@ -40,10 +40,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
 /*
- * Why: a vote is written straight to the server, not through the offline-first sync (when it was written, the Room
- * database had no room for one more table, which the Room module's room.validationSplitSize has lifted since), so this
- * keeps what the server holds and the votes tapped since, which show at once; a tap the server refuses stops showing,
- * and the server's vote shows again.
+ * Why: a vote is written straight to the server, not through the offline-first sync, so this keeps what the server
+ * holds and the votes tapped since, which show at once; a tap the server refuses stops showing, and the server's vote
+ * shows again.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class EpisodeVoteRepositoryImpl(
