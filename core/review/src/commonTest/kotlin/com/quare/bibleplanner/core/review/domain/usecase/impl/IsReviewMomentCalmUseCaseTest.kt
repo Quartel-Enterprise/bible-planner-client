@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.review.domain.DayCelebration
 import com.quare.bibleplanner.core.review.domain.ReviewSession
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
@@ -339,6 +340,22 @@ internal class IsReviewMomentCalmUseCaseTest {
     private suspend fun answerSlowlyWithNoUpdate(): UpdateAvailability {
         delay(slowCheckTime)
         return UpdateAvailability.NotAvailable
+    }
+
+    @Test
+    fun `GIVEN an update check that never answers WHEN the person moves on THEN gives up at once`() = runTest {
+        // Given
+        prepareScenario(checkForUpdate = { awaitCancellation() })
+        val isCalm = async { isReviewMomentCalm(appBackStack.entries.value) }
+        runCurrent()
+
+        // When
+        appForegroundStateHolder.onBackgrounded()
+        runCurrent()
+
+        // Then
+        assertTrue(isCalm.isCompleted)
+        assertFalse(isCalm.await())
     }
 
     @Test

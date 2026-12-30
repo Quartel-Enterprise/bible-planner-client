@@ -12,10 +12,12 @@ import com.quare.bibleplanner.core.review.domain.ReviewSession
 import com.quare.bibleplanner.core.review.domain.isReviewInterruption
 import com.quare.bibleplanner.core.review.domain.usecase.IsReviewMomentCalm
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.selects.select
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -37,23 +39,31 @@ internal class IsReviewMomentCalmUseCase(
         // Why: the celebration of the day is still open, and closing it asks for itself.
         if (dayCelebration.isShown || shownRoutes.any { it is DayReadingCompleteNavRoute }) return false
         if (hasInterruption(shownRoutes)) return false
-        return coroutineScope {
-            val isUpdatePending = async { checkForUpdate() is UpdateAvailability.Pending }
-            // Why: someone who left and is already back moved on too, and is starting something else.
-            val movingOn = async { awaitMovingOn(shownRoutes) }
+        return isStayingCalm(shownRoutes) &&
+            !hasInterruption(shownRoutes) &&
+            !dayCelebration.isShown &&
+            !hasMovedOn(
+                shownRoutes = shownRoutes,
+                currentRoutes = appBackStack.entries.value,
+                isForeground = appForegroundStateHolder.isForeground.value,
+            )
+    }
+
+    private suspend fun isStayingCalm(shownRoutes: List<NavKey>): Boolean = coroutineScope {
+        val isUpdatePending = async { checkForUpdate() is UpdateAvailability.Pending }
+        val settling = async {
             delay(settleTime)
-            val isCalm = !isUpdatePending.await() &&
-                !hasInterruption(shownRoutes) &&
-                !dayCelebration.isShown &&
-                movingOn.isActive &&
-                !hasMovedOn(
-                    shownRoutes = shownRoutes,
-                    currentRoutes = appBackStack.entries.value,
-                    isForeground = appForegroundStateHolder.isForeground.value,
-                )
-            movingOn.cancel()
-            isCalm
+            !isUpdatePending.await()
         }
+        // Why: someone who left and is already back moved on too, and is starting something else.
+        val movingOn = async { awaitMovingOn(shownRoutes) }
+        val isCalm = select {
+            movingOn.onAwait { false }
+            settling.onAwait { it }
+        }
+        // Why: the update check can take long on a slow network, and nobody waits for its answer anymore.
+        coroutineContext.cancelChildren()
+        isCalm
     }
 
     private suspend fun awaitMovingOn(shownRoutes: List<NavKey>) {
