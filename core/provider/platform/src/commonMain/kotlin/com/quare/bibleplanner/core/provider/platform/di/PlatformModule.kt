@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.platform.di
 
+import com.quare.bibleplanner.core.provider.platform.domain.usecase.GetAppReviewLinkUseCase
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.GetAppStoreLinkUseCase
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestDownloadNotificationPermission
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestDownloadNotificationPermissionUseCase
@@ -16,6 +17,7 @@ val platformModule = module {
     includes(platformNotificationPermissionModule)
     factoryOf(::getPlatform)
     factoryOf(::GetAppStoreLinkUseCase)
+    factoryOf(::GetAppReviewLinkUseCase)
     factoryOf(::RequestNotificationPermissionUseCase).bind<RequestNotificationPermission>()
     factoryOf(::RequestDownloadNotificationPermissionUseCase).bind<RequestDownloadNotificationPermission>()
 }

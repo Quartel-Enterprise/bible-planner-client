@@ -38,7 +38,7 @@ class GetAppStoreLinkUseCase(
 
     // Why: web/public/download, the page the phone app's QR code opens, holds the same two ids: change both.
     companion object {
-        private const val APP_STORE_ID = "id6756151777"
+        internal const val APP_STORE_ID = "id6756151777"
         private const val ANDROID_PACKAGE_NAME = "com.quare.bibleplanner"
         private const val WEBSITE_URL = "https://bibleplanner.app"
     }

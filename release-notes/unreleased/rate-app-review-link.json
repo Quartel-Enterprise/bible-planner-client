@@ -1,0 +1,16 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "ios",
+        "mac"
+      ],
+      "text": {
+        "en": "“Rate the app” in your profile now opens the App Store ready for you to write your review.",
+        "pt": "“Avaliar o app”, no seu perfil, agora abre a App Store já na hora de escrever sua avaliação.",
+        "es": "“Valorar la app”, en tu perfil, ahora abre la App Store lista para que escribas tu reseña."
+      }
+    }
+  ]
+}
