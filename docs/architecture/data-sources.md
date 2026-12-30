@@ -65,7 +65,12 @@ Room is the source of truth the UI observes; `OfflineFirstSynchronizer` (`core/s
   sign-in (`AuthenticatedSession.isSignIn`: Supabase's `SignIn` or `External` source of an account created more than
   10 seconds before, so not a new account, a restored session or a refresh) it also pulls at once, without waiting for realtime to connect, since the device has none of
   the account's data yet. All pulls take turns (a session's and `SyncOnce`'s), so the
-  `CONNECTED` one still covers what changed meanwhile.
+  `CONNECTED` one still covers what changed meanwhile. `SnapshotPuller` hands each `FetchedSnapshot`
+  the transaction to write in (`DatabaseTransactionRunner`), and `OfflineFirstSynchronizer` writes its rows 500 to a
+  transaction, so the screens that observe the database read it again once per chunk, not once per row: a row at a time
+  took a watch minutes after a sign-in. A chunk keeps a write made meanwhile waiting for it alone, lets a sync cut short
+  keep what it wrote, and undoes only itself when one of its rows fails. Inside the transaction a snapshot only writes
+  to the database.
   That first sync is `InitialSyncStatus` (`ObserveInitialSyncStatus`): `BRINGING_DATA` while it runs, then
   `COMPLETED`, or `FAILED` until a later pull of the same session completes it; signing out or switching accounts
   sets it back to `IDLE`. `SyncStatusViewModel` (`feature/sync_status`) turns it into the root's discreet note
@@ -110,7 +115,10 @@ and DataStore the one this device reads in. `ObserveSelectedVersionSyncUseCase` 
 device that has its current version downloaded waits until the new one is downloaded too, and the version picker marks
 the one it waits for (`BibleModel.isWaitingForDownload`). Only a version someone picked is synced, never the default of
 the app's language, and one picked signed out is provisional, so it never replaces the version of the account signed in
-to later.
+to later. "Sync across devices", on the version screen, is one switch for the whole account
+(`BIBLE_VERSION_SYNC_ENABLED`), on until someone turns it off, unlike the theme's and the language's. While it is off a
+pick is only written to DataStore and nobody follows the account's version; turned on again, the version that device reads
+in becomes the account's, the language's default included.
 
 A verse note's drawing is the one synced thing that isn't a row: its strokes are a file per note, on the device and in
 the `note-drawings` Storage bucket, and the note's row only names the version it has. `NoteDrawingSynchronizer`

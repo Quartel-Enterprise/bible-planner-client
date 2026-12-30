@@ -11,4 +11,5 @@ internal data class VersionsState(
     val searchQuery: String,
     val searchCorrection: SearchCorrectionState?,
     val filters: List<VersionFilterState>,
+    val isSyncOn: Boolean,
 )

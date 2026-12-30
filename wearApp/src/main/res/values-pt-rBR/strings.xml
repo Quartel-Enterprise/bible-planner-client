@@ -72,7 +72,7 @@
         <item quantity="other">Vale %1$d minutos</item>
     </plurals>
     <string name="wear_read">Ler</string>
-    <string name="wear_reader_position">%1$s · capítulo %2$d de %3$d</string>
+    <string name="wear_reader_position">Capítulo %1$d de %2$d</string>
     <string name="wear_downloading_chapter">Baixando %1$s…</string>
     <string name="wear_reader_no_connection_message">Conecte-se à internet para ler este capítulo.</string>
     <string name="wear_reader_failed_message">Não foi possível carregar este capítulo.</string>
@@ -166,4 +166,13 @@
     <string name="wear_now_playing">Tocando</string>
     <string name="wear_now_playing_paused">Em pausa</string>
     <string name="wear_now_playing_open">Abrir o player</string>
+    <string name="wear_bible_version">Versão da Bíblia</string>
+    <string name="wear_versions_sync_title">Sincronizar entre dispositivos</string>
+    <string name="wear_versions_sync_on">Em todos os aparelhos</string>
+    <string name="wear_versions_sync_off">Só neste relógio</string>
+    <string name="wear_versions_no_connection_message">Conecte-se à internet para ver as versões da Bíblia.</string>
+    <string name="wear_versions_failed_title">Não foi possível carregar as versões</string>
+    <string name="wear_language_english">Inglês</string>
+    <string name="wear_language_portuguese">Português (Brasil)</string>
+    <string name="wear_language_spanish">Espanhol</string>
 </resources>

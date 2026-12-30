@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Progress } from '@/components/ui/progress'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { SyncToggle } from '@/features/preferences/SyncToggle'
 import { ListFilterMenu } from '@/features/search/ListMenus'
 import type { SearchSuggestion } from '@/features/search/model'
 import { SearchCorrectionCard } from '@/features/search/SearchCorrectionCard'
@@ -299,6 +300,12 @@ function BibleVersionBody({
             <SearchCorrectionCard correction={state.searchCorrection} onSuggestionClick={onSuggestionClick} />
           )}
           <p className="text-sm text-muted-foreground">{strings.description}</p>
+          <SyncToggle
+            isOn={state.isSyncEnabled}
+            isLoggedIn={state.isLoggedIn}
+            description={strings.syncDescription}
+            events={events}
+          />
           <VersionGroups state={state} events={events} />
         </>
       )}

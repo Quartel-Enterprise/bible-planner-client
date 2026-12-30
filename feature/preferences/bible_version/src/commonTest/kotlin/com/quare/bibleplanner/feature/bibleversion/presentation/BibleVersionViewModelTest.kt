@@ -1,12 +1,16 @@
 package com.quare.bibleplanner.feature.bibleversion.presentation
 
+import com.quare.bibleplanner.core.books.domain.usecase.GetBibleVersionsByLanguageUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.SetSelectedVersionUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionDownloaderFacade
+import com.quare.bibleplanner.core.books.testing.bibleModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
+import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.DeleteVersionNavRoute
+import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestDownloadNotificationPermissionUseCase
@@ -15,13 +19,11 @@ import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.DeleteBibleVersionDownloadUseCase
-import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetBibleVersionsByLanguageUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.UpdateBibleVersionUseCase
 import com.quare.bibleplanner.feature.bibleversion.fake.InMemoryBibleVersionDao
 import com.quare.bibleplanner.feature.bibleversion.fake.NoOpDeleteVerseDao
 import com.quare.bibleplanner.feature.bibleversion.fake.RecordingDownloadNotifier
 import com.quare.bibleplanner.feature.bibleversion.fake.RecordingNotificationPermissionRequester
-import com.quare.bibleplanner.feature.bibleversion.fake.bibleModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.factory.BibleVersionsUiStateFactory
 import com.quare.bibleplanner.feature.bibleversion.presentation.helper.BibleVersionMatcher
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilterType
@@ -30,6 +32,7 @@ import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersi
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -41,6 +44,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,6 +64,8 @@ internal class BibleVersionViewModelTest {
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var states: MutableList<BibleVersionsUiState>
+    private lateinit var authenticatedUserId: MutableStateFlow<String?>
+    private lateinit var syncChoices: MutableList<Boolean>
     private var initializeCalls = 0
 
     @BeforeTest
@@ -102,6 +109,8 @@ internal class BibleVersionViewModelTest {
                         ),
                     ),
                     isFilterMenuVisible = false,
+                    isSyncEnabled = true,
+                    isLoggedIn = true,
                 ),
                 actual = state,
             )
@@ -339,17 +348,123 @@ internal class BibleVersionViewModelTest {
                         ),
                     ),
                     isFilterMenuVisible = false,
+                    isSyncEnabled = true,
+                    isLoggedIn = true,
                 ),
                 actual = watchedStates.last(),
             )
         }
 
-    private fun TestScope.prepareScenario() {
+    @Test
+    fun `GIVEN the sync on WHEN turning it off THEN stores the choice shows it and tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isSyncEnabled = true)
+
+            // When
+            viewModel.onEvent(BibleVersionUiEvent.SyncToggleClicked(isNewValueOn = false))
+
+            // Then
+            assertEquals(
+                expected = listOf(false),
+                actual = syncChoices,
+            )
+            assertFalse(assertIs<BibleVersionsUiState.Success>(states.last()).isSyncEnabled)
+            assertEquals(
+                expected = listOf(
+                    AnalyticsEventNames.SETTING_SYNC_TOGGLED to mapOf<String, Any>(
+                        AnalyticsParams.SETTING to "bible_version",
+                        AnalyticsParams.IS_ENABLED to false,
+                    ),
+                ),
+                actual = trackedEvents,
+            )
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the sync off WHEN turning it on THEN stores the choice shows it and tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isSyncEnabled = false)
+
+            // When
+            viewModel.onEvent(BibleVersionUiEvent.SyncToggleClicked(isNewValueOn = true))
+
+            // Then
+            assertEquals(
+                expected = listOf(true),
+                actual = syncChoices,
+            )
+            assertTrue(assertIs<BibleVersionsUiState.Success>(states.last()).isSyncEnabled)
+            assertEquals(
+                expected = listOf(
+                    AnalyticsEventNames.SETTING_SYNC_TOGGLED to mapOf<String, Any>(
+                        AnalyticsParams.SETTING to "bible_version",
+                        AnalyticsParams.IS_ENABLED to true,
+                    ),
+                ),
+                actual = trackedEvents,
+            )
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a logged out user WHEN tapping the blocked sync THEN opens the login warning and stores nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isLoggedIn = false)
+
+            // When
+            viewModel.onEvent(BibleVersionUiEvent.SyncToggleBlockedClicked)
+
+            // Then
+            assertEquals(
+                expected = listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(
+                        LoginWarningNavRoute(LoginWarningReason.Preferences.BibleVersion.key),
+                    ),
+                ),
+                actual = commands,
+            )
+            assertEquals(
+                expected = listOf(
+                    AnalyticsEventNames.SYNC_TOGGLE_BLOCKED_CLICKED to mapOf<String, Any>(
+                        AnalyticsParams.SOURCE to "bible_version",
+                    ),
+                ),
+                actual = trackedEvents,
+            )
+            assertTrue(syncChoices.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN the screen open logged out WHEN logging in THEN the state follows the account`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(isLoggedIn = false)
+
+            // When
+            authenticatedUserId.value = USER_ID
+
+            // Then
+            assertEquals(
+                expected = listOf(false, true),
+                actual = states.filterIsInstance<BibleVersionsUiState.Success>().map { it.isLoggedIn },
+            )
+        }
+
+    private fun TestScope.prepareScenario(
+        isSyncEnabled: Boolean = true,
+        isLoggedIn: Boolean = true,
+    ) {
+        authenticatedUserId = MutableStateFlow(USER_ID.takeIf { isLoggedIn })
         downloaderFacade = FakeBibleVersionDownloaderFacade()
         bibleRepository = FakeBibleRepository(
             bibles = listOf(selectedVersion, otherVersion),
             selectedVersionId = "ACF",
         )
+        bibleRepository.isSyncEnabled.value = isSyncEnabled
         permissionRequester = RecordingNotificationPermissionRequester()
         bibleVersionDao = InMemoryBibleVersionDao(
             listOf(
@@ -361,6 +476,7 @@ internal class BibleVersionViewModelTest {
                 ),
             ),
         )
+        syncChoices = mutableListOf()
         trackedEvents = mutableListOf()
         commands = mutableListOf()
         states = mutableListOf()
@@ -369,6 +485,10 @@ internal class BibleVersionViewModelTest {
         val trackEvent: (String, Map<String, Any>) -> Unit = { name, params -> trackedEvents += name to params }
         viewModel = BibleVersionViewModel(
             setSelectedVersion = SetSelectedVersionUseCase(bibleRepository),
+            setSyncEnabled = { isEnabled ->
+                syncChoices += isEnabled
+                bibleRepository.updateSyncEnabled(isEnabled)
+            },
             downloaderFacade = downloaderFacade,
             initializeBibleVersions = { initializeCalls++ },
             updateBibleVersion = UpdateBibleVersionUseCase(
@@ -392,6 +512,8 @@ internal class BibleVersionViewModelTest {
                     getAppLanguageFlow = { flowOf(Language.PORTUGUESE_BRAZIL) },
                 ),
                 matcher = BibleVersionMatcher(MatchNamesUseCase()),
+                observeSyncEnabled = { bibleRepository.isSyncEnabled },
+                observeAuthenticatedUserId = { authenticatedUserId },
             ),
         )
         backgroundScope.launch { navigator.commands.collect { commands += it } }
@@ -401,5 +523,6 @@ internal class BibleVersionViewModelTest {
     private companion object {
         const val SELECTED_ID = "ACF"
         const val OTHER_ID = "NVI"
+        const val USER_ID = "user"
     }
 }

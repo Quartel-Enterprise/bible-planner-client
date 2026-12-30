@@ -1,11 +1,11 @@
-package com.quare.bibleplanner.feature.bibleversion.fake
+package com.quare.bibleplanner.core.books.testing
 
 import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.model.VersionModel
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.utils.locale.Language
 
-internal fun bibleModel(
+fun bibleModel(
     id: String,
     language: Language = Language.PORTUGUESE_BRAZIL,
     isSelected: Boolean = false,

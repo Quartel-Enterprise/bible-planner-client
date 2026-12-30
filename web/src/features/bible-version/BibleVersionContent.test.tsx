@@ -73,6 +73,28 @@ describe('BibleVersionContent', () => {
     expect(events.handleSelect.mock.calls).toEqual([['ACF'], ['KJV']])
   })
 
+  it('turns syncing off when signed in', () => {
+    const events = fakeEvents()
+    render(<BibleVersionContent state={aState({ isSyncEnabled: true, isLoggedIn: true })} events={events} />)
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Sync across devices' }))
+
+    expect(events.handleSyncToggle.mock.calls).toEqual([[false]])
+    expect(events.handleSyncBlockedClick).not.toHaveBeenCalled()
+  })
+
+  it('keeps syncing off when logged out, asking the ViewModel to explain instead', () => {
+    const events = fakeEvents()
+    render(<BibleVersionContent state={aState({ isSyncEnabled: true, isLoggedIn: false })} events={events} />)
+
+    const toggle = screen.getByRole('switch', { name: 'Sync across devices' })
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(toggle)
+
+    expect(events.handleSyncBlockedClick).toHaveBeenCalledOnce()
+    expect(events.handleSyncToggle).not.toHaveBeenCalled()
+  })
+
   it('offers the actions each download state allows', () => {
     const events = fakeEvents()
     const state = aState({

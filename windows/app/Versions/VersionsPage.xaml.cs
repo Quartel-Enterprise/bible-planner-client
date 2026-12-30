@@ -1,3 +1,4 @@
+using BiblePlanner.App.Preferences;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Versions;
@@ -11,10 +12,13 @@ namespace BiblePlanner.App.Versions;
 public sealed partial class VersionsPage : UserControl, IRoutePage
 {
     private readonly MenuReporter _filterMenu;
+    private readonly Func<object, Task> _send;
     private AppStrings _strings;
+    private SyncSwitch? _sync;
 
     public VersionsPage(Func<object, Task> send, AppTexts texts)
     {
+        _send = send;
         _strings = texts.Strings;
         Model = new VersionsPageModel(send);
         InitializeComponent();
@@ -24,6 +28,7 @@ public sealed partial class VersionsPage : UserControl, IRoutePage
         Model.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(Model.Filters)) ShowFilters();
+            if (change.PropertyName == nameof(Model.IsSyncOn)) _sync?.Update(Model.IsSyncOn);
             // Not while the box has the same text, which setting it again would move the cursor of.
             if (change.PropertyName == nameof(Model.Search) && SearchBox.Text != Model.Search) SearchBox.Text = Model.Search;
         };
@@ -37,6 +42,9 @@ public sealed partial class VersionsPage : UserControl, IRoutePage
         AutomationProperties.SetName(LoadingRing, _strings.Get("windows_loading"));
         PageTitle.Text = _strings.Get("bible_version_title");
         Description.Text = _strings.Get("bible_version_description");
+        _sync = new SyncSwitch(_strings, _strings.Get("bible_version_sync_description"), _send);
+        _sync.Update(Model.IsSyncOn);
+        SyncHost.Content = _sync;
         FailedText.Text = _strings.Get("bible_version_load_error");
         RetryButton.Content = _strings.Get("bible_version_try_again");
         SearchBox.PlaceholderText = _strings.Get("bible_version_search");

@@ -21,6 +21,7 @@ public sealed class VersionsPageModel(Func<object, Task> send) : Observable
     private string _correction = "";
     private string _noResults = "";
     private bool _isFiltering;
+    private bool _isSyncOn;
     private IReadOnlyList<SearchSuggestionState> _suggestions = [];
     private IReadOnlyList<VersionFilterItem> _filters = [];
 
@@ -37,6 +38,7 @@ public sealed class VersionsPageModel(Func<object, Task> send) : Observable
 
     public IReadOnlyList<VersionFilterItem> Filters { get => _filters; private set => Set(ref _filters, value); }
     public bool IsFiltering { get => _isFiltering; private set => Set(ref _isFiltering, value); }
+    public bool IsSyncOn { get => _isSyncOn; private set => Set(ref _isSyncOn, value); }
 
     public void UpdateTexts(AppTexts texts)
     {
@@ -108,6 +110,7 @@ public sealed class VersionsPageModel(Func<object, Task> send) : Observable
             group => group.Language,
             language => new VersionGroupModel(language));
         for (var i = 0; i < state.Groups.Count; i++) Groups[i].Update(state.Groups[i], texts);
+        IsSyncOn = state.IsSyncOn;
         IsLoading = state.Status == VersionsStatus.Loading;
         IsLoaded = state.Status == VersionsStatus.Loaded;
         IsFailed = state.Status == VersionsStatus.Failed;

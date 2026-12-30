@@ -17,6 +17,7 @@ kotlin {
             // Core
             api(projects.core.books)
             implementation(projects.core.model)
+            implementation(projects.core.utils)
 
             // Coroutines
             implementation(libs.kotlinx.coroutines.core)

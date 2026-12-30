@@ -72,6 +72,12 @@ internal sealed interface VersionsEvent {
     data object ClearFilters : VersionsEvent
 
     @Serializable
+    @SerialName("setSync")
+    data class SetSync(
+        val isOn: Boolean,
+    ) : VersionsEvent
+
+    @Serializable
     @SerialName("retry")
     data object Retry : VersionsEvent
 

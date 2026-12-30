@@ -6,21 +6,22 @@ Captures the user tapping a sync toggle that is disabled/blocked (e.g. because t
 
 ## When it fires
 
-User taps a sync toggle (theme, app-language or study-suggestion preference) while it is in a blocked state and cannot actually be switched on.
+User taps a sync toggle (theme, app-language, study-suggestion or Bible version preference) while it is in a blocked state and cannot actually be switched on.
 
 ## Trigger source
 
-Three trigger points:
+Four trigger points:
 
 - `feature/preferences/theme_selection/src/commonMain/kotlin/com/quare/bibleplanner/feature/themeselection/presentation/ThemeSelectionViewModel.kt` — `ThemeSelectionUiEvent.SyncToggleBlockedClicked`
 - `feature/preferences/app_language/src/commonMain/kotlin/com/quare/bibleplanner/feature/applanguage/presentation/AppLanguageViewModel.kt` — `AppLanguageUiEvent.SyncToggleBlockedClicked`
 - `feature/preferences/study_suggestion/src/commonMain/kotlin/com/quare/bibleplanner/feature/studysuggestion/presentation/viewmodel/StudySuggestionViewModel.kt` — `StudySuggestionUiEvent.SyncToggleBlockedClicked`
+- `feature/preferences/bible_version/src/commonMain/kotlin/com/quare/bibleplanner/feature/bibleversion/presentation/BibleVersionViewModel.kt` — `BibleVersionUiEvent.SyncToggleBlockedClicked`
 
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `source` | string | `theme_selection` | Which surface hosted the blocked toggle: `theme_selection` \| `app_language` \| `study_suggestion` |
+| `source` | string | `theme_selection` | Which surface hosted the blocked toggle: `theme_selection` \| `app_language` \| `study_suggestion` \| `bible_version` |
 
 ## Notes
 

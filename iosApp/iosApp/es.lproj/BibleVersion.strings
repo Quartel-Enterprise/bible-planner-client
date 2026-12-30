@@ -2,6 +2,7 @@
 
 "title" = "Versión de la Biblia";
 "description" = "Descarga para leer sin conexión y elige tu versión predeterminada.";
+"sync_description" = "Si está activo, la versión que eliges se usa en todos tus dispositivos. Si no, cada uno conserva la suya.";
 "download" = "Descargar";
 "pause" = "Pausar";
 "resume" = "Reanudar";

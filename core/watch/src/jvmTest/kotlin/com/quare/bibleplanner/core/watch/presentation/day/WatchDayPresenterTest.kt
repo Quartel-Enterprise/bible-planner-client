@@ -25,6 +25,7 @@ import com.quare.bibleplanner.core.watch.fake.week
 import com.quare.bibleplanner.core.watch.fake.wholeBookPassage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -74,6 +75,7 @@ internal class WatchDayPresenterTest {
     private lateinit var dayRepository: FakeDayRepository
     private lateinit var planRepository: FakePlanRepository
     private lateinit var watchSyncRepository: FakeWatchSyncRepository
+    private lateinit var selectedVersionId: MutableStateFlow<String>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private var scheduledSyncs = 0
     private lateinit var presenter: WatchDayPresenter
@@ -556,6 +558,52 @@ internal class WatchDayPresenterTest {
             assertEquals(listOf(openReader(rowIndex = 0)), actions)
         }
 
+    @Test
+    fun `GIVEN the version this device reads in WHEN the day loads THEN names it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        val state = loadedState()
+
+        // Then
+        assertEquals(VERSION_ID, state.versionId)
+    }
+
+    @Test
+    fun `GIVEN the day on screen WHEN the version changes THEN names the new one`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        runCurrent()
+
+        // When
+        selectedVersionId.value = "NVI"
+
+        // Then
+        assertEquals("NVI", loadedState().versionId)
+    }
+
+    @Test
+    fun `GIVEN the day on screen WHEN tapping its version THEN opens the versions and tracks the tap once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            runCurrent()
+
+            // When
+            presenter.onEvent(WatchDayUiEvent.OnVersionClick)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf<WatchDayUiAction>(WatchDayUiAction.OpenVersions), actions)
+            assertEquals(
+                listOf<Pair<String, Map<String, Any>>>(
+                    "bible_version_manage_clicked" to mapOf("source" to "watch_day"),
+                ),
+                trackedEvents,
+            )
+        }
+
     private fun TestScope.loadedState(): WatchDayUiState.Loaded {
         runCurrent()
         return assertIs<WatchDayUiState.Loaded>(presenter.uiState.value)
@@ -636,6 +684,7 @@ internal class WatchDayPresenterTest {
             day = null,
         )
         watchSyncRepository = FakeWatchSyncRepository(lastSyncTimestamp = null)
+        selectedVersionId = MutableStateFlow(VERSION_ID)
         trackedEvents = mutableListOf()
         planRepository = FakePlanRepository(
             plans = mapOf(
@@ -701,6 +750,7 @@ internal class WatchDayPresenterTest {
                 scheduleWatchSync = { scheduledSyncs++ },
                 trackEvent = trackEvent,
             ),
+            getSelectedVersionId = { selectedVersionId },
             trackEvent = trackEvent,
         )
         collectActions()
@@ -708,5 +758,6 @@ internal class WatchDayPresenterTest {
 
     private companion object {
         const val DAY_NUMBER = 2
+        const val VERSION_ID = "WEB"
     }
 }

@@ -25,6 +25,7 @@
 "warning_message_chapter_listening" = "Faça login para ouvir os capítulos narrados com vozes naturais.";
 "warning_message_episodes" = "Entre e assine o Pro para ouvir todos os episódios.";
 "warning_message_study_suggestion" = "Faça login primeiro para manter sua sugestão de estudo sincronizada em todos os seus dispositivos.";
+"warning_message_bible_version" = "Faça login primeiro para manter sua versão da Bíblia sincronizada em todos os seus dispositivos.";
 "close" = "Fechar";
 "log_in" = "Fazer login";
 "sync_nudge_title" = "Salve seu progresso";

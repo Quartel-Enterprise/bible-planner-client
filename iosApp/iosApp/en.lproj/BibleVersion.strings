@@ -2,6 +2,7 @@
 
 "title" = "Bible Version";
 "description" = "Download to read offline and choose your default version.";
+"sync_description" = "When on, the version you pick is used on all your devices. When off, each one keeps its own.";
 "download" = "Download";
 "pause" = "Pause";
 "resume" = "Resume";

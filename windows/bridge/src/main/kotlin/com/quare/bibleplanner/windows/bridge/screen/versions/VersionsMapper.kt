@@ -36,6 +36,7 @@ internal class VersionsMapper {
                     isSelected = option.isSelected,
                 )
             },
+            isSyncOn = success != null && success.isLoggedIn && success.isSyncEnabled,
         )
     }
 
@@ -72,6 +73,14 @@ internal class VersionsMapper {
         is VersionsEvent.ToggleFilter -> mapFilterOrNull(event.language)?.let(BibleVersionUiEvent::OnToggleFilter)
 
         VersionsEvent.ClearFilters -> BibleVersionUiEvent.OnClearFiltersClick
+
+        is VersionsEvent.SetSync -> (state as? BibleVersionsUiState.Success)?.let { success ->
+            if (success.isLoggedIn) {
+                BibleVersionUiEvent.SyncToggleClicked(event.isOn)
+            } else {
+                BibleVersionUiEvent.SyncToggleBlockedClicked
+            }
+        }
 
         VersionsEvent.Retry -> BibleVersionUiEvent.TryToDownloadBibleVersionsAgain
 

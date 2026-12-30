@@ -42,6 +42,8 @@ export function aState(overrides: Partial<BibleVersionsState> = {}): BibleVersio
     ],
     isFiltering: false,
     hasNoResults: false,
+    isSyncEnabled: true,
+    isLoggedIn: true,
     ...overrides,
   }
 }
@@ -59,6 +61,8 @@ export function fakeEvents() {
     handleFilterToggle: vi.fn<(filter: string) => void>(),
     handleFilterMenuOpenChange: vi.fn<(isOpen: boolean) => void>(),
     handleClearFilters: vi.fn<() => void>(),
+    handleSyncToggle: vi.fn<(isOn: boolean) => void>(),
+    handleSyncBlockedClick: vi.fn<() => void>(),
     handleRetry: vi.fn<() => void>(),
     handleDismiss: vi.fn<() => void>(),
   } satisfies BibleVersionEvents

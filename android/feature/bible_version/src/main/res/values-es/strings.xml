@@ -2,6 +2,7 @@
 <resources>
     <string name="bible_version_title">Versión de la Biblia</string>
     <string name="bible_version_description">Descarga para leer sin conexión y elige tu versión predeterminada.</string>
+    <string name="bible_version_sync_description">Si está activo, la versión que eliges se usa en todos tus dispositivos. Si no, cada uno conserva la suya.</string>
     <string name="bible_version_download">Descargar</string>
     <string name="bible_version_pause">Pausar</string>
     <string name="bible_version_resume">Reanudar</string>

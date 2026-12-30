@@ -44,6 +44,7 @@ enum LoginWarningReasonKind: String {
     case theme = "preferences_theme"
     case language = "preferences_language"
     case studySuggestion = "preferences_study_suggestion"
+    case bibleVersion = "preferences_bible_version"
 }
 
 /// Maps the login sheet, the login warning and the login sync nudge to text in the in-app language.
@@ -70,6 +71,7 @@ struct LoginText: Equatable, LocalizedStringTable {
         case .theme: text("warning_message_theme")
         case .language: text("warning_message_language")
         case .studySuggestion: text("warning_message_study_suggestion")
+        case .bibleVersion: text("warning_message_bible_version")
         }
     }
 

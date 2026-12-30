@@ -37,6 +37,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.DownloadChapter
 import com.quare.bibleplanner.core.books.domain.usecase.DownloadChapterUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassages
 import com.quare.bibleplanner.core.books.domain.usecase.FindScripturePassagesUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.GetBibleVersionsByLanguageUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetChapterIdUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetChapterVerseContents
@@ -61,6 +62,8 @@ import com.quare.bibleplanner.core.books.domain.usecase.ObserveAccountVersionId
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveAccountVersionIdUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionDownloadProgress
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionDownloadProgressUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionSyncEnabled
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionSyncEnabledUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionsUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionsUseCaseImpl
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBooksScreenPreferencesUseCase
@@ -71,6 +74,8 @@ import com.quare.bibleplanner.core.books.domain.usecase.ObserveSelectedVersionSy
 import com.quare.bibleplanner.core.books.domain.usecase.ResetAllProgressUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ResolveResumeReadTarget
 import com.quare.bibleplanner.core.books.domain.usecase.ResolveResumeReadTargetUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.SetBibleVersionSyncEnabled
+import com.quare.bibleplanner.core.books.domain.usecase.SetBibleVersionSyncEnabledUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.SetSelectedVersion
 import com.quare.bibleplanner.core.books.domain.usecase.SetSelectedVersionUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.SyncBibleVersionsUseCase
@@ -180,6 +185,9 @@ val booksModule = module {
     factoryOf(::GetSelectedVersionIdFlowUseCase).bind<GetSelectedVersionIdFlow>()
     factoryOf(::SetSelectedVersionUseCase).bind<SetSelectedVersion>()
     factoryOf(::ObserveAccountVersionIdUseCase).bind<ObserveAccountVersionId>()
+    factoryOf(::GetBibleVersionsByLanguageUseCase)
+    factoryOf(::ObserveBibleVersionSyncEnabledUseCase).bind<ObserveBibleVersionSyncEnabled>()
+    factoryOf(::SetBibleVersionSyncEnabledUseCase).bind<SetBibleVersionSyncEnabled>()
     factoryOf(::ObserveSelectedVersionSyncUseCase).bind<ObserveSelectedVersionSync>()
     factoryOf(::GetVersesShareContentUseCase).bind<GetVersesShareContent>()
     factoryOf(::GetChapterVerseTextsUseCase).bind<GetChapterVerseTexts>()

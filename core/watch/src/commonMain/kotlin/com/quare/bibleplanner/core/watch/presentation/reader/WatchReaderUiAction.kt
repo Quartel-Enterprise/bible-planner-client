@@ -18,4 +18,6 @@ sealed interface WatchReaderUiAction {
     data class ShowDayComplete(
         val day: PlanDayLocationModel,
     ) : WatchReaderUiAction
+
+    data object OpenVersions : WatchReaderUiAction
 }

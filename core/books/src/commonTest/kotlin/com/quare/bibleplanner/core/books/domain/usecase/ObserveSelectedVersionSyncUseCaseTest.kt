@@ -8,12 +8,15 @@ import com.quare.bibleplanner.core.provider.room.entity.BibleVersionEntity
 import com.quare.bibleplanner.core.provider.room.testing.FakeBibleVersionDao
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 
 internal class ObserveSelectedVersionSyncUseCaseTest {
+    private val rowsArrivalTime = 2.seconds
     private lateinit var repository: FakeBibleRepository
     private lateinit var bibleVersionDao: FakeBibleVersionDao
 
@@ -205,7 +208,7 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
                 currentStatus = DownloadStatus.NOT_STARTED,
                 arrivingStatus = DownloadStatus.NOT_STARTED,
             )
-            runCurrent()
+            awaitRows()
 
             // Then
             assertEquals("KJV", repository.selectedVersionId.value)
@@ -221,7 +224,7 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
             // When
             repository.syncedVersionId.value = "ACF"
             repository.updateSelectedVersionId("ACF")
-            runCurrent()
+            awaitRows()
             finishArrivingDownload()
 
             // Then
@@ -311,14 +314,125 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
         assertEquals("WEB", repository.selectedVersionId.value)
     }
 
+    @Test
+    fun `GIVEN the sync off WHEN a version downloaded here arrives THEN keeps the one of this device`() = runTest {
+        // Given
+        prepareScenario(
+            syncedVersionId = "WEB",
+            arrivingStatus = DownloadStatus.DONE,
+            isSyncEnabled = false,
+        )
+        startSync()
+
+        // When
+        receive("KJV")
+
+        // Then
+        assertEquals("WEB", repository.selectedVersionId.value)
+        assertEquals(emptyList(), repository.appliedVersionIds)
+    }
+
+    @Test
+    fun `GIVEN the sync off and no synced version WHEN the sync starts THEN offers nothing to the account`() = runTest {
+        // Given
+        prepareScenario(
+            syncedVersionId = null,
+            isSyncEnabled = false,
+        )
+
+        // When
+        startSync()
+
+        // Then
+        assertEquals(0, repository.syncedVersionSeeds)
+    }
+
+    @Test
+    fun `GIVEN the sync off while running WHEN it is turned on THEN follows the version of the account`() = runTest {
+        // Given
+        prepareScenario(
+            syncedVersionId = "KJV",
+            arrivingStatus = DownloadStatus.DONE,
+            isSyncEnabled = false,
+        )
+        startSync()
+        val selectedWhileOff = repository.selectedVersionId.value
+
+        // When
+        repository.isSyncEnabled.value = true
+        awaitRows()
+
+        // Then
+        assertEquals("WEB" to "KJV", selectedWhileOff to repository.selectedVersionId.value)
+    }
+
+    @Test
+    fun `GIVEN a version waiting WHEN the sync is turned off THEN its finished download no longer selects it`() =
+        runTest {
+            // Given
+            prepareScenario(syncedVersionId = "KJV")
+            startSync()
+
+            // When
+            repository.isSyncEnabled.value = false
+            awaitRows()
+            finishArrivingDownload()
+
+            // Then
+            assertEquals("WEB", repository.selectedVersionId.value)
+            assertEquals(emptyList(), repository.appliedVersionIds)
+        }
+
+    @Test
+    fun `GIVEN an account with the sync off WHEN its version arrives before the switch THEN keeps the one here`() =
+        runTest {
+            // Given
+            prepareScenario(
+                syncedVersionId = null,
+                arrivingStatus = DownloadStatus.DONE,
+            )
+            startSync()
+
+            // When
+            repository.syncedVersionId.value = "KJV"
+            runCurrent()
+            repository.isSyncEnabled.value = false
+            awaitRows()
+
+            // Then
+            assertEquals("WEB", repository.selectedVersionId.value)
+            assertEquals(emptyList(), repository.appliedVersionIds)
+        }
+
+    @Test
+    fun `GIVEN the sync turned on elsewhere WHEN the switch arrives first THEN skips the old version`() = runTest {
+        // Given
+        prepareScenario(
+            syncedVersionId = "KJV",
+            arrivingStatus = DownloadStatus.DONE,
+            isSyncEnabled = false,
+        )
+        startSync()
+
+        // When
+        repository.isSyncEnabled.value = true
+        runCurrent()
+        repository.syncedVersionId.value = "ACF"
+        awaitRows()
+
+        // Then
+        assertEquals("WEB", repository.selectedVersionId.value)
+        assertEquals(emptyList(), repository.appliedVersionIds)
+    }
+
     private fun TestScope.startSync() {
         backgroundScope.launch { createUseCase(bibleVersionDao).invoke() }
-        runCurrent()
+        awaitRows()
     }
 
     private fun TestScope.receive(versionId: String?) {
         repository.syncedVersionId.value = versionId
-        runCurrent()
+        awaitRows()
     }
 
     private fun TestScope.finishArrivingDownload() {
@@ -326,6 +440,12 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
             currentStatus = DownloadStatus.DONE,
             arrivingStatus = DownloadStatus.DONE,
         )
+        awaitRows()
+    }
+
+    // The rows of the account arrive one after the other, and the use case waits for them.
+    private fun TestScope.awaitRows() {
+        advanceTimeBy(rowsArrivalTime)
         runCurrent()
     }
 
@@ -356,6 +476,7 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
         selectedVersionId: String = "WEB",
         currentStatus: DownloadStatus = DownloadStatus.DONE,
         arrivingStatus: DownloadStatus = DownloadStatus.NOT_STARTED,
+        isSyncEnabled: Boolean = true,
     ) {
         repository = FakeBibleRepository(
             bibles = emptyList(),
@@ -368,5 +489,6 @@ internal class ObserveSelectedVersionSyncUseCaseTest {
             ),
         )
         repository.syncedVersionId.value = syncedVersionId
+        repository.isSyncEnabled.value = isSyncEnabled
     }
 }

@@ -8,6 +8,7 @@ sealed interface WatchDayUiState {
         val passages: List<WatchDayPassageModel>,
         val readDays: Int,
         val totalDays: Int,
+        val versionId: String,
         val lastSyncTimestamp: Long?,
     ) : WatchDayUiState {
         val readPassages: Int = passages.count { row -> row.passage.isRead }

@@ -2,18 +2,14 @@ package com.quare.bibleplanner.wear.today
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -22,8 +18,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.CompactButton
-import androidx.wear.compose.material3.CompactButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -37,17 +31,15 @@ import com.quare.bibleplanner.wear.component.IconCompactButtonAction
 import com.quare.bibleplanner.wear.component.IconCompactButtonRow
 import com.quare.bibleplanner.wear.component.KickerText
 import com.quare.bibleplanner.wear.component.LoadingScreen
+import com.quare.bibleplanner.wear.component.OpenCompactButton
 import com.quare.bibleplanner.wear.component.PlanBadge
 import com.quare.bibleplanner.wear.component.SecondaryText
 import com.quare.bibleplanner.wear.component.StreakLabel
-import com.quare.bibleplanner.wear.component.trimTapTarget
 import com.quare.bibleplanner.wear.nowplaying.createNowPlayingItem
 
 // Why: the button of what is playing takes the room of the second line.
 private const val READING_LINES_WHILE_PLAYING = 1
 private const val READING_LINES = 2
-private val dayButtonHeight = 24.dp
-private val dayButtonPadding = PaddingValues(horizontal = 6.dp)
 
 @Composable
 internal fun WearTodayScreen(
@@ -126,25 +118,13 @@ private fun TransformingLazyColumnScope.readingItems(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CompactButton(
+            OpenCompactButton(
+                text = state.toDayLabel(
+                    resources = LocalResources.current,
+                    hasBadge = badgeRes != null,
+                ),
                 onClick = { onEvent(WatchTodayUiEvent.OnDayClick) },
-                modifier = Modifier.trimTapTarget(dayButtonHeight),
-                colors = ButtonDefaults.childButtonColors(),
-                // Why: with the library's 12 dp on each side, a long badge beside it takes two lines.
-                contentPadding = dayButtonPadding,
-            ) {
-                Text(
-                    text = state.toDayLabel(
-                        resources = LocalResources.current,
-                        hasBadge = badgeRes != null,
-                    ),
-                )
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(CompactButtonDefaults.ExtraSmallIconSize),
-                )
-            }
+            )
             badgeRes?.let { res -> PlanBadge(text = stringResource(res)) }
         }
     }

@@ -74,7 +74,7 @@ internal class BibleRepositoryImpl(
         combine(
             bibleVersionRepository.observeVersions(),
             getSelectedVersionIdFlow(),
-            observeSyncedVersionId(),
+            observeFollowedVersionId(),
             observeDownloadState(),
         ) { supportedVersions, selectedVersionId, syncedVersionId, downloadState ->
             val downloadedChaptersMap = downloadState.chapterCounts.associate {
@@ -131,6 +131,10 @@ internal class BibleRepositoryImpl(
 
     private suspend fun pickVersion(id: String): Boolean {
         val storedVersionId = dataStore.data.first()[bibleVersionKey]
+        if (!observeSyncEnabled().first()) {
+            writeSelectedVersionId(id)
+            return (storedVersionId ?: getDefaultVersion()) != id
+        }
         val syncedVersionId = observeSyncedVersionId().first()
         // Why: writing the same pick again would push it with a newer time, over one just made on another device.
         if (storedVersionId == id && syncedVersionId == id) return false
@@ -165,6 +169,42 @@ internal class BibleRepositoryImpl(
     override fun observeSyncedVersionId(): Flow<String?> = syncedPreferenceDao
         .observeValue(SyncedPreferenceKeys.SELECTED_BIBLE_VERSION)
         .distinctUntilChanged()
+
+    override fun observeSyncEnabled(): Flow<Boolean> = syncedPreferenceDao
+        .observeValue(SyncedPreferenceKeys.BIBLE_VERSION_SYNC_ENABLED)
+        .map { value -> value?.toBooleanStrictOrNull() != false }
+        .distinctUntilChanged()
+
+    override fun observeFollowedVersionId(): Flow<String?> = combine(
+        observeSyncedVersionId(),
+        observeSyncEnabled(),
+    ) { syncedVersionId, isSyncEnabled ->
+        syncedVersionId.takeIf { isSyncEnabled }
+    }.distinctUntilChanged()
+
+    override suspend fun updateSyncEnabled(isEnabled: Boolean): Boolean = withContext(NonCancellable) {
+        selectionMutex.withLock { writeSyncEnabled(isEnabled) }
+    }
+
+    private suspend fun writeSyncEnabled(isEnabled: Boolean): Boolean {
+        // Why: a second tap would push this device's version again, over one just picked on another device.
+        if (observeSyncEnabled().first() == isEnabled) return false
+        val now = currentTimestampProvider.getCurrentTimestamp()
+        // Why: the version goes first, or with the sync already on this device would move to the account's old one.
+        if (isEnabled) {
+            syncedPreferenceDao.setLocal(
+                key = SyncedPreferenceKeys.SELECTED_BIBLE_VERSION,
+                value = getSelectedVersionIdFlow().first(),
+                updatedAt = now,
+            )
+        }
+        syncedPreferenceDao.setLocal(
+            key = SyncedPreferenceKeys.BIBLE_VERSION_SYNC_ENABLED,
+            value = isEnabled.toString(),
+            updatedAt = now,
+        )
+        return true
+    }
 
     override suspend fun applySyncedVersionId(id: String) {
         writeSelectedVersionId(id)

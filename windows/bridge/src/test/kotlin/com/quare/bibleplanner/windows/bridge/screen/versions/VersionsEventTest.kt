@@ -30,6 +30,7 @@ internal class VersionsEventTest {
                 VersionsEvent.ToggleFilter(language = null),
                 VersionsEvent.ToggleFilter(language = "pt-BR"),
                 VersionsEvent.ClearFilters,
+                VersionsEvent.SetSync(isOn = true),
                 VersionsEvent.Retry,
                 VersionsEvent.Back,
             ),

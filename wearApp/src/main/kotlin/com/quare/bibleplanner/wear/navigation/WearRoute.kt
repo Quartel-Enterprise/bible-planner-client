@@ -55,6 +55,9 @@ internal sealed interface WearRoute : NavKey {
     ) : WearRoute
 
     @Serializable
+    data object BibleVersion : WearRoute
+
+    @Serializable
     data class DayComplete(
         val weekNumber: Int,
         val dayNumber: Int,
