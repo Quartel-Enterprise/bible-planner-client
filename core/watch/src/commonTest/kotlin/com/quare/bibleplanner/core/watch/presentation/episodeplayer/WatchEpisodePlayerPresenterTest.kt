@@ -155,6 +155,72 @@ internal class WatchEpisodePlayerPresenterTest {
     }
 
     @Test
+    fun `GIVEN the episode paused WHEN coming back to its player THEN shows it still paused`() = runTest {
+        // Given
+        prepareScenario(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED),
+            shouldResume = false,
+        )
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(false, playerState().isPlaying)
+        assertEquals(0, controller.toggleCount)
+        assertTrue(controller.startedRequests.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN the episode playing WHEN coming back to its player THEN goes on with it`() = runTest {
+        // Given
+        prepareScenario(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING),
+            shouldResume = false,
+        )
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(true, playerState().isPlaying)
+        assertEquals(0, controller.toggleCount)
+        assertTrue(controller.startedRequests.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN an episode not loaded anymore WHEN coming back to its player THEN starts it`() = runTest {
+        // Given
+        prepareScenario(shouldResume = false)
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(1), startedEpisodes())
+    }
+
+    @Test
+    fun `GIVEN a player come back to still paused WHEN tapping play THEN plays it`() = runTest {
+        // Given
+        prepareScenario(
+            session = genesisSession(status = EpisodePlaybackStatusModel.PAUSED),
+            shouldResume = false,
+        )
+        runCurrent()
+
+        // When
+        presenter.onEvent(WatchEpisodePlayerUiEvent.OnPlayPauseClick)
+        runCurrent()
+
+        // Then
+        assertEquals(true, playerState().isPlaying)
+        assertEquals(1, controller.toggleCount)
+        assertEquals(listOf(controlEvent("play")), trackedEvents)
+    }
+
+    @Test
     fun `GIVEN the episode paused and no audio output WHEN opening it THEN asks for one and stays paused`() = runTest {
         // Given
         prepareScenario(
@@ -1557,6 +1623,7 @@ internal class WatchEpisodePlayerPresenterTest {
         isPlayerAnswering: Boolean = true,
         openOnPhoneAnswer: OpenOnPhoneResult = OpenOnPhoneResult.OPENED,
         isDispatchedAtOnce: Boolean = false,
+        shouldResume: Boolean = true,
     ) {
         observer = FakeWatchEpisodesObserver(episodes)
         controller = FakeEpisodePlaybackController().apply { setSession(session) }
@@ -1605,6 +1672,7 @@ internal class WatchEpisodePlayerPresenterTest {
             },
             trackEvent = ::track,
             episodeNumber = episodeNumber,
+            shouldResume = shouldResume,
         )
         actions = mutableListOf<WatchEpisodePlayerUiAction>().also { collected ->
             actionsJob = backgroundScope.launch { presenter.uiAction.collect(collected::add) }

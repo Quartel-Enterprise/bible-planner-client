@@ -39,10 +39,12 @@ internal sealed interface WearRoute : NavKey {
     @Serializable
     data object EpisodeList : WearRoute
 
+    // Why: going back to a paused episode leaves it paused, while tapping it to listen plays it.
     @Serializable
     data class EpisodePlayer(
         val bookId: BookId,
         val episodeNumber: Int,
+        val shouldResume: Boolean,
     ) : WearRoute
 
     // Why: a chapter outside the plan, as the passage an episode talks about.

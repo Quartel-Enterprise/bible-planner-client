@@ -163,6 +163,9 @@
     <string name="wear_open">Abrir</string>
     <string name="wear_complication_up_to_date_tomorrow">Al día · mañana Día %1$d</string>
     <string name="wear_complication_up_to_date_next">Al día · siguiente Día %1$d</string>
+    <string name="wear_now_playing">Reproduciendo</string>
+    <string name="wear_now_playing_paused">En pausa</string>
+    <string name="wear_now_playing_open">Abrir el reproductor</string>
     <string name="wear_bible_version">Versión de la Biblia</string>
     <string name="wear_versions_sync_title">Sincronizar entre dispositivos</string>
     <string name="wear_versions_sync_on">En todos tus dispositivos</string>

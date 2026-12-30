@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.chapterlistening.data.service
 
 import android.app.Application
+import android.app.Notification
 import android.content.Intent
 import android.view.KeyEvent
 import androidx.media3.exoplayer.ExoPlayer
@@ -8,6 +9,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningTimeMo
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingNavigationModel
 import org.junit.runner.RunWith
+import org.koin.core.context.loadKoinModules
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -128,6 +130,60 @@ internal class ChapterListeningServiceTest {
         // Then
         assertFalse(shadowOf(controller.get()).isStoppedBySelf)
     }
+
+    @Test
+    fun `GIVEN an extended notification WHEN a chapter plays THEN hands over its title and notification`() {
+        // Given
+        val extension = bindExtension()
+        player.show(createNowPlaying())
+
+        // When
+        startService()
+
+        // Then
+        assertEquals(setOf("Genesis 1"), extension.titles.toSet())
+        assertEquals(
+            setOf(shadowOf(controller.get()).lastForegroundNotificationId),
+            extension.notificationIds.toSet(),
+        )
+        assertEquals(
+            RecordingServiceExtension.CATEGORY,
+            shadowOf(controller.get()).lastForegroundNotification.category,
+        )
+        assertTrue(isNotificationOngoing())
+    }
+
+    @Test
+    fun `GIVEN an extended notification WHEN the chapter is paused THEN leaves it as it is`() {
+        // Given
+        val extension = bindExtension()
+        player.show(createNowPlaying().copy(isPlaying = false))
+
+        // When
+        startService()
+
+        // Then
+        assertTrue(extension.titles.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN no extension WHEN a chapter plays THEN the notification stays as Media3 makes it`() {
+        // Given
+        player.show(createNowPlaying())
+
+        // When
+        startService()
+
+        // Then
+        assertFalse(isNotificationOngoing())
+    }
+
+    private fun isNotificationOngoing(): Boolean =
+        shadowOf(controller.get()).lastForegroundNotification.flags and Notification.FLAG_ONGOING_EVENT != 0
+
+    private fun bindExtension(): RecordingServiceExtension = RecordingServiceExtension(
+        RuntimeEnvironment.getApplication(),
+    ).also { extension -> loadKoinModules(module { single<ListeningServiceExtension> { extension } }) }
 
     private fun createNowPlaying(): NowPlayingModel = NowPlayingModel(
         chapterTitle = "Genesis 1",

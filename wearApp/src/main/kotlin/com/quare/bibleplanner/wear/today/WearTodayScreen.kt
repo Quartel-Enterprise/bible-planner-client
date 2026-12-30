@@ -22,6 +22,7 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.quare.bibleplanner.core.books.util.getReadingLabel
+import com.quare.bibleplanner.core.watch.domain.model.WatchNowPlayingModel
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiEvent
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import com.quare.bibleplanner.wear.R
@@ -34,14 +35,23 @@ import com.quare.bibleplanner.wear.component.OpenCompactButton
 import com.quare.bibleplanner.wear.component.PlanBadge
 import com.quare.bibleplanner.wear.component.SecondaryText
 import com.quare.bibleplanner.wear.component.StreakLabel
+import com.quare.bibleplanner.wear.nowplaying.createNowPlayingItem
 
+// Why: the button of what is playing takes the room of the second line.
+private const val READING_LINES_WHILE_PLAYING = 1
 private const val READING_LINES = 2
 
 @Composable
 internal fun WearTodayScreen(
     uiState: WatchTodayUiState,
+    nowPlaying: WatchNowPlayingModel?,
     onEvent: (WatchTodayUiEvent) -> Unit,
+    onNowPlayingClick: () -> Unit,
 ) {
+    val nowPlayingItem = createNowPlayingItem(
+        nowPlaying = nowPlaying,
+        onClick = onNowPlayingClick,
+    )
     when (uiState) {
         WatchTodayUiState.Loading -> LoadingScreen()
 
@@ -53,6 +63,7 @@ internal fun WearTodayScreen(
         ) {
             readingItems(
                 state = uiState,
+                nowPlayingItem = nowPlayingItem,
                 onEvent = onEvent,
             )
         }
@@ -63,7 +74,10 @@ internal fun WearTodayScreen(
             isCrownScrollEnabled = false,
             onButtonClick = { onEvent(WatchTodayUiEvent.OnReadAheadClick) },
         ) {
-            upToDateItems(uiState)
+            upToDateItems(
+                state = uiState,
+                nowPlayingItem = nowPlayingItem,
+            )
         }
 
         is WatchTodayUiState.PlanDone -> EdgeButtonScreen(
@@ -72,20 +86,32 @@ internal fun WearTodayScreen(
             isCrownScrollEnabled = false,
             onButtonClick = { onEvent(WatchTodayUiEvent.OnOpenOnPhoneClick) },
         ) {
-            planDoneItems(uiState)
+            planDoneItems(
+                state = uiState,
+                nowPlayingItem = nowPlayingItem,
+            )
         }
     }
 }
 
 private fun TransformingLazyColumnScope.readingItems(
     state: WatchTodayUiState.Reading,
+    nowPlayingItem: (TransformingLazyColumnScope.() -> Unit)?,
     onEvent: (WatchTodayUiEvent) -> Unit,
 ) {
-    // Why: one or the other, since on a small watch both leave the button at the bottom no room for its text.
-    state.queuedMarks
-        ?.let(this::queuedMarksItem)
-        ?: item { KickerText(text = stringResource(state.mode.toKickerRes())) }
-    item { ReadingText(text = state.passages.getReadingLabel()) }
+    // Why: only one of them, since on a small watch two leave the button at the bottom no room for its text.
+    val queuedMarks = state.queuedMarks
+    when {
+        nowPlayingItem != null -> nowPlayingItem()
+        queuedMarks != null -> queuedMarksItem(queuedMarks)
+        else -> item { KickerText(text = stringResource(state.mode.toKickerRes())) }
+    }
+    item {
+        ReadingText(
+            text = state.passages.getReadingLabel(),
+            maxLines = if (nowPlayingItem == null) READING_LINES else READING_LINES_WHILE_PLAYING,
+        )
+    }
     item {
         val badgeRes = state.toBadgeRes()
         Row(
@@ -125,7 +151,10 @@ private fun TransformingLazyColumnScope.readingItems(
  * what fits in one line, measured since the book's name and the text size decide it. The day lists every passage.
  */
 @Composable
-private fun ReadingText(text: String) {
+private fun ReadingText(
+    text: String,
+    maxLines: Int,
+) {
     val textMeasurer = rememberTextMeasurer()
     val largeStyle = MaterialTheme.typography.titleLarge
     BoxWithConstraints {
@@ -139,7 +168,7 @@ private fun ReadingText(text: String) {
             text = text,
             textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
-            maxLines = READING_LINES,
+            maxLines = maxLines,
             style = if (largeText.size.width <= constraints.maxWidth) {
                 largeStyle
             } else {
@@ -149,14 +178,21 @@ private fun ReadingText(text: String) {
     }
 }
 
-private fun TransformingLazyColumnScope.upToDateItems(state: WatchTodayUiState.UpToDate) {
-    state.queuedMarks?.let(this::queuedMarksItem)
-    item {
-        Icon(
-            imageVector = Icons.Default.CheckCircle,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-        )
+private fun TransformingLazyColumnScope.upToDateItems(
+    state: WatchTodayUiState.UpToDate,
+    nowPlayingItem: (TransformingLazyColumnScope.() -> Unit)?,
+) {
+    if (nowPlayingItem == null) {
+        state.queuedMarks?.let(this::queuedMarksItem)
+        item {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+    } else {
+        nowPlayingItem()
     }
     item { KickerText(text = stringResource(state.mode.toKickerRes())) }
     item {
@@ -172,19 +208,27 @@ private fun TransformingLazyColumnScope.upToDateItems(state: WatchTodayUiState.U
             maxLines = 1,
         )
     }
-    if (state.streakDays > 0) {
+    // Why: with the largest text, both the streak and what is playing leave the button at the bottom no room for its text.
+    if (state.streakDays > 0 && nowPlayingItem == null) {
         item { StreakLabel(days = state.streakDays) }
     }
 }
 
-private fun TransformingLazyColumnScope.planDoneItems(state: WatchTodayUiState.PlanDone) {
-    state.queuedMarks?.let(this::queuedMarksItem)
-    item {
-        Icon(
-            imageVector = Icons.Default.EmojiEvents,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-        )
+private fun TransformingLazyColumnScope.planDoneItems(
+    state: WatchTodayUiState.PlanDone,
+    nowPlayingItem: (TransformingLazyColumnScope.() -> Unit)?,
+) {
+    if (nowPlayingItem == null) {
+        state.queuedMarks?.let(this::queuedMarksItem)
+        item {
+            Icon(
+                imageVector = Icons.Default.EmojiEvents,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+    } else {
+        nowPlayingItem()
     }
     item {
         Text(

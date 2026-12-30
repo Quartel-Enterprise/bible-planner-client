@@ -17,8 +17,10 @@ import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.plan.data.mapper.ChaptersRangeMapper
 import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
+import com.quare.bibleplanner.core.watch.domain.model.WatchListeningOriginModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActiveUseCase
+import com.quare.bibleplanner.core.watch.domain.usecase.WatchListeningOriginHolder
 import com.quare.bibleplanner.core.watch.fake.FakeWatchAudioOutput
 import com.quare.bibleplanner.core.watch.fake.FakeWatchListeningController
 import com.quare.bibleplanner.core.watch.fake.FakeWatchProStatusRepository
@@ -50,6 +52,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The day is read as Genesis 1, Genesis 2 and the whole book of Jonah, with four chapters: three rows, in this order. */
@@ -93,6 +96,7 @@ internal class WatchListeningPresenterTest {
     private lateinit var markRequests: MutableList<MarkRequest>
     private lateinit var openedDestinations: MutableList<PhoneDestination>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
+    private lateinit var originHolder: WatchListeningOriginHolder
     private lateinit var presenter: WatchListeningPresenter
     private lateinit var actions: List<WatchListeningUiAction>
     private lateinit var actionsJob: Job
@@ -1016,6 +1020,80 @@ internal class WatchListeningPresenterTest {
         assertEquals(listOf<WatchListeningUiAction>(WatchListeningUiAction.Close), actions)
     }
 
+    @Test
+    fun `GIVEN a chapter in the reader WHEN playing it by itself THEN remembers the day and row it came from`() =
+        runTest {
+            // Given
+            prepareScenario(rowIndex = 1)
+
+            // When
+            runCurrent()
+
+            // Then
+            assertEquals(
+                WatchListeningOriginModel(
+                    day = day,
+                    rowIndex = 1,
+                    segment = wholeChapterSegment(genesis2),
+                ),
+                originHolder.origin.value,
+            )
+        }
+
+    @Test
+    fun `GIVEN an unread day WHEN playing its reading THEN remembers no row`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(dayReading to genesis1), controller.startedDayReadings)
+        assertNull(originHolder.origin.value)
+    }
+
+    @Test
+    fun `GIVEN a chapter playing from another day WHEN opening it here THEN keeps where it came from`() = runTest {
+        // Given
+        prepareScenario(
+            rowIndex = 1,
+            session = listeningSession(
+                chapter = genesis2,
+                status = ListeningStatusModel.PLAYING,
+            ),
+        )
+        val origin = WatchListeningOriginModel(
+            day = otherDay,
+            rowIndex = 4,
+            segment = wholeChapterSegment(genesis2),
+        )
+        originHolder.set(origin)
+
+        // When
+        runCurrent()
+
+        // Then
+        assertNothingAsked()
+        assertEquals(origin, originHolder.origin.value)
+    }
+
+    @Test
+    fun `GIVEN the free chapter already used WHEN opening one from the reader THEN remembers nothing`() = runTest {
+        // Given
+        prepareScenario(
+            rowIndex = 1,
+            blockReason = ChapterListeningBlockReason.DAILY_LIMIT_REACHED,
+        )
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(genesis2), requestedChapters)
+        assertNull(originHolder.origin.value)
+    }
+
     private fun assertNothingAsked() {
         assertTrue(requestedChapters.isEmpty())
         assertTrue(controller.startedDayReadings.isEmpty())
@@ -1127,6 +1205,7 @@ internal class WatchListeningPresenterTest {
         markRequests = mutableListOf()
         openedDestinations = mutableListOf()
         trackedEvents = mutableListOf()
+        originHolder = WatchListeningOriginHolder()
         presenter = WatchListeningPresenter(
             day = openedDay,
             rowIndex = rowIndex,
@@ -1158,6 +1237,7 @@ internal class WatchListeningPresenterTest {
             },
             trackEvent = { name, params -> trackedEvents += name to params },
             getSelectedVersionId = { flowOf(VERSION_ID) },
+            watchListeningOriginHolder = originHolder,
             watchProStatusRepository = watchProStatusRepository,
             observeWatchPlan = { planFlow.filterNotNull() },
             booksRepository = FakeBooksRepository(

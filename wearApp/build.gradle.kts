@@ -183,6 +183,9 @@ dependencies {
     implementation(libs.androidx.wear.protolayout.material3)
     implementation(libs.androidx.wear.tiles)
 
+    // The way back to the player from the watch face and the recents
+    implementation(libs.androidx.wear.ongoing)
+
     // Background sync
     implementation(libs.androidx.work.runtime.ktx)
 

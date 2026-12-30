@@ -12,6 +12,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
@@ -21,6 +22,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.quare.bibleplanner.core.chapterlistening.R
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningRemoteCommand
+import org.koin.android.ext.android.getKoin
 import org.koin.android.ext.android.inject
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -29,6 +31,7 @@ internal class ChapterListeningService :
     MediaSessionService(),
     MediaSession.Callback {
     private val player: ListeningPlayer by inject()
+    private val extension: ListeningServiceExtension? by lazy { getKoin().getOrNull() }
     private val previousChapterCommand = SessionCommand(PREVIOUS_CHAPTER_ACTION, Bundle.EMPTY)
     private val nextChapterCommand = SessionCommand(NEXT_CHAPTER_ACTION, Bundle.EMPTY)
     private var mediaSession: MediaSession? = null
@@ -64,14 +67,14 @@ internal class ChapterListeningService :
     override fun onCreate() {
         super.onCreate()
         setMediaNotificationProvider(
-            DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_listening_notification) },
+            createNotificationProvider(),
         )
         mediaSession = MediaSession
             .Builder(this, player)
             .setId(SESSION_ID)
             .setCallback(this)
             .setMediaButtonPreferences(createButtons())
-            .apply { createLaunchIntent()?.let(::setSessionActivity) }
+            .apply { createSessionActivity()?.let(::setSessionActivity) }
             .build()
             .also(::addSession)
         player.addListener(buttonsListener)
@@ -206,6 +209,17 @@ internal class ChapterListeningService :
         .setCommand()
         .setSlots(slot)
         .build()
+
+    private fun createNotificationProvider(): MediaNotification.Provider = extension
+        ?.let { serviceExtension ->
+            ExtendedMediaNotificationProvider(
+                context = this,
+                extension = serviceExtension,
+            ).apply { setSmallIcon(R.drawable.ic_listening_notification) }
+        }?.let(::OngoingMediaNotificationProvider)
+        ?: DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_listening_notification) }
+
+    private fun createSessionActivity(): PendingIntent? = extension?.createSessionActivity() ?: createLaunchIntent()
 
     private fun createLaunchIntent(): PendingIntent? {
         val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return null

@@ -121,6 +121,8 @@ object WatchScreens {
         createHolder(
             bookId,
             episodeNumber,
+            // Why: shouldResume. The Apple Watch only opens an episode to listen to it.
+            true,
             getUiState = WatchEpisodePlayerPresenter::uiState,
             getUiAction = WatchEpisodePlayerPresenter::uiAction,
         )

@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
+import com.quare.bibleplanner.core.watch.domain.model.WatchNowPlayingModel
 import com.quare.bibleplanner.core.watch.presentation.episodelist.WatchEpisodeListUiAction
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiAction
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiState
@@ -28,7 +29,11 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-internal fun EpisodesRoot(backStack: NavBackStack<NavKey>) {
+internal fun EpisodesRoot(
+    backStack: NavBackStack<NavKey>,
+    nowPlaying: WatchNowPlayingModel?,
+    onNowPlayingClick: () -> Unit,
+) {
     val presenter = koinViewModel<WearEpisodesViewModel>().presenter
     val uiState by presenter.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(presenter) {
@@ -40,6 +45,7 @@ internal fun EpisodesRoot(backStack: NavBackStack<NavKey>) {
                     WearRoute.EpisodePlayer(
                         bookId = action.bookId,
                         episodeNumber = action.episodeNumber,
+                        shouldResume = true,
                     ),
                 )
             }
@@ -47,7 +53,9 @@ internal fun EpisodesRoot(backStack: NavBackStack<NavKey>) {
     }
     WearEpisodesScreen(
         uiState = uiState,
+        nowPlaying = nowPlaying,
         onEvent = presenter::onEvent,
+        onNowPlayingClick = onNowPlayingClick,
     )
 }
 
@@ -62,6 +70,7 @@ internal fun EpisodeListRoot(backStack: NavBackStack<NavKey>) {
                     WearRoute.EpisodePlayer(
                         bookId = action.bookId,
                         episodeNumber = action.episodeNumber,
+                        shouldResume = true,
                     ),
                 )
             }
@@ -81,7 +90,7 @@ internal fun EpisodePlayerRoot(
     // Why: the player goes on to the next episodes, and the system may close the app meanwhile: it reopens on the last one.
     var episodeNumber by rememberSaveable { mutableStateOf(route.episodeNumber) }
     val presenter = koinViewModel<WearEpisodePlayerViewModel> {
-        parametersOf(route.bookId, episodeNumber)
+        parametersOf(route.bookId, episodeNumber, route.shouldResume)
     }.presenter
     val uiState by presenter.uiState.collectAsStateWithLifecycle()
     val playerEpisodeNumber = (uiState as? WatchEpisodePlayerUiState.Player)?.episodeNumber

@@ -17,12 +17,14 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
+import com.quare.bibleplanner.core.watch.domain.model.WatchListeningOriginModel
 import com.quare.bibleplanner.core.watch.domain.model.toListeningSegment
 import com.quare.bibleplanner.core.watch.domain.repository.WatchProStatusRepository
 import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActive
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
+import com.quare.bibleplanner.core.watch.domain.usecase.WatchListeningOriginHolder
 import com.quare.bibleplanner.core.watch.presentation.getNextAfter
 import com.quare.bibleplanner.core.watch.presentation.trackAutomatically
 import kotlinx.coroutines.CoroutineScope
@@ -61,6 +63,7 @@ class WatchListeningPresenter internal constructor(
     private val openOnPhone: OpenOnPhone,
     private val trackEvent: TrackEvent,
     private val getSelectedVersionId: GetSelectedVersionIdFlow,
+    private val watchListeningOriginHolder: WatchListeningOriginHolder,
     watchProStatusRepository: WatchProStatusRepository,
     observeWatchPlan: ObserveWatchPlan,
     booksRepository: BooksRepository,
@@ -235,12 +238,19 @@ class WatchListeningPresenter internal constructor(
         chapter: ChapterLocationModel,
         rowSegment: ListeningSegmentModel?,
     ) {
-        if (rowSegment == null) {
+        if (rowIndex == null || rowSegment == null) {
             controller.startDayReading(
                 day = currentDay.listeningDay,
                 chapter = chapter,
             )
         } else {
+            watchListeningOriginHolder.set(
+                WatchListeningOriginModel(
+                    day = day,
+                    rowIndex = rowIndex,
+                    segment = rowSegment,
+                ),
+            )
             controller.startSegment(
                 segment = rowSegment,
                 shouldForceCanonOrder = false,

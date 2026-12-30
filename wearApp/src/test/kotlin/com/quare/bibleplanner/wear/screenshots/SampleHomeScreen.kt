@@ -22,12 +22,16 @@ internal fun SampleHomeScreen(
         when (drawnPage) {
             WearHomePage.TODAY -> WearTodayScreen(
                 uiState = sampleToday,
+                nowPlaying = null,
                 onEvent = {},
+                onNowPlayingClick = {},
             )
 
             WearHomePage.EPISODES -> WearEpisodesScreen(
                 uiState = createSampleEpisodes(tag),
+                nowPlaying = null,
                 onEvent = {},
+                onNowPlayingClick = {},
             )
         }
     }

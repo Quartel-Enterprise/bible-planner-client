@@ -20,4 +20,12 @@ data class ListeningSessionModel(
     // Why: a chapter still loading counts as playing, since it starts on its own once loaded.
     val isPlaying: Boolean
         get() = status == ListeningStatusModel.PLAYING || status == ListeningStatusModel.PREPARING
+
+    // Why: a session stopped at the free limit has nothing to go on with, and only a new request finds out it was lifted.
+    val isOver: Boolean
+        get() = when (status) {
+            ListeningStatusModel.FINISHED -> true
+            ListeningStatusModel.NEXT_LOCKED, ListeningStatusModel.LIMIT_REACHED -> finishedChapter == null
+            else -> false
+        }
 }

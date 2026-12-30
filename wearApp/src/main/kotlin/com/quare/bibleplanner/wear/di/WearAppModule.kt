@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.wear.di
 
+import com.quare.bibleplanner.core.chapterlistening.data.service.ListeningServiceExtension
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder
@@ -19,6 +20,8 @@ import com.quare.bibleplanner.wear.episodes.WearEpisodePlayerViewModel
 import com.quare.bibleplanner.wear.episodes.WearEpisodesViewModel
 import com.quare.bibleplanner.wear.glance.RefreshWearGlances
 import com.quare.bibleplanner.wear.listening.WearListeningViewModel
+import com.quare.bibleplanner.wear.nowplaying.WearListeningServiceExtension
+import com.quare.bibleplanner.wear.nowplaying.WearNowPlayingViewModel
 import com.quare.bibleplanner.wear.phone.OpenOnWearPhone
 import com.quare.bibleplanner.wear.phone.RequestWearPhoneApproval
 import com.quare.bibleplanner.wear.reader.WearChapterViewModel
@@ -40,6 +43,8 @@ internal val wearAppModule: Module = module {
     single<WatchAudioOutput> { WearAudioOutput(androidContext()) }
     single<KeepWatchAwake> { KeepWearAwake(androidContext()) }
     viewModel { WearConnectViewModel { scope -> get { parametersOf(scope) } } }
+    single<ListeningServiceExtension> { WearListeningServiceExtension(androidContext()) }
+    viewModel { WearNowPlayingViewModel { scope -> get { parametersOf(scope) } } }
     viewModel { WearTodayViewModel { scope -> get { parametersOf(scope) } } }
     single { RefreshWearGlances(androidContext(), get()) }
     single<ScheduleWatchSync> { ScheduleWearSync(androidContext()) }
@@ -56,8 +61,8 @@ internal val wearAppModule: Module = module {
     viewModel { WearBibleVersionViewModel { scope -> get { parametersOf(scope) } } }
     viewModel { WearEpisodesViewModel { scope -> get { parametersOf(scope) } } }
     viewModel { WearEpisodeListViewModel { scope -> get { parametersOf(scope) } } }
-    viewModel { (bookId: BookId, episodeNumber: Int) ->
-        WearEpisodePlayerViewModel { scope -> get { parametersOf(bookId, episodeNumber, scope) } }
+    viewModel { (bookId: BookId, episodeNumber: Int, shouldResume: Boolean) ->
+        WearEpisodePlayerViewModel { scope -> get { parametersOf(bookId, episodeNumber, shouldResume, scope) } }
     }
     viewModel { (bookId: BookId, chapterNumber: Int) ->
         WearChapterViewModel { scope -> get { parametersOf(bookId, chapterNumber, scope) } }

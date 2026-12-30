@@ -38,6 +38,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveEpisod
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveEpisodeShortcutKeys
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveEpisodeTheaterModeEnabled
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveIsChapterListeningEnabled
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveListeningAudioOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.RecordChapterListeningUnlock
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.RequestChapterListening
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.SetEpisodeAutoPlayEnabled
@@ -164,6 +165,7 @@ val chapterListeningModule = module {
             observeAuthenticatedUserId = get(),
         )
     }
+    factory { ObserveListeningAudioOwner { get<ListeningAudioFocus>().owner } }
     factory<IsListeningInProgress> {
         IsListeningInProgressUseCase(
             chapterState = get<ChapterListeningController>().state,

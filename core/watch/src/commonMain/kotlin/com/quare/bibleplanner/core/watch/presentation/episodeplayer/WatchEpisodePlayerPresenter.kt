@@ -55,8 +55,9 @@ import kotlinx.coroutines.withContext
 
 /*
  * Why: the shared player holds the session, so leaving this screen doesn't stop the episode, and opening it again on one
- * already loaded goes on with it. The next episode plays here too, so the screen follows its number, not the route's.
- * The countdown to it needs this screen, as on the phone: it is where the person sees it and can cancel it.
+ * already loaded goes on with it, still paused if the person only came back to it. The next episode plays here too, so
+ * the screen follows its number, not the route's. The countdown to it needs this screen, as on the phone: it is where
+ * the person sees it and can cancel it.
  */
 class WatchEpisodePlayerPresenter internal constructor(
     private val bookId: BookId,
@@ -73,6 +74,7 @@ class WatchEpisodePlayerPresenter internal constructor(
     private val openOnPhone: OpenOnPhone,
     private val trackEvent: TrackEvent,
     episodeNumber: Int,
+    shouldResume: Boolean,
 ) {
     val uiState: StateFlow<WatchEpisodePlayerUiState>
         field = MutableStateFlow<WatchEpisodePlayerUiState>(WatchEpisodePlayerUiState.Loading)
@@ -95,12 +97,6 @@ class WatchEpisodePlayerPresenter internal constructor(
     private val countdown = EpisodeCountdown(coroutineScope) { secondsLeft ->
         localState.update { state -> state.copy(countdownSeconds = secondsLeft) }
     }
-    private val loadedStatuses = setOf(
-        EpisodePlaybackStatusModel.PREPARING,
-        EpisodePlaybackStatusModel.PLAYING,
-        EpisodePlaybackStatusModel.PAUSED,
-        EpisodePlaybackStatusModel.INTERRUPTED,
-    )
 
     // Why: shared, since each collector registers its own callbacks with the system.
     private val isOutputReady: Flow<Boolean> = watchAudioOutput
@@ -121,7 +117,7 @@ class WatchEpisodePlayerPresenter internal constructor(
         coroutineScope.launch { closeWhenStopped() }
         coroutineScope.launch { countDownWhenFinished() }
         loadEpisodes()
-        start()
+        start(shouldResume)
     }
 
     fun onEvent(event: WatchEpisodePlayerUiEvent) {
@@ -260,10 +256,10 @@ class WatchEpisodePlayerPresenter internal constructor(
                 request = WatchEpisodeRequest.Loading,
             )
         }
-        start()
+        start(shouldResume = true)
     }
 
-    private fun start() {
+    private fun start(shouldResume: Boolean) {
         startJob?.cancel()
         startJob = coroutineScope.launch {
             if (findLoadedSessionOrNull() == null) {
@@ -271,7 +267,7 @@ class WatchEpisodePlayerPresenter internal constructor(
                 setRequest(requestAndPlay(episodes.filterNotNull().first()))
             } else {
                 setRequest(WatchEpisodeRequest.Started)
-                resume()
+                if (shouldResume) resume()
             }
         }
     }
@@ -329,7 +325,7 @@ class WatchEpisodePlayerPresenter internal constructor(
     private fun retry() {
         val hasFailedRequest = localState.value.request is WatchEpisodeRequest.Failed
         if (hasFailedRequest || episodes.value?.catalog is EpisodeCatalogModel.Failed) loadEpisodes()
-        start()
+        start(shouldResume = true)
     }
 
     private fun togglePlayPause() {
@@ -440,7 +436,7 @@ class WatchEpisodePlayerPresenter internal constructor(
         ?.takeIf { session -> session.isOf(localState.value.episodeNumber) }
 
     private fun findLoadedSessionOrNull(): EpisodePlaybackSessionModel? = findSessionOrNull()
-        ?.takeIf { session -> session.status in loadedStatuses }
+        ?.takeIf { session -> session.status.isLoaded }
 
     private fun EpisodePlaybackSessionModel.isOf(episodeNumber: Int): Boolean =
         bookId == this@WatchEpisodePlayerPresenter.bookId && episode == episodeNumber
