@@ -19,7 +19,7 @@ import com.quare.bibleplanner.android.designsystem.list.columnRowTraversal
 import com.quare.bibleplanner.android.designsystem.list.createColumnPlacements
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 
-private const val FOLD_COLUMN_COUNT = 2
+internal const val FOLD_COLUMN_COUNT = 2
 private val columnSpacing = 12.dp
 
 /*
@@ -45,7 +45,10 @@ internal fun <T> LazyListScope.columnRows(
                     index = index,
                     count = rows.size,
                 ),
-                Modifier,
+                Modifier.columnRowTraversal(
+                    sectionIndex = sectionIndex,
+                    readingIndex = index,
+                ),
             )
         }
         return

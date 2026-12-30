@@ -69,7 +69,7 @@ internal fun EpisodesListSkeleton(
             )
         } else {
             Row(horizontalArrangement = foldColumns.toArrangement()) {
-                repeat(2) {
+                repeat(FOLD_COLUMN_COUNT) {
                     SkeletonRowsColumn(
                         modifier = Modifier.weight(1f),
                         count = SERIES_ROW_COUNT,
