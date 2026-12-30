@@ -20,7 +20,7 @@ Right after a reading achievement crosses a milestone and the review policy allo
 
 ## Notes
 
-- Only fires when the native review flow actually launches; if the platform cannot show it (no in-app review on iOS/Desktop, no activity, or an API error on Android) nothing is recorded and the prompt can be retried at the next milestone.
+- Only fires when the native review flow actually launches; if the platform cannot show it (no activity or an API error on Android, an error of the Microsoft Store on Windows, or a Windows app not installed from its package) nothing is recorded and the prompt can be retried at the next milestone.
 - This is an automatic, contextual prompt — not the explicit "Rate the app" settings row. That row always leaves the app for the store and is tracked only by [profile_option_clicked](profile_option_clicked.md) with `option=rate_app`.
-- Reaching the review flow does **not** mean the user left a review — the OS review APIs never report whether the dialog was shown or acted upon.
+- Reaching the review flow does **not** mean the user left a review — Google's and Apple's review APIs never report whether the dialog was shown or acted upon. The Microsoft Store's tells whether it was shown, and only then does Windows fire this event, once the person closes the dialog, with a review or without one. Windows fires it only after 2.17.0.
 - The achievements that trigger it are themselves tracked by [reading_streak_milestone](reading_streak_milestone.md), [bible_progress_milestone](bible_progress_milestone.md) and [book_completed](book_completed.md).
