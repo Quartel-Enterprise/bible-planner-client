@@ -261,11 +261,8 @@ class ReadViewModel internal constructor(
         }
     }
 
-    private fun isShowingChapter(pending: PendingVerseFocusModel): Boolean =
-        (uiState.value.content as? ReadContentUiState.Success)
-            ?.chapters
-            .orEmpty()
-            .any { it.chapter.bookId == pending.bookId && it.chapter.chapterNumber == pending.chapterNumber }
+    private fun isShowingChapter(pending: PendingVerseFocusModel): Boolean = getLoadedChapters()
+        .any { it.chapter.bookId == pending.bookId && it.chapter.chapterNumber == pending.chapterNumber }
 
     private fun openChapterStudy(event: ReadUiEvent.OnChapterStudyClick) {
         if (isOpeningChapterStudy.value) return
@@ -366,7 +363,9 @@ class ReadViewModel internal constructor(
             )
 
             is ReadUiEvent.OnVersePick -> selectionHandler.pickVerse(
-                event = event,
+                chapter = event.chapter,
+                verseNumber = event.verseNumber,
+                pick = event.pick,
                 chapters = getLoadedChapters(),
             )
 

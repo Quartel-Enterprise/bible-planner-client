@@ -46,7 +46,7 @@ internal class FakeVerseSelectionStore {
     ) {
         selection.value = VerseSelection(
             chapter = chapter,
-            verseNumbers = verseNumbers,
+            verseNumbers = verseNumbers.sorted(),
             phrase = emptyList(),
         )
     }

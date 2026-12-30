@@ -16,7 +16,6 @@ import com.quare.bibleplanner.feature.read.presentation.model.PhraseHandle
 import com.quare.bibleplanner.feature.read.presentation.model.PhrasePromptsUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
-import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.VersePick
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
 import kotlinx.coroutines.CoroutineScope
@@ -78,18 +77,6 @@ internal class ReadSelectionHandler(
     }
 
     fun pickVerse(
-        event: ReadUiEvent.OnVersePick,
-        chapters: List<ReadChapterUiModel>,
-    ) {
-        pickVerse(
-            chapter = event.chapter,
-            verseNumber = event.verseNumber,
-            pick = event.pick,
-            chapters = chapters,
-        )
-    }
-
-    private fun pickVerse(
         chapter: ChapterRef,
         verseNumber: Int,
         pick: VersePick,

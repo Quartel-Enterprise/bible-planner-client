@@ -14,7 +14,6 @@ import com.quare.bibleplanner.feature.read.presentation.model.PhraseHandle
 import com.quare.bibleplanner.feature.read.presentation.model.PhrasePromptsUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
-import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.VerseHighlightRangeUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VersePick
 import com.quare.bibleplanner.feature.read.presentation.selection.ReadSelectionHandlerFactory
@@ -107,11 +106,9 @@ internal class ReadSelectionReader(
         shownChapters: List<ReadChapterUiModel> = chapters,
     ) {
         handler.pickVerse(
-            event = ReadUiEvent.OnVersePick(
-                chapter = pickedChapter,
-                verseNumber = verseNumber,
-                pick = pick,
-            ),
+            chapter = pickedChapter,
+            verseNumber = verseNumber,
+            pick = pick,
             chapters = shownChapters,
         )
     }

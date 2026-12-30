@@ -130,7 +130,13 @@ public sealed partial class ReaderPage
         {
             if (change.PropertyName == nameof(verse.Name)) ShowName();
         };
-        number.Click += async (_, _) => await Model.ClickVerseAsync(verse.Chapter, verse.Number, PickOf(_pressedWith));
+        number.Click += async (_, _) =>
+        {
+            var pick = PickOf(_pressedWith);
+            // Spent: a click no press came before (Narrator's, say) is no finger's.
+            _pressedWith = null;
+            await Model.ClickVerseAsync(verse.Chapter, verse.Number, pick);
+        };
     }
 
     private async void OnNoteClick(object sender, RoutedEventArgs e)
