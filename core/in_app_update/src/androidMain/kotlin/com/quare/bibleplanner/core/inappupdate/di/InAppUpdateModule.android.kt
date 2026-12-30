@@ -3,8 +3,10 @@ package com.quare.bibleplanner.core.inappupdate.di
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.quare.bibleplanner.core.inappupdate.AndroidInAppUpdater
+import com.quare.bibleplanner.core.inappupdate.AndroidObserveHasLeftApp
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.CheckForUpdate
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.CompleteUpdateInstall
+import com.quare.bibleplanner.core.inappupdate.domain.usecase.ObserveHasLeftApp
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.ObserveUpdateDownloadState
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.StartUpdate
 import org.koin.android.ext.koin.androidContext
@@ -27,6 +29,7 @@ internal actual val platformInAppUpdateModule: Module = module {
         val updater = get<AndroidInAppUpdater>()
         ObserveUpdateDownloadState { updater.downloadState }
     }
+    factory<ObserveHasLeftApp> { AndroidObserveHasLeftApp(context = androidContext()) }
     factory<CompleteUpdateInstall> {
         val updater = get<AndroidInAppUpdater>()
         CompleteUpdateInstall { updater.complete() }

@@ -95,9 +95,7 @@ internal open class ThrowingVerseDao : VerseDao {
         verseNumber: Int,
         isRead: Boolean,
         remoteUpdatedAt: Long,
-    ) {
-        error("Unexpected call")
-    }
+    ): Int = error("Unexpected call")
 
     override suspend fun cascadeChapterReadToVerses(
         bookId: String,

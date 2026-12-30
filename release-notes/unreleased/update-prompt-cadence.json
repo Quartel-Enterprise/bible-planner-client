@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["android", "ios"],
+      "text": {
+        "en": "The app now reminds you about a new version less often.",
+        "pt": "O app agora avisa sobre uma nova versão com menos frequência.",
+        "es": "La app ahora te avisa de una nueva versión con menos frecuencia."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["android"],
+      "text": {
+        "en": "A downloaded update now installs when you leave the app, without interrupting your reading or listening.",
+        "pt": "Uma atualização baixada agora é instalada quando você sai do app, sem interromper sua leitura nem o que você está ouvindo.",
+        "es": "Una actualización descargada ahora se instala cuando sales de la app, sin interrumpir tu lectura ni lo que estás escuchando."
+      }
+    }
+  ]
+}
