@@ -38,7 +38,7 @@ internal fun PlayPauseButton(
             modifier = Modifier.size(ringSize),
             contentAlignment = Alignment.Center,
         ) {
-            // Why: the time under the controls already says it to a screen reader.
+            // Why: a screen reader gets it from the line under the controls, with the time heard and the duration.
             CircularProgressIndicator(
                 progress = { style.fraction },
                 modifier = Modifier.size(ringSize).clearAndSetSemantics {},
@@ -50,8 +50,8 @@ internal fun PlayPauseButton(
             )
         }
 
-        PlayPauseStyle.Outlined -> Box(
-            modifier = Modifier.size(ringSize),
+        is PlayPauseStyle.Outlined -> Box(
+            modifier = if (style.isRingPlaceKept) Modifier.size(ringSize) else Modifier,
             contentAlignment = Alignment.Center,
         ) {
             OutlinedIconButton(

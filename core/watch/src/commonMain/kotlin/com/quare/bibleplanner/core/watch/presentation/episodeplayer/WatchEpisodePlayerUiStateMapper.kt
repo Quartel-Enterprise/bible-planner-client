@@ -134,6 +134,7 @@ internal class WatchEpisodePlayerUiStateMapper(
             isPlaying = session.isPlaying,
             positionSeconds = session.position.inWholeSeconds,
             durationSeconds = session.duration.inWholeSeconds,
+            progress = session.calculateProgress(),
             speed = playback.speed,
             sleepTimer = playback.sleepTimer.selectedOption,
             isCaptionShown = localState.isCaptionShown,
@@ -142,5 +143,15 @@ internal class WatchEpisodePlayerUiStateMapper(
             },
             chapterNumber = episode?.chapters?.first,
         )
+    }
+
+    // Why: from whole seconds, as the state's position, or it would change on every tick of the player.
+    private fun EpisodePlaybackSessionModel.calculateProgress(): Float {
+        val durationSeconds = duration.inWholeSeconds
+        return if (durationSeconds > 0) {
+            (position.inWholeSeconds.toFloat() / durationSeconds).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
     }
 }

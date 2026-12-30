@@ -42,6 +42,7 @@ internal fun PlayingEpisodeScreen(
             if (coverPainter == null) {
                 EpisodeItem(
                     state = state,
+                    isAmbient = isAmbient,
                     onEvent = onEvent,
                 )
             } else {
@@ -64,6 +65,7 @@ internal fun PlayingEpisodeScreen(
 @Composable
 private fun EpisodeItem(
     state: WatchEpisodePlayerUiState.Player,
+    isAmbient: Boolean,
     onEvent: (WatchEpisodePlayerUiEvent) -> Unit,
 ) {
     Column(
@@ -79,16 +81,14 @@ private fun EpisodeItem(
         if (state.isCaptionShown) EpisodeCaptionText(state.caption)
         EpisodePlaybackRow(
             isPlaying = state.isPlaying,
-            playPauseStyle = PlayPauseStyle.Filled,
+            playPauseStyle = if (isAmbient) {
+                PlayPauseStyle.Outlined(isRingPlaceKept = false)
+            } else {
+                PlayPauseStyle.Filled
+            },
             onEvent = onEvent,
         )
-        SecondaryText(
-            text = stringResource(
-                R.string.wear_episode_time,
-                DateUtils.formatElapsedTime(state.positionSeconds),
-                DateUtils.formatElapsedTime(state.durationSeconds),
-            ),
-        )
+        SecondaryText(text = state.getTimesLabel())
     }
 }
 
@@ -170,6 +170,13 @@ private fun TransformingLazyColumnScope.optionItems(
     }
     item { SecondaryText(text = stringResource(R.string.wear_listening_ai_voices)) }
 }
+
+@Composable
+internal fun WatchEpisodePlayerUiState.Player.getTimesLabel(): String = stringResource(
+    R.string.wear_episode_time,
+    DateUtils.formatElapsedTime(positionSeconds),
+    DateUtils.formatElapsedTime(durationSeconds),
+)
 
 @Composable
 private fun WatchEpisodePlayerUiState.Player.getPositionLabel(): String {

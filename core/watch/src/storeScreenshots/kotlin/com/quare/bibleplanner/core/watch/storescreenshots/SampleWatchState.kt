@@ -220,6 +220,7 @@ internal fun createSampleEpisodePlayer(tag: String): WatchEpisodePlayerUiState =
     isPlaying = true,
     positionSeconds = 96,
     durationSeconds = sampleGenesisEpisodes.first().seconds.toLong(),
+    progress = 96f / sampleGenesisEpisodes.first().seconds,
     speed = 1f,
     sleepTimer = ListeningSleepTimerOption.OFF,
     isCaptionShown = true,

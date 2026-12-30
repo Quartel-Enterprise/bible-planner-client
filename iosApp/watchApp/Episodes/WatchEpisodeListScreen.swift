@@ -11,12 +11,15 @@ struct WatchEpisodeListScreen: View {
             onAction: handle
         ) { uiState, presenter in
             content(uiState, onEvent: presenter.onEvent)
+                .navigationTitle { title(uiState) }
         }
-        .navigationTitle {
-            // The app's color is hard to read over the first series' cover.
-            Text(WatchText.text("all_episodes"))
-                .foregroundStyle(.white)
-        }
+    }
+
+    /// The app's color is hard to read over the first series' cover.
+    private func title(_ uiState: any WatchEpisodeListUiState) -> some View {
+        let isOverCover = (uiState as? WatchEpisodeListUiStateLoaded)?.series.first?.coverUrl != nil
+        return Text(WatchText.text("all_episodes"))
+            .foregroundStyle(isOverCover ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
     }
 
     @ViewBuilder private func content(
@@ -99,7 +102,7 @@ private struct WatchEpisodeSeriesSection: View {
             VStack { names }
                 .frame(maxWidth: .infinity, minHeight: coverHeight, alignment: .bottom)
                 .background(alignment: .bottom) {
-                    WatchCoverImage(cover: cover, width: coverWidth, topShade: isFirst ? 0.5 : 1)
+                    WatchCoverImage(cover: cover, width: coverWidth, topShade: isFirst ? WatchCoverImage.clockShade : 1)
                 }
         }
     }

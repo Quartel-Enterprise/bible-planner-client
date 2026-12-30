@@ -8,5 +8,7 @@ internal sealed interface PlayPauseStyle {
     ) : PlayPauseStyle
 
     // Why: for the always-on screen, where a filled button would stay lit for the whole episode.
-    data object Outlined : PlayPauseStyle
+    data class Outlined(
+        val isRingPlaceKept: Boolean,
+    ) : PlayPauseStyle
 }

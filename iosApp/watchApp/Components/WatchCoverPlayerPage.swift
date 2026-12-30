@@ -27,7 +27,7 @@ struct WatchCoverPlayerPage<Player: View, Options: View>: View {
                         WatchCoverImage(
                             cover: cover,
                             width: screen.size.width + insets.leading + insets.trailing,
-                            topShade: 0.5
+                            topShade: WatchCoverImage.clockShade
                         )
                         .opacity(coverOpacity)
                         .offset(y: -insets.top)

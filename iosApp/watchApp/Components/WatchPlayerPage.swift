@@ -50,6 +50,8 @@ struct WatchPlaybackControls: View {
     let isPlaying: Bool
     /// How much was heard, from 0 to 1, as a ring around the play button. Nil draws no ring.
     let progress: Double?
+    /// For the always-on screen, where a filled button would stay lit for the whole episode.
+    let isOutlined: Bool
     let back: Step
     let forward: Step
     let onPlayPause: () -> Void
@@ -62,7 +64,7 @@ struct WatchPlaybackControls: View {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                     .font(.title2)
                     .frame(width: 54, height: 54)
-                    .background(.quaternary, in: .circle)
+                    .background { playBackground }
                     .overlay { progressRing }
             }
             .accessibilityLabel(WatchText.text(isPlaying ? "listening_pause" : "listening_play"))
@@ -71,6 +73,14 @@ struct WatchPlaybackControls: View {
             stepButton(forward)
         }
         .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private var playBackground: some View {
+        if isOutlined {
+            Circle().strokeBorder(.quaternary, lineWidth: 1)
+        } else {
+            Circle().fill(.quaternary)
+        }
     }
 
     @ViewBuilder private var progressRing: some View {

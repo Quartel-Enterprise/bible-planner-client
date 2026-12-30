@@ -20,6 +20,7 @@ struct WatchListeningPlayerView: View {
             WatchPlaybackControls(
                 isPlaying: state.isPlaying,
                 progress: nil,
+                isOutlined: false,
                 back: .init(symbol: "backward.end.fill", label: "listening_previous_verse") {
                     onEvent(WatchListeningUiEventOnPreviousVerseClick.shared)
                 },

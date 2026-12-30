@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.wear.episodes
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,14 +18,14 @@ import androidx.wear.compose.material3.Text
 import coil3.compose.AsyncImagePainter
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiEvent
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiState
+import com.quare.bibleplanner.wear.component.COVER_CLOCK_SHADE_ALPHA
+import com.quare.bibleplanner.wear.component.COVER_TEXT_PADDING_FRACTION
 import com.quare.bibleplanner.wear.component.CoverImage
 import com.quare.bibleplanner.wear.component.PlayPauseStyle
 import com.quare.bibleplanner.wear.component.SecondaryText
 
 private const val TITLE_MAX_LINES = 2
-private const val TOP_SHADE_ALPHA = 0.5f
 private const val CAPTIONED_COVER_ALPHA = 0.55f
-private const val TEXT_PADDING_FRACTION = 0.1f
 private const val BOTTOM_PADDING_FRACTION = 0.04f
 
 /*
@@ -50,7 +49,7 @@ internal fun EpisodeCoverItem(
             CoverImage(
                 painter = coverPainter,
                 alpha = if (isCaptionShown) CAPTIONED_COVER_ALPHA else 1f,
-                topShadeAlpha = TOP_SHADE_ALPHA,
+                topShadeAlpha = COVER_CLOCK_SHADE_ALPHA,
             )
         }
         Column(
@@ -64,7 +63,7 @@ internal fun EpisodeCoverItem(
                 alignment = Alignment.Bottom,
             ),
         ) {
-            Box(modifier = Modifier.padding(horizontal = screenWidth * TEXT_PADDING_FRACTION)) {
+            Box(modifier = Modifier.padding(horizontal = screenWidth * COVER_TEXT_PADDING_FRACTION)) {
                 if (isCaptionShown) {
                     EpisodeCaptionText(state.caption)
                 } else {
@@ -80,20 +79,14 @@ internal fun EpisodeCoverItem(
             EpisodePlaybackRow(
                 isPlaying = state.isPlaying,
                 playPauseStyle = if (isAmbient) {
-                    PlayPauseStyle.Outlined
+                    PlayPauseStyle.Outlined(isRingPlaceKept = true)
                 } else {
-                    PlayPauseStyle.WithProgress(state.calculateProgress())
+                    PlayPauseStyle.WithProgress(state.progress)
                 },
                 onEvent = onEvent,
             )
             // Why: the always-on screen is redrawn once a minute, so its time would be wrong; its line stays taken.
-            SecondaryText(text = if (isAmbient) "" else DateUtils.formatElapsedTime(state.positionSeconds))
+            SecondaryText(text = if (isAmbient) "" else state.getTimesLabel())
         }
     }
-}
-
-private fun WatchEpisodePlayerUiState.Player.calculateProgress(): Float = if (durationSeconds > 0) {
-    (positionSeconds.toFloat() / durationSeconds).coerceIn(0f, 1f)
-} else {
-    0f
 }
