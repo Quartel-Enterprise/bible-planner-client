@@ -81,6 +81,14 @@ public sealed class HelpModelTests
     }
 
     [Fact]
+    public void Says_nothing_changed_when_the_later_versions_have_no_notes()
+    {
+        _notes.Update(new ReleaseNotesState(ReleaseNotesContent.Empty, [], null, []));
+
+        Assert.Equal("Nothing has changed in Bible Planner for Windows since its first version.", _notes.Notice);
+    }
+
+    [Fact]
     public async Task Keeps_the_tab_picked_until_its_versions_come()
     {
         _notes.Update(Notes);

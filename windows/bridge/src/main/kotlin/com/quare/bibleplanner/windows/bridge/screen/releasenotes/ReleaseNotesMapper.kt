@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.releasenotes
 
 import com.quare.bibleplanner.feature.releasenotes.presentation.mapper.toVisibleNotes
+import com.quare.bibleplanner.feature.releasenotes.presentation.model.ReleaseNotesTab
 import com.quare.bibleplanner.feature.releasenotes.presentation.model.ReleaseNotesUiAction
 import com.quare.bibleplanner.feature.releasenotes.presentation.model.ReleaseNotesUiEvent
 import com.quare.bibleplanner.feature.releasenotes.presentation.model.ReleaseNotesUiState
@@ -9,13 +10,16 @@ import com.quare.bibleplanner.windows.bridge.screen.account.toState
 import com.quare.bibleplanner.windows.bridge.screen.help.LinkAction
 
 internal class ReleaseNotesMapper {
-    fun mapState(state: ReleaseNotesUiState): ReleaseNotesState = when (state) {
+    fun mapState(
+        state: ReleaseNotesUiState,
+        isFirstVersion: Boolean,
+    ): ReleaseNotesState = when (state) {
         ReleaseNotesUiState.Loading -> createEmpty(ReleaseNotesContent.Loading)
 
         ReleaseNotesUiState.Error -> createEmpty(ReleaseNotesContent.Failed)
 
         is ReleaseNotesUiState.Success -> if (state.hasNoReleases()) {
-            createEmpty(ReleaseNotesContent.FirstVersion)
+            createEmpty(if (isFirstVersion) ReleaseNotesContent.FirstVersion else ReleaseNotesContent.Empty)
         } else {
             mapLoaded(state)
         }
@@ -37,7 +41,10 @@ internal class ReleaseNotesMapper {
 
     private fun mapLoaded(state: ReleaseNotesUiState.Success): ReleaseNotesState = ReleaseNotesState(
         content = ReleaseNotesContent.Loaded,
-        tabs = state.availableTabs,
+        // Why: with a single version to tell, that tab would open on nothing.
+        tabs = state.availableTabs.filter { tab ->
+            tab != ReleaseNotesTab.PAST_VERSIONS || state.pastReleases.isNotEmpty()
+        },
         tab = state.currentTab,
         releases = state.toVisibleNotes().map(::mapRelease),
     )

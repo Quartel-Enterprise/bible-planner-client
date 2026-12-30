@@ -123,6 +123,37 @@ internal class PlatformVersionsFilterTest {
         }
     }
 
+    @Test
+    fun `GIVEN Windows WHEN asking for the first version THEN only the first and what came before it are`() {
+        // Given
+        prepareScenario(
+            platform = Platform.Desktop.Windows,
+            firstWindowsVersion = "2.20.0",
+        )
+        val versions = listOf("2.19.0", "2.20.0", "2.20.1")
+
+        // When
+        val answers = versions.map(versionsFilter::isFirstVersion)
+
+        // Then
+        assertEquals(listOf(true, true, false), answers)
+    }
+
+    @Test
+    fun `GIVEN no version published on Windows WHEN asking for the first version THEN any is`() {
+        // Given
+        prepareScenario(
+            platform = Platform.Desktop.Windows,
+            firstWindowsVersion = null,
+        )
+
+        // When
+        val isFirstVersion = versionsFilter.isFirstVersion("2.20.0")
+
+        // Then
+        assertEquals(true, isFirstVersion)
+    }
+
     private fun notesOf(vararg versions: String): List<ReleaseNoteModel> = versions.map { version ->
         ReleaseNoteModel(
             version = version,

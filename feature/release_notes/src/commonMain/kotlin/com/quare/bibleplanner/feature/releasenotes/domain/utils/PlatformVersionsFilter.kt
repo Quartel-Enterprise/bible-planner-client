@@ -18,6 +18,9 @@ class PlatformVersionsFilter(
         notes
     }
 
+    // Why: whether the page may say so. A later version can have no notes for Windows, and isn't the first one.
+    fun isFirstVersion(version: String = installedVersion): Boolean = !isAfterFirstWindowsVersion(version)
+
     private fun isAfterFirstWindowsVersion(version: String): Boolean =
         firstWindowsVersion != null && VersionComparator.compare(version, firstWindowsVersion) > 0
 }

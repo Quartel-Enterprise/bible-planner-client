@@ -23,7 +23,7 @@ public sealed class ReleaseNotesPageModel(Func<object, Task> send) : Observable
 
     public bool IsLoading { get => _isLoading; private set => Set(ref _isLoading, value); }
 
-    /// <summary>Why there are none: they failed, or this is the first version. Empty when there are some.</summary>
+    /// <summary>Why there are none: they failed, this is the first version, or the later ones changed nothing here. Empty when there are some.</summary>
     public string Notice { get => _notice; private set => Set(ref _notice, value); }
 
     public IReadOnlyList<string> Tabs { get => _tabs; private set => Set(ref _tabs, value); }
@@ -65,6 +65,7 @@ public sealed class ReleaseNotesPageModel(Func<object, Task> send) : Observable
         {
             ReleaseNotesContent.Failed => strings.Get("release_notes_error_loading"),
             ReleaseNotesContent.FirstVersion => strings.Get("windows_release_notes_first_version"),
+            ReleaseNotesContent.Empty => strings.Get("windows_release_notes_empty"),
             _ => "",
         };
         string[] tabs = [.. state.Tabs.Select(tab => strings.Get(tab switch
