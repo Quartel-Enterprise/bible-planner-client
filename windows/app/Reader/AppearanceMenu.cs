@@ -52,7 +52,7 @@ public sealed partial class AppearanceMenu : IRouteOverlay
                     _fonts,
                     Describe(_ruler, "reader_appearance_ruler_description_wide"),
                     Describe(_vertical, "reader_appearance_vertical_reading_description"),
-                    Describe(_noteIcon, "reader_appearance_note_icon_description"),
+                    Describe(_noteIcon, "windows_note_icon_description"),
                 },
             },
         };

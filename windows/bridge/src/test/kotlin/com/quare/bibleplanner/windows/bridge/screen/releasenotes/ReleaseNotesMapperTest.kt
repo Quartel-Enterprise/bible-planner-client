@@ -22,7 +22,7 @@ internal class ReleaseNotesMapperTest {
         val states = listOf(ReleaseNotesUiState.Loading, ReleaseNotesUiState.Error)
 
         // When
-        val mapped = states.map(mapper::mapState)
+        val mapped = states.map(::mapState)
 
         // Then
         assertEquals(
@@ -39,12 +39,74 @@ internal class ReleaseNotesMapperTest {
     }
 
     @Test
+    fun `GIVEN no version to tell on the first version WHEN mapping the state THEN says it is the first one`() {
+        // Given
+        val state = noReleasesState()
+
+        // When
+        val mapped = mapState(state)
+
+        // Then
+        assertEquals(
+            ReleaseNotesState(
+                content = ReleaseNotesContent.FirstVersion,
+                tabs = emptyList(),
+                tab = null,
+                releases = emptyList(),
+            ),
+            mapped,
+        )
+    }
+
+    @Test
+    fun `GIVEN no version to tell on a later version WHEN mapping the state THEN says there is nothing to tell`() {
+        // Given
+        val state = noReleasesState()
+
+        // When
+        val mapped = mapState(
+            state = state,
+            isFirstVersion = false,
+        )
+
+        // Then
+        assertEquals(ReleaseNotesContent.Empty, mapped.content)
+    }
+
+    @Test
+    fun `GIVEN a single version to tell WHEN mapping the state THEN leaves the past versions tab out`() {
+        // Given
+        val state = successState(currentTab = ReleaseNotesTab.LATEST).copy(pastReleases = emptyList())
+
+        // When
+        val mapped = mapState(state)
+
+        // Then
+        assertEquals(listOf(ReleaseNotesTab.LATEST, ReleaseNotesTab.UPCOMING), mapped.tabs)
+    }
+
+    @Test
+    fun `GIVEN the past versions tab and no past version WHEN mapping the state THEN shows the latest one`() {
+        // Given
+        val state = successState(currentTab = ReleaseNotesTab.PAST_VERSIONS).copy(pastReleases = emptyList())
+
+        // When
+        val mapped = mapState(state)
+
+        // Then
+        assertEquals(
+            Pair(ReleaseNotesTab.LATEST, listOf("2.18.0")),
+            Pair(mapped.tab, mapped.releases.map(ReleaseState::version)),
+        )
+    }
+
+    @Test
     fun `GIVEN the latest tab WHEN mapping the state THEN has the tabs and only the latest version`() {
         // Given
         val state = successState(currentTab = ReleaseNotesTab.LATEST)
 
         // When
-        val mapped = mapper.mapState(state)
+        val mapped = mapState(state)
 
         // Then
         assertEquals(
@@ -76,7 +138,7 @@ internal class ReleaseNotesMapperTest {
         val state = successState(currentTab = ReleaseNotesTab.UPCOMING)
 
         // When
-        val mapped = mapper.mapState(state)
+        val mapped = mapState(state)
 
         // Then
         assertEquals(ReleaseNotesTab.UPCOMING, mapped.tab)
@@ -100,7 +162,7 @@ internal class ReleaseNotesMapperTest {
         val state = successState(currentTab = ReleaseNotesTab.PAST_VERSIONS)
 
         // When
-        val mapped = mapper.mapState(state)
+        val mapped = mapState(state)
 
         // Then
         assertEquals(ReleaseNotesTab.PAST_VERSIONS, mapped.tab)
@@ -139,7 +201,7 @@ internal class ReleaseNotesMapperTest {
         )
 
         // When
-        val tabs = mapper.mapState(state).tabs
+        val tabs = mapState(state).tabs
 
         // Then
         assertEquals(listOf(ReleaseNotesTab.PAST_VERSIONS), tabs)
@@ -189,6 +251,22 @@ internal class ReleaseNotesMapperTest {
         version = version,
         changes = listOf("A change of $version", "Another change"),
         dateRepresentation = dateRepresentation,
+    )
+
+    private fun mapState(
+        state: ReleaseNotesUiState,
+        isFirstVersion: Boolean = true,
+    ): ReleaseNotesState = mapper.mapState(
+        state = state,
+        isFirstVersion = isFirstVersion,
+    )
+
+    private fun noReleasesState(): ReleaseNotesUiState.Success = ReleaseNotesUiState.Success(
+        latestRelease = null,
+        upcomingReleases = emptyList(),
+        pastReleases = emptyList(),
+        currentTab = ReleaseNotesTab.LATEST,
+        availableTabs = listOf(ReleaseNotesTab.PAST_VERSIONS, ReleaseNotesTab.LATEST),
     )
 
     private fun successState(currentTab: ReleaseNotesTab): ReleaseNotesUiState.Success = ReleaseNotesUiState.Success(

@@ -51,7 +51,7 @@
 "connect_failed_title" = "Não foi possível conectar";
 "connect_failed_note" = "Algo deu errado. Tente de novo.";
 "session_ended_title" = "Você saiu da conta";
-"session_ended_note" = "Os dados deste relógio foram apagados.";
+"session_ended_note" = "Os dados deste relógio foram excluídos.";
 "connect_again" = "Conectar de novo";
 "read_on_iphone" = "Ler no iPhone";
 "open_on_iphone" = "Abra o Bible Planner no iPhone";

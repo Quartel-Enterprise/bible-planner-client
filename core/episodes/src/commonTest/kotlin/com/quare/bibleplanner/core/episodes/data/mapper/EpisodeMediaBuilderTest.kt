@@ -33,6 +33,7 @@ internal class EpisodeMediaBuilderTest {
         assertEquals(
             EpisodeFileUrlsModel(
                 audio = "$BASE_URL/en/audio.m4a",
+                thumbnail = null,
                 others = listOf("$BASE_URL/images/lamp.webp"),
             ),
             urls,
@@ -40,7 +41,7 @@ internal class EpisodeMediaBuilderTest {
     }
 
     @Test
-    fun `GIVEN a media block WHEN building the file URLs THEN lists subtitles thumbnail and images from it`() {
+    fun `GIVEN a media block WHEN building the file URLs THEN lists its files with the thumbnail apart`() {
         // Given
         val dto = timeline(
             media = """{"audio": "episode.mp3", "subtitles": "captions.vtt", "thumbnail": "thumb.jpg", """ +
@@ -58,9 +59,9 @@ internal class EpisodeMediaBuilderTest {
         assertEquals(
             EpisodeFileUrlsModel(
                 audio = "$BASE_URL/en/episode.mp3",
+                thumbnail = "$BASE_URL/en/thumb.jpg",
                 others = listOf(
                     "$BASE_URL/en/captions.vtt",
-                    "$BASE_URL/en/thumb.jpg",
                     "$BASE_URL/pictures/lamp.jpg",
                 ),
             ),

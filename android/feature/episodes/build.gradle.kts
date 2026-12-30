@@ -18,6 +18,8 @@ dependencies {
     implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.androidx.lifecycle.runtimeCompose)
     implementation(libs.coil.compose)
+
+    testImplementation(libs.kotlin.test.junit)
 }
 
 configurePlayStoreScreenshots()

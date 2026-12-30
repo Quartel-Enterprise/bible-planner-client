@@ -1,4 +1,4 @@
-import type { EpisodesMessages } from '@/i18n/messages'
+import { INTRODUCTION, type EpisodesMessages } from '@/i18n/messages'
 import type { EpisodeBook, EpisodePart, EpisodeRow, EpisodesContinue } from './model'
 
 /** "Continue · Ep. 3", "Start · Ep. 1" or "Listen again", by the kind the ViewModel picked. */
@@ -26,7 +26,7 @@ export function suggestionTitle(episode: EpisodesContinue, strings: EpisodesMess
 
 /** The card's book; every introduction has the same title, so the book says it is one. */
 export function suggestionBook(episode: EpisodesContinue, strings: EpisodesMessages): string {
-  return episode.episodeNumber === 0 ? `${episode.bookName} · ${strings.partIntroduction}` : episode.bookName
+  return episode.episodeNumber === INTRODUCTION ? `${episode.bookName} · ${strings.partIntroduction}` : episode.bookName
 }
 
 /** "Start · Free · 4 min" for a free episode not started, else the continue button's label. */

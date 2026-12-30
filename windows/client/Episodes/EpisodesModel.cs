@@ -206,7 +206,8 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
         CanContinue = episode is not null;
         if (episode is null) return;
         ContinueTitle = episode.Title;
-        ContinuePlace = EpisodeTexts.SuggestionPlaceOf(episode, texts.Strings);
+        // Every introduction has the same title, so the place says which series it opens.
+        ContinuePlace = EpisodeTexts.PlaceOf(episode.BookName, episode.EpisodeNumber, texts.Strings);
         ContinueReason = EpisodeTexts.SuggestionOf(episode, texts.Strings);
         About = EpisodeTexts.AboutOf(episode, texts.Strings);
         ContinueText = EpisodeTexts.ActionOf(episode, texts.Strings);

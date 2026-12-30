@@ -38,7 +38,7 @@ public sealed partial class PhotoSourceDialog : RouteDialog
         _options = new StackPanel
         {
             Spacing = 8,
-            Children = { _provider, OptionButton.Create("\uE8B9", strings.Get("edit_profile_photo_gallery"), "", PickAsync), _remove },
+            Children = { _provider, OptionButton.Create("\uE8B9", strings.Get("windows_photo_from_pc"), "", PickAsync), _remove },
         };
         Content = new StackPanel { Spacing = 12, MinWidth = 320, Children = { _photo, _error, _options } };
     }

@@ -15,6 +15,24 @@ struct SkeletonBlock: View {
     }
 }
 
+/// A line of text while it loads: a share of the width its column gives it.
+///
+/// Why not `containerRelativeFrame`: in a scroll view its container is the scroll view, whose first width the line
+/// would keep as the column narrows.
+struct SkeletonLine: View {
+    let fraction: CGFloat
+    let height: CGFloat
+    var cornerRadius: CGFloat = 8
+
+    var body: some View {
+        GeometryReader { proxy in
+            SkeletonBlock(height: height, cornerRadius: cornerRadius)
+                .frame(width: proxy.size.width * fraction)
+        }
+        .frame(height: height)
+    }
+}
+
 /// A screen while its content loads: its skeleton blocks in a readable column on the grouped background, labelled once
 /// for VoiceOver. The skeleton holds the loaded content's place, so a screen whose content pads differently or sits
 /// on a sheet's own background says so.

@@ -13,22 +13,24 @@ namespace BiblePlanner.App.Studies;
 /// <summary>The study of a day's passages: a summary, its context and questions about it.</summary>
 public sealed partial class DayStudyPage : UserControl, IRoutePage
 {
-    private readonly Action<string> _showNotice;
+    private readonly Action<AppNotice> _showNotice;
     private readonly PageDialogs _own;
     private readonly PendingStudyView _pending;
     private readonly Action<AiReport, AiReportStep> _tellReport;
+    private readonly TextFocus _textFocus;
     private AppStrings _strings;
 
     public DayStudyPage(
         Func<object, Task> send,
         DialogQueue dialogs,
         Action<AiReport, AiReportStep> tellReport,
-        Action<string> showNotice,
+        Action<AppNotice> showNotice,
         AppTexts texts)
     {
         (_own, _showNotice, _tellReport, _strings) = (new PageDialogs(dialogs), showNotice, tellReport, texts.Strings);
         Model = new DayStudyPageModel(send);
         InitializeComponent();
+        _textFocus = new TextFocus(this, Scroller, TextFocusLine, () => PageTitle.Text);
         PendingHost.Content = _pending = new PendingStudyView(Model.Pending, Model.OpenAsync, Model.RetryAsync);
         ApplyTexts(texts);
         Model.PropertyChanged += (_, change) =>
@@ -58,13 +60,14 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
         AutomationProperties.SetName(ReportButton, ReportText.Text);
         _pending.ApplyTexts(_strings);
         Model.UpdateTexts(texts);
+        _textFocus.Rename();
     }
 
     public async void Update(DayStudyState state) => await Model.UpdateAsync(state);
 
     public void Handle(StudyNotice notice)
     {
-        if (notice.Text(_strings) is { } text) _showNotice(text);
+        if (notice.ToNotice(_strings) is { } shown) _showNotice(shown);
     }
 
     public void Leave() => _own.Close();
@@ -82,6 +85,7 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
         FactsCard.Visibility = Visible.WithItems(study.Facts.Count);
         Questions.ItemsSource = study.Questions;
         Tabs.SelectedItem = SummaryTab;
+        _textFocus.WantOnce();
     }
 
     private async void OnAskAiClick(object sender, RoutedEventArgs e) => await Model.AskAiAsync();

@@ -325,7 +325,7 @@ describe('SubscriptionDetailsContent', () => {
 
     expect(
       screen.getByRole('dialog', { name: 'Assinatura' }).textContent,
-    ).toContain('Pro / Plano Mensal')
+    ).toContain('Pro / Plano mensal')
     expect(
       screen.getByRole('button', { name: 'Mudar para o anual' }),
     ).toBeTruthy()

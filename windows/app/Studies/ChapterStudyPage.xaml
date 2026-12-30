@@ -105,7 +105,10 @@
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             IsTabStop="False" />
-        <ScrollViewer Grid.Row="1" Visibility="{x:Bind app:Visible.With(Model.Study), Mode=OneWay}">
+        <ScrollViewer
+            x:Name="Scroller"
+            Grid.Row="1"
+            Visibility="{x:Bind app:Visible.With(Model.Study), Mode=OneWay}">
             <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->
             <Grid>
                 <StackPanel
@@ -215,5 +218,9 @@
                 </StackPanel>
             </Grid>
         </ScrollViewer>
+        <Border
+            x:Name="TextFocusLine"
+            Grid.Row="1"
+            Style="{StaticResource TextFocusLineStyle}" />
     </Grid>
 </UserControl>

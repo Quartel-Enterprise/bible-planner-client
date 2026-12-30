@@ -1,3 +1,4 @@
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Localization;
 
 namespace BiblePlanner.Client.Studies;
@@ -7,11 +8,11 @@ namespace BiblePlanner.Client.Studies;
 public sealed record StudyNotice(string Type, int Count = 0)
 {
     /// <summary>Null for one this version doesn't know.</summary>
-    public string? Text(AppStrings strings) => Type switch
+    public AppNotice? ToNotice(AppStrings strings) => Type switch
     {
-        "offline" => strings.Get("day_study_card_offline"),
-        "limitReached" => strings.Get("day_study_limit_reached"),
-        "wait" => strings.GetPlural("day_study_wait_for_generations", Count),
+        "offline" => AppNotice.Error(strings.Get("day_study_card_offline")),
+        "limitReached" => AppNotice.Information(strings.Get("day_study_limit_reached")),
+        "wait" => AppNotice.Information(strings.GetPlural("day_study_wait_for_generations", Count)),
         _ => null,
     };
 }

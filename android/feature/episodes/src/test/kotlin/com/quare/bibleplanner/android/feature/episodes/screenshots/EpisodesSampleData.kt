@@ -349,7 +349,7 @@ private val SampleEpisode.rowMinutes: Int get() = (seconds + SECONDS_PER_MINUTE 
 // Why: whole minutes, as the app's next-episode card shows a length (EpisodePlayerUiStateMapper).
 private val SampleEpisode.wholeMinutes: Int get() = seconds / SECONDS_PER_MINUTE
 
-// Why: a scene with no words on it, since an episode's own thumbnail carries its title in one language.
+// Why: a scene with no words on it, since a painted thumbnail carries its title in one language.
 private fun SampleEpisode.toRow(
     number: Int,
     locale: String,

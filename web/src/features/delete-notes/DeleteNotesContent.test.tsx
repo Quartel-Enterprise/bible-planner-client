@@ -49,7 +49,7 @@ describe('DeleteNotesContent', () => {
       </I18nProvider>,
     )
 
-    expect(screen.getByRole('alertdialog', { name: 'Excluir Notas' })).toBeTruthy()
+    expect(screen.getByRole('alertdialog', { name: 'Excluir anotações' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Excluir' })).toBeTruthy()
   })
 })

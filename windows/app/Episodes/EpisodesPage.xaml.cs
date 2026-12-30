@@ -40,7 +40,7 @@ public sealed partial class EpisodesPage : UserControl
     }
 
     /// <summary>What the shared code tells once, for the window to show.</summary>
-    public event Action<string>? Notified;
+    public event Action<AppNotice>? Notified;
 
     public EpisodesModel Model { get; }
 
@@ -83,7 +83,7 @@ public sealed partial class EpisodesPage : UserControl
 
     public void Handle(EpisodeNotice notice)
     {
-        if (Texts is { } texts) Notified?.Invoke(notice.TextOf(texts.Strings));
+        if (Texts is { } texts) Notified?.Invoke(notice.ToNotice(texts.Strings));
     }
 
     private void ShowOptions()

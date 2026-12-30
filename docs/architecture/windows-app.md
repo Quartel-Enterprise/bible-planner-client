@@ -18,6 +18,11 @@ The texts are Android's `strings.xml` files, linked into `windows/client`, so ea
 screen links its feature's file in `BiblePlanner.Client.csproj`. Texts only Windows has go in `windows/client/Strings`, in
 the same format, which `scripts/check_translations.py` checks too.
 
+Android's texts that say to tap, to hold or to pick from the gallery, or that call this computer an "aparelho", get a version of
+their own there, in all three languages even when only one of them says so ("THIS DEVICE" is "ESTE APARELHO" in Portuguese, so
+Windows says "THIS PC"). The ones about any of the person's devices stay Android's, and so does "this device" where no language
+calls this computer an "aparelho".
+
 The reader's fonts are Android's files too, linked in `BiblePlanner.App.csproj`. `ReaderFonts` names each family as the file
 does, which for a variable font may be the name of one of its weights: any other name falls back to the system's font with no error.
 
@@ -165,6 +170,15 @@ session closes the login entry, wherever it is in the stack. Closing the dialog 
 ViewModel, which stops waiting. supabase-kt keeps the session in Java's preferences, which Windows has in the registry
 (`HKCU\Software\JavaSoft\Prefs`), not in `APPDATA`: a run pointed at another folder still shares it.
 
+"Open again" opens that same page, for one closed by accident. Its address carries the sign-in, so it never goes to the log.
+
+### Notices
+
+What the app says for a moment at the bottom of its window is an `AppNotice`, whose kind picks its icon: an error for what the
+person asked for and failed, being offline included, a success for what was done, and information for the rest. So is a refusal
+that nothing went wrong in: a limit reached, a wait, or a payment canceled or that may still go through. The client picks the
+kind along with the text.
+
 ### The profile's photo
 
 Java reads neither WebP nor HEIC, nor how a phone was held (the EXIF turn), so `PhotoFile` reads the picked photo with Windows and
@@ -235,6 +249,20 @@ The text goes along with the voice while its verse is in view. A scroll that lea
 An automated run (`BIBLE_PLANNER_TEST_AREA`) is muted and leaves the media controls alone. It still spends the account's free
 chapter: to look at the screens, put a made-up session in place of the bridge's.
 
+### The first reading
+
+Who never downloaded a version and opens a chapter gets the selected one downloaded by itself, with a line that says so. Only
+this app does it (`windowsReaderModule`); the others wait for a tap. A version paused or stopped still has its download in
+progress, and one deleted leaves a mark on the device (`DeletedVersionRepository`), so neither starts again unasked
+(`ObserveReadingBibleUseCase`). Right after a sign-in it waits up to 15 seconds for the account's data, which may bring another
+version.
+
+Without a connection a download keeps trying for minutes before it stops, and the network's state says little here, where a
+virtual adapter counts as one. So the page goes by the progress: after eight seconds with none, or twenty before
+the first chapter, which takes longer to prepare, it says the download stopped, and offers to try again, which starts it over,
+or to choose another version. A first run offline doesn't even have the list of versions: trying again loads it first
+(`ReadVersionDownloader`).
+
 ### The reading ruler
 
 `ReadingRuler` draws over the text what the wide readers of the other apps do: two shades with a lit band between them,
@@ -244,13 +272,15 @@ turned on in the reader's appearance menu and off there or from its buttons; the
 
 ### The keyboard and the controls
 
-The reader gives its text the focus once it loads, or the keys would go to the first button of its bar. The text
-draws a line at its top for who uses the keyboard, instead of an outline around the page (`UseSystemFocusVisuals` is off), and takes
-the space bar only while it has the focus itself, so the numbers, the sliders and the ruler keep their keys. The other pages with a
-long text (the studies, the legal texts, the release notes) don't do it yet.
+A page with a long text (the reader, the studies, the legal texts, the release notes) gives it the focus once it loads, with
+`TextFocus`, or the keys that scroll would go to the page's first button. The text draws a line at its top for who uses the keyboard,
+instead of an outline around the page (`UseSystemFocusVisuals` is off), and takes the space bar only while it has the focus itself, so
+the numbers, the sliders and the ruler keep their keys. The reader takes it again with each chapter it loads in view; the other pages
+only the first time, so a text that comes again leaves the focus where it is.
 
-`ContentDialog` gives the focus to the first thing inside it, whatever `DefaultButton` says. One with a link or a button in its content
-keeps it out of the tab order until something has the focus, as `CompletionDialog` does.
+`ContentDialog` gives the focus to the first thing inside it, whatever `DefaultButton` says. A `RouteDialog` with a link or a button in
+its content that must not be pressed as it opens names it in `PassFirstFocusOver`, which keeps it out of the tab order until something
+has the focus.
 
 A button whose content is a panel has no name for a screen reader: give it `AutomationProperties.Name`. One with only an icon is at
 least 32x32, which `RowButtonStyle` sees to: with another style it sets `MinHeight` itself.
@@ -358,7 +388,8 @@ The release notes and the legal texts are pages, and support, connecting a watch
 flattens a legal text's blocks in one shape (`LegalBlockState`), which `LegalBlocks` draws, and a link goes back to it as it
 came. The app opens the links, the email app and the clipboard itself. The login dialog's two legal links still open on the
 site, since a page would open under it. The release notes leave the Mac's own out (`PlatformReleaseNotesMapper`,
-`SavedReleaseNotesMapper`).
+`SavedReleaseNotesMapper`) and start after the first version for Windows (`PlatformVersionsFilter`); while there is none after
+it, the page says so.
 
 ### The reading reminder
 

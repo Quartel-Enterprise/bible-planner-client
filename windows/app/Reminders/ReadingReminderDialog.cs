@@ -34,7 +34,7 @@ public sealed partial class ReadingReminderDialog : RouteDialog
         _blocked = new StackPanel
         {
             Spacing = 8,
-            Children = { new TextBlock { Text = strings.Get("reading_reminder_blocked"), TextWrapping = TextWrapping.Wrap }, settings },
+            Children = { new TextBlock { Text = strings.Get("windows_reading_reminder_blocked"), TextWrapping = TextWrapping.Wrap }, settings },
         };
         Content = new ScrollViewer
         {

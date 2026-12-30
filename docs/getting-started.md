@@ -134,6 +134,28 @@ browser console (`App Check debug token: <token>`). A production build ignores b
 starts on the first edge function call, so a page that makes none loads no reCAPTCHA.
 Without it, or when App Check can't get a token, the calls go out without one.
 
+### Test accounts
+
+To try what needs an account, or Pro, without going through Google's or Apple's page, a debug build signs in to one of
+two test accounts: `free`, and `pro`, which has a promotional entitlement in RevenueCat. They are real accounts of the
+production backend, so what they do counts: a study spends the free account's quota (the `reset_*_quota.py` scripts of
+the admin repo give it back).
+
+It needs the `DEV_SIGN_IN_SECRET` key of `local.properties` (which `start-task` copies into each worktree), the same
+value as the secret of that name in Supabase:
+
+```text
+DEV_SIGN_IN_SECRET=<the secret>
+```
+
+Without it, or in a release build, nothing offers the test accounts. The secret is never compiled into an app, where
+whoever has the build could read it: what signs in reads it when it runs. The login by email and password stays off on
+the backend, so this opens nothing to the people who use the app. How the backend
+answers is in the `dev-sign-in` function's README, in the `bible-planner-api` repo.
+
+For now only the [agent CLI](agent-cli.md) signs in with it (`sign-in free`, `sign-in pro`): `scripts/agent-cli.sh`
+hands the key to the session it starts, and a `DEV_SIGN_IN_SECRET` environment variable overrides it.
+
 ## Build and run the Android app
 
 Use the run configuration in your IDE's run widget, or build it from the terminal:

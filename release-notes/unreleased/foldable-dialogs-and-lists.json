@@ -1,0 +1,37 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": [
+        "android"
+      ],
+      "text": {
+        "en": "On an unfolded foldable, the Episodes list now has two columns, one on each side of the fold.",
+        "pt": "Em um dobrável aberto, a lista de Episódios agora tem duas colunas, uma de cada lado da dobra.",
+        "es": "En un plegable abierto, la lista de Episodios ahora tiene dos columnas, una a cada lado del pliegue."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "android"
+      ],
+      "text": {
+        "en": "On a foldable, Plans and Profile now stay where you were when you fold, unfold or turn the device.",
+        "pt": "Em um dobrável, Planos e Perfil agora continuam onde você estava ao dobrar, abrir ou girar o aparelho.",
+        "es": "En un plegable, Planes y Perfil ahora se quedan donde estabas al plegar, abrir o girar el dispositivo."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "android"
+      ],
+      "text": {
+        "en": "With a foldable half open like a book, windows such as the day's reading and the plan start date now open on one side instead of over the fold.",
+        "pt": "Com o dobrável meio aberto como um livro, janelas como a leitura do dia e a data de início do plano agora abrem de um lado, e não em cima da dobra.",
+        "es": "Con el plegable medio abierto como un libro, ventanas como la lectura del día y la fecha de inicio del plan ahora se abren de un lado y no sobre el pliegue."
+      }
+    }
+  ]
+}

@@ -49,10 +49,8 @@ public sealed partial class CompletionDialog : RouteDialog
                 neverShow,
             },
         };
-        // Windows gives the focus to the first thing inside a dialog that takes it, and to its highlighted button when
-        // none does. This is the way to never see it again, so it waits until the focus is somewhere.
-        neverShow.IsTabStop = false;
-        GotFocus += (_, _) => neverShow.IsTabStop = true;
+        // This is the way to never see it again.
+        PassFirstFocusOver(neverShow);
     }
 
     public void Update(CompletionState state)

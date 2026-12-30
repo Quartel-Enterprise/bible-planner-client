@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="books_search">Pesquisar livro...</string>
+    <string name="books_search">Buscar livro...</string>
     <string name="books_filter_read">Lidos</string>
     <string name="books_filter_unread">Não lidos</string>
     <string name="books_filter_favorites">Favoritos</string>
-    <string name="books_search_icon">Pesquisar</string>
-    <string name="books_clear_search">Limpar pesquisa</string>
+    <string name="books_search_icon">Buscar</string>
+    <string name="books_clear_search">Limpar busca</string>
     <string name="books_layout_list">Lista</string>
     <string name="books_layout_grid_columns">Grade · %1$d colunas</string>
     <string name="books_layout_grid_spacious">Grade espaçada</string>
@@ -14,7 +14,7 @@
     <string name="books_all_testaments">Todos</string>
     <string name="books_favorite">Favorito</string>
     <string name="books_empty_title">Nenhum livro encontrado</string>
-    <string name="books_empty_message">Tente outra pesquisa ou desative um filtro.</string>
+    <string name="books_empty_message">Tente outra busca ou desative um filtro.</string>
     <plurals name="books_results_count">
         <item quantity="one">%1$d livro</item>
         <item quantity="other">%1$d livros</item>

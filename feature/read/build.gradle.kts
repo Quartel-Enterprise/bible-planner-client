@@ -33,6 +33,7 @@ kotlin {
             implementation(projects.core.studyUnlock)
             implementation(projects.core.chapterListening)
             implementation(projects.core.user)
+            implementation(projects.core.sync)
             implementation(projects.core.preferences.studySuggestion)
 
             implementation(project.dependencies.platform(libs.koin.bom))

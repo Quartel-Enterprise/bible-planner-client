@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -18,21 +20,16 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -43,10 +40,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.fold.WindowFold
+import com.quare.bibleplanner.android.designsystem.fold.WindowFoldPaneSplit
+import com.quare.bibleplanner.android.designsystem.fold.bookEndHalf
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
+import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.android.designsystem.insets.asStable
 import com.quare.bibleplanner.android.designsystem.study.AiStudyBadge
@@ -54,6 +57,7 @@ import com.quare.bibleplanner.android.designsystem.study.AiStudyErrorContent
 import com.quare.bibleplanner.android.designsystem.study.AiStudyGeneratingContent
 import com.quare.bibleplanner.android.designsystem.study.AiStudyHeroContent
 import com.quare.bibleplanner.android.designsystem.study.AiStudyTitleText
+import com.quare.bibleplanner.android.designsystem.study.AiStudyTopAppBar
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyCardMode
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyCardUiModel
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyGenerationError
@@ -67,7 +71,6 @@ import software.quare.loadable.isLoading
 import software.quare.loadable.valueOrNull
 import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DayStudyContent(
     state: DayStudyRouteUiState,
@@ -76,6 +79,7 @@ internal fun DayStudyContent(
     onNavigateBack: () -> Unit,
 ) {
     val tabletopFold = rememberTabletopFold(minWindowWidth = foldLayoutMinWidth)
+    val bookSplit = rememberFoldPaneSplit(windowWidthPx = LocalWindowInfo.current.containerSize.width)
     // Why: held above both branches, so the tab in view survives the fold moving between the two layouts.
     val pagerState = rememberPagerState(pageCount = { DayStudyTab.entries.size })
     // Why: a study that arrives after another left (a new generation) opens on its summary, not on the tab left behind.
@@ -96,6 +100,8 @@ internal fun DayStudyContent(
                 autoOpenAttempt = autoOpenAttempt,
                 onEvent = onEvent,
                 tabletopFold = tabletopFold,
+                bookSplit = null,
+                bookStartInset = 0.dp,
                 onNavigateBack = onNavigateBack,
             )
             // Why: the app draws edge to edge, so without this the snackbar sits under the navigation bar.
@@ -108,28 +114,28 @@ internal fun DayStudyContent(
         }
     } else {
         // Why: CMP-10789 crashes on unattached insets when Nav3 moves a screen between scenes.
+        val contentWindowInsets = ScaffoldDefaults.contentWindowInsets.asStable()
         Scaffold(
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            topBar = {
-                TopAppBar(
-                    title = {
-                        DayStudyHeader(
-                            passageLabel = state.passageLabel,
-                            showIcon = false,
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onNavigateBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(DesignSystemR.string.study_back),
-                            )
-                        }
-                    },
-                    windowInsets = TopAppBarDefaults.windowInsets.asStable(),
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.bookEndHalf(
+                        split = bookSplit,
+                        startInset = contentWindowInsets
+                            .asPaddingValues()
+                            .calculateStartPadding(LocalLayoutDirection.current),
+                    ),
                 )
             },
-            contentWindowInsets = ScaffoldDefaults.contentWindowInsets.asStable(),
+            topBar = {
+                AiStudyTopAppBar(
+                    title = stringResource(R.string.day_study_title),
+                    label = state.passageLabel,
+                    bookSplit = bookSplit,
+                    onNavigateBack = onNavigateBack,
+                )
+            },
+            contentWindowInsets = contentWindowInsets,
         ) { paddingValues ->
             DayStudyPane(
                 state = state,
@@ -137,6 +143,8 @@ internal fun DayStudyContent(
                 autoOpenAttempt = autoOpenAttempt,
                 onEvent = onEvent,
                 tabletopFold = null,
+                bookSplit = bookSplit,
+                bookStartInset = paddingValues.calculateStartPadding(LocalLayoutDirection.current),
                 onNavigateBack = onNavigateBack,
                 modifier = Modifier.padding(paddingValues),
             )
@@ -151,6 +159,8 @@ private fun DayStudyPane(
     autoOpenAttempt: MutableState<Boolean>,
     onEvent: (DayStudyRouteUiEvent) -> Unit,
     tabletopFold: WindowFold?,
+    bookSplit: WindowFoldPaneSplit?,
+    bookStartInset: Dp,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -195,30 +205,48 @@ private fun DayStudyPane(
             else -> DayStudySkeleton()
         }
     }
+    // Why: a new generation replaces the study in view, so its progress shows instead of the study it replaces.
+    val shownStudy = openStudy.takeIf { generation == null }
+    val onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) }
+    val onReportClick = { tab: DayStudyTab -> onEvent(DayStudyRouteUiEvent.OnReportClick(tab)) }
     if (tabletopFold != null) {
         DayStudyTabletopContent(
             fold = tabletopFold,
             passageLabel = state.passageLabel,
-            openStudy = openStudy.takeIf { generation == null },
+            openStudy = shownStudy,
             pagerState = pagerState,
             // Why: a study on its way has nothing to touch, so it is read above; an error or an offer has a button.
             isPendingRead = generation != null || (generationError == null && !isHeroShown),
             pendingContent = pendingContent,
             reportedTabs = state.reportedTabs,
-            onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) },
-            onReportClick = { tab -> onEvent(DayStudyRouteUiEvent.OnReportClick(tab)) },
+            onAskAiClick = onAskAiClick,
+            onReportClick = onReportClick,
             onNavigateBack = onNavigateBack,
         )
         return
     }
+    if (bookSplit != null) {
+        DayStudyBookContent(
+            split = bookSplit,
+            startInset = bookStartInset,
+            openStudy = shownStudy,
+            pagerState = pagerState,
+            pendingContent = pendingContent,
+            reportedTabs = state.reportedTabs,
+            onAskAiClick = onAskAiClick,
+            onReportClick = onReportClick,
+            modifier = modifier,
+        )
+        return
+    }
     Box(modifier = modifier.fillMaxSize()) {
-        if (openStudy != null && generation == null) {
+        if (shownStudy != null) {
             DayStudyTabbedContent(
-                study = openStudy,
+                study = shownStudy,
                 pagerState = pagerState,
                 reportedTabs = state.reportedTabs,
-                onAskAiClick = { onEvent(DayStudyRouteUiEvent.OnAskAiClick) },
-                onReportClick = { tab -> onEvent(DayStudyRouteUiEvent.OnReportClick(tab)) },
+                onAskAiClick = onAskAiClick,
+                onReportClick = onReportClick,
             )
         } else {
             pendingContent()
@@ -320,7 +348,6 @@ private fun DayStudyCardBadge(card: DayStudyCardUiModel) {
 @Composable
 internal fun DayStudyHeader(
     passageLabel: String?,
-    showIcon: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -328,20 +355,18 @@ internal fun DayStudyHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (showIcon) {
-                Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
+            Icon(
+                imageVector = Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
             AiStudyTitleText(text = stringResource(R.string.day_study_title))
         }
         passageLabel?.let { label ->
             Text(
                 text = label,
-                modifier = Modifier.padding(start = if (showIcon) 30.dp else 0.dp),
+                modifier = Modifier.padding(start = 30.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

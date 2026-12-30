@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "android"
+      ],
+      "text": {
+        "en": "On an unfolded foldable, the daily study and the chapter study now fill both sides of the fold, with no text running over it.",
+        "pt": "Em um dobrável aberto, o estudo do dia e o estudo do capítulo agora ocupam os dois lados da dobra, sem texto passando por cima dela.",
+        "es": "En un plegable abierto, el estudio del día y el estudio del capítulo ahora ocupan los dos lados del pliegue, sin texto que pase por encima de él."
+      }
+    }
+  ]
+}

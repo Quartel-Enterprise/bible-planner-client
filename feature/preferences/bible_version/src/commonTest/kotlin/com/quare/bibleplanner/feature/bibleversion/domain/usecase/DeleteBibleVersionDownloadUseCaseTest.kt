@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.bibleversion.domain.usecase
 
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
+import com.quare.bibleplanner.core.books.testing.FakeDeletedVersionRepository
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
 import com.quare.bibleplanner.feature.bibleversion.fake.ThrowingBibleVersionDao
 import com.quare.bibleplanner.feature.bibleversion.fake.ThrowingVerseDao
@@ -8,19 +9,24 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 internal class DeleteBibleVersionDownloadUseCaseTest {
     private val versionId = "acf"
     private lateinit var useCase: DeleteBibleVersionDownloadUseCase
     private lateinit var calls: MutableList<String>
+    private lateinit var deletedVersionRepository: FakeDeletedVersionRepository
 
     @BeforeTest
     fun setUp() {
         calls = mutableListOf()
+        deletedVersionRepository = FakeDeletedVersionRepository(hasDeletedVersion = false)
         useCase = DeleteBibleVersionDownloadUseCase(
             bibleVersionDao = RecordingBibleVersionDao(calls),
             verseDao = RecordingVerseDao(calls),
             notifier = RecordingNotifier(calls),
+            deletedVersionRepository = deletedVersionRepository,
         )
     }
 
@@ -46,6 +52,27 @@ internal class DeleteBibleVersionDownloadUseCaseTest {
             ),
             calls.drop(1),
         )
+    }
+
+    @Test
+    fun `GIVEN a downloaded version WHEN deleting THEN remembers that one was deleted`() = runTest {
+        // When
+        useCase(versionId)
+
+        // Then
+        assertTrue(deletedVersionRepository.hasDeletedVersion.value)
+    }
+
+    @Test
+    fun `GIVEN an update WHEN deleting the old text THEN does not count as a deleted version`() = runTest {
+        // When
+        useCase(
+            versionId = versionId,
+            statusAfter = DownloadStatus.IN_PROGRESS,
+        )
+
+        // Then
+        assertFalse(deletedVersionRepository.hasDeletedVersion.value)
     }
 }
 

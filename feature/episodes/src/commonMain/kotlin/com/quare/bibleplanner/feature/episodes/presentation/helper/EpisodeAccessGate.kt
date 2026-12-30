@@ -4,8 +4,6 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
-import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -16,8 +14,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyti
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLockReason
 
 /*
- * Why: a Pro episode opens the paywall; signed out, the login warning goes over it, since buying Pro needs an account
- * and the paywall is still there once the person signs in.
+ * Why: a Pro episode opens the paywall, signed out too: what Pro gives comes first, and buying it or restoring it there
+ * asks to log in.
  */
 internal class EpisodeAccessGate(
     private val getAuthenticatedUserId: GetAuthenticatedUserId,
@@ -69,8 +67,5 @@ internal class EpisodeAccessGate(
             params = source?.let { value -> params + (AnalyticsParams.SOURCE to value) } ?: params,
         )
         navigator.navigate(PaywallNavRoute(PaywallEntrySource.EPISODES))
-        if (reason == EpisodeLockReason.SIGNED_OUT) {
-            navigator.navigate(LoginWarningNavRoute(LoginWarningReason.Episodes.key))
-        }
     }
 }

@@ -7,6 +7,9 @@ namespace BiblePlanner.Client.Help;
 /// <param name="IsPro">Null while it loads.</param>
 public sealed record SupportState(string Email, string AppVersion, string? Locale, string? AccountEmail, bool? IsPro)
 {
+    // A name, the same in every language, which the shared code puts in the message too.
+    private const string Platform = "Windows";
+
     /// <summary>What goes in the message, each with its name.</summary>
     public IReadOnlyList<(string Name, string Value)> Details(AppTexts texts)
     {
@@ -14,7 +17,7 @@ public sealed record SupportState(string Email, string AppVersion, string? Local
         return
         [
             (strings.Get("contact_support_app_version_label"), AppVersion),
-            (strings.Get("contact_support_platform_label"), strings.Get("contact_support_platform_desktop")),
+            (strings.Get("contact_support_platform_label"), Platform),
             (strings.Get("contact_support_language_label"), Locale is { } locale ? texts.LanguageName(locale) : ""),
             (strings.Get("contact_support_account_label"), AccountEmail ?? strings.Get("contact_support_account_not_connected")),
             (strings.Get("contact_support_subscription_label"), IsPro switch
