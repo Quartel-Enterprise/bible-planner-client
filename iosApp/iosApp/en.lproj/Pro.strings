@@ -55,9 +55,9 @@
 
 /* Paywall teaser */
 "teaser_subscribe" = "Subscribe to Pro";
-"teaser_highlight_custom_color_title" = "Custom colors are Pro";
-"teaser_highlight_custom_color_body" = "The default palette stays free. With Pro you can mix your own colors to tell topics, promises and prayers apart.";
-"teaser_highlight_custom_color_dismiss" = "Use the default palette";
+"teaser_highlight_custom_color_title" = "More colors with Pro";
+"teaser_highlight_custom_color_body" = "The first colors stay free. With Pro you get the whole palette and can mix your own colors to tell topics, promises and prayers apart.";
+"teaser_highlight_custom_color_dismiss" = "Use the free colors";
 "teaser_chapter_study_limit_title" = "Your free studies are used up";
 "teaser_chapter_study_limit_body" = "You have used your free chapter studies. With Pro you can study any chapter with AI, as many times as you want — along with unlimited day studies and chat.";
 "teaser_chapter_listening_limit_title" = "You've used today's free listening";
