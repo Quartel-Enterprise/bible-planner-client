@@ -29,7 +29,7 @@ public sealed partial class ProfileRow : UserControl
     public string Glyph { get; set; } = "";
     public ProfileItem Item { get; set; }
 
-    /// <summary>Whether it opens in the browser.</summary>
+    /// <summary>Whether it opens outside the app, in the browser or in the Microsoft Store.</summary>
     public bool IsLink { get; set; }
 
     public static string FullName(string title, string subtitle, string note) =>

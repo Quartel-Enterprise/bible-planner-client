@@ -67,6 +67,7 @@ public sealed partial class ProfilePage : UserControl
         WatchRow.Title = strings.Get("profile_connect_watch_option");
         SupportTitle.Text = strings.Get("profile_support_comments_section");
         SupportRow.Title = strings.Get("profile_contact_support_option");
+        RateAppRow.Title = strings.Get("profile_rate_app_option");
         ReleaseNotesRow.Title = strings.Get("profile_release_notes_option");
         ReleaseNotesRow.Subtitle = strings.Get("profile_release_notes_subtitle");
         MobileAppRow.Title = strings.Get("windows_mobile_app_option");

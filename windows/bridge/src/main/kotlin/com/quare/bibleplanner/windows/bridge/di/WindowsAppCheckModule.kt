@@ -5,10 +5,9 @@ import com.quare.bibleplanner.windows.bridge.appcheck.AppCheckDebugConfig
 import com.quare.bibleplanner.windows.bridge.appcheck.CachedAppCheckTokenProvider
 import com.quare.bibleplanner.windows.bridge.appcheck.FirebaseExchangeDebugToken
 import com.quare.bibleplanner.windows.bridge.appcheck.LoadStoreAppCheckToken
-import com.quare.bibleplanner.windows.bridge.appcheck.StoreKeyQueue
 import com.quare.bibleplanner.windows.bridge.appcheck.WindowsAppCheckDataSourceImpl
+import com.quare.bibleplanner.windows.bridge.store.RequestStoreKey
 import org.koin.core.module.Module
-import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -22,7 +21,6 @@ internal fun createWindowsAppCheckModule(
     debugConfig: AppCheckDebugConfig?,
     isDevelopment: Boolean,
 ): Module = module {
-    singleOf(::StoreKeyQueue)
     if (debugConfig != null) {
         single<AppCheckTokenProvider> {
             CachedAppCheckTokenProvider(
@@ -45,7 +43,7 @@ internal fun createWindowsAppCheckModule(
                         functions = inject(),
                         json = get(),
                     ),
-                    requestStoreKey = get<StoreKeyQueue>()::request,
+                    requestStoreKey = get<RequestStoreKey>()::invoke,
                 ),
                 retryDelay = 1.minutes,
                 timeSource = TimeSource.Monotonic,

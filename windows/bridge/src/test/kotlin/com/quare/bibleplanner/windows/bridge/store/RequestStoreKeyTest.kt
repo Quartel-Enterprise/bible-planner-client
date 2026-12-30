@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.windows.bridge.appcheck
+package com.quare.bibleplanner.windows.bridge.store
 
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,10 +17,11 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class StoreKeyQueueTest {
+internal class RequestStoreKeyTest {
     private val timeout = 20.seconds
-    private val shownRequests = mutableListOf<StoreKeyRequest>()
-    private lateinit var queue: StoreKeyQueue
+    private val shownRequests = mutableListOf<StoreRequest.Key>()
+    private lateinit var queue: StoreRequestQueue
+    private lateinit var requestStoreKey: RequestStoreKey
 
     @Test
     fun `GIVEN an open screen WHEN asking for a key THEN the app gets the ticket`() = runTest {
@@ -31,7 +32,7 @@ internal class StoreKeyQueueTest {
         ask("ticket-1")
 
         // Then
-        assertEquals(listOf("ticket-1"), shownRequests.map(StoreKeyRequest::ticket))
+        assertEquals(listOf("ticket-1"), shownRequests.map(StoreRequest.Key::ticket))
     }
 
     @Test
@@ -44,7 +45,7 @@ internal class StoreKeyQueueTest {
         openScreen()
 
         // Then
-        assertEquals(listOf("ticket-1"), shownRequests.map(StoreKeyRequest::ticket))
+        assertEquals(listOf("ticket-1"), shownRequests.map(StoreRequest.Key::ticket))
     }
 
     @Test
@@ -96,7 +97,7 @@ internal class StoreKeyQueueTest {
         prepareScenario()
 
         // When
-        val key = queue.request("ticket-1")
+        val key = requestStoreKey("ticket-1")
 
         // Then
         assertNull(key)
@@ -113,7 +114,7 @@ internal class StoreKeyQueueTest {
 
             // When
             queue.answer(
-                StoreKeyAnswer(
+                StoreAnswer.Key(
                     id = shownRequests.first().id,
                     key = "late-key",
                 ),
@@ -131,7 +132,7 @@ internal class StoreKeyQueueTest {
         ask("ticket-1").await()
         val nextKey = ask("ticket-2")
         queue.answer(
-            StoreKeyAnswer(
+            StoreAnswer.Key(
                 id = shownRequests.first().id,
                 key = "late-key",
             ),
@@ -156,18 +157,18 @@ internal class StoreKeyQueueTest {
             openScreen()
 
             // Then
-            assertEquals(listOf("ticket-2"), shownRequests.map(StoreKeyRequest::ticket))
+            assertEquals(listOf("ticket-2"), shownRequests.map(StoreRequest.Key::ticket))
         }
 
     private fun TestScope.ask(ticket: String): Deferred<String?> {
-        val key = async { queue.request(ticket) }
+        val key = async { requestStoreKey(ticket) }
         runCurrent()
         return key
     }
 
     private fun answerLast(key: String?) {
         queue.answer(
-            StoreKeyAnswer(
+            StoreAnswer.Key(
                 id = shownRequests.last().id,
                 key = key,
             ),
@@ -175,12 +176,13 @@ internal class StoreKeyQueueTest {
     }
 
     private fun TestScope.openScreen() {
-        backgroundScope.launch { queue.requests.collect { request -> shownRequests += request } }
+        backgroundScope.launch { queue.requests.collect { request -> shownRequests += request as StoreRequest.Key } }
         runCurrent()
     }
 
     private fun TestScope.prepareScenario(isScreenOpen: Boolean = true) {
-        queue = StoreKeyQueue()
+        queue = StoreRequestQueue()
+        requestStoreKey = RequestStoreKey(queue)
         if (isScreenOpen) openScreen()
     }
 }

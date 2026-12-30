@@ -162,6 +162,12 @@
                         Item="Support"
                         Opened="OnOpened" />
                     <local:ProfileRow
+                        x:Name="RateAppRow"
+                        Glyph="&#xE8E1;"
+                        IsLink="True"
+                        Item="RateApp"
+                        Opened="OnOpened" />
+                    <local:ProfileRow
                         x:Name="DonateRow"
                         Glyph="&#xEB51;"
                         Item="Donate"
