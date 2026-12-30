@@ -32,10 +32,6 @@ public static class EpisodeTexts
         return episode.IsFree ? $"{about} {strings.Get("episodes_about_free")}" : about;
     }
 
-    /// <summary>Every introduction has the same title, so the series says which one it is.</summary>
-    public static string SuggestionPlaceOf(ContinueEpisodeState episode, AppStrings strings) =>
-        PlaceOf(episode.BookName, episode.EpisodeNumber, strings);
-
     /// <summary>What the button of the episode offered first does.</summary>
     public static string ActionOf(ContinueEpisodeState episode, AppStrings strings) =>
         episode is { IsFree: true, Kind: ContinueEpisodeKind.START }
