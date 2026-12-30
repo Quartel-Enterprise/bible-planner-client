@@ -9,6 +9,8 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
+using Windows.System;
+using Windows.UI.Core;
 
 namespace BiblePlanner.App.Reader;
 
@@ -23,7 +25,10 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
 
     // Past the ruler's handle.
     private const double RulerSide = 40;
+    private const double WideBarWidth = 640;
     private readonly Thickness _padding;
+    private readonly Thickness _barPadding;
+    private readonly double _barSpacing;
     private readonly DispatcherTimer _flash = new() { Interval = FlashTime };
     private IReadOnlyList<VerseModel> _flashing = [];
     private bool _isFocusShown;
@@ -33,6 +38,9 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     private bool _isFollowingVoice = true;
     // A scroll still on its way, which the voice must not pull back from: where it ends says whether to follow.
     private bool _isScrolling;
+    // The text just came, and the keys that scroll it only reach what has the focus.
+    private bool _wantsFocus;
+    private bool _hasFocused;
 
     public ReaderPage(Func<object, Task> send, Func<object, Task> sendListening, AppTexts texts)
     {
@@ -41,6 +49,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         InitializeComponent();
         // Before anything adds to it.
         _padding = Column.Padding;
+        (_barPadding, _barSpacing) = (Bar.Padding, Bar.ColumnSpacing);
         ApplyTexts(texts);
         ApplyStyle();
         ApplyReadButton();
@@ -52,7 +61,14 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         Model.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(Model.IsRead)) ApplyReadButton();
-            if (change.PropertyName == nameof(Model.IsLoaded)) ApplyStyle();
+            if (change.PropertyName == nameof(Model.ReadText)) ShowReadTip();
+            if (change.PropertyName == nameof(Model.IsLoaded))
+            {
+                ApplyStyle();
+                // One that comes under another page only takes it the first time: the page gives back what had it.
+                _wantsFocus = Model.IsLoaded && (Visibility == Visibility.Visible || !_hasFocused);
+                DispatcherQueue.TryEnqueue(FocusText);
+            }
             // Which chapter the button is for.
             if (change.PropertyName == nameof(Model.Title)) Listening.Refresh();
         };
@@ -67,10 +83,18 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         {
             Listening.Show(Visibility == Visibility.Visible);
             DispatcherQueue.TryEnqueue(FollowVoice);
+            DispatcherQueue.TryEnqueue(FocusText);
         });
+        GotFocus += (_, _) =>
+        {
+            if (_wantsFocus) DispatcherQueue.TryEnqueue(FocusText);
+            ShowTextFocus();
+        };
+        LostFocus += (_, _) => ShowTextFocus();
         _placement.Tick += (_, _) => PlacePanel();
         SizeChanged += (_, size) =>
         {
+            FitBar(size.NewSize.Width >= WideBarWidth);
             var wasBeside = size.PreviousSize.Width >= PanelBesideWidth;
             if (_panel is not null && (wasBeside != size.NewSize.Width >= PanelBesideWidth || !wasBeside)) PlacePanel();
         };
@@ -179,6 +203,20 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
             _padding.Bottom + BottomStack.ActualHeight + Ruler.Reserve);
     }
 
+    // The title keeps its place in a narrow window: the read button gives up its words, which the end of the text has too.
+    private void FitBar(bool isWide)
+    {
+        // The title stays in line with the text.
+        Bar.Padding = isWide ? _barPadding : new Thickness(_barPadding.Left, _barPadding.Top, 12, _barPadding.Bottom);
+        Bar.ColumnSpacing = isWide ? _barSpacing : 4;
+        ReadLabel.Visibility = BiblePlanner.App.Visible.When(isWide);
+        ShowReadTip();
+    }
+
+    // Only while the button doesn't say it already.
+    private void ShowReadTip() =>
+        ToolTipService.SetToolTip(ReadButton, ReadLabel.Visibility == Visibility.Visible ? null : Model.ReadText);
+
     private void ApplyReadButton() => ReadButton.Style = (Style)Application.Current.Resources[
         Model.IsRead ? "DefaultButtonStyle" : "AccentButtonStyle"];
 
@@ -189,7 +227,43 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         ShowFocus();
         FollowVoice();
         DispatcherQueue.TryEnqueue(Follow);
+        DispatcherQueue.TryEnqueue(FocusText);
     }
+
+    private void FocusText()
+    {
+        if (!_wantsFocus || XamlRoot is null) return;
+        if (Visibility != Visibility.Visible || Scroller.ViewportHeight <= 0) return;
+        // A dialog or a menu over the text keeps it, and the text asks again once the page has it back.
+        if (VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.Child is not ToolTip)) return;
+        _wantsFocus = false;
+        _hasFocused = true;
+        // Set once, since the title goes on to the next chapters as they are scrolled to, and would be said aloud each time.
+        AutomationProperties.SetName(Scroller, Model.Title);
+        Scroller.Focus(FocusState.Programmatic);
+    }
+
+    // Only for who uses the keyboard: after a click it would draw a line over every chapter.
+    private void ShowTextFocus() =>
+        TextFocusLine.Visibility = BiblePlanner.App.Visible.When(Scroller.FocusState == FocusState.Keyboard);
+
+    // The space bar goes a page on, as in a browser, but presses the button or the number in focus.
+    private void OnTextKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != VirtualKey.Space || !ReferenceEquals(e.OriginalSource, Scroller)) return;
+        // Alt with it opens the window's menu, and Ctrl with it is another shortcut.
+        if (e.KeyStatus.IsMenuKeyDown || IsHeld(VirtualKey.Control)) return;
+        e.Handled = true;
+        var isBack = IsHeld(VirtualKey.Shift);
+        // Less what stands over the end of the text, and a line to go on from.
+        var page = Math.Max(
+            Model.Style.LineHeight,
+            Scroller.ViewportHeight - BottomStack.ActualHeight - Ruler.Reserve - Model.Style.LineHeight);
+        Scroller.ChangeView(null, Math.Clamp(Offset + (isBack ? -page : page), 0, Scroller.ScrollableHeight), null);
+    }
+
+    private static bool IsHeld(VirtualKey key) =>
+        InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
 
     // Only once the verse is out of a comfortable part of the window, so the text doesn't move with each one.
     private void FollowVoice()

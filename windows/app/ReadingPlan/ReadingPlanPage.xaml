@@ -75,9 +75,11 @@
                         </StackPanel>
                         <StackPanel
                             Grid.Column="1"
-                            VerticalAlignment="Center"
-                            Opacity="{x:Bind app:Visible.DimWhen(IsRead), Mode=OneWay}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                            VerticalAlignment="Center">
+                            <StackPanel
+                                Opacity="{x:Bind app:Visible.DimWhen(IsRead), Mode=OneWay}"
+                                Orientation="Horizontal"
+                                Spacing="8">
                                 <TextBlock Text="{x:Bind Title, Mode=OneWay}" />
                                 <Border
                                     Padding="6,0"

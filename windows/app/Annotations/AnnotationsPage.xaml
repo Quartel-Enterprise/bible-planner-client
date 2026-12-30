@@ -147,7 +147,7 @@
                     Width="20"
                     Height="20"
                     Fill="{x:Bind local:AnnotationsPage.Swatch(Color)}"
-                    Opacity="{x:Bind app:Visible.DimWhen(IsDimmed)}" />
+                    Opacity="{x:Bind app:Visible.FadeWhen(IsDimmed)}" />
             </ToggleButton>
         </DataTemplate>
 

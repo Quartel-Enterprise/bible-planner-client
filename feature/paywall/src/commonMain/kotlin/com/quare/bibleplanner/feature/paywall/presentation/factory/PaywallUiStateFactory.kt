@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveIsChapterListeningEnabled
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.plan.domain.usecase.GetMaxFreeNotesAmountUseCase
+import com.quare.bibleplanner.core.provider.ads.domain.service.RewardedAdService
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackage
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackageType
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsResultUseCase
@@ -22,6 +23,7 @@ class PaywallUiStateFactory(
     private val getOfferingsResult: GetOfferingsResultUseCase,
     private val getMaxFreeNotesAmount: GetMaxFreeNotesAmountUseCase,
     private val observeIsChapterListeningEnabled: ObserveIsChapterListeningEnabled,
+    private val rewardedAdService: RewardedAdService,
 ) {
     data class PaywallInitializationResult(
         val uiState: PaywallUiState,
@@ -104,7 +106,8 @@ class PaywallUiStateFactory(
             add(FixedPremiumFeature.CHAPTER_LISTENING)
         }
         if (!isOpenedFromEpisodes) add(FixedPremiumFeature.EPISODES)
-        add(FixedPremiumFeature.AD_FREE)
+        // Why: only sold where there are ads to take away.
+        if (rewardedAdService.isSupported) add(FixedPremiumFeature.AD_FREE)
         add(UnlimitedNotesPremiumFeature(maxFreeNotes))
         add(FixedPremiumFeature.HIGHLIGHT_COLORS)
         add(FixedPremiumFeature.SHARE_IMAGE_STYLE)
