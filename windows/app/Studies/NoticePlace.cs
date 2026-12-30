@@ -23,6 +23,7 @@ internal sealed class NoticePlace
     private readonly Func<double> _covered;
     private readonly Func<bool> _isWanted;
     private (ScrollViewer Text, FrameworkElement Content, Thickness Margin)? _roomed;
+    private double _toldHeight;
 
     /// <param name="area">What the pages fill, with the notice over them.</param>
     /// <param name="notice">At the bottom right of the area.</param>
@@ -38,8 +39,17 @@ internal sealed class NoticePlace
     {
         (_area, _notice, _pageInView, _covered, _isWanted) = (area, notice, pageInView, covered, isWanted);
         // Whatever moves the end of a page: another page, the window's size, a panel that opens, the player's bar.
-        area.LayoutUpdated += (_, _) => Follow();
+        area.LayoutUpdated += (_, _) =>
+        {
+            Follow();
+            if (Math.Abs(Height - _toldHeight) <= Slack) return;
+            _toldHeight = Height;
+            HeightChanged?.Invoke();
+        };
     }
+
+    /// <summary>The notice came, went, or stands somewhere else.</summary>
+    public event Action? HeightChanged;
 
     /// <summary>How much of the area's end is under the notice; none without it.</summary>
     public double Height => _notice.Visibility == Visibility.Visible ? _notice.Margin.Bottom + _notice.ActualHeight : 0;

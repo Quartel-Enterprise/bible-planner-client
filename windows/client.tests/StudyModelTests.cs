@@ -35,11 +35,11 @@ public sealed class StudyModelTests
     [Fact]
     public async Task Offers_the_study_of_the_day()
     {
-        _ = _card.UpdateAsync(new DayStudyCardState(null, null, false));
+        _card.Update(new DayStudyCardState(null, null, false));
         Assert.Equal(("Daily study", "Overview of this day's passages"), (_card.Study.Title, _card.Study.Subtitle));
         Assert.Equal((true, "", ""), (_card.IsShown, _card.Study.Badge, _card.Button));
 
-        _ = _card.UpdateAsync(new DayStudyCardState(Free, null, false));
+        _card.Update(new DayStudyCardState(Free, null, false));
         await _card.OpenAsync();
 
         Assert.Equal(("Daily study", "2 free", "Generate"), (_card.Study.Title, _card.Study.Badge, _card.Button));
@@ -50,7 +50,7 @@ public sealed class StudyModelTests
     [Fact]
     public void Has_no_button_on_the_card_of_a_generation_whose_offer_is_not_known()
     {
-        _ = _card.UpdateAsync(new DayStudyCardState(null, 1, false));
+        _card.Update(new DayStudyCardState(null, 1, false));
 
         Assert.Equal(("Generating your study…", true, ""), (_card.Study.Title, _card.Study.IsGenerating, _card.Button));
     }
@@ -65,14 +65,14 @@ public sealed class StudyModelTests
 
         foreach (var offer in new[] { Free, Existing, Locked, Free with { IsPro = true } })
         {
-            _ = _card.UpdateAsync(new DayStudyCardState(offer, null, false));
+            _card.Update(new DayStudyCardState(offer, null, false));
 
             Assert.True(_card.LongestSubtitle.Length >= _card.Study.Subtitle.Length, _card.Study.Subtitle);
             Assert.True(_card.LongestButton.Length >= _card.Button.Length, _card.Button);
         }
         for (var phase = 0; phase < 4; phase++)
         {
-            _ = _card.UpdateAsync(new DayStudyCardState(Free, phase, false));
+            _card.Update(new DayStudyCardState(Free, phase, false));
 
             Assert.True(_card.LongestSubtitle.Length >= _card.Study.Subtitle.Length, _card.Study.Subtitle);
         }
@@ -91,29 +91,29 @@ public sealed class StudyModelTests
     [Fact]
     public void Says_which_studies_exist_or_ran_out()
     {
-        _ = _card.UpdateAsync(new DayStudyCardState(Existing, null, false));
+        _card.Update(new DayStudyCardState(Existing, null, false));
         Assert.Equal(("Generated", "View", false), (_card.Study.Badge, _card.Button, _card.Study.IsLocked));
 
-        _ = _card.UpdateAsync(new DayStudyCardState(Locked, null, false));
+        _card.Update(new DayStudyCardState(Locked, null, false));
         Assert.Equal(("PRO", "Subscribe", true), (_card.Study.Badge, _card.Button, _card.Study.IsLocked));
         Assert.Equal("You have used your 3 free analyses", _card.Study.Subtitle);
 
-        _ = _card.UpdateAsync(new DayStudyCardState(Free with { IsPro = true, RemainingFree = null }, null, false));
+        _card.Update(new DayStudyCardState(Free with { IsPro = true, RemainingFree = null }, null, false));
         Assert.Equal(("PRO", "Generate"), (_card.Study.Badge, _card.Button));
         Assert.Equal("Generate an overview of this day's passages", _card.Study.Subtitle);
 
-        _ = _card.UpdateAsync(new DayStudyCardState(new StudyOfferState(StudyOfferKind.Unknown, true, null, null), null, false));
+        _card.Update(new DayStudyCardState(new StudyOfferState(StudyOfferKind.Unknown, true, null, null), null, false));
         Assert.Equal(("", "Generate"), (_card.Study.Badge, _card.Button));
     }
 
     [Fact]
     public async Task Follows_the_generation_on_the_card()
     {
-        _ = _card.UpdateAsync(new DayStudyCardState(Free, null, true));
+        _card.Update(new DayStudyCardState(Free, null, true));
         await _card.OpenAsync();
         Assert.Empty(_shared.Sent);
 
-        _ = _card.UpdateAsync(new DayStudyCardState(Free, 1, true));
+        _card.Update(new DayStudyCardState(Free, 1, true));
         await _card.OpenAsync();
 
         Assert.Equal(
@@ -123,40 +123,40 @@ public sealed class StudyModelTests
     }
 
     [Fact]
-    public async Task Tells_once_that_the_person_saw_the_study_of_the_day_ready()
+    public void Tells_once_that_the_person_saw_the_study_of_the_day_ready()
     {
-        await _card.ShowInViewAsync(true);
-        await _card.UpdateAsync(new DayStudyCardState(Free, 3, false));
+        _card.ShowInView(true);
+        _card.Update(new DayStudyCardState(Free, 3, false));
         Assert.Empty(_shared.Sent);
 
-        await _card.UpdateAsync(new DayStudyCardState(Existing, null, false));
-        await _card.UpdateAsync(new DayStudyCardState(Existing, null, true));
-        await _card.ShowInViewAsync(false);
-        await _card.ShowInViewAsync(true);
+        _card.Update(new DayStudyCardState(Existing, null, false));
+        _card.Update(new DayStudyCardState(Existing, null, true));
+        _card.ShowInView(false);
+        _card.ShowInView(true);
 
         Assert.Equal(["""{"type":"seen"}"""], _shared.Sent);
     }
 
     [Fact]
-    public async Task Waits_for_the_day_to_be_in_view_to_tell_that_its_study_was_seen()
+    public void Waits_for_the_day_to_be_in_view_to_tell_that_its_study_was_seen()
     {
-        await _card.UpdateAsync(new DayStudyCardState(Existing, null, false));
-        await _card.ShowInViewAsync(false);
+        _card.Update(new DayStudyCardState(Existing, null, false));
+        _card.ShowInView(false);
         Assert.Empty(_shared.Sent);
 
-        await _card.ShowInViewAsync(true);
+        _card.ShowInView(true);
 
         Assert.Equal(["""{"type":"seen"}"""], _shared.Sent);
     }
 
     [Fact]
-    public async Task Tells_again_of_a_study_generated_once_more()
+    public void Tells_again_of_a_study_generated_once_more()
     {
-        await _card.ShowInViewAsync(true);
-        await _card.UpdateAsync(new DayStudyCardState(Existing, null, false));
+        _card.ShowInView(true);
+        _card.Update(new DayStudyCardState(Existing, null, false));
 
-        await _card.UpdateAsync(new DayStudyCardState(Existing, 0, false));
-        await _card.UpdateAsync(new DayStudyCardState(Existing, null, false));
+        _card.Update(new DayStudyCardState(Existing, 0, false));
+        _card.Update(new DayStudyCardState(Existing, null, false));
 
         Assert.Equal(["""{"type":"seen"}""", """{"type":"seen"}"""], _shared.Sent);
     }

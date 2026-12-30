@@ -97,6 +97,7 @@ public sealed partial class MainWindow : Window
             PageUnderStudies,
             () => _routes.CoveredHeight,
             () => BackgroundStudies.Model.Studies.Count > 0);
+        _studiesPlace.HeightChanged += PlaceNotice;
         _routes.CloseRequested += route => _ = _navigationScreen?.SendAsync(NavigationEvents.Close(route));
         _routes.ReportTold += (report, step) =>
             _ = _navigationScreen?.SendAsync(NavigationEvents.ReportAiContent(report.Source, step));
@@ -516,11 +517,17 @@ public sealed partial class MainWindow : Window
             NoticeKind.Success => InfoBarSeverity.Success,
             _ => InfoBarSeverity.Informational,
         };
-        // Over what the page suggests at its bottom, which the notice may be about.
-        Notice.Margin = new Thickness(NoticeMargin, NoticeMargin, NoticeMargin, Math.Max(NoticeMargin + _routes.BannerHeight, _studiesPlace.Height));
+        PlaceNotice();
         Notice.IsOpen = true;
         _noticeTimer.Start();
     }
+
+    // Over what the page suggests at its bottom, which the notice may be about, and over the studies'.
+    private void PlaceNotice() => Notice.Margin = new Thickness(
+        NoticeMargin,
+        NoticeMargin,
+        NoticeMargin,
+        Math.Max(NoticeMargin + _routes.BannerHeight, _studiesPlace.Height));
 
     private void CloseNotice()
     {

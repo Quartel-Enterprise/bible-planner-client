@@ -72,6 +72,8 @@ public sealed class RouteHost(
     private AppTexts? _texts;
     private NavigationState? _state;
     private RouteStack _shown = RouteStack.Empty;
+    // Closed one by one, so each is in view for a moment while those over it go, and nobody sees what it shows.
+    private readonly HashSet<int> _leaving = [];
     private IRouteOverlay? _overlay;
     private Task<BridgeScreen>? _dialogScreen;
     private VersePanel? _panel;
@@ -83,6 +85,7 @@ public sealed class RouteHost(
         _bridge = bridge;
         _state = null;
         _shown = RouteStack.Empty;
+        _leaving.Clear();
         _dialogScreen = null;
         LeaveOverlay();
         _panelScreen = null;
@@ -163,7 +166,11 @@ public sealed class RouteHost(
     {
         if (_overlay?.Close() != true && _shown.Dialog is not null && !CancelWaitingDialog()) return;
         if (_shown.Panel is { } panel) CloseRequested?.Invoke(panel.Id);
-        foreach (var page in _shown.Pages.Reverse()) CloseRequested?.Invoke(page.Id);
+        foreach (var page in _shown.Pages.Reverse())
+        {
+            _leaving.Add(page.Id);
+            CloseRequested?.Invoke(page.Id);
+        }
     }
 
     private void Draw()
@@ -216,7 +223,7 @@ public sealed class RouteHost(
             var isTop = page == top;
             if (!isTop && page.View.Visibility == Visibility.Visible) page.Focused = FocusWithin.Find(page.View);
             page.View.Visibility = isTop ? Visibility.Visible : Visibility.Collapsed;
-            if (page.Page is DayPage day) _ = day.Study.ShowInViewAsync(isTop);
+            if (page.Page is DayPage day) day.Study.ShowInView(isTop && !_leaving.Contains(page.Route.Id));
         }
         onPageChanged(top is not null);
         if (top?.Focused is not { } focused) return;
@@ -256,7 +263,7 @@ public sealed class RouteHost(
                 extra = card = bridge.OpenAsync<DayStudyCardState>(
                     "dayStudyCard",
                     route.Id,
-                    async state => await day.Study.UpdateAsync(state),
+                    day.Study.Update,
                     action =>
                     {
                         // The study's page follows the same generation, and says it itself.

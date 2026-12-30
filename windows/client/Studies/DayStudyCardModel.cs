@@ -37,18 +37,18 @@ public sealed class DayStudyCardModel(Func<object, Task> send) : Observable
         Draw();
     }
 
-    public async Task UpdateAsync(DayStudyCardState state)
+    public void Update(DayStudyCardState state)
     {
         _state = state;
         Draw();
-        await TellSeenAsync();
+        _ = TellSeenAsync();
     }
 
     /// <summary>Whether the day's page is the one in view, and not under another.</summary>
-    public async Task ShowInViewAsync(bool isInView)
+    public void ShowInView(bool isInView)
     {
         _isInView = isInView;
-        await TellSeenAsync();
+        _ = TellSeenAsync();
     }
 
     /// <summary>The day goes on without the card.</summary>
