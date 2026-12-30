@@ -23,7 +23,7 @@ The policy allows it:
 - Once per app version, and 60 days or more after the last request. Achievements that come together, such as a chapter that ends a day and a book, ask once.
 - When nothing got in the way during the visit: an update prompt, a login nudge or warning, a paywall or another offer of Pro, or a failure shown to the person. A visit ends after 30 minutes away from the app.
 - When no app update is waiting to be installed (`CheckForUpdate`).
-- When the same screen is still shown after the 2 seconds, with the app in the foreground and the day's celebration closed.
+- When nothing else was opened and the app was not left during the 2 seconds, with the day's celebration closed.
 
 An achievement that isn't allowed to ask is not saved for later: the next one tries again.
 

@@ -13,6 +13,8 @@ import com.quare.bibleplanner.core.review.domain.usecase.IsReviewMomentCalm
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -35,13 +37,37 @@ internal class IsReviewMomentCalmUseCase(
         if (hasInterruption(shownRoutes)) return false
         return coroutineScope {
             val isUpdatePending = async { checkForUpdate() is UpdateAvailability.Pending }
+            // Why: someone who left and is already back moved on too, and is starting something else.
+            val movingOn = async { awaitMovingOn(shownRoutes) }
             delay(settleTime)
-            !isUpdatePending.await() &&
+            val isCalm = !isUpdatePending.await() &&
                 !hasInterruption(shownRoutes) &&
-                appForegroundStateHolder.isForeground.value &&
-                appBackStack.entries.value == shownRoutes
+                movingOn.isActive &&
+                !hasMovedOn(
+                    shownRoutes = shownRoutes,
+                    currentRoutes = appBackStack.entries.value,
+                    isForeground = appForegroundStateHolder.isForeground.value,
+                )
+            movingOn.cancel()
+            isCalm
         }
     }
+
+    private suspend fun awaitMovingOn(shownRoutes: List<NavKey>) {
+        combine(appBackStack.entries, appForegroundStateHolder.isForeground) { currentRoutes, isForeground ->
+            hasMovedOn(
+                shownRoutes = shownRoutes,
+                currentRoutes = currentRoutes,
+                isForeground = isForeground,
+            )
+        }.first { hasMovedOn -> hasMovedOn }
+    }
+
+    private fun hasMovedOn(
+        shownRoutes: List<NavKey>,
+        currentRoutes: List<NavKey>,
+        isForeground: Boolean,
+    ): Boolean = !isForeground || currentRoutes != shownRoutes
 
     private suspend fun hasInterruption(shownRoutes: List<NavKey>): Boolean = reviewSession.isInterrupted ||
         shownRoutes.any { it.isReviewInterruption } ||

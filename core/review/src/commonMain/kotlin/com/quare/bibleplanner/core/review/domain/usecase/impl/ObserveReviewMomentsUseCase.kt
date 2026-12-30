@@ -46,7 +46,10 @@ internal class ObserveReviewMomentsUseCase(
                 }
             }
             launch {
-                bookCompletionNotifier.completedBooks.collect { requestReviewIfNeeded(ReviewTrigger.BOOK_COMPLETED) }
+                bookCompletionNotifier.completedBooks.collect {
+                    // Why: a request takes seconds to decide, and it is about the screens shown when the book ended.
+                    launch { requestReviewIfNeeded(ReviewTrigger.BOOK_COMPLETED) }
+                }
             }
         }
     }

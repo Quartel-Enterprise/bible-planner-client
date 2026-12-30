@@ -1,0 +1,255 @@
+package com.quare.bibleplanner.core.review.domain.usecase.impl
+
+import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
+import com.quare.bibleplanner.core.model.NavigationCommand
+import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.navigation.AppBackStack
+import com.quare.bibleplanner.core.model.route.MainNavRoute
+import com.quare.bibleplanner.core.model.route.PaywallEntrySource
+import com.quare.bibleplanner.core.model.route.PaywallNavRoute
+import com.quare.bibleplanner.core.model.route.ThemeNavRoute
+import com.quare.bibleplanner.core.provider.analytics.domain.TrackedEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.review.domain.ReviewSession
+import com.quare.bibleplanner.core.review.domain.model.ReviewTrigger
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class ObserveReviewMomentsUseCaseTest {
+    private val timeAwayToEndVisit = 30.minutes
+    private val paywall = PaywallNavRoute(source = PaywallEntrySource.PROFILE_MENU)
+    private var now = OPENED_AT
+    private var gracePeriodStarts = 0
+    private val requests = mutableListOf<ReviewTrigger>()
+    private val routesAtRequests = mutableListOf<List<NavKey>>()
+    private lateinit var appBackStack: AppBackStack
+    private lateinit var appForegroundStateHolder: AppForegroundStateHolder
+    private lateinit var trackedEventNames: TrackedEventNames
+    private lateinit var bookCompletionNotifier: BookCompletionNotifier
+    private lateinit var reviewSession: ReviewSession
+    private lateinit var observing: Job
+
+    @Test
+    fun `GIVEN the app just started WHEN it stays open THEN the grace period starts once and nothing is asked`() =
+        runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            advanceTimeBy(1.days)
+
+            // Then
+            assertEquals(1, gracePeriodStarts)
+            assertEquals(emptyList(), requests)
+            assertTrue(observing.isActive)
+        }
+
+    @Test
+    fun `GIVEN the app open for a day WHEN a book is completed THEN asks once for the completed book`() = runTest {
+        // Given
+        prepareScenario()
+        advanceTimeBy(1.days)
+
+        // When
+        bookCompletionNotifier.onBookCompleted(BookId.GEN)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(ReviewTrigger.BOOK_COMPLETED), requests)
+    }
+
+    @Test
+    fun `GIVEN a book already asked for WHEN another book is completed THEN asks again`() = runTest {
+        // Given
+        prepareScenario()
+        bookCompletionNotifier.onBookCompleted(BookId.GEN)
+        runCurrent()
+
+        // When
+        bookCompletionNotifier.onBookCompleted(BookId.EXO)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf(
+                ReviewTrigger.BOOK_COMPLETED,
+                ReviewTrigger.BOOK_COMPLETED,
+            ),
+            actual = requests,
+        )
+    }
+
+    // What the request sees as shown is the back stack at the time it is made.
+    @Test
+    fun `GIVEN a book still being decided WHEN another is completed before moving on THEN asks for its own screens`() =
+        runTest {
+            // Given
+            prepareScenario(timeToDecide = 2.seconds)
+            bookCompletionNotifier.onBookCompleted(BookId.GEN)
+            advanceTimeBy(1.seconds)
+
+            // When
+            bookCompletionNotifier.onBookCompleted(BookId.EXO)
+            runCurrent()
+            appBackStack.execute(NavigationCommand.Navigate(ThemeNavRoute))
+            advanceTimeBy(5.seconds)
+
+            // Then
+            assertEquals(
+                expected = listOf<List<NavKey>>(
+                    listOf(MainNavRoute),
+                    listOf(MainNavRoute),
+                ),
+                actual = routesAtRequests,
+            )
+        }
+
+    @Test
+    fun `GIVEN a calm visit WHEN a paywall opens THEN the visit is interrupted`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        appBackStack.execute(NavigationCommand.Navigate(paywall))
+        runCurrent()
+
+        // Then
+        assertTrue(reviewSession.isInterrupted)
+    }
+
+    @Test
+    fun `GIVEN an open paywall WHEN it closes THEN the visit stays interrupted`() = runTest {
+        // Given
+        prepareScenario()
+        appBackStack.execute(NavigationCommand.Navigate(paywall))
+        runCurrent()
+
+        // When
+        appBackStack.navigateBack()
+        runCurrent()
+
+        // Then
+        assertTrue(reviewSession.isInterrupted)
+    }
+
+    @Test
+    fun `GIVEN a calm visit WHEN an ordinary screen opens THEN the visit is not interrupted`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        appBackStack.execute(NavigationCommand.Navigate(ThemeNavRoute))
+        runCurrent()
+
+        // Then
+        assertFalse(reviewSession.isInterrupted)
+    }
+
+    @Test
+    fun `GIVEN a calm visit WHEN the person sees a failure THEN the visit is interrupted`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        trackedEventNames.onEventTracked(AnalyticsEventNames.LOGIN_FAILED)
+        runCurrent()
+
+        // Then
+        assertTrue(reviewSession.isInterrupted)
+    }
+
+    @Test
+    fun `GIVEN a calm visit WHEN a sync fails in the background THEN the visit is not interrupted`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        trackedEventNames.onEventTracked(AnalyticsEventNames.SYNC_FAILED)
+        runCurrent()
+
+        // Then
+        assertFalse(reviewSession.isInterrupted)
+    }
+
+    @Test
+    fun `GIVEN an interrupted visit WHEN coming back after 30 minutes THEN a calm visit starts`() = runTest {
+        // Given
+        prepareScenario()
+        trackedEventNames.onEventTracked(AnalyticsEventNames.LOGIN_FAILED)
+        runCurrent()
+
+        // When
+        leaveFor(timeAwayToEndVisit)
+
+        // Then
+        assertFalse(reviewSession.isInterrupted)
+        assertEquals(now, reviewSession.startedAt)
+    }
+
+    @Test
+    fun `GIVEN an interrupted visit WHEN coming back sooner than 30 minutes THEN it is still interrupted`() = runTest {
+        // Given
+        prepareScenario()
+        trackedEventNames.onEventTracked(AnalyticsEventNames.LOGIN_FAILED)
+        runCurrent()
+
+        // When
+        leaveFor(timeAwayToEndVisit - 1.minutes)
+
+        // Then
+        assertTrue(reviewSession.isInterrupted)
+        assertEquals(OPENED_AT, reviewSession.startedAt)
+    }
+
+    private fun TestScope.leaveFor(timeAway: Duration) {
+        appForegroundStateHolder.onBackgrounded()
+        runCurrent()
+        now += timeAway.inWholeMilliseconds
+        appForegroundStateHolder.onForegrounded()
+        runCurrent()
+    }
+
+    private fun TestScope.prepareScenario(timeToDecide: Duration = Duration.ZERO) {
+        appBackStack = AppBackStack()
+        appForegroundStateHolder = AppForegroundStateHolder().apply { onForegrounded() }
+        trackedEventNames = TrackedEventNames()
+        bookCompletionNotifier = BookCompletionNotifier()
+        reviewSession = ReviewSession { now }
+        val observeReviewMoments = ObserveReviewMomentsUseCase(
+            startReviewGracePeriod = { gracePeriodStarts++ },
+            requestReviewIfNeeded = { trigger ->
+                requests += trigger
+                routesAtRequests += appBackStack.entries.value
+                delay(timeToDecide)
+            },
+            reviewSession = reviewSession,
+            appForegroundStateHolder = appForegroundStateHolder,
+            appBackStack = appBackStack,
+            trackedEventNames = trackedEventNames,
+            bookCompletionNotifier = bookCompletionNotifier,
+        )
+        observing = backgroundScope.launch { observeReviewMoments() }
+        runCurrent()
+    }
+
+    private companion object {
+        const val OPENED_AT = 1_000_000_000_000L
+    }
+}

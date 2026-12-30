@@ -26,6 +26,7 @@ internal val failureEventsShown: Set<String> = setOf(
     AnalyticsEventNames.CHAPTER_STUDY_GENERATION_FAILED,
     AnalyticsEventNames.REWARDED_AD_FAILED,
     AnalyticsEventNames.AI_CHAT_ANSWER_FAILED,
+    AnalyticsEventNames.CHAPTER_LISTENING_AUDIO_UNAVAILABLE,
     AnalyticsEventNames.AI_CONTENT_REPORT_FAILED,
     AnalyticsEventNames.BIBLE_VERSION_DOWNLOAD_FAILED,
     AnalyticsEventNames.PURCHASE_FAILED,
