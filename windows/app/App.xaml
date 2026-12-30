@@ -61,6 +61,14 @@
                 <Setter Property="CornerRadius" Value="8" />
                 <Setter Property="Padding" Value="20" />
             </Style>
+            <!-- Says a page's text has the keyboard (see TextFocus). -->
+            <Style x:Key="TextFocusLineStyle" TargetType="Border">
+                <Setter Property="Height" Value="3" />
+                <Setter Property="VerticalAlignment" Value="Top" />
+                <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                <Setter Property="IsHitTestVisible" Value="False" />
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Style>
             <Style x:Key="SecondaryTextStyle" BasedOn="{StaticResource BodyTextBlockStyle}" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>

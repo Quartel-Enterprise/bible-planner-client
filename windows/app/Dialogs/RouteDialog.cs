@@ -10,8 +10,17 @@ public abstract class RouteDialog : ContentDialog, IRouteOverlay
 {
     private bool _isDismissed;
     private bool _isAnswered;
+    private List<Control>? _passedOver = [];
 
-    protected RouteDialog() => Closing += OnClosing;
+    protected RouteDialog()
+    {
+        Closing += OnClosing;
+        GotFocus += (_, _) =>
+        {
+            foreach (var control in _passedOver ?? []) control.IsTabStop = true;
+            _passedOver = null;
+        };
+    }
 
     /// <summary>Whether it was dismissed before its turn to show.</summary>
     public bool IsDismissed => _isDismissed;
@@ -22,6 +31,18 @@ public abstract class RouteDialog : ContentDialog, IRouteOverlay
     {
         _isDismissed = true;
         Hide();
+    }
+
+    /// <summary>
+    /// Windows gives the focus to the first thing inside a dialog that takes it, and to its highlighted button when none does.
+    /// These wait until the focus is somewhere, for what the space bar must not press as the dialog opens.
+    /// </summary>
+    protected void PassFirstFocusOver(params Control[] controls)
+    {
+        // The dialog has it already, so what comes now can be reached at once.
+        if (_passedOver is null) return;
+        foreach (var control in controls) control.IsTabStop = false;
+        _passedOver.AddRange(controls);
     }
 
     protected abstract Task ConfirmAsync();

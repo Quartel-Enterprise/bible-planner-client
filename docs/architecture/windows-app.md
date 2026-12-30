@@ -258,13 +258,15 @@ turned on in the reader's appearance menu and off there or from its buttons; the
 
 ### The keyboard and the controls
 
-The reader gives its text the focus once it loads, or the keys would go to the first button of its bar. The text
-draws a line at its top for who uses the keyboard, instead of an outline around the page (`UseSystemFocusVisuals` is off), and takes
-the space bar only while it has the focus itself, so the numbers, the sliders and the ruler keep their keys. The other pages with a
-long text (the studies, the legal texts, the release notes) don't do it yet.
+A page with a long text (the reader, the studies, the legal texts, the release notes) gives it the focus once it loads, with
+`TextFocus`, or the keys that scroll would go to the page's first button. The text draws a line at its top for who uses the keyboard,
+instead of an outline around the page (`UseSystemFocusVisuals` is off), and takes the space bar only while it has the focus itself, so
+the numbers, the sliders and the ruler keep their keys. The reader takes it again with each chapter it loads in view; the other pages
+only the first time, so a text that comes again leaves the focus where it is.
 
-`ContentDialog` gives the focus to the first thing inside it, whatever `DefaultButton` says. One with a link or a button in its content
-keeps it out of the tab order until something has the focus, as `CompletionDialog` does.
+`ContentDialog` gives the focus to the first thing inside it, whatever `DefaultButton` says. A `RouteDialog` with a link or a button in
+its content that must not be pressed as it opens names it in `PassFirstFocusOver`, which keeps it out of the tab order until something
+has the focus.
 
 A button whose content is a panel has no name for a screen reader: give it `AutomationProperties.Name`. One with only an icon is at
 least 32x32, which `RowButtonStyle` sees to: with another style it sets `MinHeight` itself.
