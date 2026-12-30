@@ -80,6 +80,12 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
             DispatcherQueue.TryEnqueue(FollowVoice);
             DispatcherQueue.TryEnqueue(FocusText);
         });
+        GotFocus += (_, _) =>
+        {
+            if (_wantsFocus) DispatcherQueue.TryEnqueue(FocusText);
+            ShowTextFocus();
+        };
+        LostFocus += (_, _) => ShowTextFocus();
         _placement.Tick += (_, _) => PlacePanel();
         SizeChanged += (_, size) =>
         {
@@ -208,12 +214,18 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     {
         if (!_wantsFocus || XamlRoot is null) return;
         if (Visibility != Visibility.Visible || Scroller.ViewportHeight <= 0) return;
+        // A dialog or a menu over the text keeps it, and the text asks again once the page has it back.
+        if (VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.Child is not ToolTip)) return;
         _wantsFocus = false;
         _hasFocused = true;
-        // A dialog or a menu over the text keeps it.
-        if (VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.Child is not ToolTip)) return;
+        // Set once, since the title goes on to the next chapters as they are scrolled to, and would be said aloud each time.
+        AutomationProperties.SetName(Scroller, Model.Title);
         Scroller.Focus(FocusState.Programmatic);
     }
+
+    // Only for who uses the keyboard: after a click it would draw a line over every chapter.
+    private void ShowTextFocus() =>
+        TextFocusLine.Visibility = BiblePlanner.App.Visible.When(Scroller.FocusState == FocusState.Keyboard);
 
     // The space bar goes a page on, as in a browser, but presses the button or the number in focus.
     private void OnTextKeyDown(object sender, KeyRoutedEventArgs e)

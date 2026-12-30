@@ -40,4 +40,7 @@ public static class Visible
     /// one is this soft already, and any softer would be hard to read.
     /// </summary>
     public static double DimWhen(bool isRead) => isRead ? 0.65 : 1;
+
+    /// <summary>For a picture or a color, which has no text to read.</summary>
+    public static double FadeWhen(bool isFaded) => isFaded ? 0.6 : 1;
 }

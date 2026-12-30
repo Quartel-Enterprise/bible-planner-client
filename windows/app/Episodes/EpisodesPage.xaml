@@ -34,13 +34,12 @@
                             Width="112"
                             Height="63"
                             Address="{x:Bind ImageUrl, Mode=OneWay}"
-                            Opacity="{x:Bind app:Visible.DimWhen(IsComingSoon), Mode=OneWay}" />
+                            Opacity="{x:Bind app:Visible.FadeWhen(IsComingSoon), Mode=OneWay}" />
                         <StackPanel
                             Grid.Column="1"
                             VerticalAlignment="Center"
                             Spacing="4">
                             <TextBlock
-                                Opacity="{x:Bind app:Visible.DimWhen(IsComingSoon), Mode=OneWay}"
                                 Style="{StaticResource BodyStrongTextBlockStyle}"
                                 Text="{x:Bind Name, Mode=OneWay}"
                                 TextTrimming="CharacterEllipsis"
@@ -201,7 +200,7 @@
                                         AutomationProperties.AccessibilityView="Raw"
                                         Value="{x:Bind Model.ContinueProgress, Mode=OneWay}" />
                                     <Button
-                                        AutomationProperties.Name="{x:Bind Model.ContinueText, Mode=OneWay}"
+                                        AutomationProperties.Name="{x:Bind Model.ContinueName, Mode=OneWay}"
                                         Click="OnContinueClick"
                                         Style="{StaticResource AccentButtonStyle}">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -211,7 +210,7 @@
                                     </Button>
                                     <Button
                                         Margin="0,8,0,0"
-                                        AutomationProperties.Name="{x:Bind local:EpisodesPage.NameOf(Model.ProContinuationTitle, Model.ProContinuationEpisode), Mode=OneWay}"
+                                        AutomationProperties.Name="{x:Bind Model.ProContinuationName, Mode=OneWay}"
                                         Click="OnProContinuationClick"
                                         Visibility="{x:Bind app:Visible.When(Model.HasProContinuation), Mode=OneWay}">
                                         <StackPanel Orientation="Horizontal" Spacing="8">

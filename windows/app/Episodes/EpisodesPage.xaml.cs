@@ -44,8 +44,6 @@ public sealed partial class EpisodesPage : UserControl
 
     public EpisodesModel Model { get; }
 
-    public static string NameOf(string title, string episode) => $"{title}, {episode}";
-
     private AppTexts? Texts { get; set; }
 
     /// <summary>Points the page at an open screen of the shared code, again after a restart.</summary>

@@ -67,6 +67,8 @@ public sealed partial class CompletionDialog : RouteDialog
         _hint.Visibility = Visible.WithText(_model.Hint);
         // It has none until what it offers is known.
         if (PrimaryButtonText == _model.Button) return;
+        // The one that goes away leaves it to Close.
+        if (_model.Button == "" && _primary?.FocusState is not (null or FocusState.Unfocused)) _close?.Focus(FocusState.Programmatic);
         PrimaryButtonText = _model.Button;
         // Set again, since the dialog doesn't highlight one that shows up later.
         DefaultButton = ContentDialogButton.None;

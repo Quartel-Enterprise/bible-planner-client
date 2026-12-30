@@ -223,8 +223,9 @@ turned on in the reader's appearance menu and off there or from its buttons; the
 ### The keyboard and the controls
 
 The reader gives its text the focus once it loads, or the keys would go to the first button of its bar. The text
-draws no outline around itself (`UseSystemFocusVisuals`) and takes the space bar only while it has the focus itself, so the numbers, the sliders and the ruler keep their keys. The other pages with a long text (the studies, the legal texts, the release
-notes) don't do it yet.
+draws a line at its top for who uses the keyboard, instead of an outline around the page (`UseSystemFocusVisuals` is off), and takes
+the space bar only while it has the focus itself, so the numbers, the sliders and the ruler keep their keys. The other pages with a
+long text (the studies, the legal texts, the release notes) don't do it yet.
 
 `ContentDialog` gives the focus to the first thing inside it, whatever `DefaultButton` says. One with a link or a button in its content
 keeps it out of the tab order until something has the focus, as `CompletionDialog` does.
