@@ -1,6 +1,7 @@
 import com.bibleplanner.buildlogic.configureCoverage
 import com.bibleplanner.buildlogic.configureKotlinJvmTarget
 import com.bibleplanner.buildlogic.loadAppCheckDebugToken
+import com.bibleplanner.buildlogic.loadDevSignInSecret
 import java.util.Properties
 
 plugins {
@@ -49,6 +50,7 @@ dependencies {
     implementation(projects.core.chapterStudy)
     implementation(projects.core.date)
     implementation(projects.core.dayStudy)
+    implementation(projects.core.devSignIn)
     implementation(projects.core.image)
     implementation(projects.core.legal)
     implementation(projects.core.proStatus)
@@ -159,10 +161,11 @@ sourceSets.main {
 }
 
 /*
- * Why: App Check lets a development build through by the debug token of local.properties (docs/getting-started.md). It is
- * beside the runtime and not in it, which is all an installer takes, so no app that ships ever has the token.
+ * Why: what only a development build has, from local.properties (docs/getting-started.md): the debug token App Check
+ * lets it through by, and the secret it signs in to a test account with. Each file is beside the runtime and not in
+ * it, which is all an installer takes, so no app that ships ever has either.
  */
-abstract class AppCheckDebugTask : DefaultTask() {
+abstract class DevelopmentFileTask : DefaultTask() {
     @get:Internal
     abstract val values: MapProperty<String, String>
 
@@ -182,7 +185,7 @@ abstract class AppCheckDebugTask : DefaultTask() {
     }
 }
 
-val appCheckDebug = tasks.register<AppCheckDebugTask>("appCheckDebug") {
+val appCheckDebug = tasks.register<DevelopmentFileTask>("appCheckDebug") {
     group = "distribution"
     description = "Writes what a development build proves itself to App Check with, out of the runtime that ships."
     values.put("appId", localProperties.getProperty("APP_CHECK_WINDOWS_APP_ID").orEmpty())
@@ -191,12 +194,19 @@ val appCheckDebug = tasks.register<AppCheckDebugTask>("appCheckDebug") {
     file.set(layout.buildDirectory.file("app-check-debug.properties"))
 }
 
+val devSignIn = tasks.register<DevelopmentFileTask>("devSignIn") {
+    group = "distribution"
+    description = "Writes what a development build signs in to a test account with, out of the runtime that ships."
+    values.put("secret", loadDevSignInSecret())
+    file.set(layout.buildDirectory.file("dev-sign-in.properties"))
+}
+
 /*
  * Why: the modules keep unique jar names here, since :core:chapter_study and :feature:chapter_study both build
  * chapter_study-jvm.jar, and only jars (never class folders) can be in the class data archive that halves the start.
  */
 tasks.register<Sync>("bridgeRuntime") {
-    finalizedBy(appCheckDebug)
+    finalizedBy(appCheckDebug, devSignIn)
     group = "distribution"
     description = "Collects the jars the Windows app starts the bridge with into build/bridge-runtime."
     val jars = files(tasks.jar, configurations.runtimeClasspath)

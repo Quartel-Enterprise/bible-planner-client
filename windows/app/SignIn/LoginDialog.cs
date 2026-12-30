@@ -18,6 +18,8 @@ public sealed partial class LoginDialog : RouteDialog
     private readonly AppStrings _strings;
     private readonly Func<object, Task> _send;
     private readonly StackPanel _providers = new() { Spacing = 8 };
+    // Only a run from a checkout that has the test accounts' secret gets any, so an installed app never shows these.
+    private readonly StackPanel _testAccounts = new() { Spacing = 8, Visibility = Visibility.Collapsed };
     private readonly Grid _waiting;
     private readonly Button _reopen;
     private readonly InfoBar _error = new() { Severity = InfoBarSeverity.Error, IsClosable = false };
@@ -54,7 +56,7 @@ public sealed partial class LoginDialog : RouteDialog
             Visibility = Visibility.Collapsed,
             Children = { new ProgressRing { Width = 20, Height = 20, Margin = new Thickness(0, 0, 12, 0) }, text, _reopen },
         };
-        Content = new StackPanel { Spacing = 16, MinWidth = 340, Children = { _error, _providers, _waiting, CreateTerms() } };
+        Content = new StackPanel { Spacing = 16, MinWidth = 340, Children = { _error, _providers, _testAccounts, _waiting, CreateTerms() } };
     }
 
     public void Update(LoginState state)
@@ -64,8 +66,14 @@ public sealed partial class LoginDialog : RouteDialog
         {
             foreach (var provider in state.Providers) _providers.Children.Add(CreateButton(provider));
         }
+        if (_testAccounts.Children.Count == 0)
+        {
+            foreach (var account in state.TestAccounts) _testAccounts.Children.Add(CreateButton(account));
+            _testAccounts.Visibility = Visible.When(state.TestAccounts.Count > 0);
+        }
         var isWaiting = state.LoadingProvider is not null;
-        foreach (var button in _providers.Children) ((Button)button).IsEnabled = !isWaiting;
+        // One sign-in at a time, whatever starts it: two would race for the session.
+        SetSignInEnabled(!state.IsSigningIn);
         // Its button goes with the wait, and the focus it had would fall out of what the dialog offers.
         var hadFocus = !isWaiting && FocusWithin.Find(_reopen) is not null;
         _waiting.Visibility = Visible.When(isWaiting);
@@ -94,6 +102,11 @@ public sealed partial class LoginDialog : RouteDialog
 
     protected override Task CancelAsync() => _send(LoginEvents.Dismiss);
 
+    private void SetSignInEnabled(bool isEnabled)
+    {
+        foreach (var button in _providers.Children.Concat(_testAccounts.Children)) ((Button)button).IsEnabled = isEnabled;
+    }
+
     private void ShowReopen() => _reopen.Visibility = Visible.When(_page.Address is not null);
 
     private Button CreateButton(LoginProvider provider)
@@ -114,8 +127,26 @@ public sealed partial class LoginDialog : RouteDialog
         button.Click += async (_, _) =>
         {
             // Before the shared code answers, or a double click would open two pages.
-            foreach (var other in _providers.Children) ((Button)other).IsEnabled = false;
+            SetSignInEnabled(false);
             await _send(LoginEvents.SignIn(provider));
+        };
+        return button;
+    }
+
+    private Button CreateButton(TestAccount account)
+    {
+        var name = _strings.Get(account == TestAccount.PRO ? "login_test_account_pro" : "login_test_account_free");
+        var button = new Button
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Padding = new Thickness(16, 10, 16, 10),
+            Content = name,
+        };
+        button.Click += async (_, _) =>
+        {
+            // Before the shared code answers, or a double click would ask for two sign-ins.
+            SetSignInEnabled(false);
+            await _send(LoginEvents.SignInToTestAccount(account));
         };
         return button;
     }

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.signin
 
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import com.quare.bibleplanner.feature.login.domain.model.LoginProvider
 import com.quare.bibleplanner.feature.login.presentation.model.LoginError
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
@@ -14,6 +15,9 @@ internal class LoginStateTest {
         val state = LoginState(
             providers = listOf(LoginProvider.GOOGLE, LoginProvider.APPLE),
             loadingProvider = LoginProvider.GOOGLE,
+            testAccounts = listOf(TestAccount.FREE, TestAccount.PRO),
+            loadingTestAccount = null,
+            isSigningIn = true,
             error = LoginError.CONNECTION,
             privacyUrl = "https://www.bibleplanner.app/privacy",
             termsUrl = "https://www.bibleplanner.app/terms",

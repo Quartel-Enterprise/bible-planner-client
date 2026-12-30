@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.signin
 
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.feature.login.domain.model.LoginProvider
 import com.quare.bibleplanner.feature.login.presentation.model.LoginError
@@ -32,6 +33,9 @@ internal class SignInMapperTest {
             LoginState(
                 providers = listOf(LoginProvider.APPLE, LoginProvider.GOOGLE),
                 loadingProvider = null,
+                testAccounts = emptyList(),
+                loadingTestAccount = null,
+                isSigningIn = false,
                 error = null,
                 privacyUrl = "https://www.bibleplanner.app/privacy",
                 termsUrl = "https://www.bibleplanner.app/terms",
@@ -82,6 +86,134 @@ internal class SignInMapperTest {
                 LoginUiEvent.SocialLoginClick(LoginProvider.GOOGLE),
                 LoginUiEvent.SocialLoginClick(LoginProvider.APPLE),
                 LoginUiEvent.NotNowClick,
+            ),
+            mapped,
+        )
+    }
+
+    @Test
+    fun `GIVEN test accounts and no sign-in running WHEN mapping the login THEN offers them in the shared order`() {
+        // Given
+        val state = loginState(testAccounts = listOf(TestAccount.PRO, TestAccount.FREE))
+
+        // When
+        val mapped = mapper.mapLogin(state)
+
+        // Then
+        assertEquals(
+            LoginState(
+                providers = listOf(LoginProvider.GOOGLE, LoginProvider.APPLE),
+                loadingProvider = null,
+                testAccounts = listOf(TestAccount.PRO, TestAccount.FREE),
+                loadingTestAccount = null,
+                isSigningIn = false,
+                error = null,
+                privacyUrl = "https://www.bibleplanner.app/privacy",
+                termsUrl = "https://www.bibleplanner.app/terms",
+            ),
+            mapped,
+        )
+    }
+
+    @Test
+    fun `GIVEN each test account signing in WHEN mapping the login THEN it is the one loading and no provider is`() {
+        // Given
+        val states = TestAccount.entries.map { account ->
+            loginState(
+                testAccounts = TestAccount.entries,
+                loadingTestAccount = account,
+            )
+        }
+
+        // When
+        val mapped = states.map(mapper::mapLogin)
+
+        // Then
+        assertEquals(
+            listOf(
+                Triple(
+                    first = null,
+                    second = TestAccount.FREE,
+                    third = true,
+                ),
+                Triple(
+                    first = null,
+                    second = TestAccount.PRO,
+                    third = true,
+                ),
+            ),
+            mapped.map(::signingIn),
+        )
+    }
+
+    @Test
+    fun `GIVEN a test account signing in WHEN mapping the login THEN still offers every account`() {
+        // Given
+        val state = loginState(
+            testAccounts = TestAccount.entries,
+            loadingTestAccount = TestAccount.PRO,
+        )
+
+        // When
+        val testAccounts = mapper.mapLogin(state).testAccounts
+
+        // Then
+        assertEquals(listOf(TestAccount.FREE, TestAccount.PRO), testAccounts)
+    }
+
+    @Test
+    fun `GIVEN a provider signing in WHEN mapping the login THEN a sign-in runs and no test account is loading`() {
+        // Given
+        val state = loginState(
+            loadingProvider = LoginProvider.GOOGLE,
+            testAccounts = TestAccount.entries,
+        )
+
+        // When
+        val mapped = mapper.mapLogin(state)
+
+        // Then
+        assertEquals(
+            Triple(
+                first = LoginProvider.GOOGLE,
+                second = null,
+                third = true,
+            ),
+            signingIn(mapped),
+        )
+    }
+
+    @Test
+    fun `GIVEN a build without test accounts WHEN mapping the login THEN offers none and no sign-in runs`() {
+        // Given
+        val state = loginState(testAccounts = emptyList())
+
+        // When
+        val mapped = mapper.mapLogin(state)
+
+        // Then
+        assertEquals(
+            listOf(emptyList<TestAccount>(), null, false),
+            listOf(mapped.testAccounts, mapped.loadingTestAccount, mapped.isSigningIn),
+        )
+    }
+
+    @Test
+    fun `GIVEN a click on each test account WHEN mapping the events THEN signs in to that account`() {
+        // Given
+        val events = listOf(
+            LoginEvent.SignInToTestAccount(TestAccount.FREE),
+            LoginEvent.SignInToTestAccount(TestAccount.PRO),
+        )
+
+        // When
+        val mapped = events.map(mapper::mapLoginEvent)
+
+        // Then
+        assertEquals(
+            listOf<LoginUiEvent>(
+                LoginUiEvent.TestAccountClick(TestAccount.FREE),
+                LoginUiEvent.TestAccountClick(TestAccount.PRO),
             ),
             mapped,
         )
@@ -217,15 +349,24 @@ internal class SignInMapperTest {
         assertEquals(listOf(LogoutAction.Failed, LogoutAction.SignedOut), mapped)
     }
 
+    // The provider loading, the test account loading and whether a sign-in runs.
+    private fun signingIn(state: LoginState): Triple<LoginProvider?, TestAccount?, Boolean> = Triple(
+        first = state.loadingProvider,
+        second = state.loadingTestAccount,
+        third = state.isSigningIn,
+    )
+
     private fun loginState(
         enabledProviders: List<LoginProvider> = listOf(LoginProvider.GOOGLE, LoginProvider.APPLE),
         loadingProvider: LoginProvider? = null,
+        testAccounts: List<TestAccount> = emptyList(),
+        loadingTestAccount: TestAccount? = null,
         error: LoginError? = null,
     ): LoginUiState = LoginUiState(
         enabledProviders = enabledProviders,
         loadingProvider = loadingProvider,
-        testAccounts = emptyList(),
-        loadingTestAccount = null,
+        testAccounts = testAccounts,
+        loadingTestAccount = loadingTestAccount,
         error = error,
         showGoogleSignInUnavailableDialog = false,
     )

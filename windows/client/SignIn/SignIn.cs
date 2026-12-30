@@ -6,6 +6,12 @@ public enum LoginProvider
     APPLE,
 }
 
+public enum TestAccount
+{
+    FREE,
+    PRO,
+}
+
 public enum LoginError
 {
     CONNECTION,
@@ -14,10 +20,16 @@ public enum LoginError
 }
 
 /// <param name="LoadingProvider">The one whose page is open in the browser.</param>
+/// <param name="TestAccounts">Empty unless the app runs from a checkout that has their secret.</param>
+/// <param name="LoadingTestAccount">The one signing in.</param>
+/// <param name="IsSigningIn">Whether any sign-in runs, a provider's or a test account's.</param>
 /// <param name="Error">Null unless the last try failed.</param>
 public sealed record LoginState(
     IReadOnlyList<LoginProvider> Providers,
     LoginProvider? LoadingProvider,
+    IReadOnlyList<TestAccount> TestAccounts,
+    TestAccount? LoadingTestAccount,
+    bool IsSigningIn,
     LoginError? Error,
     string PrivacyUrl,
     string TermsUrl);
@@ -68,6 +80,8 @@ public static class LoginEvents
     public static readonly object Dismiss = new { type = "dismiss" };
 
     public static object SignIn(LoginProvider provider) => new { type = "signIn", provider };
+
+    public static object SignInToTestAccount(TestAccount account) => new { type = "signInToTestAccount", account };
 }
 
 public static class LoginNudgeEvents
