@@ -52,6 +52,7 @@ internal class BookDetailsViewModelTest {
     private lateinit var database: AppDatabase
     private lateinit var viewModel: BookDetailsViewModel
     private lateinit var repository: FakeBooksRepository
+    private lateinit var ownReadingMarks: FakeOwnReadingMarks
     private lateinit var commands: List<NavigationCommand>
     private lateinit var trackedEvents: List<Pair<String, Map<String, Any>>>
     private lateinit var reviewTriggers: MutableStateFlow<List<ReviewTrigger>>
@@ -207,6 +208,7 @@ internal class BookDetailsViewModelTest {
     fun `GIVEN an unfinished book WHEN its last chapter is read THEN requests a review`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
+        ownReadingMarks.hasMarked = true
 
         // When
         repository.books.value = listOf(genesis.copy(chapters = genesis.chapters.map { it.copy(isRead = true) }))
@@ -214,6 +216,20 @@ internal class BookDetailsViewModelTest {
 
         // Then
         assertEquals(listOf(ReviewTrigger.BOOK_COMPLETED), triggers)
+    }
+
+    @Test
+    fun `GIVEN an unfinished book WHEN a sync completes it THEN does not request a review`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        repository.books.value = listOf(genesis.copy(chapters = genesis.chapters.map { it.copy(isRead = true) }))
+        viewModel.uiState.first { (it as? BookDetailsUiState.Success)?.areAllChaptersRead == true }
+        runCurrent()
+
+        // Then
+        assertTrue(reviewTriggers.value.isEmpty())
     }
 
     @Test
@@ -845,6 +861,7 @@ internal class BookDetailsViewModelTest {
         val recordedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
         trackedEvents = recordedEvents
         reviewTriggers = MutableStateFlow(emptyList())
+        ownReadingMarks = FakeOwnReadingMarks()
         loginNudgeRequests = MutableStateFlow(0)
         repository = FakeBooksRepository(listOfNotNull(book))
         commands = mutableListOf<NavigationCommand>().also { collected ->
@@ -858,7 +875,7 @@ internal class BookDetailsViewModelTest {
                 verseDao = database.verseDao(),
                 currentTimestampProvider = { TIMESTAMP },
                 trackEvent = { _, _ -> },
-                ownReadingMarks = FakeOwnReadingMarks(),
+                ownReadingMarks = ownReadingMarks,
             ),
             requestLoginNudgeIfNeeded = { loginNudgeRequests.value++ },
             navigator = navigator,
@@ -867,6 +884,7 @@ internal class BookDetailsViewModelTest {
             route = BookDetailsNavRoute(BookId.GEN.name),
             bookGroupMapper = BookGroupMapper(),
             requestReviewIfNeeded = { trigger -> reviewTriggers.value += trigger },
+            ownReadingMarks = ownReadingMarks,
             trackEvent = { name, params -> recordedEvents += name to params },
             getBookByIdFlow = GetBookByIdFlowUseCase(repository),
         )

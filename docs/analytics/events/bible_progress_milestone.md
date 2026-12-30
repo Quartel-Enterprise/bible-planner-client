@@ -22,7 +22,7 @@ It does not fire when a sync brings the progress, after signing in or while the 
 
 ## Notes
 
-- A single bulk action (e.g. [book_read_toggled](book_read_toggled.md)) can cross several thresholds at once: it fires one event per threshold crossed, since the person did get that far. It is still no moment to ask for a store review: only a step of up to 1% of the Bible, about what a day of reading can be, may ask for one (see [in_app_review_requested](in_app_review_requested.md)).
+- A single bulk action (e.g. [book_read_toggled](book_read_toggled.md)) can cross several thresholds at once: it fires one event per threshold crossed, since the person did get that far. It is still no moment to ask for a store review: only a step of up to 1% of the Bible, just above the longest day of the plans, may ask for one, so a short book marked whole still may (see [in_app_review_requested](in_app_review_requested.md)).
 - The tracker keeps the highest threshold in memory. Un-reading below a threshold and re-crossing it does not re-fire; only the progress going back to zero ([progress_reset_confirmed](progress_reset_confirmed.md)) starts over. After the app restarts, the first progress seen is only the starting point.
 - Up to 2.17.0 the event also fired when a sync brought the progress of the account.
 - Progress is verse-based, not chapter-based, so `percent=100` coincides with all chapters read; it usually accompanies [plan_completed](plan_completed.md).

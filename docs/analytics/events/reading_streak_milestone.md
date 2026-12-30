@@ -6,7 +6,7 @@ Derived milestone: the user's consecutive-day reading streak hit a notable lengt
 
 ## When it fires
 
-When the person reads the day that takes the streak of the selected plan to 7, 30, 100 or 365 consecutive days — at most once per threshold per streak.
+When the person reads the day that takes the streak of the selected plan to 7, 30, 100 or 365 consecutive days — at most once per threshold per plan, until the progress is deleted.
 
 It does not fire when the streak grows for any other reason, since none is a habit the person just reached:
 

@@ -11,7 +11,7 @@ Right after a reading achievement crosses a milestone and the review policy allo
 - 3 days or more after the app was first opened. `StartReviewGracePeriod` records that moment once, when the app starts; an install from before it was recorded counts from the first time it runs a version that does.
 - Once per app version, and 60 days or more after the last request.
 
-A milestone the person did not just earn never asks: a plan switch, a sync that brings progress, and many days marked at once are left out (see [reading_streak_milestone](reading_streak_milestone.md) and [bible_progress_milestone](bible_progress_milestone.md)).
+An achievement the person did not just earn never asks: a plan switch and a sync that brings progress are left out for every trigger. Many days marked at once are left out of the streak and progress milestones (see [reading_streak_milestone](reading_streak_milestone.md) and [bible_progress_milestone](bible_progress_milestone.md)), but a book marked read as a whole is still a book completed.
 
 ## Trigger source
 

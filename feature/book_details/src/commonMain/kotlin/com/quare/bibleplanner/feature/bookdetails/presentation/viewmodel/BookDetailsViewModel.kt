@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.quare.bibleplanner.core.books.domain.OwnReadingMarks
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateBookReadStatusUseCase
@@ -37,6 +38,7 @@ class BookDetailsViewModel internal constructor(
     route: BookDetailsNavRoute,
     bookGroupMapper: BookGroupMapper,
     requestReviewIfNeeded: RequestReviewIfNeeded,
+    ownReadingMarks: OwnReadingMarks,
     trackEvent: TrackEvent,
     getBookByIdFlow: GetBookByIdFlowUseCase,
 ) : TrackedViewModel<BookDetailsUiEvent>(trackEvent) {
@@ -94,7 +96,8 @@ class BookDetailsViewModel internal constructor(
             }
             isConfirmingUnmarkAllSaved = successState?.isConfirmingUnmarkAll == true
 
-            if (justCompletedBook) {
+            // Why: a sync can complete the book while its screen is open, and that is no achievement of this moment.
+            if (justCompletedBook && ownReadingMarks.hasJustMarked()) {
                 requestReviewIfNeeded(ReviewTrigger.BOOK_COMPLETED)
             }
         }
