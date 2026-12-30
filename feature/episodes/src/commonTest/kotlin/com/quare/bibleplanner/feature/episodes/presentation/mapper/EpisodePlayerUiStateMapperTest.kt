@@ -888,6 +888,30 @@ internal class EpisodePlayerUiStateMapperTest {
     }
 
     @Test
+    fun `GIVEN a next episode heard partway in Portuguese WHEN mapping in English THEN reads it in Portuguese`() {
+        // Given
+        val playback = playback(session = genesisSession())
+
+        // When
+        val state = map(
+            playback = playback,
+            input = input(
+                isPro = true,
+                progress = listOf(
+                    progress(
+                        episode = 3,
+                        language = Language.PORTUGUESE_BRAZIL,
+                        positionSeconds = 700.0,
+                    ),
+                ),
+            ),
+        )
+
+        // Then
+        assertEquals("Episodio 3", assertIs<EpisodePlayerUiState.Loaded>(state).nextEpisode?.title)
+    }
+
+    @Test
     fun `GIVEN a next episode not recorded in the session language WHEN mapping THEN reads it in English`() {
         // Given
         val playback = playback(session = genesisSession(language = Language.SPANISH))

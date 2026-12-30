@@ -9,11 +9,11 @@ import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
-import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionReason
 import com.quare.bibleplanner.core.episodes.domain.model.isLocked
+import com.quare.bibleplanner.core.episodes.domain.resolver.findHeardLanguageOrNull
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeCatalog
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadedBooks
 import com.quare.bibleplanner.core.model.Navigator
@@ -424,9 +424,9 @@ class EpisodesViewModel internal constructor(
     ) {
         val currentLocale = locale ?: return
         val isProUser = isPro ?: return
-        val episode = findSeriesOrNull(bookId)
-            ?.episodes
-            ?.find { candidate -> candidate.number == episodeNumber }
+        val seriesProgress = catalogSeries.find { candidate -> candidate.series.bookId == bookId } ?: return
+        val episode = seriesProgress.series.episodes
+            .find { candidate -> candidate.number == episodeNumber }
             ?: return
         trackEvent(
             name = AnalyticsEventNames.EPISODE_CLICKED,
@@ -443,7 +443,7 @@ class EpisodesViewModel internal constructor(
                 episode = episode,
                 isPro = isProUser,
                 locale = currentLocale,
-                preferredLanguage = null,
+                preferredLanguage = seriesProgress.findHeardLanguageOrNull(episodeNumber),
             )
             if (isStarted) {
                 failureWatcher.watch(
@@ -453,9 +453,6 @@ class EpisodesViewModel internal constructor(
             }
         }
     }
-
-    private fun findSeriesOrNull(bookId: BookId): EpisodeSeriesModel? =
-        catalogSeries.find { seriesProgress -> seriesProgress.series.bookId == bookId }?.series
 
     private fun startVoiceSearch() {
         voiceSearch.listen()

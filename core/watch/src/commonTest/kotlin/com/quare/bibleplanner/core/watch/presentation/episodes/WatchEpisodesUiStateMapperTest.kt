@@ -162,7 +162,7 @@ internal class WatchEpisodesUiStateMapperTest {
     }
 
     @Test
-    fun `GIVEN an episode heard partway in another language WHEN mapping THEN its title is in that language`() {
+    fun `GIVEN an episode heard partway in another language WHEN mapping THEN its title is in the app language`() {
         // Given
         val episodes = genesisEpisodes(
             progress = listOf(
@@ -178,7 +178,7 @@ internal class WatchEpisodesUiStateMapperTest {
         val state = mapper.map(episodes)
 
         // Then
-        assertEquals("Episodio 1", (state as WatchEpisodesUiState.Loaded).title)
+        assertEquals("Episode 1", (state as WatchEpisodesUiState.Loaded).title)
     }
 
     @Test

@@ -16,6 +16,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.findEpisodeAfterOrNull
 import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeProgressRepository
+import com.quare.bibleplanner.core.episodes.domain.resolver.findHeardLanguageOrNull
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams

@@ -1,9 +1,11 @@
 package com.quare.bibleplanner.core.episodes.domain.resolver
 
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.isAtEndOf
 import com.quare.bibleplanner.core.episodes.domain.model.publishedEpisodeNumbers
+import com.quare.bibleplanner.core.utils.locale.Language
 
 /*
  * Why: what counts as heard partway: an episode heard to the end in any language is done in all of them, and one
@@ -14,11 +16,34 @@ fun EpisodeSeriesProgressModel.getStartedProgress(): List<EpisodeProgressModel> 
     return progress.filter { episodeProgress ->
         val episode = series.episodes.find { episode -> episode.number == episodeProgress.episode }
         episode != null &&
-            episodeProgress.positionSeconds > 0 &&
             episodeProgress.episode !in finishedNumbers &&
-            !episodeProgress.isAtEndOf(episode)
+            episodeProgress.isPartwayOf(episode)
     }
 }
+
+/*
+ * Why: where an episode heard partway goes on: the place it was last heard at, among the languages it is still recorded
+ * in. Null when it starts from the beginning.
+ */
+fun List<EpisodeProgressModel>.findStartedOrNull(episode: EpisodeModel): EpisodeProgressModel? {
+    val episodeProgress = filter { progress -> progress.episode == episode.number }
+    if (episodeProgress.any(EpisodeProgressModel::isFinished)) return null
+    return episodeProgress
+        .filter { progress -> progress.language in episode.languages && progress.isPartwayOf(episode) }
+        .maxByOrNull(EpisodeProgressModel::updatedAtEpochMillis)
+}
+
+/*
+ * Why: a place is saved for the language it was heard in, so an episode opened in another one would start over. Every
+ * way to open an episode heard partway asks for this language first.
+ */
+fun EpisodeSeriesProgressModel.findHeardLanguageOrNull(episodeNumber: Int): Language? = series.episodes
+    .find { episode -> episode.number == episodeNumber }
+    ?.let(progress::findStartedOrNull)
+    ?.language
+
+private fun EpisodeProgressModel.isPartwayOf(episode: EpisodeModel): Boolean =
+    positionSeconds > 0 && !isAtEndOf(episode)
 
 internal fun List<EpisodeProgressModel>.getFinishedNumbers(): Set<Int> = this
     .filter(EpisodeProgressModel::isFinished)

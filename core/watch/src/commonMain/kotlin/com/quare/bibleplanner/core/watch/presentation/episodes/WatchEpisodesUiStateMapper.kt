@@ -30,13 +30,13 @@ internal class WatchEpisodesUiStateMapper(
         series = series.copy(episodes = series.episodes.filter { episode -> episode.languages.isNotEmpty() }),
     )
 
+    // Why: the title reads in the app's language, as in the list, even when the episode goes on in another one.
     private fun ContinueEpisodeModel.toUiStateOrNull(appLanguage: Language): WatchEpisodesUiState? {
-        val playbackLanguage = languagePicker.findPlaybackLanguageOrNull(
+        val titleLanguage = languagePicker.findLanguageOrNull(
             episode = episode,
-            preferredLanguage = language,
             appLanguage = appLanguage,
         ) ?: return null
-        val details = episode.languages.getValue(playbackLanguage)
+        val details = episode.languages.getValue(titleLanguage)
         return WatchEpisodesUiState.Loaded(
             bookId = bookId,
             episodeNumber = episode.number,

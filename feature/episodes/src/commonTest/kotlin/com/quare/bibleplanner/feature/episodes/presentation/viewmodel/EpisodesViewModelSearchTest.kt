@@ -21,6 +21,7 @@ import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeSuggestionSel
 import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
 import com.quare.bibleplanner.core.episodes.testing.book
 import com.quare.bibleplanner.core.episodes.testing.episode
+import com.quare.bibleplanner.core.episodes.testing.progress
 import com.quare.bibleplanner.core.episodes.testing.seriesProgress
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -345,6 +346,39 @@ internal class EpisodesViewModelSearchTest {
 
             // Then
             assertEquals(listOf(BookId.JOB, BookId.JHN), getShownBookIds())
+        }
+
+    @Test
+    fun `GIVEN an episode heard partway in Portuguese WHEN clicking it in the search THEN goes on in Portuguese`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(isPro = true)
+            catalog.value = EpisodeCatalogModel.Loaded(
+                series = listOf(
+                    genesis.copy(
+                        progress = listOf(
+                            progress(
+                                episode = 2,
+                                language = Language.PORTUGUESE_BRAZIL,
+                                positionSeconds = 700.0,
+                            ),
+                        ),
+                    ),
+                ),
+                comingSoonBookIds = emptyList(),
+                hasFailedSeries = false,
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodesUiEvent.OnSearchEpisodeClick(
+                    bookId = BookId.GEN,
+                    episodeNumber = 2,
+                ),
+            )
+
+            // Then
+            assertEquals(Language.PORTUGUESE_BRAZIL, controller.startedRequests.single().language)
         }
 
     @Test

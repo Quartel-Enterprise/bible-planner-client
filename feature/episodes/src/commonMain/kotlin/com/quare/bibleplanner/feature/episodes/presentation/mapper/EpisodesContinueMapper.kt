@@ -43,7 +43,6 @@ internal class EpisodesContinueMapper(
             progressPercent = rowMapper.calculateProgressPercent(
                 episode = episode,
                 progress = progress,
-                language = language,
             ),
             durationMinutes = details?.let(EpisodeLanguageDetailsModel::calculateMinutes) ?: 0,
             kind = continueEpisode.kind,
@@ -67,11 +66,13 @@ internal class EpisodesContinueMapper(
                 .orEmpty(),
         )
 
-    // Why: the card reads in the language the episode plays in, the one it was heard in when it was.
+    /*
+     * Why: the card reads in the app's language, as the series' list does, even for an episode that goes on in the
+     * language it was heard in.
+     */
     private fun ContinueEpisodeModel.findLanguageOrNull(locale: EpisodeLocaleModel): Language? =
-        languagePicker.findPlaybackLanguageOrNull(
+        languagePicker.findLanguageOrNull(
             episode = episode,
-            preferredLanguage = language,
             appLanguage = locale.language,
         )
 }

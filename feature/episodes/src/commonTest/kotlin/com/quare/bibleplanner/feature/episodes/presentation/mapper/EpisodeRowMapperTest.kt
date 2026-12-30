@@ -241,7 +241,7 @@ internal class EpisodeRowMapperTest {
     }
 
     @Test
-    fun `GIVEN progress in the picked language and a later one in another WHEN mapping THEN uses the picked one`() {
+    fun `GIVEN progress in the app language and a later one in another WHEN mapping THEN uses the latest`() {
         // Given
         val savedProgress = listOf(
             progress(
@@ -253,7 +253,7 @@ internal class EpisodeRowMapperTest {
             progress(
                 episode = 1,
                 language = Language.PORTUGUESE_BRAZIL,
-                positionSeconds = 1100.0,
+                positionSeconds = 900.0,
                 updatedAtEpochMillis = 90,
             ),
         )
@@ -265,7 +265,7 @@ internal class EpisodeRowMapperTest {
         )
 
         // Then
-        assertEquals(25, row.progressPercent)
+        assertEquals(75, row.progressPercent)
         assertFalse(row.isFinished)
     }
 

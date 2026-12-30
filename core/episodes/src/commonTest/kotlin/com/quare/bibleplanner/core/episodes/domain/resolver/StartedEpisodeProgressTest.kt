@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -94,6 +95,61 @@ internal class StartedEpisodeProgressTest {
 
         // Then
         assertEquals(emptyList(), started)
+    }
+
+    @Test
+    fun `GIVEN an episode heard partway in two languages WHEN finding its language THEN it is the latest one`() {
+        // Given
+        val progress = listOf(
+            heardUntil(60.0).copy(updatedAtEpochMillis = 90),
+            heardUntil(
+                positionSeconds = 300.0,
+                language = Language.PORTUGUESE_BRAZIL,
+            ).copy(updatedAtEpochMillis = 10),
+        )
+
+        // When
+        val language = genesis(progress).findHeardLanguageOrNull(1)
+
+        // Then
+        assertEquals(Language.ENGLISH, language)
+    }
+
+    @Test
+    fun `GIVEN the latest language is no longer recorded WHEN finding the language heard THEN it is the one before`() {
+        // Given
+        val progress = listOf(
+            heardUntil(60.0).copy(updatedAtEpochMillis = 10),
+            heardUntil(
+                positionSeconds = 300.0,
+                language = Language.SPANISH,
+            ).copy(updatedAtEpochMillis = 90),
+        )
+
+        // When
+        val language = genesis(progress).findHeardLanguageOrNull(1)
+
+        // Then
+        assertEquals(Language.ENGLISH, language)
+    }
+
+    @Test
+    fun `GIVEN an episode completed in one language WHEN finding the language heard partway THEN there is none`() {
+        // Given
+        val progress = listOf(
+            heardUntil(60.0),
+            progress(
+                episode = 1,
+                language = Language.PORTUGUESE_BRAZIL,
+                isFinished = true,
+            ),
+        )
+
+        // When
+        val language = genesis(progress).findHeardLanguageOrNull(1)
+
+        // Then
+        assertNull(language)
     }
 
     @Test

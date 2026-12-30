@@ -38,6 +38,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerVoteActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeOrNull
+import com.quare.bibleplanner.feature.episodes.presentation.helper.findHeardLanguageOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findNextEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findPreviousEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.observeCountdownTarget
@@ -423,7 +424,7 @@ class EpisodePlayerViewModel internal constructor(
             seriesTitle = latestInput.locale.getBookName(bookId),
             episode = episode,
             appLanguage = latestInput.locale.language,
-            preferredLanguage = preferredLanguage,
+            preferredLanguage = latestInput.findHeardLanguageOrNull(episode.number) ?: preferredLanguage,
         )
         if (isInPlayer) {
             savedStateHandle[EPISODE_NUMBER_KEY] = episode.number

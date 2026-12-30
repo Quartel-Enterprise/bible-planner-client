@@ -2498,6 +2498,40 @@ internal class EpisodePlayerViewModelTest {
         }
 
     @Test
+    fun `GIVEN a row heard partway in Portuguese WHEN tapping it from an English episode THEN goes on in Portuguese`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loaded(
+                    seriesProgress(
+                        bookId = BookId.GEN,
+                        episodes = listOf(
+                            episode(1),
+                            episode(2),
+                        ),
+                        progress = listOf(
+                            progress(
+                                episode = 2,
+                                language = Language.PORTUGUESE_BRAZIL,
+                                positionSeconds = 700.0,
+                            ),
+                        ),
+                    ),
+                ),
+                session = genesisSession(language = Language.ENGLISH),
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnEpisodeRowClick(episodeNumber = 2))
+
+            // Then
+            assertEquals(
+                listOf(Language.PORTUGUESE_BRAZIL),
+                controller.startedRequests.map { request -> request.language },
+            )
+        }
+
+    @Test
     fun `GIVEN the episode in Portuguese WHEN tapping a row not recorded in it THEN plays it in the app language`() =
         viewModelStore.runTest {
             // Given
