@@ -86,6 +86,21 @@ internal class ReleaseNotesMapperTest {
     }
 
     @Test
+    fun `GIVEN the past versions tab and no past version WHEN mapping the state THEN shows the latest one`() {
+        // Given
+        val state = successState(currentTab = ReleaseNotesTab.PAST_VERSIONS).copy(pastReleases = emptyList())
+
+        // When
+        val mapped = mapState(state)
+
+        // Then
+        assertEquals(
+            Pair(ReleaseNotesTab.LATEST, listOf("2.18.0")),
+            Pair(mapped.tab, mapped.releases.map(ReleaseState::version)),
+        )
+    }
+
+    @Test
     fun `GIVEN the latest tab WHEN mapping the state THEN has the tabs and only the latest version`() {
         // Given
         val state = successState(currentTab = ReleaseNotesTab.LATEST)

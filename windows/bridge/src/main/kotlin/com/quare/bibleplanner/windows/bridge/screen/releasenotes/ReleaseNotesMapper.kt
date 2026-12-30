@@ -39,15 +39,20 @@ internal class ReleaseNotesMapper {
     private fun ReleaseNotesUiState.Success.hasNoReleases(): Boolean =
         latestRelease == null && upcomingReleases.isEmpty() && pastReleases.isEmpty()
 
-    private fun mapLoaded(state: ReleaseNotesUiState.Success): ReleaseNotesState = ReleaseNotesState(
-        content = ReleaseNotesContent.Loaded,
+    private fun mapLoaded(state: ReleaseNotesUiState.Success): ReleaseNotesState {
         // Why: with a single version to tell, that tab would open on nothing.
-        tabs = state.availableTabs.filter { tab ->
+        val tabs = state.availableTabs.filter { tab ->
             tab != ReleaseNotesTab.PAST_VERSIONS || state.pastReleases.isNotEmpty()
-        },
-        tab = state.currentTab,
-        releases = state.toVisibleNotes().map(::mapRelease),
-    )
+        }
+        // Why: the notes arrive again, and the past versions picked before may no longer be there to show.
+        val shown = state.takeIf { state.currentTab in tabs } ?: state.copy(currentTab = ReleaseNotesTab.LATEST)
+        return ReleaseNotesState(
+            content = ReleaseNotesContent.Loaded,
+            tabs = tabs,
+            tab = shown.currentTab,
+            releases = shown.toVisibleNotes().map(::mapRelease),
+        )
+    }
 
     private fun createEmpty(content: ReleaseNotesContent): ReleaseNotesState = ReleaseNotesState(
         content = content,
