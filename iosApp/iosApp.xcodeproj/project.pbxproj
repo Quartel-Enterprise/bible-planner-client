@@ -823,7 +823,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n\"$SRCROOT/../scripts/add-dev-sign-in-secret.sh\"\n";
+			shellScript = "# Why: without it only the last script's failure would fail the build.\nset -e\n\"$SRCROOT/../scripts/add-app-check-debug-token.sh\"\n\"$SRCROOT/../scripts/add-dev-sign-in-secret.sh\"\n";
 		};
 		A3A7C0000000000000000024 /* Compile Kotlin Framework */ = {
 			isa = PBXShellScriptBuildPhase;

@@ -1361,7 +1361,7 @@ internal class WatchConnectPresenterTest {
 
             // Then
             assertEquals(WatchConnectUiState.Welcome(testAccounts = TestAccount.entries), presenter.uiState.value)
-            assertEquals(listOf(dismissedEvent), trackedEvents)
+            assertEquals(emptyList(), trackedEvents)
         }
 
     @Test
@@ -1411,7 +1411,7 @@ internal class WatchConnectPresenterTest {
         assertEquals(listOf(TestAccount.PRO), testSignIns)
         assertEquals(1, startedLinks)
         assertEquals(listOf(FIRST_CODE), codesSentToPhone)
-        assertEquals(listOf(dismissedEvent, startedEvent(PAIRED_PHONE_METHOD)), trackedEvents)
+        assertEquals(listOf(startedEvent(PAIRED_PHONE_METHOD)), trackedEvents)
     }
 
     @Test

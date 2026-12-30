@@ -347,12 +347,16 @@ class WatchConnectPresenter internal constructor(
 
     private fun leave() {
         connectionJob?.cancel()
+        // Why: leaving a test sign-in dismisses no watch link, and none of it is tracked.
+        val isLeavingWatchLink = lastTestAccount == null
         lastTestAccount = null
         connectionState.value = null
-        trackEvent(
-            name = AnalyticsEventNames.WATCH_LINK_DISMISSED,
-            params = emptyMap(),
-        )
+        if (isLeavingWatchLink) {
+            trackEvent(
+                name = AnalyticsEventNames.WATCH_LINK_DISMISSED,
+                params = emptyMap(),
+            )
+        }
     }
 
     private fun WatchConnectUiState.toAnalyticsResult(): String = when (this) {
