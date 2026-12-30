@@ -286,7 +286,8 @@ A page with a long text (the reader, the studies, the legal texts, the release n
 `TextFocus`, or the keys that scroll would go to the page's first button. The text draws a line at its top for who uses the keyboard,
 instead of an outline around the page (`UseSystemFocusVisuals` is off), and takes the space bar only while it has the focus itself, so
 the numbers, the sliders and the ruler keep their keys. The reader takes it again with each chapter it loads in view; the other pages
-only the first time, so a text that comes again leaves the focus where it is.
+only the first time, so a text that comes again leaves the focus where it is. Stopping the voice gives it back to the reader's text,
+since the bar that had it goes away.
 
 `ContentDialog` gives the focus to the first thing inside it, whatever `DefaultButton` says. A `RouteDialog` with a link or a button in
 its content that must not be pressed as it opens names it in `PassFirstFocusOver`, which keeps it out of the tab order until something

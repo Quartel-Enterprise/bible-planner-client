@@ -91,6 +91,7 @@ public sealed partial class MainWindow : Window
         _routes.CloseRequested += route => _ = _navigationScreen?.SendAsync(NavigationEvents.Close(route));
         _routes.ReportTold += (report, step) =>
             _ = _navigationScreen?.SendAsync(NavigationEvents.ReportAiContent(report.Source, step));
+        MiniPlayer.Stopped += _routes.FocusText;
         _noticeTimer.Tick += (_, _) => CloseNotice();
         _profileIcon = ProfileItem.Icon;
         ProfilePage.Model.PropertyChanged += (_, change) =>

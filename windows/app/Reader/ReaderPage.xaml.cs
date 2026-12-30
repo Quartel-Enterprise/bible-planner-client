@@ -168,6 +168,9 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     /// <summary>Suggests something under the text, or nothing anymore.</summary>
     public void ShowBanner(CompletionBanner? banner) => BannerHost.Content = banner;
 
+    /// <summary>Gives the text the focus, and the keys that scroll it.</summary>
+    public void FocusText() => _textFocus.Want(Model.IsLoaded);
+
     public void Leave() => EndFlash();
 
     public Task GoBackAsync() => Model.GoBackAsync();

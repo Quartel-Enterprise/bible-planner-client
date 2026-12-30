@@ -127,6 +127,9 @@ public sealed class RouteHost(
     /// <summary>How much of the bottom of the page in view is taken by what it suggests there.</summary>
     public double BannerHeight => (_pages.LastOrDefault()?.Page as ReaderPage)?.BannerHeight ?? 0;
 
+    /// <summary>Gives the focus to the text of the chapter in view, if it is one.</summary>
+    public void FocusText() => (_pages.LastOrDefault()?.Page as ReaderPage)?.FocusText();
+
     /// <summary>Whether the page in view is the player, which has all that its bar has.</summary>
     public bool IsPlayerInView => _pages.LastOrDefault()?.Page is PlayerPage;
 

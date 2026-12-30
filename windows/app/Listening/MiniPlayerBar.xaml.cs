@@ -13,6 +13,9 @@ public sealed partial class MiniPlayerBar : UserControl
 
     public MiniPlayerModel Model { get; } = new();
 
+    /// <summary>The person stopped listening, which takes the bar away with the focus in it.</summary>
+    public event Action? Stopped;
+
     public void ApplyTexts(AppTexts texts)
     {
         ToolTipService.SetToolTip(OpenButton, texts.Strings.Get("read_listening_open_player"));
@@ -44,5 +47,10 @@ public sealed partial class MiniPlayerBar : UserControl
 
     private async void OnNextClick(object sender, RoutedEventArgs e) => await Model.NextVerseAsync();
 
-    private async void OnCloseClick(object sender, RoutedEventArgs e) => await Model.CloseAsync();
+    // Told before the bar leaves, or the focus would fall to the top of the window.
+    private async void OnCloseClick(object sender, RoutedEventArgs e)
+    {
+        Stopped?.Invoke();
+        await Model.CloseAsync();
+    }
 }
