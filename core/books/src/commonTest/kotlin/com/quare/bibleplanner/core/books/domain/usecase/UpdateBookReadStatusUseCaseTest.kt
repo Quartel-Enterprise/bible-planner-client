@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.books.domain.usecase
 import com.quare.bibleplanner.core.books.fake.ThrowingBookDao
 import com.quare.bibleplanner.core.books.fake.ThrowingChapterDao
 import com.quare.bibleplanner.core.books.fake.ThrowingVerseDao
+import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -10,9 +11,11 @@ import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 internal class UpdateBookReadStatusUseCaseTest {
+    private lateinit var ownReadingMarks: FakeOwnReadingMarks
     private lateinit var useCase: UpdateBookReadStatusUseCase
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
 
@@ -70,8 +73,39 @@ internal class UpdateBookReadStatusUseCaseTest {
         assertTrue(trackedEvents.isEmpty())
     }
 
+    @Test
+    fun `GIVEN something unread WHEN marking it read THEN tells the person just marked it`() = runTest {
+        // Given
+        prepareScenario(chaptersRead = listOf(true, false))
+
+        // When
+        useCase(
+            bookId = BookId.GEN,
+            isRead = true,
+        )
+
+        // Then
+        assertTrue(ownReadingMarks.hasMarked)
+    }
+
+    @Test
+    fun `GIVEN something read WHEN unmarking it THEN does not tell a mark`() = runTest {
+        // Given
+        prepareScenario(chaptersRead = listOf(true, true))
+
+        // When
+        useCase(
+            bookId = BookId.GEN,
+            isRead = false,
+        )
+
+        // Then
+        assertFalse(ownReadingMarks.hasMarked)
+    }
+
     private fun prepareScenario(chaptersRead: List<Boolean>) {
         trackedEvents = mutableListOf()
+        ownReadingMarks = FakeOwnReadingMarks()
         useCase = UpdateBookReadStatusUseCase(
             bookDao = SilentBookDao(),
             chapterDao = SilentChapterDao(
@@ -89,6 +123,7 @@ internal class UpdateBookReadStatusUseCaseTest {
             verseDao = SilentVerseDao(),
             currentTimestampProvider = CurrentTimestampProvider { 0L },
             trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
+            ownReadingMarks = ownReadingMarks,
         )
     }
 }

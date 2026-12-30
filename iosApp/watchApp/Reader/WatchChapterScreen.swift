@@ -18,6 +18,7 @@ struct WatchChapterScreen: View {
                     content: state.content,
                     title: title,
                     details: state.versionId,
+                    version: nil,
                     onRetryClick: { presenter.onEvent(event: WatchChapterUiEventOnRetryClick.shared) }
                 ) {
                     EmptyView()

@@ -4,12 +4,17 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.review.domain.model.ReviewTrigger
 import com.quare.bibleplanner.core.review.fake.FakeReviewPreferences
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class RequestReviewIfNeededUseCaseTest {
     private val trackedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
 
@@ -72,6 +77,34 @@ internal class RequestReviewIfNeededUseCaseTest {
                 trackedEvents,
             )
         }
+
+    @Test
+    fun `GIVEN two milestones at once WHEN requesting a review for both THEN asks once`() = runTest {
+        // Given
+        val preferences = preferences()
+        var requests = 0
+        val requestReview = RequestReviewIfNeededUseCase(
+            shouldRequestReview = { preferences.getLastPromptedVersion() == null },
+            requestInAppReview = {
+                requests++
+                yield()
+                true
+            },
+            reviewPreferences = preferences,
+            currentTimestampProvider = { NOW },
+            trackEvent = { name, params -> trackedEvents += name to params },
+            appVersion = APP_VERSION,
+        )
+
+        // When
+        launch { requestReview(ReviewTrigger.STREAK_MILESTONE) }
+        launch { requestReview(ReviewTrigger.PROGRESS_MILESTONE) }
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(1, requests)
+        assertEquals(1, trackedEvents.size)
+    }
 
     private fun preferences(): FakeReviewPreferences = FakeReviewPreferences(
         firstEligibleAt = NOW,

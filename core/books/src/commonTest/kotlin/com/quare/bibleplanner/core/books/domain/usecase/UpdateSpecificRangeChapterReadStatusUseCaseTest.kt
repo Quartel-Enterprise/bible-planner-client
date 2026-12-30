@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.books.domain.usecase
 
 import com.quare.bibleplanner.core.books.fake.FakeReadingDatabase
 import com.quare.bibleplanner.core.books.fake.VerseRangeUpdate
+import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -14,11 +15,13 @@ import kotlin.test.assertTrue
 
 internal class UpdateSpecificRangeChapterReadStatusUseCaseTest {
     private lateinit var database: FakeReadingDatabase
+    private lateinit var ownReadingMarks: FakeOwnReadingMarks
     private lateinit var useCase: UpdateSpecificRangeChapterReadStatusUseCase
 
     @BeforeTest
     fun setUp() {
         database = FakeReadingDatabase()
+        ownReadingMarks = FakeOwnReadingMarks()
         database.seedBook(
             bookId = BookId.JUD,
             versesPerChapter = listOf(4),
@@ -33,6 +36,7 @@ internal class UpdateSpecificRangeChapterReadStatusUseCaseTest {
                 trackEvent = TrackEvent { _, _ -> },
             ),
             currentTimestampProvider = CurrentTimestampProvider { TIMESTAMP },
+            ownReadingMarks = ownReadingMarks,
         )
     }
 
@@ -143,6 +147,36 @@ internal class UpdateSpecificRangeChapterReadStatusUseCaseTest {
 
         // Then
         assertTrue(database.verseRangeUpdates.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN something unread WHEN marking it read THEN tells the person just marked it`() = runTest {
+        // When
+        useCase(
+            chapterNumber = 1,
+            startVerse = 3,
+            endVerse = 4,
+            isRead = true,
+            bookId = BookId.JUD,
+        )
+
+        // Then
+        assertTrue(ownReadingMarks.hasMarked)
+    }
+
+    @Test
+    fun `GIVEN something read WHEN unmarking it THEN does not tell a mark`() = runTest {
+        // When
+        useCase(
+            chapterNumber = 1,
+            startVerse = 1,
+            endVerse = 2,
+            isRead = false,
+            bookId = BookId.JUD,
+        )
+
+        // Then
+        assertFalse(ownReadingMarks.hasMarked)
     }
 
     private companion object {

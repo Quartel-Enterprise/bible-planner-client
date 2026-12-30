@@ -5,6 +5,7 @@ import WatchShared
 struct WatchDayScreen: View {
     let day: PlanDayLocationModel
     let onOpenReader: (WatchReadingRoute) -> Void
+    let onOpenVersions: () -> Void
     let onDayComplete: (PlanDayLocationModel) -> Void
     let onClose: () -> Void
 
@@ -23,6 +24,7 @@ struct WatchDayScreen: View {
         case let action as WatchDayUiActionOpenReader:
             onOpenReader(WatchReadingRoute(day: action.day, rowIndex: Int(action.rowIndex)))
         case let action as WatchDayUiActionShowDayComplete: onDayComplete(action.day)
+        case is WatchDayUiActionOpenVersions: onOpenVersions()
         case is WatchDayUiActionClose: onClose()
         default: break
         }
@@ -45,6 +47,16 @@ private struct WatchDayView: View {
                 passageRow(row)
             }
             planProgress
+            Button {
+                onEvent(WatchDayUiEventOnVersionClick.shared)
+            } label: {
+                VStack(alignment: .leading) {
+                    Text(WatchText.text("bible_version"))
+                    Text(state.versionId)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
             if let updatedText {
                 Text(updatedText)
                     .font(.caption2)

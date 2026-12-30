@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.ObserveTest
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserId
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.ReadingReminderScheduler
 import com.quare.bibleplanner.core.remoteconfig.domain.service.RemoteConfigService
+import com.quare.bibleplanner.core.review.domain.usecase.StartReviewGracePeriod
 import com.quare.bibleplanner.core.studyunlock.domain.usecase.GatherAdsConsentIfEnabled
 import com.quare.bibleplanner.core.sync.domain.usecase.ObserveSync
 import com.quare.bibleplanner.domain.usecase.InitializeAppContent
@@ -48,10 +49,13 @@ internal class InitializeAppContentUseCase(
     private val applyKeptEpisodeVote: ApplyKeptEpisodeVote,
     private val prefetchLegalDocuments: PrefetchLegalDocuments,
     private val readingReminderScheduler: ReadingReminderScheduler,
+    private val startReviewGracePeriod: StartReviewGracePeriod,
     // Why: unused, but injecting it initializes remote config; do not remove.
     private val remoteConfig: RemoteConfigService,
 ) : InitializeAppContent {
     override operator fun invoke(coroutineScope: CoroutineScope) {
+        // Why: on its own, so a step below that stalls or fails doesn't keep the first opening from being recorded.
+        coroutineScope.launch { startReviewGracePeriod() }
         coroutineScope.launch {
             // Why: legacy DataStore plan preferences must reach the synced store before anything reads them.
             migratePlanPreferencesToSyncStore()
