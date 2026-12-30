@@ -22,6 +22,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReaderMoreOption
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
+import com.quare.bibleplanner.feature.read.presentation.model.findStudyBadgeOrNull
 import com.quare.bibleplanner.windows.bridge.screen.verses.toState
 import com.quare.bibleplanner.windows.bridge.screen.versions.toState
 
@@ -250,16 +251,13 @@ internal class ReaderMapper(
         chapterNumber = chapter.chapter.chapterNumber,
         versionId = chapter.chapter.bibleVersionId,
         isRead = chapter.isRead,
-        freeStudiesLeft = studyBadges.findFreeStudiesLeftOrNull(chapter.chapter),
+        freeStudiesLeft = (
+            studyBadges.findStudyBadgeOrNull(
+                chapter.chapter,
+            ) as? ChapterStudyBadgeModel.Free
+        )?.remaining,
         verses = chapter.verses.map(::mapVerse),
     )
-
-    private fun List<ReadChapterStudyBadgeUiModel>.findFreeStudiesLeftOrNull(chapter: ChapterRef): Int? {
-        val studyBadge = find { studyBadge ->
-            studyBadge.chapter.bookId == chapter.bookId && studyBadge.chapter.chapterNumber == chapter.chapterNumber
-        }
-        return (studyBadge?.badge as? ChapterStudyBadgeModel.Free)?.remaining
-    }
 
     private fun mapVerse(verse: VerseUiModel): VerseState = VerseState(
         number = verse.number,

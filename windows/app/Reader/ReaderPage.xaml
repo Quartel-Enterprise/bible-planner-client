@@ -123,7 +123,6 @@
                         <TextBlock Text="{x:Bind StudyText, Mode=OneWay}" />
                         <TextBlock
                             VerticalAlignment="Center"
-                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                             Style="{StaticResource CaptionTextBlockStyle}"
                             Text="{x:Bind FreeStudies, Mode=OneWay}"
                             Visibility="{x:Bind app:Visible.WithText(FreeStudies), Mode=OneWay}" />

@@ -413,6 +413,11 @@ internal class ReaderMapperTest {
                     chapterNumber = 2,
                     badge = ChapterStudyBadgeModel.Free(3),
                 ),
+                studyBadge(
+                    bookId = BookId.NUM,
+                    chapterNumber = 1,
+                    badge = ChapterStudyBadgeModel.Free(3),
+                ),
             ),
         )
 
@@ -1399,9 +1404,10 @@ internal class ReaderMapperTest {
     private fun studyBadge(
         chapterNumber: Int,
         badge: ChapterStudyBadgeModel,
+        bookId: BookId = BookId.LEV,
     ): ReadChapterStudyBadgeUiModel = ReadChapterStudyBadgeUiModel(
         chapter = ChapterLocationModel(
-            bookId = BookId.LEV,
+            bookId = bookId,
             chapterNumber = chapterNumber,
         ),
         badge = badge,
