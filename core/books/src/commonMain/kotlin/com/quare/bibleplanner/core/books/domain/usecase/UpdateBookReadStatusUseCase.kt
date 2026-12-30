@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.books.domain.usecase
 
+import com.quare.bibleplanner.core.books.domain.OwnReadingMarks
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -17,6 +18,7 @@ class UpdateBookReadStatusUseCase(
     private val verseDao: VerseDao,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val trackEvent: TrackEvent,
+    private val ownReadingMarks: OwnReadingMarks,
 ) {
     suspend operator fun invoke(
         bookId: BookId,
@@ -27,6 +29,9 @@ class UpdateBookReadStatusUseCase(
             chapters.isNotEmpty() && chapters.all { it.isRead }
         }
         val updatedAt = currentTimestampProvider.getCurrentTimestamp()
+        if (isRead) {
+            ownReadingMarks.onMarkedRead()
+        }
         coroutineScope {
             launch {
                 bookDao.updateBookReadStatus(

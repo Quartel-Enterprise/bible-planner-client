@@ -6,6 +6,7 @@ struct WatchReaderScreen: View {
     let route: WatchReadingRoute
     let onOpenNext: (WatchReadingRoute) -> Void
     let onOpenListening: (WatchReadingRoute) -> Void
+    let onOpenVersions: () -> Void
     let onDayComplete: (PlanDayLocationModel) -> Void
     let onClose: () -> Void
 
@@ -29,6 +30,7 @@ struct WatchReaderScreen: View {
         case let action as WatchReaderUiActionOpenListening:
             onOpenListening(WatchReadingRoute(day: action.day, rowIndex: Int(action.rowIndex)))
         case let action as WatchReaderUiActionShowDayComplete: onDayComplete(action.day)
+        case is WatchReaderUiActionOpenVersions: onOpenVersions()
         case is WatchReaderUiActionClose: onClose()
         default: break
         }
@@ -50,6 +52,7 @@ struct WatchReaderView: View {
                 Int(state.position),
                 Int(state.totalPassages)
             ),
+            version: .init(id: state.versionId) { onEvent(WatchReaderUiEventOnVersionClick.shared) },
             onRetryClick: { onEvent(WatchReaderUiEventOnRetryClick.shared) }
         ) {
             WatchPageButton(text: WatchText.text("listen_to_chapter"), emphasis: .secondary) {

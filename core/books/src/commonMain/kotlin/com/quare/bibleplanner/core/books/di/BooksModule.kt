@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.books.di
 
+import com.quare.bibleplanner.core.books.data.InMemoryOwnReadingMarks
 import com.quare.bibleplanner.core.books.data.datasource.BibleTextLocalDataSource
 import com.quare.bibleplanner.core.books.data.datasource.BibleTextRemoteDataSource
 import com.quare.bibleplanner.core.books.data.datasource.BibleVersionsLocalDataSource
@@ -27,6 +28,7 @@ import com.quare.bibleplanner.core.books.data.sync.FavoritesLocalStore
 import com.quare.bibleplanner.core.books.data.sync.FavoritesRemoteStore
 import com.quare.bibleplanner.core.books.data.sync.VerseReadLocalStore
 import com.quare.bibleplanner.core.books.data.sync.VerseReadRemoteStore
+import com.quare.bibleplanner.core.books.domain.OwnReadingMarks
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import com.quare.bibleplanner.core.books.domain.repository.BibleTextRepository
 import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepository
@@ -98,6 +100,7 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import kotlin.time.TimeSource
 
 val booksModule = module {
     singleOf(::BooksLocalDataSource)
@@ -201,6 +204,7 @@ val booksModule = module {
     factoryOf(::GetSelectedBibleFlowUseCase)
     factoryOf(::ObserveBibleVersionDownloadProgressUseCase).bind<ObserveBibleVersionDownloadProgress>()
     factoryOf(::GetSelectedBibleNameFlowUseCase)
+    single<OwnReadingMarks> { InMemoryOwnReadingMarks(TimeSource.Monotonic) }
     factoryOf(::UpdatePassageReadStatusUseCase)
     factoryOf(::ResetAllProgressUseCase)
     factoryOf(::ToggleWholeChapterReadStatusUseCase).bind<ToggleWholeChapterReadStatus>()

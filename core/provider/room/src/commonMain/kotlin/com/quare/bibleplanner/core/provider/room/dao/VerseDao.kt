@@ -136,13 +136,14 @@ interface VerseDao {
             "AND number = :verseNumber AND isReadPendingSync = 0 " +
             "AND (readUpdatedAt IS NULL OR readUpdatedAt < :remoteUpdatedAt)",
     )
+    // Why: Last-Write-Wins; the returned row count tells the caller whether the sync changed the verse.
     suspend fun applyRemoteVerseRead(
         bookId: String,
         chapterNumber: Int,
         verseNumber: Int,
         isRead: Boolean,
         remoteUpdatedAt: Long,
-    )
+    ): Int
 
     /*
      * Why: the chapter screen derives its checkmark from verses.all { isRead }, so a remote

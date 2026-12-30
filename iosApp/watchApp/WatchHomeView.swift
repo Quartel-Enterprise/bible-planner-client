@@ -10,6 +10,7 @@ struct WatchHomeView: View {
         case episodeList
         case episode(WatchEpisodeRoute)
         case chapter(WatchChapterRoute)
+        case bibleVersion
     }
 
     private struct CompletedDay: Identifiable {
@@ -63,6 +64,7 @@ struct WatchHomeView: View {
         case .episodeList: return .episodeList
         case .episode: return .episodePlayer
         case .chapter: return .chapter
+        case .bibleVersion: return .bibleVersion
         case nil: return page == .today ? .today : .episodes
         }
     }
@@ -73,6 +75,7 @@ struct WatchHomeView: View {
             WatchDayScreen(
                 day: day,
                 onOpenReader: { open(.reader($0)) },
+                onOpenVersions: { open(.bibleVersion) },
                 onDayComplete: showCompleted,
                 onClose: { close(route) }
             )
@@ -84,6 +87,7 @@ struct WatchHomeView: View {
                     routes[index] = .reader(next)
                 },
                 onOpenListening: { open(.listening($0)) },
+                onOpenVersions: { open(.bibleVersion) },
                 onDayComplete: showCompleted,
                 onClose: { close(route) }
             )
@@ -98,6 +102,7 @@ struct WatchHomeView: View {
                 onClose: { close(route) }
             )
         case let .chapter(chapter): WatchChapterScreen(route: chapter)
+        case .bibleVersion: WatchBibleVersionScreen(onClose: { close(route) })
         }
     }
 
