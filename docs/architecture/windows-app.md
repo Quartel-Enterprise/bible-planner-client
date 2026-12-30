@@ -143,6 +143,14 @@ session closes the login entry, wherever it is in the stack. Closing the dialog 
 ViewModel, which stops waiting. supabase-kt keeps the session in Java's preferences, which Windows has in the registry
 (`HKCU\Software\JavaSoft\Prefs`), not in `APPDATA`: a run pointed at another folder still shares it.
 
+"Open again" opens that same page, for one closed by accident. Its address carries the sign-in, so it never goes to the log.
+
+### Notices
+
+What the app says for a moment at the bottom of its window is an `AppNotice`, whose kind picks its icon: an error for what the
+person asked for and couldn't be done, being offline included, a success for what was done, and information for the rest. The
+client picks the kind along with the text.
+
 ### The profile's photo
 
 Java reads neither WebP nor HEIC, nor how a phone was held (the EXIF turn), so `PhotoFile` reads the picked photo with Windows and
