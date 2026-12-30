@@ -126,8 +126,8 @@ ended, failed or stopped at the free limit has nothing to go on with, and openin
   on a small watch another line leaves the button at the bottom no room for its text. Its icon tells playing from paused.
 - **On the watch face and in the recents**, the [Ongoing Activity](https://developer.android.com/training/wearables/notifications/ongoing-activity),
   which Google's [quality list](https://developer.android.com/docs/quality-guidelines/wear-app-quality) asks for (WO-V4).
-  It is there only while something plays, as Google advises for media. A paused session keeps the button and the system's
-  media notification.
+  It is there only while something plays, as Google advises for media. Wear OS 5.1 draws an icon and a row of its own for a
+  media session, paused ones included, and a tap on those opens the player too, through the session's activity.
 
 The media service is the phone's, so the Ongoing Activity comes through `ListeningServiceExtension`, which only
 `wearApp` binds (`WearListeningServiceExtension`). Without one, the service builds its notification as it always did. The
