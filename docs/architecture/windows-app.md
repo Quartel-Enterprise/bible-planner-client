@@ -333,7 +333,9 @@ an app it installed, and only once it is certified: a package installed by hand 
 A development build passes with the project's debug token: `:windows:bridge:bridgeRuntime` also writes
 `build/app-check-debug.properties`, from the `APP_CHECK_WINDOWS_APP_ID` and `APP_CHECK_WINDOWS_API_KEY` of
 `local.properties` and the debug token, and the app hands its path to the process (`-Dbibleplanner.appCheckDebug`).
-`FirebaseExchangeDebugToken` trades it for a real token. The file is beside the runtime and not in it, so an installer
+`FirebaseExchangeDebugToken` trades it for a real token. That class, the cache around it (`CachedAppCheckTokenProvider`) and
+`createDebugTokenAppCheckModule` live in `core/provider/app_check`'s `jvmMain`, since the
+[agent CLI](../agent-cli.md) passes App Check the same way. The file is beside the runtime and not in it, so an installer
 never takes it. A development build without it sends no token.
 
 ### The Microsoft Store

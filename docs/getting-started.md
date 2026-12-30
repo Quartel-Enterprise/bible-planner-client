@@ -58,7 +58,7 @@ To verify afterwards, relaunch the app: both warnings disappear, and the config 
 activated lands in `files/frc_<app id>_firebase_activate.json` inside the app's private storage
 (`adb shell run-as <package> ls files/`).
 
-### Register your App Check debug token, or edge functions are refused (Android, iOS, macOS, web)
+### Register your App Check debug token, or edge functions are refused (Android, iOS, macOS, web, Windows, agent CLI)
 
 Every Supabase edge function call carries three headers, added in one place (`EdgeFunctionHeaders`
 in `core/provider/supabase`): `x-firebase-appcheck` (a Firebase App Check token, left out when the
@@ -74,7 +74,7 @@ functions only log it for now, but as the backend enforces them one by one (for 
 too: studies, the chat, chapter audio and the rest.
 
 Set it all up with one command, run from the checkout (needs `firebase login` and `gcloud auth login`
-with an account that manages the project's App Check):
+with an account that manages the project's App Check and can read its API keys):
 
 ```shell
 scripts/setup-local-app-check.sh
@@ -83,8 +83,9 @@ scripts/setup-local-app-check.sh
 It puts a token in `local.properties` when there is none, downloads the gitignored Firebase config
 files a fresh checkout lacks, the Mac's `iosApp/macosApp/GoogleService-Info.plist` included (without
 it the Mac app runs with Firebase off, so it sends no App Check token and every episode fails with
-"Couldn't verify this copy of the app"), and registers the token with the Android, iOS, macOS,
-Apple Watch and web Firebase apps, skipping those that already have it under the name `local-<hash>`. A step that
+"Couldn't verify this copy of the app"), puts the Windows Firebase app's id and API key in `local.properties` when they are missing, and registers the token
+with the Android, iOS, macOS, Apple Watch, web and Windows Firebase apps, skipping those that already have it under the
+name `local-<hash>`. A step that
 fails doesn't stop the others. Run it again any time, then rebuild and restart `npm run dev`. When
 App Check refuses an episode request, the app's log says so and names the script, and so does the web console on the dev server.
 
@@ -114,10 +115,12 @@ D/com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider  Enter this 
 On iOS and macOS it is printed in the Xcode console as `[AppCheckCore][I-GAC004001] App Check debug
 token: '<token>'`. Each one has to be registered as above before the edge functions accept it.
 
-Firebase has no App Check for Windows, so a development build of the Windows app trades the same token
-itself, as the "Bible Planner Windows" Firebase app (register it there too). It takes that app's id and
-an API key that may only call the App Check API from `local.properties`, and without them the Episodes tab
-says it couldn't verify the app:
+Firebase has no App Check for Windows nor for the JVM, so a development build of the Windows app and the
+[agent CLI](agent-cli.md) trade the same token themselves, as the "Bible Planner Windows" Firebase app (register it
+there too). They take that app's id and an API key that may only call the App Check API from `local.properties`
+(`scripts/agent-cli.sh` reads them when a session starts, and an environment variable of the same name overrides each).
+The script above writes both; without them the Episodes tab says it couldn't verify the app, and the agent CLI's
+episodes fail the same way:
 
 ```text
 APP_CHECK_WINDOWS_APP_ID=<the Firebase app's id>

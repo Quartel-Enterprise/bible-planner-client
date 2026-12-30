@@ -15,6 +15,7 @@ dependencies {
     implementation(projects.shared)
     implementation(projects.core.chapterStudy)
     implementation(projects.core.devSignIn)
+    implementation(projects.core.provider.appCheck)
     implementation(projects.core.utils)
 
     implementation(project.dependencies.platform(libs.koin.bom))
@@ -30,6 +31,7 @@ dependencies {
 
     testImplementation(kotlin("test"))
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.ktor.client.mock)
 }
 
 /*

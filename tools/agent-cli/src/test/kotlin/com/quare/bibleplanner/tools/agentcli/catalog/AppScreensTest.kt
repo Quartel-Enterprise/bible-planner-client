@@ -41,7 +41,12 @@ internal class AppScreensTest {
             isFresh = false,
             environment = emptyMap(),
         )
-        initializeKoin(platformModules = createAgentCliModules(SessionLog(TimeSource.Monotonic)))
+        initializeKoin(
+            platformModules = createAgentCliModules(
+                log = SessionLog(TimeSource.Monotonic),
+                readVariable = { null },
+            ),
+        )
         screenCatalog = ScreenCatalog(
             viewModelCatalog = ViewModelCatalog.from(GlobalContext.get()),
             viewModelsByRoute = AppScreens.viewModelsByRoute,

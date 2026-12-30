@@ -16,7 +16,7 @@ import com.quare.bibleplanner.di.initializeInProcessKoin
 import com.quare.bibleplanner.feature.applanguage.di.jvmAppLanguageModule
 import com.quare.bibleplanner.feature.applanguage.presentation.initAppLocale
 import com.quare.bibleplanner.feature.login.di.jvmLoginModule
-import com.quare.bibleplanner.windows.bridge.appcheck.AppCheckDebugConfig
+import com.quare.bibleplanner.windows.bridge.appcheck.readAppCheckDebugConfigOrNull
 import com.quare.bibleplanner.windows.bridge.connection.BridgeConnection
 import com.quare.bibleplanner.windows.bridge.devsignin.readDevSignInSecretOrNull
 import com.quare.bibleplanner.windows.bridge.di.createScreenFactories
@@ -78,7 +78,7 @@ private fun runBridge() {
             jvmLoginModule,
             languageProviderModule,
             createWindowsAppCheckModule(
-                debugConfig = AppCheckDebugConfig.readOrNull(System.getProperty("bibleplanner.appCheckDebug")),
+                debugConfig = readAppCheckDebugConfigOrNull(System.getProperty("bibleplanner.appCheckDebug")),
                 isDevelopment = isDevelopment,
             ),
             createWindowsBillingModule(isDevelopment),

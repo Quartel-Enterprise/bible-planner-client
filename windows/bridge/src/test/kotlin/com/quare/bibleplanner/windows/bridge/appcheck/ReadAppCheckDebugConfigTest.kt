@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.appcheck
 
+import com.quare.bibleplanner.core.provider.appcheck.domain.model.AppCheckDebugConfig
 import java.io.File
 import java.util.Properties
 import kotlin.io.path.createTempDirectory
@@ -10,7 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-internal class AppCheckDebugConfigTest {
+internal class ReadAppCheckDebugConfigTest {
     private val values = mapOf(
         "appId" to "1:123:web:abc",
         "apiKey" to "fake-key",
@@ -34,7 +35,7 @@ internal class AppCheckDebugConfigTest {
         val path: String? = null
 
         // When
-        val config = AppCheckDebugConfig.readOrNull(path)
+        val config = readAppCheckDebugConfigOrNull(path)
 
         // Then
         assertNull(config)
@@ -46,7 +47,7 @@ internal class AppCheckDebugConfigTest {
         val path = File(folder, "missing.properties").path
 
         // When
-        val config = AppCheckDebugConfig.readOrNull(path)
+        val config = readAppCheckDebugConfigOrNull(path)
 
         // Then
         assertNull(config)
@@ -58,7 +59,7 @@ internal class AppCheckDebugConfigTest {
         val path = writeFile(values)
 
         // When
-        val config = AppCheckDebugConfig.readOrNull(path)
+        val config = readAppCheckDebugConfigOrNull(path)
 
         // Then
         assertEquals(
@@ -77,7 +78,7 @@ internal class AppCheckDebugConfigTest {
         val paths = values.keys.map { key -> writeFile(values - key) }
 
         // When
-        val configs = paths.mapNotNull(AppCheckDebugConfig::readOrNull)
+        val configs = paths.mapNotNull(::readAppCheckDebugConfigOrNull)
 
         // Then
         assertEquals(emptyList(), configs)
@@ -89,7 +90,7 @@ internal class AppCheckDebugConfigTest {
         val paths = values.keys.map { key -> writeFile(values + (key to "  ")) }
 
         // When
-        val configs = paths.mapNotNull(AppCheckDebugConfig::readOrNull)
+        val configs = paths.mapNotNull(::readAppCheckDebugConfigOrNull)
 
         // Then
         assertEquals(emptyList(), configs)
@@ -101,7 +102,7 @@ internal class AppCheckDebugConfigTest {
         val file = File(folder, "broken.properties").apply { writeText("appId=\\u12") }
 
         // When
-        val config = AppCheckDebugConfig.readOrNull(file.path)
+        val config = readAppCheckDebugConfigOrNull(file.path)
 
         // Then
         assertNull(config)

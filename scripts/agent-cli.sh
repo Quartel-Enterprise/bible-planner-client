@@ -13,6 +13,8 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=scripts/local-property.sh
+source "$root/scripts/local-property.sh"
 build="$root/tools/agent-cli/build"
 session="$build/agent-cli-session"
 launcher="$build/agent-cli-launcher"
@@ -27,13 +29,13 @@ build_launcher() {
   "$root/gradlew" -p "$root" -q :tools:agent-cli:agentCliLauncher
 }
 
-# What `sign-in` needs (docs/getting-started.md): the variable, else the key of local.properties, else nothing.
-dev_sign_in_secret() {
-  if [[ -n "${DEV_SIGN_IN_SECRET:-}" ]]; then
-    printf '%s' "$DEV_SIGN_IN_SECRET"
-  elif [[ -f "$root/local.properties" ]]; then
-    # As Gradle reads the file: spaces around the key, `=` or `:`, and the last of two lines.
-    sed -n 's/^[[:space:]]*DEV_SIGN_IN_SECRET[[:space:]]*[=:]//p' "$root/local.properties" | tail -n 1 | tr -d '[:space:]'
+# A secret of the session: the variable, else the key of local.properties, else nothing.
+local_secret() {
+  local key="$1"
+  if [[ -n "${!key:-}" ]]; then
+    printf '%s' "${!key}"
+  else
+    read_local_property "$root/local.properties" "$key"
   fi
 }
 
@@ -41,8 +43,12 @@ dev_sign_in_secret() {
 # both are pointed inside the data directory too.
 java_command() {
   # Why exported, not an argument of env: a process' arguments show to everyone on the machine.
-  DEV_SIGN_IN_SECRET="$(dev_sign_in_secret)"
-  export DEV_SIGN_IN_SECRET
+  # What `sign-in` needs, then what App Check lets the session through with (docs/getting-started.md).
+  DEV_SIGN_IN_SECRET="$(local_secret DEV_SIGN_IN_SECRET)"
+  APP_CHECK_DEBUG_TOKEN="$(local_secret APP_CHECK_DEBUG_TOKEN)"
+  APP_CHECK_WINDOWS_APP_ID="$(local_secret APP_CHECK_WINDOWS_APP_ID)"
+  APP_CHECK_WINDOWS_API_KEY="$(local_secret APP_CHECK_WINDOWS_API_KEY)"
+  export DEV_SIGN_IN_SECRET APP_CHECK_DEBUG_TOKEN APP_CHECK_WINDOWS_APP_ID APP_CHECK_WINDOWS_API_KEY
   java_args=(env "XDG_DATA_HOME=$data/home/.local/share" "APPDATA=$data/home/AppData/Roaming"
     "$(cat "$launcher/java")" -Djava.awt.headless=true -cp "$(cat "$launcher/classpath")" "$main_class"
     --data-dir "$data")

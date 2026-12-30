@@ -460,7 +460,7 @@ Google Play serves the watch from a release track of its own, on the phone's own
    typed in the Profile of the phone, the web and the Mac.
 
 What to try with the debug builds. Both have to carry the same signing key, or the watch doesn't find the phone, and the
-[App Check debug token](getting-started.md#register-your-app-check-debug-token-or-edge-functions-are-refused-android-ios-macos-web)
+[App Check debug token](getting-started.md#register-your-app-check-debug-token-or-edge-functions-are-refused-android-ios-macos-web-windows-agent-cli)
 has to be registered, or every episode is refused:
 
 - Connecting: with the phone app open, closed, signed out, and not installed; then with a code.

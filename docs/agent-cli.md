@@ -104,6 +104,11 @@ text already resolved is a `Text`.
   points elsewhere.
 - **The backend is real.** Supabase, RevenueCat and the AI study functions are the ones the apps
   call, as an anonymous user until `sign-in`. Generating a study costs what it costs from the app.
+- **App Check passes with the debug token.** The functions that require App Check (the episodes) get a real
+  token, traded for the `APP_CHECK_DEBUG_TOKEN` of `local.properties` as the Windows app's development build does
+  (see [the setup](getting-started.md#register-your-app-check-debug-token-or-edge-functions-are-refused-android-ios-macos-web-windows-agent-cli)).
+  Without it, or without the Windows Firebase app's id and API key, the session sends no token and those functions
+  refuse it.
 - **Analytics stay local.** Every event goes to the `analytics` log.
 - **Signed in only to a test account.** Signing in with Google or Apple on the JVM opens a browser, so a session
   starts anonymous. `sign-in free` and `sign-in pro` start a real session of a

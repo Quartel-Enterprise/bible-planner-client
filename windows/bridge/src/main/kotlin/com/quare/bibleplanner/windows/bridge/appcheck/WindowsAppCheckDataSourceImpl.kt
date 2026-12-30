@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.appcheck
 
+import com.quare.bibleplanner.core.provider.appcheck.domain.model.AppCheckToken
 import com.quare.bibleplanner.core.provider.supabase.functions.AppCheckFetchedByCaller
 import com.quare.bibleplanner.core.provider.supabase.readBodyField
 import io.github.jan.supabase.exceptions.RestException
