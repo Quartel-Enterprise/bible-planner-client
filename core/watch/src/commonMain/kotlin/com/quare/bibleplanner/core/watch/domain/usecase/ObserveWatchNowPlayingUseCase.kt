@@ -7,7 +7,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlayback
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSessionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningChapterTitle
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
+import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveListeningAudioOwner
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchListeningOriginModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchNowPlayingModel
@@ -18,25 +18,22 @@ import kotlinx.coroutines.flow.map
 
 /*
  * Why: a session that ended, failed or stopped at the free limit has nothing to go on with, and opening its screen would
- * start it over. A chapter and an episode may both be paused, so the last one heard wins while it has something to go on with.
+ * start it over. A chapter and an episode may both be paused, so the last one heard wins while it has something to go on
+ * with. With neither holding the audio the episode wins, as in the phone's mini player.
  */
 internal class ObserveWatchNowPlayingUseCase(
-    private val observeActiveListeningOwner: ObserveActiveListeningOwner,
+    private val observeListeningAudioOwner: ObserveListeningAudioOwner,
     private val chapterListeningController: ChapterListeningController,
     private val episodePlaybackController: EpisodePlaybackController,
     private val watchListeningOriginHolder: WatchListeningOriginHolder,
     private val getListeningChapterTitle: GetListeningChapterTitle,
 ) : ObserveWatchNowPlaying {
     override fun invoke(): Flow<WatchNowPlayingModel?> = combine(
-        observeActiveListeningOwner(),
+        observeListeningAudioOwner(),
         observeListening(),
         observeEpisode(),
     ) { owner, listening, episode ->
-        when (owner) {
-            ListeningAudioOwner.CHAPTER -> listening ?: episode
-            ListeningAudioOwner.EPISODE -> episode ?: listening
-            null -> null
-        }
+        if (owner == ListeningAudioOwner.CHAPTER) listening ?: episode else episode ?: listening
     }.distinctUntilChanged()
 
     private fun observeListening(): Flow<WatchNowPlayingModel?> {

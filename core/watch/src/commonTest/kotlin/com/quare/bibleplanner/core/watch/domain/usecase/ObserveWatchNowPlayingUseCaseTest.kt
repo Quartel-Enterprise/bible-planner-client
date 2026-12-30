@@ -26,6 +26,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
 
@@ -335,7 +336,7 @@ internal class ObserveWatchNowPlayingUseCaseTest {
     }
 
     @Test
-    fun `GIVEN paused sessions and no owner WHEN observing THEN offers nothing`() = runTest {
+    fun `GIVEN paused sessions and no owner WHEN observing THEN offers the episode`() = runTest {
         // Given
         prepareScenario(
             owner = null,
@@ -347,7 +348,7 @@ internal class ObserveWatchNowPlayingUseCaseTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf<WatchNowPlayingModel?>(null), emissions)
+        assertIs<WatchNowPlayingModel.Episode>(emissions.last())
     }
 
     @Test
@@ -501,7 +502,7 @@ internal class ObserveWatchNowPlayingUseCaseTest {
         originHolder = WatchListeningOriginHolder().apply { origin?.let(::set) }
         titleRequests = mutableListOf()
         val observeWatchNowPlaying = ObserveWatchNowPlayingUseCase(
-            observeActiveListeningOwner = { this@ObserveWatchNowPlayingUseCaseTest.owner },
+            observeListeningAudioOwner = { this@ObserveWatchNowPlayingUseCaseTest.owner },
             chapterListeningController = listeningController,
             episodePlaybackController = episodeController,
             watchListeningOriginHolder = originHolder,
