@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.readingreminder.domain.usecase.impl
 
+import com.quare.bibleplanner.core.books.domain.OwnReadingMarks
+import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -74,6 +76,7 @@ internal class MarkReminderDayReadUseCaseTest {
     private lateinit var database: InMemoryBibleDatabase
     private lateinit var dayRepository: FakeDayRepository
     private lateinit var useCase: MarkReminderDayReadUseCase
+    private lateinit var marksOutsideApp: MutableList<Set<Int>>
 
     @Test
     fun `GIVEN the notification of yesterday WHEN marking it as read THEN reads that day and not today`() = runTest {
@@ -162,6 +165,19 @@ internal class MarkReminderDayReadUseCaseTest {
         assertTrue(dayRepository.readStatusUpdates.isEmpty())
     }
 
+    // What was read by the time the mark made outside the app ended: everything the reminder marks.
+    @Test
+    fun `GIVEN an unread day WHEN marking it as read THEN marks it as something done outside the app`() = runTest {
+        // Given
+        prepareScenario(initialReadChapters = emptyList())
+
+        // When
+        useCase(yesterdayLocation)
+
+        // Then
+        assertEquals(listOf(setOf(1, 2)), marksOutsideApp)
+    }
+
     @AfterTest
     fun tearDown() {
         database.close()
@@ -178,6 +194,7 @@ internal class MarkReminderDayReadUseCaseTest {
     private suspend fun TestScope.prepareScenario(initialReadChapters: List<Int>) {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
+        marksOutsideApp = mutableListOf()
         database = InMemoryBibleDatabase(dispatcher)
         database.insertBook(
             bookId = BookId.GEN,
@@ -219,6 +236,7 @@ internal class MarkReminderDayReadUseCaseTest {
                 trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase(trackEvent),
                 updateLock = ReadStatusUpdateLock(),
             ),
+            ownReadingMarks = RecordingOwnReadingMarks { marksOutsideApp += getReadChapters() },
             trackEvent = trackEvent,
         )
     }
@@ -226,5 +244,14 @@ internal class MarkReminderDayReadUseCaseTest {
     private companion object {
         const val CHAPTER_COUNT = 5
         const val NOW = 1_765_339_200_000L
+    }
+}
+
+private class RecordingOwnReadingMarks(
+    private val onMarkedOutsideApp: suspend () -> Unit,
+) : OwnReadingMarks by FakeOwnReadingMarks() {
+    override suspend fun markOutsideApp(mark: suspend () -> Unit) {
+        mark()
+        onMarkedOutsideApp()
     }
 }

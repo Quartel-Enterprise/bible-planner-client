@@ -24,7 +24,6 @@ kotlin {
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.platform)
             implementation(projects.core.loginNudge)
-            implementation(projects.core.review)
 
             implementation(libs.kotlinx.serialization.json)
 

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.plan.domain.usecase
 
+import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateBookReadStatusUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdatePassageReadStatusUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateSpecificRangeChapterReadStatusUseCase
@@ -306,6 +307,7 @@ internal class UpdateDayReadStatusUseCaseTest {
             bookDao = bookDao,
             chapterDao = chapterDao,
             trackEvent = trackEvent,
+            bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks()),
         )
         useCase = UpdateDayReadStatusUseCase(
             dayRepository = dayRepository,
@@ -317,6 +319,7 @@ internal class UpdateDayReadStatusUseCaseTest {
                     currentTimestampProvider = timestampProvider,
                     trackEvent = trackEvent,
                     ownReadingMarks = FakeOwnReadingMarks(),
+                    bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks()),
                 ),
                 updateWholeChapterReadStatus = UpdateWholeChapterReadStatusUseCase(
                     chapterDao = chapterDao,

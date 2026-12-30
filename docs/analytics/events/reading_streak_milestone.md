@@ -28,7 +28,7 @@ It does not fire when the streak grows for any other reason, since none is a hab
 
 - The tracker keeps, in memory, the highest threshold each plan reached. It starts over only when the plan is left with no day read, as deleting the progress does: unmarking a day and marking it again fires nothing. A threshold crossed for one of the reasons above counts as reached, so the next day read doesn't fire it late.
 - After the app restarts, the first streak seen is only the starting point.
-- Once the plan screen has been shown, its ViewModel observes the days for as long as the app is open, so a day finished in the reader or in the day screen fires it too. A day finished from a reminder or from the watch while the app is closed doesn't.
+- Once the plan screen has been shown, its ViewModel observes the days for as long as the app is open, so a day finished in the reader or in the day screen fires it too. A day marked from a reminder's button doesn't, since it is no mark made in the app (`OwnReadingMarks.markOutsideApp`), nor one marked on the watch.
 - Up to 2.17.0 the event also fired on plan switches, syncs and bulk marks, several times per threshold, so older numbers are inflated.
 - A milestone may ask for a store review: see [in_app_review_requested](in_app_review_requested.md).
 - Related: [day_read_toggled](day_read_toggled.md) is the action that extends a streak.

@@ -16,8 +16,6 @@ val bookDetailsModule = module {
             platform = get(),
             route = get(),
             bookGroupMapper = get(),
-            requestReviewIfNeeded = get(),
-            ownReadingMarks = get(),
             trackEvent = get(),
             getBookByIdFlow = get(),
         )

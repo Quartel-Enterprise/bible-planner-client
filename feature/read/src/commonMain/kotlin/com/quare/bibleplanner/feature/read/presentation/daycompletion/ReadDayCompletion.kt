@@ -8,19 +8,27 @@ import com.quare.bibleplanner.core.plan.domain.usecase.GetCompletedDayForChapter
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionMode
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.usecase.ObserveStudySuggestionSettings
+import com.quare.bibleplanner.core.review.domain.DayCelebration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 
 internal class ReadDayCompletion(
     private val navigator: Navigator,
     private val getCompletedDayForChapter: GetCompletedDayForChapter,
-    scope: CoroutineScope,
+    private val reviewRequester: DayCompletionReviewRequester,
+    private val dayCelebration: DayCelebration,
+    private val scope: CoroutineScope,
     observeStudySuggestionSettings: ObserveStudySuggestionSettings,
 ) {
+    // Why: unmarking the last chapter and marking it again completes nothing new.
+    private val daysAskedAbout = mutableSetOf<PlanDayLocationModel>()
+
     val banner: StateFlow<PlanDayLocationModel?>
         field = MutableStateFlow<PlanDayLocationModel?>(null)
 
@@ -35,6 +43,11 @@ internal class ReadDayCompletion(
                 started = SharingStarted.Eagerly,
                 initialValue = null,
             )
+
+    init {
+        // Why: leaving the reader takes the banner with it, without anyone dismissing it.
+        scope.coroutineContext.job.invokeOnCompletion { banner.value?.let(dayCelebration::onClosed) }
+    }
 
     /*
      * Why: safety net for a tap that beat the day completion candidates (cold screen, off-screen
@@ -59,15 +72,42 @@ internal class ReadDayCompletion(
     fun present(day: PlanDayLocationModel) {
         val settings = studySuggestionSettings.value
         when {
-            settings == null -> navigator.navigate(day.toDayReadingCompleteRoute())
-            !settings.isEnabled -> Unit
-            settings.mode == StudySuggestionMode.BANNER -> banner.update { day }
-            else -> navigator.navigate(day.toDayReadingCompleteRoute())
+            settings == null -> openSheet(day)
+
+            // Why: with the suggestion turned off nothing is shown to close, so the day itself is the moment.
+            !settings.isEnabled -> requestReviewOnce(day) { reviewRequester.request() }
+
+            settings.mode == StudySuggestionMode.BANNER -> showBanner(day)
+
+            else -> openSheet(day)
         }
     }
 
     fun dismissBanner() {
+        val day = banner.value ?: return
         banner.update { null }
+        dayCelebration.onClosed(day)
+        requestReviewOnce(day) { reviewRequester.request() }
+    }
+
+    private fun showBanner(day: PlanDayLocationModel) {
+        banner.value?.let(dayCelebration::onClosed)
+        banner.update { day }
+        dayCelebration.onShown(day)
+    }
+
+    private fun openSheet(day: PlanDayLocationModel) {
+        val route = day.toDayReadingCompleteRoute()
+        navigator.navigate(route)
+        // Why: the sheet can be closed without its ViewModel knowing (a swipe, the back gesture).
+        requestReviewOnce(day) { reviewRequester.requestAfterClosing(route) }
+    }
+
+    private fun requestReviewOnce(
+        day: PlanDayLocationModel,
+        request: suspend () -> Unit,
+    ) {
+        if (daysAskedAbout.add(day)) scope.launch { request() }
     }
 
     private fun PlanDayLocationModel.toDayReadingCompleteRoute(): DayReadingCompleteNavRoute =

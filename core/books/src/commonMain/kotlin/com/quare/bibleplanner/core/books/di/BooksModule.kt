@@ -28,6 +28,7 @@ import com.quare.bibleplanner.core.books.data.sync.FavoritesLocalStore
 import com.quare.bibleplanner.core.books.data.sync.FavoritesRemoteStore
 import com.quare.bibleplanner.core.books.data.sync.VerseReadLocalStore
 import com.quare.bibleplanner.core.books.data.sync.VerseReadRemoteStore
+import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
 import com.quare.bibleplanner.core.books.domain.OwnReadingMarks
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import com.quare.bibleplanner.core.books.domain.repository.BibleTextRepository
@@ -204,6 +205,7 @@ val booksModule = module {
     factoryOf(::GetSelectedBibleFlowUseCase)
     factoryOf(::ObserveBibleVersionDownloadProgressUseCase).bind<ObserveBibleVersionDownloadProgress>()
     factoryOf(::GetSelectedBibleNameFlowUseCase)
+    singleOf(::BookCompletionNotifier)
     single<OwnReadingMarks> { InMemoryOwnReadingMarks(TimeSource.Monotonic) }
     factoryOf(::UpdatePassageReadStatusUseCase)
     factoryOf(::ResetAllProgressUseCase)

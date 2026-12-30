@@ -24,6 +24,7 @@ kotlin {
             implementation(projects.core.provider.platform)
             implementation(projects.core.provider.room)
             implementation(projects.core.loginNudge)
+            implementation(projects.core.review)
             implementation(projects.core.provider.dataStore)
             implementation(projects.core.verseAnnotations)
             implementation(projects.core.utils)

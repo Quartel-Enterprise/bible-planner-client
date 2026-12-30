@@ -24,6 +24,7 @@ import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.model.font.ReaderFont
+import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.navigation.StudyPaneSupport
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -47,6 +48,7 @@ import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.Stud
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.Platform
+import com.quare.bibleplanner.core.review.domain.DayCelebration
 import com.quare.bibleplanner.core.studyunlock.domain.store.StudyUnlockResultStore
 import com.quare.bibleplanner.core.verseannotations.domain.model.VersePosition
 import com.quare.bibleplanner.core.verseannotations.domain.model.VerseSelection
@@ -67,6 +69,7 @@ import com.quare.bibleplanner.feature.read.fake.FakeVerseSelectionStore
 import com.quare.bibleplanner.feature.read.fake.RecordingBibleVersionDownloaderFacade
 import com.quare.bibleplanner.feature.read.fake.ThrowingBibleVersionDownloaderFacade
 import com.quare.bibleplanner.feature.read.fixture.readSelectionUseCases
+import com.quare.bibleplanner.feature.read.presentation.daycompletion.DayCompletionReviewRequester
 import com.quare.bibleplanner.feature.read.presentation.daycompletion.ReadDayCompletionFactory
 import com.quare.bibleplanner.feature.read.presentation.mapper.ReadUiStateMapper
 import com.quare.bibleplanner.feature.read.presentation.model.ChapterStudyEntrySource
@@ -2958,6 +2961,12 @@ internal class ReadViewModelTest {
                             navigator = navigator,
                             getCompletedDayForChapter = getCompletedDayForChapter,
                             observeStudySuggestionSettings = { flowOf(studySuggestionSettings) },
+                            reviewRequester = DayCompletionReviewRequester(
+                                appBackStack = AppBackStack(),
+                                observeReadDaysCount = { flowOf(0) },
+                                requestReviewIfNeeded = {},
+                            ),
+                            dayCelebration = DayCelebration(),
                         ),
                         observeDayCompletionCandidates = ObserveDayCompletionCandidates {
                             flowOf(

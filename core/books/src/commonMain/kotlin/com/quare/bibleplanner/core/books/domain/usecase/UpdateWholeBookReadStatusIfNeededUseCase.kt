@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.books.domain.usecase
 
+import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
@@ -11,6 +12,7 @@ class UpdateWholeBookReadStatusIfNeededUseCase(
     private val bookDao: BookDao,
     private val chapterDao: ChapterDao,
     private val trackEvent: TrackEvent,
+    private val bookCompletionNotifier: BookCompletionNotifier,
 ) {
     suspend operator fun invoke(bookId: BookId) {
         val bookIdName = bookId.name
@@ -31,6 +33,7 @@ class UpdateWholeBookReadStatusIfNeededUseCase(
                         AnalyticsParams.SOURCE to SOURCE_LAST_CHAPTER,
                     ),
                 )
+                bookCompletionNotifier.onBookCompleted(bookId)
             }
         }
     }

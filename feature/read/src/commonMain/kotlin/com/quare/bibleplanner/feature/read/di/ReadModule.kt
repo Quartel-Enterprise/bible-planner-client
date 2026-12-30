@@ -30,6 +30,7 @@ import com.quare.bibleplanner.feature.read.domain.usecase.impl.SetReaderRulerLin
 import com.quare.bibleplanner.feature.read.domain.usecase.impl.SetReaderVerticalReadingUseCase
 import com.quare.bibleplanner.feature.read.presentation.ReadViewModel
 import com.quare.bibleplanner.feature.read.presentation.appearance.ReaderAppearanceViewModel
+import com.quare.bibleplanner.feature.read.presentation.daycompletion.DayCompletionReviewRequester
 import com.quare.bibleplanner.feature.read.presentation.daycompletion.ReadDayCompletionFactory
 import com.quare.bibleplanner.feature.read.presentation.deletecolor.DeleteHighlightColorViewModel
 import com.quare.bibleplanner.feature.read.presentation.factory.ObserveReadData
@@ -81,6 +82,7 @@ val featureReadModule = module {
     factoryOf(::ReadShortcutsHandler)
     factoryOf(::ReadChapterStudyBadgeLoader)
     factoryOf(::ReadVerticalChaptersFactory)
+    factoryOf(::DayCompletionReviewRequester)
     factoryOf(::ReadDayCompletionFactory)
     factoryOf(::ReadDataPresentationModelFactory).bind<ObserveReadData>()
     factoryOf(::GetAdjacentListeningChapterUseCase).bind<GetAdjacentListeningChapter>()

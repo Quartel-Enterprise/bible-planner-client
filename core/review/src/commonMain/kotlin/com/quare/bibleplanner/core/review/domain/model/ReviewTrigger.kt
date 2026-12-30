@@ -6,4 +6,5 @@ enum class ReviewTrigger(
     STREAK_MILESTONE("streak_milestone"),
     PROGRESS_MILESTONE("progress_milestone"),
     BOOK_COMPLETED("book_completed"),
+    DAY_COMPLETED("day_completed"),
 }
