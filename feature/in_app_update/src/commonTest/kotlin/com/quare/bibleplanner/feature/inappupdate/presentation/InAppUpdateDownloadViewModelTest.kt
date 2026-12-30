@@ -50,7 +50,7 @@ internal class InAppUpdateDownloadViewModelTest {
     }
 
     @Test
-    fun `GIVEN a running download WHEN it finishes THEN clears the progress and the install waits in the background`() =
+    fun `GIVEN a running download WHEN it finishes THEN clears the progress without starting a second install watch`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()

@@ -258,7 +258,7 @@ internal class InstallUpdateInBackgroundUseCaseTest {
         useCase = InstallUpdateInBackgroundUseCase(
             observeHasLeftApp = { hasLeftApp },
             observeUpdateDownloadState = { downloadState },
-            isListeningInProgress = { isListening },
+            isBackgroundWorkInProgress = { isListening },
             installDownloadedUpdate = { installCount++ },
             applicationScope = ApplicationScope(backgroundScope),
         )

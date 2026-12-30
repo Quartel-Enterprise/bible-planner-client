@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.inappupdate.domain.UpdatePromptSource
 import com.quare.bibleplanner.core.inappupdate.domain.model.UpdateAvailability
 import com.quare.bibleplanner.core.inappupdate.fake.FakePromptedVersionPreferences
 import com.quare.bibleplanner.core.inappupdate.fake.FakeUpdatePromptPreferences
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.provider.platform.Platform
 import kotlinx.coroutines.test.runTest
@@ -48,6 +49,9 @@ internal class UpdatePromptCadenceTest {
                 hasCooldownElapsed = HasCooldownElapsedUseCase(currentTimestampProvider),
             ),
             showUpdatePrompt = showUpdatePrompt,
+            appForegroundStateHolder = AppForegroundStateHolder().apply(AppForegroundStateHolder::onForegrounded),
+            currentTimestampProvider = currentTimestampProvider,
+            hasCooldownElapsed = HasCooldownElapsedUseCase(currentTimestampProvider),
         )
     }
 
