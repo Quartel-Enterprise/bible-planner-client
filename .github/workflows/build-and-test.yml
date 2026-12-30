@@ -105,8 +105,8 @@ jobs:
   # captures, which a Mac or Robolectric makes, so CI runs their tests alone. See docs/store-listing-screenshots.md.
   # Also the tests of scripts/heavy-check.sh, the queue a Mac's heavy builds share, of the keys
   # scripts/build_web_site.sh lets into the published website and scripts/write_windows_package_properties.sh into the
-  # Microsoft Store's package, of what ios-app.yml takes a change to reach, of the job merge-when-green.yml merges
-  # without and of the one retry-unassigned-jobs.yml re-runs, which no other job reaches.
+  # Microsoft Store's package, of what ios-app.yml takes a change to reach, of when merge-when-green.yml takes a pull
+  # request for green and of whom main-apple-builds.yml tells of a break, which no other job reaches.
   store-art-scripts:
     needs: review-gate
     if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}
@@ -151,17 +151,17 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/ci/ios-app-look-at-what-the-change-reaches.test.mjs
 
-      # The macOS job merge-when-green.yml merges a pull request without: a rule that is wrong there merges what
-      # nothing built (docs/ci.md, "A macOS job no runner took").
-      - name: Test which job a pull request merges without
+      # When merge-when-green.yml takes a pull request for green: a rule that is wrong there merges one whose
+      # requested builds or tests never ran (docs/ci.md, "Merge when green").
+      - name: Test when a pull request is green
         if: ${{ !cancelled() }}
-        run: node --test scripts/ci/merge-when-green-set-aside-the-job-no-runner-took.test.mjs
+        run: node --test scripts/ci/merge-when-green-check-whether-every-check-passed.test.mjs
 
-      # The job retry-unassigned-jobs.yml re-runs on a schedule: a rule that is wrong there re-runs a job that really
-      # failed, or takes the runners a push waits for (docs/ci.md, "macOS runners").
-      - name: Test which job no runner took is retried
+      # The pull requests main-apple-builds.yml tells when a macOS job fails on main, the first run to build most
+      # changes for Apple: a rule that is wrong there leaves a break unseen (docs/ci.md, "A break on main").
+      - name: Test who hears of a break on main
         if: ${{ !cancelled() }}
-        run: node --test scripts/ci/retry-unassigned-jobs-rerun-the-job-no-runner-took.test.mjs
+        run: node --test scripts/ci/main-apple-builds-tell-the-pull-requests-merged-since-the-job-passed.test.mjs
 
       # The checks translations.yml skips on a pull request: a rule that is wrong there skips a required check without
       # failing anything (docs/ci.md, "Translations check").

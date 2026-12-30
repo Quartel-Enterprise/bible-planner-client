@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.fold.foldHalfDialog
 import com.quare.bibleplanner.android.designsystem.language.toNameRes
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadItemUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadsUiModel
@@ -119,6 +120,7 @@ internal fun EpisodeDownloadsSheet(
     }
     if (isConfirmingDeleteAll) {
         AlertDialog(
+            modifier = Modifier.foldHalfDialog(),
             onDismissRequest = { isConfirmingDeleteAll = false },
             title = { Text(text = stringResource(R.string.episodes_downloads_remove_all_title)) },
             text = { Text(text = stringResource(R.string.episodes_downloads_remove_all_message)) },
@@ -160,10 +162,9 @@ private fun EpisodeDownloadItemRow(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(
-                    R.string.episodes_downloads_item,
-                    item.bookName,
-                    item.episodeNumber,
+                text = episodeOfBookLabel(
+                    bookName = item.bookName,
+                    episodeNumber = item.episodeNumber,
                 ),
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -180,10 +181,9 @@ private fun EpisodeDownloadItemRow(
         IconButton(onClick = onDeleteClick) {
             Icon(
                 imageVector = Icons.Outlined.Delete,
-                contentDescription = stringResource(
-                    R.string.episodes_downloads_remove_item,
-                    item.bookName,
-                    item.episodeNumber,
+                contentDescription = episodeRemovalLabel(
+                    bookName = item.bookName,
+                    episodeNumber = item.episodeNumber,
                 ),
             )
         }

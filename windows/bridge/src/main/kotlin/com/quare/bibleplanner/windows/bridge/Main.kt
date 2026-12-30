@@ -23,6 +23,7 @@ import com.quare.bibleplanner.windows.bridge.di.createWindowsBillingModule
 import com.quare.bibleplanner.windows.bridge.di.createWindowsReportingModule
 import com.quare.bibleplanner.windows.bridge.di.windowsAudioModule
 import com.quare.bibleplanner.windows.bridge.di.windowsEpisodesModule
+import com.quare.bibleplanner.windows.bridge.di.windowsReaderModule
 import com.quare.bibleplanner.windows.bridge.di.windowsRemindersModule
 import com.quare.bibleplanner.windows.bridge.di.windowsStoreModule
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
@@ -79,6 +80,7 @@ private fun runBridge() {
             createWindowsBillingModule(isDevelopment),
             windowsAudioModule,
             windowsEpisodesModule,
+            windowsReaderModule,
             windowsRemindersModule,
             windowsStoreModule,
             createWindowsReportingModule(isDevelopment),

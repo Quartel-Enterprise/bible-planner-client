@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.GetBibleVersionsByLangua
 import com.quare.bibleplanner.core.books.domain.usecase.SetSelectedVersionUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionDownloaderFacade
+import com.quare.bibleplanner.core.books.testing.FakeDeletedVersionRepository
 import com.quare.bibleplanner.core.books.testing.bibleModel
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
@@ -751,6 +752,7 @@ internal class BibleVersionViewModelListOptionsTest {
                     bibleVersionDao = InMemoryBibleVersionDao(emptyList()),
                     verseDao = NoOpDeleteVerseDao(),
                     notifier = RecordingDownloadNotifier(),
+                    deletedVersionRepository = FakeDeletedVersionRepository(hasDeletedVersion = false),
                 ),
                 downloaderFacade = downloaderFacade,
             ),

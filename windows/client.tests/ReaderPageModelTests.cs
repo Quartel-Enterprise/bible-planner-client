@@ -227,10 +227,18 @@ public sealed class ReaderPageModelTests
     }
 
     [Theory]
-    [InlineData(DownloadStatus.NotStarted, "Download (4.3 MB)", "")]
-    [InlineData(DownloadStatus.Downloading, "", "Downloading 50% · 2.1 MB of 4.3 MB")]
-    [InlineData(DownloadStatus.Paused, "Resume download", "Paused 50% · 2.1 MB of 4.3 MB")]
-    public void Offers_the_download_of_a_chapter_that_is_not_here(DownloadStatus status, string button, string progress)
+    [InlineData(DownloadStatus.NotStarted, "You haven't downloaded \"Genesis 2\" in the \"A version\" version yet.", "Download (4.3 MB)", "")]
+    [InlineData(
+        DownloadStatus.Downloading,
+        "Downloading \"A version\" so you can read it here, even offline.",
+        "",
+        "Downloading 50% · 2.1 MB of 4.3 MB")]
+    [InlineData(
+        DownloadStatus.Paused,
+        "\"A version\" hasn't finished downloading yet. Resume the download to read here, or choose another version.",
+        "Resume download",
+        "Paused 50% · 2.1 MB of 4.3 MB")]
+    public void Offers_the_download_of_a_chapter_that_is_not_here(DownloadStatus status, string error, string button, string progress)
     {
         var download = new DownloadState(status, status == DownloadStatus.NotStarted ? 0 : 0.5, "50");
 
@@ -238,12 +246,42 @@ public sealed class ReaderPageModelTests
         {
             Content = ReaderContent.ChapterMissing,
             Chapters = [],
-            MissingChapter = new("A version", download, 4_399_999),
+            MissingChapter = new("A version", download, 4_399_999, IsStalled: false),
         });
 
-        Assert.Equal("You haven't downloaded \"Genesis 2\" in the \"A version\" version yet.", _model.Error);
+        Assert.Equal(error, _model.Error);
         Assert.Equal((true, button, progress), (_model.IsMissing, _model.DownloadText, _model.DownloadStatus));
         Assert.Equal((false, false, false), (_model.IsLoaded, _model.HasReadButton, _model.HasLinks));
+    }
+
+    [Fact]
+    public void Offers_a_way_out_of_a_download_that_goes_nowhere()
+    {
+        _model.Update(Loaded with
+        {
+            Content = ReaderContent.ChapterMissing,
+            Chapters = [],
+            MissingChapter = new("A version", new DownloadState(DownloadStatus.Downloading, 0.5, "50"), 4_399_999, IsStalled: true),
+        });
+
+        Assert.Equal(
+            "The download of \"A version\" stopped. Check your connection and try again, or choose another version.",
+            _model.Error);
+        Assert.Equal((true, "Try again", ""), (_model.IsMissing, _model.DownloadText, _model.DownloadStatus));
+    }
+
+    [Fact]
+    public void Offers_to_load_the_versions_again_when_there_are_none()
+    {
+        _model.Update(Loaded with
+        {
+            Content = ReaderContent.ChapterMissing,
+            Chapters = [],
+            MissingChapter = new("", new DownloadState(DownloadStatus.NotStarted, 0, "0"), null, IsStalled: false),
+        });
+
+        Assert.Equal("Couldn't load the Bible versions. Check your connection and try again.", _model.Error);
+        Assert.Equal((true, "Try again", ""), (_model.IsMissing, _model.DownloadText, _model.DownloadStatus));
     }
 
     [Fact]

@@ -2,7 +2,7 @@
    titles and testament titles come from the shared Compose resources through NativeBookNames. */
 
 "title" = "Livros";
-"search_prompt" = "Pesquisar livros";
+"search_prompt" = "Buscar livros";
 "testament" = "Testamento";
 "testament_all" = "Todos";
 "filter" = "Filtrar";
@@ -25,7 +25,7 @@
 "completed" = "Concluído";
 "progress_accessibility" = "%1$@ capítulos, %2$@";
 "empty_title" = "Nenhum livro encontrado";
-"empty_message" = "Tente outra pesquisa ou desative um filtro.";
+"empty_message" = "Tente outra busca ou desative um filtro.";
 "search_go_to" = "Ir para";
 "search_passage_chapter" = "Capítulo %1$ld de %2$ld";
 "search_passage_no_version" = "Baixe uma versão da Bíblia para ver o texto do versículo aqui.";

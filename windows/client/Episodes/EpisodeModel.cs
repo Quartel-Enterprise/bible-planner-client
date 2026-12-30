@@ -68,7 +68,7 @@ public sealed class EpisodeModel(string bookId, int number) : Observable
     {
         Place = isFound
             ? EpisodeTexts.PlaceOf(seriesName, state.Number, strings)
-            : strings.Get("episodes_episode_number", state.Number);
+            : EpisodeTexts.NumberOf(state.Number, strings);
         Title = state.Title;
         Details = EpisodeTexts.DetailsOf(state, strings);
         OpenName = $"{Place}, {Title}, {Details}";

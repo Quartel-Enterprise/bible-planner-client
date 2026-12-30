@@ -185,8 +185,8 @@ SKIP_IOS_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-app-store.s
      episodes' repository (`StoreScreenshotsEpisodes`, every published series with its real count),
      the chapter's audio and its access, the study of Genesis 1 a wide reader shows beside the text
      (`StoreScreenshotsChapterStudy`), and Pro, so no lock covers a series. The pictures are the published ones, the
-     files of `scripts/store-screenshots/episodes`, with no words on them since an episode's own thumbnail carries its
-     title. The players run for real on a silent file. Spanish gets no narration, as in the app.
+     files of `scripts/store-screenshots/episodes`: scenes with no words on them, since a painted thumbnail carries its
+     title. They aren't the episodes' drawings yet. The players run for real on a silent file. Spanish gets no narration, as in the app.
    - **The screen.** Last, `seedAndOpen` opens the screen's tab or pushes its route (`StoreScreenshotsScreen`): no
      capture taps anything.
    - **Compiled out of a release.** The seed lives in `shared/src/storeScreenshots` (shared with the

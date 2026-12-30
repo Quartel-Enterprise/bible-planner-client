@@ -32,7 +32,7 @@ export function PaywallScreen({ route }: { route: JsPaywallRoute }) {
   )
   useAction<PaywallPresenter, string>(presenter, (p, onOpenLink) => p.observeOpenLink(onOpenLink), openExternalLink)
   return (
-    <PaywallContent state={state ?? null} events={presenter} links={presenter}>
+    <PaywallContent state={state} events={presenter} links={presenter}>
       <Snackbar message={message} dismissLabel={strings.ok} onDismiss={dismissMessage} />
     </PaywallContent>
   )

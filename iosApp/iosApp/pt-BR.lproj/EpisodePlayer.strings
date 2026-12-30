@@ -1,6 +1,7 @@
 /* Strings of the SwiftUI episode player: its stage, controls, transcript and settings sheets. */
 
 "title" = "%1$@ · Episódio %2$ld";
+"introduction_title" = "%@ · Introdução";
 "close" = "Fechar player";
 "close_sheet" = "Fechar";
 "episode" = "Episódio %ld";
@@ -38,9 +39,9 @@
 "offline_title" = "Sem conexão";
 "offline_body" = "Conecte-se à internet para ouvir este episódio.";
 "failed_title" = "Não foi possível carregar o episódio";
-"failed_body" = "Tente de novo daqui a pouco.";
+"failed_body" = "Tente novamente daqui a pouco.";
 "stopped" = "Este episódio não está tocando agora.";
-"retry" = "Tentar de novo";
+"retry" = "Tentar novamente";
 "finished" = "Episódio concluído";
 "next_countdown" = "Episódio %1$ld · começa em %2$ld s";
 "next_pro" = "Episódio %ld · Pro";

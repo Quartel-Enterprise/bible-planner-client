@@ -29,5 +29,5 @@
 "canvas_hint_pad" = "Escreva com o Apple Pencil ou com o dedo.";
 "undo" = "Desfazer";
 "redo" = "Refazer";
-"drawing_too_large" = "Este desenho é grande demais para salvar. Apague uma parte e tente de novo.";
+"drawing_too_large" = "Este desenho é grande demais para salvar. Apague uma parte e tente novamente.";
 "pencil_text_hint" = "Escreva com o Apple Pencil direto no campo: a letra vira texto digitado.";

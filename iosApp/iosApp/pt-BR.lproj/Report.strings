@@ -17,10 +17,10 @@
 "note" = "O texto da IA vai junto com a denúncia, para nossa equipe ler.";
 "send" = "Enviar denúncia";
 "sending" = "Enviando…";
-"retry" = "Tentar de novo";
+"retry" = "Tentar novamente";
 "login" = "Entrar";
-"offline" = "Sem internet. A denúncia não foi enviada, mas o que você escreveu continua aqui. Conecte e tente de novo.";
-"unavailable" = "Não foi possível enviar agora. O que você escreveu continua aqui. Tente de novo em alguns minutos.";
+"offline" = "Sem internet. A denúncia não foi enviada, mas o que você escreveu continua aqui. Conecte e tente novamente.";
+"unavailable" = "Não foi possível enviar agora. O que você escreveu continua aqui. Tente novamente em alguns minutos.";
 "session_ended" = "Sua sessão terminou. Entre de novo para enviar. O que você escreveu continua aqui.";
 "limit" = "Você chegou a %ld denúncias hoje, e esta não foi enviada. Tente amanhã ou, se for urgente,";
 "limit_support_link" = "escreva para o suporte";

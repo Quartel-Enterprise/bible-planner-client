@@ -24,10 +24,16 @@ internal class EpisodeMediaBuilder(
                 dto = dto,
                 languageDirectory = languageDirectory,
             ),
-            others = listOfNotNull(media?.subtitles, media?.thumbnail).map { relativePath ->
+            thumbnail = media?.thumbnail?.let { thumbnail ->
                 urlBuilder.resolve(
                     directory = languageDirectory,
-                    relativePath = relativePath,
+                    relativePath = thumbnail,
+                )
+            },
+            others = listOfNotNull(media?.subtitles).map { subtitles ->
+                urlBuilder.resolve(
+                    directory = languageDirectory,
+                    relativePath = subtitles,
                 )
             } + dto.scenes
                 .map { scene ->

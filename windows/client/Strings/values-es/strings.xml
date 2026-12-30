@@ -5,6 +5,11 @@
     <string name="windows_bridge_stopped_message">Tu progreso está guardado en este PC. Intenta abrirlo de nuevo.</string>
     <string name="windows_try_again">Intentar de nuevo</string>
     <string name="windows_loading">Cargando</string>
+    <string name="windows_version_downloading">Descargando la versión \"%1$s\" para que la leas aquí, incluso sin internet.</string>
+    <string name="windows_version_download_stopped">La descarga de la versión \"%1$s\" se detuvo. Revisa tu conexión e inténtalo de nuevo, o elige otra versión.</string>
+    <string name="windows_version_download_paused">La versión \"%1$s\" todavía no termina de descargarse. Reanuda la descarga para leer aquí, o elige otra versión.</string>
+    <string name="windows_versions_not_loaded">No se pudieron cargar las versiones de la Biblia. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="windows_choose_version">Elegir otra versión</string>
     <string name="windows_listening_not_loaded">En pausa · haz clic en play para escuchar</string>
     <string name="windows_listening_finished">Capítulo terminado · haz clic en play para escucharlo de nuevo</string>
     <string name="windows_release_notes_first_version">Esta es la primera versión de Bible Planner para Windows. Lo que cambie en las próximas aparecerá aquí.</string>

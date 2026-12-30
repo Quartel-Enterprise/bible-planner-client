@@ -182,5 +182,9 @@
                 </StackPanel>
             </Grid>
         </ScrollViewer>
+        <Border
+            x:Name="TextFocusLine"
+            Grid.Row="1"
+            Style="{StaticResource TextFocusLineStyle}" />
     </Grid>
 </UserControl>

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,7 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.episode.EpisodeTile
-import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
+import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
+import com.quare.bibleplanner.android.designsystem.list.columnSectionTitleTraversal
 import com.quare.bibleplanner.android.designsystem.search.ReferenceNoticeCard
 import com.quare.bibleplanner.android.designsystem.search.SearchCorrectionSection
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSearchEpisodeUiModel
@@ -35,10 +35,15 @@ private val sectionTitleSpacing = 8.dp
 // Why: what a search adds above the series it keeps: the closest name to a typo, then a reference's notice or episodes.
 internal fun LazyListScope.searchResults(
     state: EpisodesUiState.Loaded,
+    foldColumns: FoldListColumns?,
+    sectionIndex: Int,
     onEvent: (EpisodesUiEvent) -> Unit,
 ) {
     state.searchCorrection?.let { correction ->
-        item(key = "search_correction") {
+        firstColumnItem(
+            key = "search_correction",
+            foldColumns = foldColumns,
+        ) {
             SearchCorrectionSection(
                 correction = correction,
                 onSuggestionClick = { suggestion -> onEvent(EpisodesUiEvent.OnSearchSuggestionClick(suggestion)) },
@@ -46,25 +51,32 @@ internal fun LazyListScope.searchResults(
         }
     }
     state.searchNotice?.let { notice ->
-        item(key = "search_notice") { ReferenceNoticeCard(notice = notice) }
+        firstColumnItem(
+            key = "search_notice",
+            foldColumns = foldColumns,
+        ) {
+            ReferenceNoticeCard(notice = notice)
+        }
     }
     if (state.searchEpisodes.isEmpty()) return
     item(key = "search_episodes_title") {
         EpisodesSectionTitle(
             text = stringResource(R.string.episodes_search_episodes),
-            modifier = Modifier.padding(bottom = sectionTitleSpacing),
+            modifier = Modifier
+                .padding(bottom = sectionTitleSpacing)
+                .columnSectionTitleTraversal(sectionIndex),
         )
     }
-    itemsIndexed(
-        items = state.searchEpisodes,
-        key = { _, episode -> "search-${episode.bookId.name}-${episode.row.number}" },
-    ) { index, episode ->
+    columnRows(
+        rows = state.searchEpisodes,
+        foldColumns = foldColumns,
+        sectionIndex = sectionIndex,
+        key = { episode -> "search-${episode.bookId.name}-${episode.row.number}" },
+    ) { episode, shape, modifier ->
         EpisodeSearchRow(
             episode = episode,
-            shape = createSegmentedListItemShape(
-                index = index,
-                count = state.searchEpisodes.size,
-            ),
+            shape = shape,
+            modifier = modifier,
             onClick = {
                 onEvent(
                     EpisodesUiEvent.OnSearchEpisodeClick(
@@ -82,12 +94,13 @@ private fun EpisodeSearchRow(
     episode: EpisodeSearchEpisodeUiModel,
     shape: Shape,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val row = episode.row
     val stateText = row.toStateText()
     Surface(
         onClick = onClick,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .semantics { if (stateText.isNotEmpty()) stateDescription = stateText },
         shape = shape,
@@ -118,10 +131,9 @@ private fun EpisodeSearchRow(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = stringResource(
-                        R.string.episodes_search_episode_label,
-                        episode.bookName,
-                        row.number,
+                    text = episodeOfBookLabel(
+                        bookName = episode.bookName,
+                        episodeNumber = row.number,
                     ),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

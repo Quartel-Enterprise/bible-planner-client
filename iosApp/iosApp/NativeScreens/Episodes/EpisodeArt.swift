@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// An episode's or series' 16:9 rounded tile: its thumbnail when it has one, pulsing as a skeleton while it loads; a
-/// wash of the accent with `content` centered on it only when there is no picture or it couldn't load (the picture
-/// already carries what `content` shows), and `overlays` laid over the whole tile.
+/// wash of the accent with `content` centered on it only when there is no picture or it couldn't load (the row beside
+/// the tile says what `content` shows), and `overlays` laid over the whole tile.
 private struct EpisodeArt<Content: View, Overlays: View>: View {
     let imageUrl: String?
     @ViewBuilder let content: Content

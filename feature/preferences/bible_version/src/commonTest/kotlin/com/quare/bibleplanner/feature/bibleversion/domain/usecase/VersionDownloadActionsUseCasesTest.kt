@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.bibleversion.domain.usecase
 
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionDownloaderFacade
+import com.quare.bibleplanner.core.books.testing.FakeDeletedVersionRepository
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
 import com.quare.bibleplanner.core.provider.room.entity.BibleVersionEntity
 import com.quare.bibleplanner.feature.bibleversion.fake.InMemoryBibleVersionDao
@@ -68,6 +69,7 @@ internal class VersionDownloadActionsUseCasesTest {
                 bibleVersionDao = bibleVersionDao,
                 verseDao = RecordingDeleteVerseDao(deletedVerseTexts),
                 notifier = notifier,
+                deletedVersionRepository = FakeDeletedVersionRepository(hasDeletedVersion = false),
             ),
             downloaderFacade = downloaderFacade,
         )

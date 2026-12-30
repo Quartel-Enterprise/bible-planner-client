@@ -17,7 +17,7 @@
     <string name="bible_version_status_with_size">%1$s · %2$s</string>
     <string name="bible_version_size_progress">%1$s de %2$s</string>
     <string name="bible_version_load_error">Não foi possível baixar as versões da Bíblia para o seu dispositivo. Verifique sua conexão com a internet e tente novamente.</string>
-    <string name="bible_version_try_again">Tentar Novamente</string>
+    <string name="bible_version_try_again">Tentar novamente</string>
     <string name="bible_version_updates_available">Atualizações disponíveis</string>
     <string name="bible_version_updates_description">Novas revisões para versões que você baixou. Escolha quais atualizar.</string>
     <string name="bible_version_update_count">Atualizar (%1$d)</string>
