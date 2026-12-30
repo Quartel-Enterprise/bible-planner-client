@@ -1,6 +1,7 @@
 import { signInToTestAccountAtLaunch, startBiblePlanner, startStoreScreenshots } from 'bibleplanner-shared'
 
 import { noToken, startAppCheck } from './appCheck'
+import type { ErrorRecorder } from './crashReporting'
 
 declare global {
   interface ImportMetaEnv {
@@ -11,12 +12,14 @@ declare global {
 
 /**
  * Starts the shared Kotlin app (Koin) before any presenter is created, with App Check's tokens for its edge function
- * calls and, on the dev server, the test accounts' secret and the test account its address asked to open signed in to. The Kotlin side ignores a second call, so a hot reload of this module needs no flag of its own.
+ * calls, where the page reports its errors, the recorder of the ones the library logs and, on the dev server, the
+ * test accounts' secret and the test account its address asked to open signed in to. The Kotlin side ignores a second
+ * call, so a hot reload of this module needs no flag of its own.
  */
-export function startShared(testAccount: string | null) {
+export function startShared(recordError: ErrorRecorder | null, testAccount: string | null) {
   // Why: the seeded README capture runs on a fake backend, so it starts no reCAPTCHA nor token refreshes.
   if (window.__storeScreenshots !== undefined) {
-    startBiblePlanner(noToken, null)
+    startBiblePlanner(noToken, null, null)
     return
   }
   // Why: only these fields, each behind DEV, so a production build drops the debug token and the secret instead of
@@ -26,6 +29,7 @@ export function startShared(testAccount: string | null) {
       DEV: import.meta.env.DEV,
       VITE_APPCHECK_DEBUG_TOKEN: import.meta.env.DEV ? import.meta.env.VITE_APPCHECK_DEBUG_TOKEN : undefined,
     }),
+    recordError,
     import.meta.env.DEV ? (import.meta.env.VITE_DEV_SIGN_IN_SECRET ?? null) : null,
   )
   if (testAccount !== null) signInToTestAccountAtLaunch(testAccount)

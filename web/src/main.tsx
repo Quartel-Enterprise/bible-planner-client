@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 
 import { App } from '@/app/App'
 import { ErrorFallback, RootErrorBoundary } from '@/app/RootErrorBoundary'
+import { reportCaughtError, startCrashReporting } from '@/bridge/crashReporting'
 import { startShared, startStoreScreenshotsIfAsked } from '@/bridge/shared'
 import { sessionLinkStorage, takeAddressLink } from '@/features/episode-link/link'
 import { takeTestAccount } from '@/features/login/testAccount'
@@ -18,6 +19,16 @@ const testAccount = import.meta.env.DEV ? takeTestAccount(window.location, windo
  * root, so the shared library's resources, fetched relative to the page, and the app's history start from it.
  */
 const addressLink = takeAddressLink(window.location, window.history, sessionLinkStorage(), Date.now())
+
+// Why: before startShared, so an error of that start is reported too. One thrown while the modules above load isn't.
+const isReportingErrors = startCrashReporting(
+  {
+    PROD: import.meta.env.PROD,
+    hostname: window.location.hostname,
+    isStoreScreenshots: window.__storeScreenshots !== undefined,
+  },
+  __APP_VERSION__,
+)
 
 const locale = detectLocale()
 applyDocumentLocale(locale)
@@ -36,7 +47,7 @@ const render = (node: ReactNode) => {
 
 try {
   await startStoreScreenshotsIfAsked()
-  startShared(testAccount)
+  startShared(isReportingErrors ? reportCaughtError : null, testAccount)
   render(
     <RootErrorBoundary>
       <App addressLink={addressLink} />
@@ -45,5 +56,6 @@ try {
 } catch (error) {
   // Why: Koin failing to start happens before React renders, so the boundary can't catch it.
   console.error('The shared app failed to start', error)
+  reportCaughtError(error)
   render(<ErrorFallback />)
 }

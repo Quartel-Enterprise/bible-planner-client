@@ -6,29 +6,64 @@ struct WatchEpisodePlayerView: View {
     let state: WatchEpisodePlayerUiStatePlayer
     let onEvent: (any WatchEpisodePlayerUiEvent) -> Void
 
+    @State private var cover: WatchCover
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+
+    init(state: WatchEpisodePlayerUiStatePlayer, onEvent: @escaping (any WatchEpisodePlayerUiEvent) -> Void) {
+        self.state = state
+        self.onEvent = onEvent
+        _cover = State(initialValue: .initial(url: state.coverUrl))
+    }
+
     var body: some View {
         // Read once: the screen is drawn again on every second of the episode.
         let bookName = WatchScreens.shared.getBookName(bookId: state.bookId)
+        Group {
+            if cover == .missing {
+                textPage(bookName: bookName)
+            } else {
+                coverPage(bookName: bookName)
+            }
+        }
+        .watchCover($cover, url: state.coverUrl)
+    }
+
+    /// The caption takes the title's place over the cover, as there is no room for both.
+    private func coverPage(bookName: String) -> some View {
+        let isCaptionShown = state.isCaptionShown && !isLuminanceReduced
+        return WatchCoverPlayerPage(
+            title: bookName,
+            time: times,
+            cover: cover,
+            coverOpacity: isCaptionShown ? 0.55 : 1
+        ) {
+            VStack(spacing: 0) {
+                if isCaptionShown {
+                    caption
+                } else {
+                    Text(state.title)
+                        .font(.headline)
+                        .lineLimit(2)
+                    Text(position)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 8)
+            controls(progress: isLuminanceReduced ? nil : Double(state.progress))
+        } options: {
+            options(bookName: bookName)
+        }
+    }
+
+    private func textPage(bookName: String) -> some View {
         WatchPlayerPage(title: bookName, status: position) { _ in
             Text(state.title)
                 .font(.headline)
-            if state.isCaptionShown {
-                // The height of two lines stays taken, so the controls don't move with each caption.
-                Text(state.caption ?? "")
-                    .font(.footnote)
-                    .lineLimit(2, reservesSpace: true)
-            }
-            WatchPlaybackControls(
-                isPlaying: state.isPlaying,
-                back: .init(symbol: "gobackward.10", label: "episode_skip_backward") {
-                    onEvent(WatchEpisodePlayerUiEventOnSkipBackwardClick.shared)
-                },
-                forward: .init(symbol: "goforward.10", label: "episode_skip_forward") {
-                    onEvent(WatchEpisodePlayerUiEventOnSkipForwardClick.shared)
-                },
-                onPlayPause: { onEvent(WatchEpisodePlayerUiEventOnPlayPauseClick.shared) }
-            )
-            Text("\(time(state.positionSeconds)) · \(time(state.durationSeconds))")
+            if state.isCaptionShown { caption }
+            controls(progress: nil)
+            Text(times)
                 .font(.caption2)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
@@ -36,6 +71,32 @@ struct WatchEpisodePlayerView: View {
         } options: {
             options(bookName: bookName)
         }
+    }
+
+    /// The height of two lines stays taken, so the controls don't move with each caption.
+    private var caption: some View {
+        Text(state.caption ?? "")
+            .font(.footnote)
+            .lineLimit(2, reservesSpace: true)
+    }
+
+    private func controls(progress: Double?) -> some View {
+        WatchPlaybackControls(
+            isPlaying: state.isPlaying,
+            progress: progress,
+            isOutlined: isLuminanceReduced,
+            back: .init(symbol: "gobackward.10", label: "episode_skip_backward") {
+                onEvent(WatchEpisodePlayerUiEventOnSkipBackwardClick.shared)
+            },
+            forward: .init(symbol: "goforward.10", label: "episode_skip_forward") {
+                onEvent(WatchEpisodePlayerUiEventOnSkipForwardClick.shared)
+            },
+            onPlayPause: { onEvent(WatchEpisodePlayerUiEventOnPlayPauseClick.shared) }
+        )
+    }
+
+    private var times: String {
+        "\(time(state.positionSeconds)) · \(time(state.durationSeconds))"
     }
 
     /// An episode already playing, opened without a connection, doesn't know how many there are.

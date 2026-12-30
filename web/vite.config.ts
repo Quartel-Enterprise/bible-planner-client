@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react'
 import { loadEnv, searchForWorkspaceRoot, type Connect, type Plugin } from 'vite'
 import { defineConfig, type ViteUserConfig } from 'vitest/config'
 
+import { readAppVersion } from './app-version.mjs'
+
 const sqliteWorkerSpecifier = 'bibleplanner-sqlite-worker/worker.js'
 const sqliteWorkerDirectory = path.resolve(import.meta.dirname, '../core/provider/room/web-worker')
 const sharedLibraryDirectory = path.resolve(import.meta.dirname, '../shared/build/dist/js/productionLibrary')
@@ -81,6 +83,24 @@ function publicFolderPages(): Plugin {
   }
 }
 
+/*
+ * Why: the build reads a module without the source map next to it, so an error of the shared library would be filed
+ * at a line of its generated JavaScript. Handing over each module's own map lets the site's maps reach the Kotlin
+ * files.
+ */
+function sharedLibrarySourceMaps(): Plugin {
+  return {
+    name: 'bibleplanner-shared-library-source-maps',
+    apply: 'build',
+    load(id) {
+      const [file] = splitQuery(id)
+      const map = `${file}.map`
+      if (!file.startsWith(sharedLibraryDirectory) || !file.endsWith('.mjs') || !fs.existsSync(map)) return null
+      return { code: fs.readFileSync(file, 'utf8'), map: fs.readFileSync(map, 'utf8') }
+    },
+  }
+}
+
 const localPropertiesFile = path.resolve(import.meta.dirname, '../local.properties')
 
 /*
@@ -117,7 +137,17 @@ function useLocalSecrets(mode: string) {
 }
 
 const config: ViteUserConfig = {
-  plugins: [react(), tailwindcss(), sqliteWorker(), publicFolderPages()],
+  plugins: [react(), tailwindcss(), sqliteWorker(), sharedLibrarySourceMaps(), publicFolderPages()],
+  define: {
+    __APP_VERSION__: JSON.stringify(readAppVersion()),
+  },
+  /*
+   * Why: Crashlytics reads a stack through the maps, which the deploy uploads to it and deletes before it publishes.
+   * Hidden, so the published bundles don't point at maps that aren't there.
+   */
+  build: {
+    sourcemap: 'hidden',
+  },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
