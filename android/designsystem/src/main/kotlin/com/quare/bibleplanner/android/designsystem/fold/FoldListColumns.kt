@@ -1,8 +1,8 @@
-package com.quare.bibleplanner.android.feature.books
+package com.quare.bibleplanner.android.designsystem.fold
 
 import androidx.compose.ui.unit.Dp
 
-internal data class BooksFoldColumns(
+data class FoldListColumns(
     val startPadding: Dp,
     val endPadding: Dp,
     val columnWidth: Dp,

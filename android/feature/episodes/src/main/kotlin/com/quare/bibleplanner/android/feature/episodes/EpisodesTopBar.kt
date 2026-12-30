@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
@@ -31,6 +30,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
+import com.quare.bibleplanner.android.designsystem.fold.foldListTopBarWidth
 import com.quare.bibleplanner.android.designsystem.search.ListFilterButton
 import com.quare.bibleplanner.android.designsystem.search.ListMenuGroup
 import com.quare.bibleplanner.android.designsystem.search.ListMenuOption
@@ -51,6 +52,7 @@ private val barSidePadding = 16.dp
 internal fun EpisodesTopBar(
     state: EpisodesUiState,
     isScrolled: Boolean,
+    foldColumns: FoldListColumns?,
     isVoiceSearchAvailable: Boolean,
     onEvent: (EpisodesUiEvent) -> Unit,
 ) {
@@ -66,18 +68,20 @@ internal fun EpisodesTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-            contentAlignment = Alignment.Center,
+            contentAlignment = if (foldColumns == null) Alignment.Center else Alignment.CenterStart,
         ) {
             val loaded = state as? EpisodesUiState.Loaded
             Row(
                 modifier = Modifier
-                    .widthIn(max = topBarMaxWidth)
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
+                    .foldListTopBarWidth(
+                        foldColumns = foldColumns,
+                        maxWidth = topBarMaxWidth,
+                        sidePadding = barSidePadding,
+                    ).background(MaterialTheme.colorScheme.background)
                     .padding(
                         start = barSidePadding,
                         top = statusBarTop.coerceAtLeast(topBarMinTopPadding),
-                        end = barSidePadding,
+                        end = if (foldColumns == null) barSidePadding else 0.dp,
                         bottom = 8.dp,
                     ),
                 verticalAlignment = Alignment.CenterVertically,

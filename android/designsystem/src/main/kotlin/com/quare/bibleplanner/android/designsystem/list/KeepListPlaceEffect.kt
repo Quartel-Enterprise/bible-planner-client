@@ -1,0 +1,135 @@
+package com.quare.bibleplanner.android.designsystem.list
+
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.withFrameNanos
+
+// Why: remembered beside the list's state, above any layout that leaves the list out, so the place outlives it.
+@Composable
+fun rememberListPlaceKeeper(
+    listState: LazyListState,
+    sectionTops: ListSectionTops? = null,
+): ListPlaceKeeper = rememberSaveable(
+    listState,
+    saver = createListPlaceKeeperSaver(
+        listState = listState,
+        sectionTops = sectionTops,
+    ),
+) {
+    ListPlaceKeeper(
+        layoutName = null,
+        place = null,
+        keptPosition = null,
+    )
+}
+
+/*
+ * Why: called where the list is, with the content it shows in this layout. The position is asked for once the layout
+ * changed and before the list is measured, so no frame shows the list anywhere else.
+ */
+@Composable
+fun KeepListPlaceEffect(
+    layoutName: String,
+    keeper: ListPlaceKeeper,
+    listState: LazyListState,
+    sectionTops: ListSectionTops? = null,
+    content: LazyListScope.() -> Unit,
+) {
+    SideEffect {
+        val previousLayoutName = keeper.layoutName
+        when (previousLayoutName) {
+            layoutName -> Unit
+
+            null -> keeper.startAt(layoutName)
+
+            // Why: read while the screen is being measured, the scroll would measure it again on every scrolled pixel.
+            else -> Snapshot.withoutReadObservation {
+                val place = keeper.getPlace(
+                    listState = listState,
+                    sectionTops = sectionTops,
+                )
+                val position = keeper.findPosition(
+                    place = place,
+                    itemKeys = collectListItemKeys(content),
+                    hasSectionTops = sectionTops != null,
+                )
+                keeper.onLayoutChange(
+                    layoutName = layoutName,
+                    place = place,
+                    position = position,
+                )
+                listState.requestScrollToItem(
+                    index = position.index,
+                    scrollOffset = position.offset,
+                )
+            }
+        }
+    }
+    LaunchedEffect(keeper, layoutName) {
+        // Why: the sections are where this layout puts them only after its first frame.
+        withFrameNanos {}
+        val place = keeper.getPlaceToSettle()
+        if (place == null || listState.isScrollInProgress) return@LaunchedEffect
+        val isInsideItem = listState.getFirstItemKey() is List<*>
+        val sectionTop = place.itemKey?.takeIf { isInsideItem }?.let { key -> sectionTops?.getTop(key) }
+        if (sectionTop != null) {
+            listState.scrollToItem(
+                index = listState.firstVisibleItemIndex,
+                scrollOffset = sectionTop + place.offset,
+            )
+        }
+        keeper.onSettled(listState.toPosition())
+    }
+}
+
+private fun createListPlaceKeeperSaver(
+    listState: LazyListState,
+    sectionTops: ListSectionTops?,
+): Saver<ListPlaceKeeper, Any> = listSaver(
+    save = { keeper ->
+        val place = keeper.getPlace(
+            listState = listState,
+            sectionTops = sectionTops,
+        )
+        val position = listState.toPosition()
+        listOf(keeper.layoutName, place.itemKey, place.offset, position.index, position.offset)
+    },
+    restore = { (layoutName, itemKey, placeOffset, positionIndex, positionOffset) ->
+        ListPlaceKeeper(
+            layoutName = layoutName as String?,
+            place = ListPlace(
+                itemKey = itemKey,
+                offset = placeOffset as Int,
+            ),
+            keptPosition = ListPosition(
+                index = positionIndex as Int,
+                offset = positionOffset as Int,
+            ),
+        )
+    },
+)
+
+private fun ListPlaceKeeper.getPlace(
+    listState: LazyListState,
+    sectionTops: ListSectionTops?,
+): ListPlace = getPlace(
+    position = listState.toPosition(),
+    itemKey = listState.getFirstItemKey(),
+    sectionTops = sectionTops,
+)
+
+private fun LazyListState.toPosition(): ListPosition = ListPosition(
+    index = firstVisibleItemIndex,
+    offset = firstVisibleItemScrollOffset,
+)
+
+private fun LazyListState.getFirstItemKey(): Any? = layoutInfo.visibleItemsInfo
+    .firstOrNull { item -> item.index == firstVisibleItemIndex }
+    ?.key

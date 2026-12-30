@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.android.feature.profile
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,6 +38,9 @@ import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.android.designsystem.fold.toColumnSplit
+import com.quare.bibleplanner.android.designsystem.list.KeepListPlaceEffect
+import com.quare.bibleplanner.android.designsystem.list.ListSectionTops
+import com.quare.bibleplanner.android.designsystem.list.rememberListPlaceKeeper
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
 import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
@@ -57,6 +61,21 @@ private val twoColumnsMaxWidth = 1040.dp
 private val foldColumnMinWidth = 280.dp
 private val screenPadding = 16.dp
 private val sectionSpacing = 16.dp
+private const val SINGLE_COLUMN_LAYOUT = "single_column"
+private const val TWO_COLUMNS_LAYOUT = "two_columns"
+private const val FOLD_COLUMNS_LAYOUT = "fold_columns"
+private const val ACCOUNT_KEY = "account"
+private const val ANNOTATIONS_KEY = "annotations"
+private const val PRO_AND_DONATE_KEY = "pro_and_donate"
+private const val PREFERENCES_KEY = "preferences"
+private const val SUPPORT_KEY = "support"
+private const val APP_KEY = "app"
+private const val SOCIAL_KEY = "social"
+private const val ACCOUNT_DATA_KEY = "account_data"
+private const val LOGOUT_KEY = "logout"
+private const val FOOTER_KEY = "footer"
+private val startColumnKeys = listOf(ACCOUNT_KEY, ANNOTATIONS_KEY, PRO_AND_DONATE_KEY, PREFERENCES_KEY)
+private val endColumnKeys = listOf(SUPPORT_KEY, APP_KEY, SOCIAL_KEY, ACCOUNT_DATA_KEY, LOGOUT_KEY)
 private const val ACCOUNT_ITEM_INDEX = 0
 private const val PREFERENCES_ITEM_INDEX = 3
 
@@ -108,6 +127,11 @@ internal fun ProfileContent(
                 0.dp
             }
             val listState = rememberLazyListState()
+            val sectionTops = remember { ListSectionTops(leadingKeys = startColumnKeys) }
+            val placeKeeper = rememberListPlaceKeeper(
+                listState = listState,
+                sectionTops = sectionTops,
+            )
             val openPanelRoute = LocalProfilePanelRoute.current
             // Why: beside an open preference the tab is one narrow pane, which has no room for two halves of columns.
             if (tabletopFold != null && openPanelRoute == null) {
@@ -126,6 +150,39 @@ internal fun ProfileContent(
                 )
                 return@BoxWithConstraints
             }
+            val items: LazyListScope.() -> Unit = {
+                if (isTwoColumns) {
+                    profileTwoColumnItems(
+                        state = state,
+                        transitionScopes = transitionScopes,
+                        foldSplit = foldSplit,
+                        sectionTops = sectionTops,
+                        onEvent = onEvent,
+                    )
+                } else {
+                    profileTopItems(
+                        state = state,
+                        transitionScopes = transitionScopes,
+                        onEvent = onEvent,
+                    )
+                    profileSingleColumnItems(
+                        state = state,
+                        transitionScopes = transitionScopes,
+                        onEvent = onEvent,
+                    )
+                }
+            }
+            KeepListPlaceEffect(
+                layoutName = when {
+                    !isTwoColumns -> SINGLE_COLUMN_LAYOUT
+                    foldSplit == null -> TWO_COLUMNS_LAYOUT
+                    else -> FOLD_COLUMNS_LAYOUT
+                },
+                keeper = placeKeeper,
+                listState = listState,
+                sectionTops = sectionTops,
+                content = items,
+            )
             /*
              * Why: opening the panel turns two columns into one, whose items are others, so the list would land
              * somewhere else. It goes to what was just picked instead: the account card or the preferences, by
@@ -153,27 +210,8 @@ internal fun ProfileContent(
                     bottom = innerPadding.calculateBottomPadding() + hostedTabBarHeight + screenPadding,
                 ),
                 verticalArrangement = Arrangement.spacedBy(sectionSpacing),
-            ) {
-                if (isTwoColumns) {
-                    profileTwoColumnItems(
-                        state = state,
-                        transitionScopes = transitionScopes,
-                        foldSplit = foldSplit,
-                        onEvent = onEvent,
-                    )
-                } else {
-                    profileTopItems(
-                        state = state,
-                        transitionScopes = transitionScopes,
-                        onEvent = onEvent,
-                    )
-                    profileSingleColumnItems(
-                        state = state,
-                        transitionScopes = transitionScopes,
-                        onEvent = onEvent,
-                    )
-                }
-            }
+                content = items,
+            )
         }
     }
 }
@@ -183,20 +221,20 @@ private fun LazyListScope.profileTopItems(
     transitionScopes: TransitionScopes?,
     onEvent: (ProfileUiEvent) -> Unit,
 ) {
-    item(key = "account") {
+    item(key = ACCOUNT_KEY) {
         ProfileAccountCard(
             accountStatusModel = state.accountStatusModel,
             isEditLabelAllowed = true,
             onEvent = onEvent,
         )
     }
-    item(key = "annotations") {
+    item(key = ANNOTATIONS_KEY) {
         ProfileAnnotationsCard(
             summary = state.annotationsSummary,
             onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.ANNOTATIONS)) },
         )
     }
-    item(key = "pro_and_donate") {
+    item(key = PRO_AND_DONATE_KEY) {
         ProfileProAndDonateSection(
             state = state,
             transitionScopes = transitionScopes,
@@ -211,14 +249,14 @@ private fun LazyListScope.profileSingleColumnItems(
     onEvent: (ProfileUiEvent) -> Unit,
 ) {
     val isLoggedIn = state.accountStatusModel is AccountStatusModel.LoggedIn
-    item(key = "preferences") {
+    item(key = PREFERENCES_KEY) {
         ProfilePreferencesSection(
             state = state,
             onEvent = onEvent,
         )
     }
-    item(key = "support") { ProfileSupportSection(onEvent = onEvent) }
-    item(key = "app") {
+    item(key = SUPPORT_KEY) { ProfileSupportSection(onEvent = onEvent) }
+    item(key = APP_KEY) {
         ProfileAppSection(
             state = state,
             transitionScopes = transitionScopes,
@@ -226,18 +264,18 @@ private fun LazyListScope.profileSingleColumnItems(
         )
     }
     if (state.isInstagramLinkVisible.valueOrNull() == true) {
-        item(key = "social") { ProfileSocialSection(onEvent = onEvent) }
+        item(key = SOCIAL_KEY) { ProfileSocialSection(onEvent = onEvent) }
     }
-    item(key = "account_data") {
+    item(key = ACCOUNT_DATA_KEY) {
         ProfileAccountDataSection(
             isLoggedIn = isLoggedIn,
             onEvent = onEvent,
         )
     }
     if (isLoggedIn) {
-        item(key = "logout") { ProfileLogoutButton(onClick = { onEvent(ProfileUiEvent.OnLogoutClick) }) }
+        item(key = LOGOUT_KEY) { ProfileLogoutButton(onClick = { onEvent(ProfileUiEvent.OnLogoutClick) }) }
     }
-    item(key = "footer") {
+    item(key = FOOTER_KEY) {
         ProfileFooterColumn(
             state = state,
             onEvent = onEvent,
@@ -254,11 +292,12 @@ private fun LazyListScope.profileTwoColumnItems(
     state: ProfileUiState,
     transitionScopes: TransitionScopes?,
     foldSplit: FoldColumnSplit?,
+    sectionTops: ListSectionTops,
     onEvent: (ProfileUiEvent) -> Unit,
 ) {
     val isLoggedIn = state.accountStatusModel is AccountStatusModel.LoggedIn
     if (foldSplit == null) {
-        item(key = "account") {
+        item(key = ACCOUNT_KEY) {
             ProfileAccountCard(
                 accountStatusModel = state.accountStatusModel,
                 isEditLabelAllowed = true,
@@ -266,7 +305,10 @@ private fun LazyListScope.profileTwoColumnItems(
             )
         }
     }
-    item(key = "columns") {
+    // Why: the columns are one item that holds the single column's, so the list finds each of them in either layout.
+    val columnsKey = ArrayList(startColumnKeys + endColumnKeys)
+    if (foldSplit == null) columnsKey -= ACCOUNT_KEY else columnsKey += FOOTER_KEY
+    item(key = columnsKey) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(foldSplit?.gap ?: sectionSpacing),
@@ -276,57 +318,77 @@ private fun LazyListScope.profileTwoColumnItems(
                 verticalArrangement = Arrangement.spacedBy(sectionSpacing),
             ) {
                 if (foldSplit != null) {
-                    ProfileAccountCard(
-                        accountStatusModel = state.accountStatusModel,
-                        isEditLabelAllowed = false,
+                    Box(modifier = sectionTops.track(ACCOUNT_KEY)) {
+                        ProfileAccountCard(
+                            accountStatusModel = state.accountStatusModel,
+                            isEditLabelAllowed = false,
+                            onEvent = onEvent,
+                        )
+                    }
+                }
+                Box(modifier = sectionTops.track(ANNOTATIONS_KEY)) {
+                    ProfileAnnotationsCard(
+                        summary = state.annotationsSummary,
+                        onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.ANNOTATIONS)) },
+                    )
+                }
+                Box(modifier = sectionTops.track(PRO_AND_DONATE_KEY)) {
+                    ProfileProAndDonateSection(
+                        state = state,
+                        transitionScopes = transitionScopes,
                         onEvent = onEvent,
                     )
                 }
-                ProfileAnnotationsCard(
-                    summary = state.annotationsSummary,
-                    onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.ANNOTATIONS)) },
-                )
-                ProfileProAndDonateSection(
-                    state = state,
-                    transitionScopes = transitionScopes,
-                    onEvent = onEvent,
-                )
-                ProfilePreferencesSection(
-                    state = state,
-                    onEvent = onEvent,
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(sectionSpacing),
-            ) {
-                ProfileSupportSection(onEvent = onEvent)
-                ProfileAppSection(
-                    state = state,
-                    transitionScopes = transitionScopes,
-                    onEvent = onEvent,
-                )
-                if (state.isInstagramLinkVisible.valueOrNull() == true) {
-                    ProfileSocialSection(onEvent = onEvent)
-                }
-                ProfileAccountDataSection(
-                    isLoggedIn = isLoggedIn,
-                    onEvent = onEvent,
-                )
-                if (isLoggedIn) {
-                    ProfileLogoutButton(onClick = { onEvent(ProfileUiEvent.OnLogoutClick) })
-                }
-                if (foldSplit != null) {
-                    ProfileFooterColumn(
+                Box(modifier = sectionTops.track(PREFERENCES_KEY)) {
+                    ProfilePreferencesSection(
                         state = state,
                         onEvent = onEvent,
                     )
                 }
             }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(sectionSpacing),
+            ) {
+                Box(modifier = sectionTops.track(SUPPORT_KEY)) {
+                    ProfileSupportSection(onEvent = onEvent)
+                }
+                Box(modifier = sectionTops.track(APP_KEY)) {
+                    ProfileAppSection(
+                        state = state,
+                        transitionScopes = transitionScopes,
+                        onEvent = onEvent,
+                    )
+                }
+                if (state.isInstagramLinkVisible.valueOrNull() == true) {
+                    Box(modifier = sectionTops.track(SOCIAL_KEY)) {
+                        ProfileSocialSection(onEvent = onEvent)
+                    }
+                }
+                Box(modifier = sectionTops.track(ACCOUNT_DATA_KEY)) {
+                    ProfileAccountDataSection(
+                        isLoggedIn = isLoggedIn,
+                        onEvent = onEvent,
+                    )
+                }
+                if (isLoggedIn) {
+                    Box(modifier = sectionTops.track(LOGOUT_KEY)) {
+                        ProfileLogoutButton(onClick = { onEvent(ProfileUiEvent.OnLogoutClick) })
+                    }
+                }
+                if (foldSplit != null) {
+                    Box(modifier = sectionTops.track(FOOTER_KEY)) {
+                        ProfileFooterColumn(
+                            state = state,
+                            onEvent = onEvent,
+                        )
+                    }
+                }
+            }
         }
     }
     if (foldSplit == null) {
-        item(key = "footer") {
+        item(key = FOOTER_KEY) {
             ProfileFooterColumn(
                 state = state,
                 onEvent = onEvent,

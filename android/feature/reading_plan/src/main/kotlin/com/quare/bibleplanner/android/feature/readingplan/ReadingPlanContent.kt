@@ -36,10 +36,14 @@ import com.quare.bibleplanner.android.designsystem.fold.LocalWindowFold
 import com.quare.bibleplanner.android.designsystem.fold.WindowFold
 import com.quare.bibleplanner.android.designsystem.fold.WindowFoldOrientation
 import com.quare.bibleplanner.android.designsystem.layout.LocalRevealHostedTabBar
+import com.quare.bibleplanner.android.designsystem.list.KeepListPlaceEffect
+import com.quare.bibleplanner.android.designsystem.list.ListPlaceKeeper
+import com.quare.bibleplanner.android.designsystem.list.rememberListPlaceKeeper
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.feature.readingplan.presentation.content.buildReadingPlanWeekItems
 import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanUiEvent
 import com.quare.bibleplanner.feature.readingplan.presentation.model.ReadingPlanUiState
+import com.quare.bibleplanner.feature.readingplan.presentation.model.WeekGroup
 import com.valentinilk.shimmer.ShimmerBounds
 import com.valentinilk.shimmer.rememberShimmer
 import kotlinx.coroutines.coroutineScope
@@ -56,6 +60,9 @@ import kotlinx.coroutines.launch
 private const val SIDE_PANEL_ITEM_COUNT = 2
 private const val SCROLL_LAYOUT_SETTLE_MILLIS = 100L
 private const val SCROLL_TO_TOP_SETTLE_MILLIS = 400L
+private const val TABLETOP_LAYOUT = "tabletop"
+private const val SPLIT_LAYOUT = "split"
+private const val SINGLE_LAYOUT = "single"
 private val twoColumnContentMaxWidth = 1000.dp
 private val singleColumnContentMaxWidth = 560.dp
 private val headerHeight = 64.dp
@@ -72,6 +79,7 @@ internal fun ReadingPlanContent(
 ) {
     val lazyListState = rememberLazyListState()
     val currentWeekListState = rememberLazyListState()
+    val placeKeeper = rememberListPlaceKeeper(lazyListState)
     val windowInfo = LocalWindowInfo.current
     val windowSize = with(LocalDensity.current) { windowInfo.containerSize.toSize().toDpSize() }
     val fold = LocalWindowFold.current?.takeIf { windowSize.width >= foldLayoutMinWindowWidth }
@@ -95,6 +103,7 @@ internal fun ReadingPlanContent(
             transitionScopes = transitionScopes,
             lazyListState = lazyListState,
             currentWeekListState = currentWeekListState,
+            placeKeeper = placeKeeper,
             fold = fold,
             windowSize = windowSize,
             contentPadding = contentPadding,
@@ -191,6 +200,7 @@ private fun ReadingPlanList(
     transitionScopes: TransitionScopes?,
     lazyListState: LazyListState,
     currentWeekListState: LazyListState,
+    placeKeeper: ListPlaceKeeper,
     fold: WindowFold?,
     windowSize: DpSize,
     contentPadding: PaddingValues,
@@ -273,6 +283,37 @@ private fun ReadingPlanList(
                 onEvent = onEvent,
             )
         }
+        // Why: standing like a laptop the current week has a list of its own beside this one.
+        val otherWeeks: LazyListScope.(Dp) -> Unit = { itemWidth ->
+            weekItems(
+                loadedState = loadedState,
+                shimmer = shimmer,
+                itemWidth = itemWidth,
+                transitionScopes = transitionScopes,
+                includesGroup = { group -> group != WeekGroup.Current },
+                onEvent = onEvent,
+            )
+        }
+        KeepListPlaceEffect(
+            layoutName = when {
+                isTabletop -> TABLETOP_LAYOUT
+                isSplit -> SPLIT_LAYOUT
+                else -> SINGLE_LAYOUT
+            },
+            keeper = placeKeeper,
+            listState = lazyListState,
+        ) {
+            when {
+                isTabletop -> otherWeeks(maxWidth)
+
+                isSplit -> weeks(maxWidth)
+
+                else -> {
+                    sidePanel(maxWidth)
+                    weeks(maxWidth)
+                }
+            }
+        }
         when {
             tabletopFold != null -> ReadingPlanTabletopLayout(
                 state = state,
@@ -287,6 +328,7 @@ private fun ReadingPlanList(
                 currentWeekListState = currentWeekListState,
                 lazyListState = lazyListState,
                 header = header,
+                otherWeeks = otherWeeks,
                 onEvent = onEvent,
             )
 
