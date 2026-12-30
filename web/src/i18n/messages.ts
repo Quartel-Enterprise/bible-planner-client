@@ -3304,7 +3304,7 @@ export const messages: Record<Locale, Messages> = {
     noteDrawing: {
       handwritten: 'Escrito à mão',
       readOnlyHint:
-        'Escrito à mão em outro aparelho. Neste navegador dá para ver e excluir; para escrever, use o teclado.',
+        'Escrito à mão em outro aparelho. Neste navegador dá para ver e apagar; para escrever, use o teclado.',
       notDownloaded:
         'Escrito à mão em outro aparelho, mas ainda não chegou a este navegador. Aparece aqui quando houver internet e a sua conta estiver conectada.',
       unsupported: 'Escrito à mão em uma versão mais nova do Bible Planner. Recarregue a página para ver.',
