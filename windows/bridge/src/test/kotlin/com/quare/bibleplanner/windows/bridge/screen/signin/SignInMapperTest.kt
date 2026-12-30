@@ -35,7 +35,6 @@ internal class SignInMapperTest {
                 loadingProvider = null,
                 testAccounts = emptyList(),
                 loadingTestAccount = null,
-                isSigningIn = false,
                 error = null,
                 privacyUrl = "https://www.bibleplanner.app/privacy",
                 termsUrl = "https://www.bibleplanner.app/terms",
@@ -106,7 +105,6 @@ internal class SignInMapperTest {
                 loadingProvider = null,
                 testAccounts = listOf(TestAccount.PRO, TestAccount.FREE),
                 loadingTestAccount = null,
-                isSigningIn = false,
                 error = null,
                 privacyUrl = "https://www.bibleplanner.app/privacy",
                 termsUrl = "https://www.bibleplanner.app/terms",
@@ -131,15 +129,13 @@ internal class SignInMapperTest {
         // Then
         assertEquals(
             listOf(
-                Triple(
+                Pair(
                     first = null,
                     second = TestAccount.FREE,
-                    third = true,
                 ),
-                Triple(
+                Pair(
                     first = null,
                     second = TestAccount.PRO,
-                    third = true,
                 ),
             ),
             mapped.map(::signingIn),
@@ -162,7 +158,7 @@ internal class SignInMapperTest {
     }
 
     @Test
-    fun `GIVEN a provider signing in WHEN mapping the login THEN a sign-in runs and no test account is loading`() {
+    fun `GIVEN a provider signing in WHEN mapping the login THEN it is the one loading and no test account is`() {
         // Given
         val state = loginState(
             loadingProvider = LoginProvider.GOOGLE,
@@ -174,17 +170,16 @@ internal class SignInMapperTest {
 
         // Then
         assertEquals(
-            Triple(
+            Pair(
                 first = LoginProvider.GOOGLE,
                 second = null,
-                third = true,
             ),
             signingIn(mapped),
         )
     }
 
     @Test
-    fun `GIVEN a build without test accounts WHEN mapping the login THEN offers none and no sign-in runs`() {
+    fun `GIVEN a build without test accounts WHEN mapping the login THEN offers none and none is loading`() {
         // Given
         val state = loginState(testAccounts = emptyList())
 
@@ -193,8 +188,8 @@ internal class SignInMapperTest {
 
         // Then
         assertEquals(
-            listOf(emptyList<TestAccount>(), null, false),
-            listOf(mapped.testAccounts, mapped.loadingTestAccount, mapped.isSigningIn),
+            listOf(emptyList<TestAccount>(), null),
+            listOf(mapped.testAccounts, mapped.loadingTestAccount),
         )
     }
 
@@ -349,11 +344,10 @@ internal class SignInMapperTest {
         assertEquals(listOf(LogoutAction.Failed, LogoutAction.SignedOut), mapped)
     }
 
-    // The provider loading, the test account loading and whether a sign-in runs.
-    private fun signingIn(state: LoginState): Triple<LoginProvider?, TestAccount?, Boolean> = Triple(
+    // The provider loading and the test account loading.
+    private fun signingIn(state: LoginState): Pair<LoginProvider?, TestAccount?> = Pair(
         first = state.loadingProvider,
         second = state.loadingTestAccount,
-        third = state.isSigningIn,
     )
 
     private fun loginState(

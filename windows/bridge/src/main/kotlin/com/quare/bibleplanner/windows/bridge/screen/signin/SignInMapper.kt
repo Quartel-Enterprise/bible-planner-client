@@ -18,7 +18,6 @@ internal class SignInMapper {
         loadingProvider = state.loadingProvider,
         testAccounts = state.testAccounts,
         loadingTestAccount = state.loadingTestAccount,
-        isSigningIn = state.isSigningIn,
         error = state.error,
         privacyUrl = LegalUrl.PRIVACY_POLICY,
         termsUrl = LegalUrl.TERMS_OF_SERVICE,

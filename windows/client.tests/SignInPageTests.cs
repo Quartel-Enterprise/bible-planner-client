@@ -6,8 +6,8 @@ namespace BiblePlanner.Client.Tests;
 public sealed class SignInPageTests
 {
     private const string Address = "https://example.com/authorize";
-    private static readonly LoginState Asking = new([LoginProvider.GOOGLE], null, [], null, false, null, "privacy", "terms");
-    private static readonly LoginState Waiting = Asking with { LoadingProvider = LoginProvider.GOOGLE, IsSigningIn = true };
+    private static readonly LoginState Asking = new([LoginProvider.GOOGLE], null, [], null, null, "privacy", "terms");
+    private static readonly LoginState Waiting = Asking with { LoadingProvider = LoginProvider.GOOGLE };
     private readonly SignInPage _page = new();
 
     [Fact]

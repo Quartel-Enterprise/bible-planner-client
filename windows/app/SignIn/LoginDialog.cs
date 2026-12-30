@@ -27,6 +27,8 @@ public sealed partial class LoginDialog : RouteDialog
     private string _termsUrl = "";
     private string _privacyUrl = "";
     private readonly SignInPage _page = new();
+    // The sign-in button last clicked, which gets the focus back when its sign-in fails.
+    private Button? _clicked;
 
     public LoginDialog(AppStrings strings, Func<object, Task> send)
     {
@@ -83,6 +85,12 @@ public sealed partial class LoginDialog : RouteDialog
         _page.Update(state);
         ShowReopen();
         _error.IsOpen = state.Error is not null;
+        // Turning the button off took its focus away, and Enter would then close the dialog instead of trying again.
+        if (state.Error is not null && !state.IsSigningIn)
+        {
+            _clicked?.Focus(FocusState.Programmatic);
+            _clicked = null;
+        }
         _error.Message = state.Error switch
         {
             null => "",
@@ -145,6 +153,7 @@ public sealed partial class LoginDialog : RouteDialog
         {
             // Before the shared code answers, or a double click would start two sign-ins.
             SetSignInEnabled(false);
+            _clicked = button;
             await _send(signIn);
         };
         return button;

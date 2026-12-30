@@ -17,7 +17,6 @@ internal class LoginStateTest {
             loadingProvider = LoginProvider.GOOGLE,
             testAccounts = listOf(TestAccount.FREE, TestAccount.PRO),
             loadingTestAccount = null,
-            isSigningIn = true,
             error = LoginError.CONNECTION,
             privacyUrl = "https://www.bibleplanner.app/privacy",
             termsUrl = "https://www.bibleplanner.app/terms",
