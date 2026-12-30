@@ -414,7 +414,7 @@ internal class EpisodeDownloadRepositoryImplTest {
         }
 
     @Test
-    fun `GIVEN a plan older than the drawings WHEN downloading THEN keeps the painted thumbnail the lists show`() =
+    fun `GIVEN a plan older than the drawings WHEN downloading THEN keeps the thumbnail the timeline names`() =
         runTest {
             // Given
             prepareScenario(
@@ -425,10 +425,10 @@ internal class EpisodeDownloadRepositoryImplTest {
             repository.download(key) {}
 
             // Then
-            assertEquals("$BASE_PATH/pt-BR/thumbnail.webp", thumbnailOnDisk("pt-BR").readText())
+            assertEquals("$BASE_PATH/pt-BR/thumb.jpg", thumbnailOnDisk("pt-BR").readText())
             assertEquals(
-                listOf("$BASE_URL/pt-BR/thumbnail.webp"),
-                paintedThumbnailRequests().map(RecordedRequest::url),
+                listOf("$BASE_PATH/pt-BR/thumb.jpg"),
+                paintedThumbnailRequests().map(RecordedRequest::path),
             )
         }
 
@@ -446,18 +446,17 @@ internal class EpisodeDownloadRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN a language missing from the listed episode WHEN downloading THEN keeps the thumbnail of its timeline`() =
-        runTest {
-            // Given
-            prepareScenario(respond = respondDrawnEpisodes())
+    fun `GIVEN a language missing from the listed episode WHEN downloading THEN keeps the drawing`() = runTest {
+        // Given
+        prepareScenario(respond = respondDrawnEpisodes())
 
-            // When
-            val result = repository.download(key.copy(language = Language.SPANISH)) {}
+        // When
+        val result = repository.download(key.copy(language = Language.SPANISH)) {}
 
-            // Then
-            assertIs<EpisodeDownloadResultModel.Success>(result)
-            assertEquals("$BASE_PATH/es/thumb.jpg", thumbnailOnDisk("es").readText())
-        }
+        // Then
+        assertIs<EpisodeDownloadResultModel.Success>(result)
+        assertEquals(DRAWING_PATH, thumbnailOnDisk("es").readText())
+    }
 
     @Test
     fun `GIVEN a drawing the Worker lacks WHEN downloading THEN succeeds with the painted thumbnail`() = runTest {
@@ -583,6 +582,25 @@ internal class EpisodeDownloadRepositoryImplTest {
                 ),
                 languageFiles("pt-BR"),
             )
+            assertEquals(emptyList(), drawingCopies())
+        }
+
+    @Test
+    fun `GIVEN a drawing and a thumbnail the languages share WHEN downloading THEN leaves the shared one as it is`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondDrawnEpisodes(
+                    timeline = testTimeline(media = """{"thumbnail": "../thumb.jpg"}"""),
+                ),
+            )
+
+            // When
+            val result = repository.download(key) {}
+
+            // Then
+            assertIs<EpisodeDownloadResultModel.Success>(result)
+            assertEquals("$BASE_PATH/thumb.jpg", File(root, "$BASE_PATH_ON_DISK/thumb.jpg").readText())
             assertEquals(emptyList(), drawingCopies())
         }
 

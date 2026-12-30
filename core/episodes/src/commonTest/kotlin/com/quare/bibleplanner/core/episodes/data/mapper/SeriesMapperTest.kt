@@ -67,6 +67,7 @@ internal class SeriesMapperTest {
                     number = 1,
                     chapters = 1..2,
                     version = 1,
+                    drawingUrl = null,
                     languages = mapOf(
                         Language.PORTUGUESE_BRAZIL to EpisodeLanguageDetailsModel(
                             title = "No princípio",
@@ -583,6 +584,7 @@ internal class SeriesMapperTest {
             ),
             thumbnailUrls(model),
         )
+        assertEquals(DRAWING_URL, model.episodes.single().drawingUrl)
     }
 
     @Test
@@ -622,6 +624,7 @@ internal class SeriesMapperTest {
             ),
             thumbnailUrls(model),
         )
+        assertNull(model.episodes.single().drawingUrl)
     }
 
     @Test

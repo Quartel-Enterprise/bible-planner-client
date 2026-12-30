@@ -15,7 +15,6 @@ import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeMediaBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
-import com.quare.bibleplanner.core.episodes.data.mapper.findThumbnailUrlOrNull
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeImageModel
@@ -316,7 +315,7 @@ internal class EpisodesRepositoryImpl(
 
     private suspend fun loadMedia(key: EpisodeGrantKey): EpisodeMediaModel = coroutineScope {
         // Why: read beside the grant and the timeline, so the saved plan's disk read adds nothing to the wait.
-        val listedThumbnail = async { findListedThumbnailOrNull(key) }
+        val drawing = async { findDrawingOrNull(key) }
         val grant = fetchGrant(key)
         val languageDirectory = urlBuilder.buildLanguageDirectory(
             baseUrl = grant.baseUrl,
@@ -346,18 +345,19 @@ internal class EpisodesRepositoryImpl(
             audioFilePath = null,
             signUrl = signUrl,
         )
-        media.copy(thumbnail = listedThumbnail.await() ?: media.thumbnail)
+        // Why: the system player shows the drawing the lists do; without one, the painted thumbnail the timeline names.
+        media.copy(thumbnail = drawing.await() ?: media.thumbnail)
     }
 
     // Why: read from what the device already has, so an episode never waits on the published plan to play.
-    private suspend fun findListedThumbnailOrNull(key: EpisodeGrantKey): EpisodeImageModel? {
+    private suspend fun findDrawingOrNull(key: EpisodeGrantKey): EpisodeImageModel? {
         val result = findSavedSeriesOrNull(key.bookId) as? EpisodeSeriesResultModel.Success
         return result
             ?.series
-            ?.findThumbnailUrlOrNull(
-                episode = key.episode,
-                language = key.language,
-            )?.let { url ->
+            ?.episodes
+            ?.find { episode -> episode.number == key.episode }
+            ?.drawingUrl
+            ?.let { url ->
                 EpisodeImageModel(
                     url = url,
                     cacheKey = url,

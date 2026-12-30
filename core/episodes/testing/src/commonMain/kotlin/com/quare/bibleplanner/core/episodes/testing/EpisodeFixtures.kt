@@ -48,6 +48,7 @@ fun episode(
     number = number,
     chapters = chapters,
     version = 1,
+    drawingUrl = null,
     languages = languages,
 )
 

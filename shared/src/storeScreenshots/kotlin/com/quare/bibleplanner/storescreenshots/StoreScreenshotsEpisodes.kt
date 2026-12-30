@@ -278,6 +278,7 @@ internal class StoreScreenshotsEpisodes(
             number = number,
             chapters = named?.chapters,
             version = 1,
+            drawingUrl = null,
             languages = Language.entries.associateWith { language ->
                 EpisodeLanguageDetailsModel(
                     title = named?.titleOf(language) ?: "$number",

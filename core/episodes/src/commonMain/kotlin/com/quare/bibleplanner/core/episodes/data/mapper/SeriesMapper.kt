@@ -20,10 +20,8 @@ internal class SeriesMapper(
         bookId: BookId,
         dto: SeriesDto,
     ): EpisodeSeriesModel {
-        // Why: the folder's own name, whatever case the server wrote the book in.
-        val bookSlug = bookSlugMapper.toSlug(bookId)
         // Why: read once, so every episode of the series points at the same origin.
-        val bookDirectory = mediaOrigin.baseUrl?.let { origin -> "$origin/$PODCASTS_FOLDER/$bookSlug" }
+        val bookDirectory = buildBookDirectoryOrNull(bookId)
         return EpisodeSeriesModel(
             bookId = bookId,
             episodeCount = dto.episodeCount,
@@ -41,6 +39,20 @@ internal class SeriesMapper(
                 path = dto.cover,
             ),
         )
+    }
+
+    // Why: a download reads the drawing of one episode, with no need for the rest of its series.
+    fun toDrawingUrlOrNull(
+        bookId: BookId,
+        dto: SeriesEpisodeDto,
+    ): String? = buildPictureUrlOrNull(
+        bookDirectory = buildBookDirectoryOrNull(bookId),
+        path = dto.thumbnail,
+    )
+
+    // Why: the folder's own name, whatever case the server wrote the book in; null while the origin isn't known.
+    private fun buildBookDirectoryOrNull(bookId: BookId): String? = mediaOrigin.baseUrl?.let { origin ->
+        "$origin/$PODCASTS_FOLDER/${bookSlugMapper.toSlug(bookId)}"
     }
 
     // Why: a part names its first and last episode; one written any other way can't be placed, so it's left out.
@@ -74,6 +86,7 @@ internal class SeriesMapper(
             number = dto.number,
             chapters = toChapters(dto.chapters),
             version = dto.version,
+            drawingUrl = drawingUrl,
             languages = dto.languages
                 .mapNotNull { (tag, details) ->
                     languageMapper.fromTag(tag)?.let { language ->

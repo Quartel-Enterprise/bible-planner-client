@@ -21,7 +21,7 @@ internal class EpisodeFilesDownloader(
      */
     suspend fun downloadAll(
         files: EpisodeFileUrlsModel,
-        listedThumbnailUrl: String?,
+        drawingUrl: String?,
         languageTag: String,
         baseUrl: String,
         basePath: String,
@@ -29,8 +29,8 @@ internal class EpisodeFilesDownloader(
         onProgress: (Float) -> Unit,
     ): Long {
         onProgress(0f)
-        var sizeBytes = downloadListedThumbnail(
-            listedThumbnailUrl = listedThumbnailUrl,
+        var sizeBytes = downloadDrawing(
+            drawingUrl = drawingUrl,
             thumbnailUrl = files.thumbnail,
             languageTag = languageTag,
             baseUrl = baseUrl,
@@ -94,13 +94,13 @@ internal class EpisodeFilesDownloader(
     }
 
     /*
-     * Why: the picture the lists show may sit outside the episode's folder, public, so it is fetched with no grant and
-     * kept in the place of the one the timeline names, which is then on the device already: the system player shows it
-     * offline too. When it can't be fetched, the timeline's own is downloaded next. One the timeline names outside the
-     * language's folder is shared with the other languages or the scenes, so it is left as the timeline names it.
+     * Why: the drawing is public and sits outside the episode's folder, so it is fetched with no grant and kept in the
+     * place of the painted thumbnail the timeline names, which is then on the device already: the system player shows the
+     * drawing offline too. When it can't be fetched, the painted one is downloaded next. One the timeline names outside
+     * the language's folder is shared with the other languages or the scenes, so it is left as the timeline names it.
      */
-    private suspend fun downloadListedThumbnail(
-        listedThumbnailUrl: String?,
+    private suspend fun downloadDrawing(
+        drawingUrl: String?,
         thumbnailUrl: String?,
         languageTag: String,
         baseUrl: String,
@@ -113,17 +113,17 @@ internal class EpisodeFilesDownloader(
                     baseUrl = baseUrl,
                 )
             }?.takeIf { path -> path.startsWith("$languageTag/") }
-        if (listedThumbnailUrl == null || relativePath == null) return 0L
+        if (drawingUrl == null || relativePath == null) return 0L
         val path = "$basePath/$relativePath"
         // Why: the picture is the language's own, so one a stopped download already brought still counts.
         if (fileStore.hasFile(path)) return fileStore.sizeOf(path)
         return suspendRunCatching {
             writeFile(
-                url = listedThumbnailUrl,
+                url = drawingUrl,
                 path = path,
             )
         }.getOrElse { throwable ->
-            logger.w(throwable) { "Could not download the listed thumbnail, keeping the timeline's" }
+            logger.w(throwable) { "Could not download the episode's drawing, keeping its painted thumbnail" }
             0L
         }
     }

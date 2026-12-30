@@ -719,28 +719,24 @@ internal class EpisodesRepositoryImplTest {
         }
 
     @Test
-    fun `GIVEN a listed episode with no drawing WHEN getting the media THEN its thumbnail is the painted one listed`() =
-        runTest {
-            // Given
-            prepareScenario(respond = respondDrawnEpisodes())
-            repository.fetchSeries(BookId.GEN)
+    fun `GIVEN a listed episode with no drawing WHEN getting the media THEN shows the timeline thumbnail`() = runTest {
+        // Given
+        prepareScenario(respond = respondDrawnEpisodes())
+        repository.fetchSeries(BookId.GEN)
 
-            // When
-            val result = repository.fetchEpisodeMedia(
-                bookId = BookId.GEN,
-                episode = 0,
-                language = Language.ENGLISH,
-            )
+        // When
+        val result = repository.fetchEpisodeMedia(
+            bookId = BookId.GEN,
+            episode = 0,
+            language = Language.ENGLISH,
+        )
 
-            // Then
-            assertEquals(
-                EpisodeImageModel(
-                    url = "$MEDIA_ORIGIN/podcasts/genesis/00/v1/en/thumbnail.webp",
-                    cacheKey = "$MEDIA_ORIGIN/podcasts/genesis/00/v1/en/thumbnail.webp",
-                ),
-                assertIs<EpisodeMediaResultModel.Success>(result).media.thumbnail,
-            )
-        }
+        // Then
+        assertEquals(
+            timelineThumbnail(languageTag = "en"),
+            assertIs<EpisodeMediaResultModel.Success>(result).media.thumbnail,
+        )
+    }
 
     @Test
     fun `GIVEN a listed drawing and a timeline without a thumbnail WHEN getting the media THEN shows the drawing`() =
@@ -891,21 +887,17 @@ internal class EpisodesRepositoryImplTest {
         }
 
     @Test
-    fun `GIVEN a language missing from the listed episode WHEN getting its media THEN shows the timeline thumbnail`() =
-        runTest {
-            // Given
-            prepareScenario(respond = respondDrawnEpisodes())
-            repository.fetchCatalog()
+    fun `GIVEN a language missing from the listed episode WHEN getting its media THEN shows the drawing`() = runTest {
+        // Given
+        prepareScenario(respond = respondDrawnEpisodes())
+        repository.fetchCatalog()
 
-            // When
-            val result = getGenesisMedia(Language.ENGLISH)
+        // When
+        val result = getGenesisMedia(Language.ENGLISH)
 
-            // Then
-            assertEquals(
-                timelineThumbnail(languageTag = "en"),
-                assertIs<EpisodeMediaResultModel.Success>(result).media.thumbnail,
-            )
-        }
+        // Then
+        assertEquals(drawing, assertIs<EpisodeMediaResultModel.Success>(result).media.thumbnail)
+    }
 
     @Test
     fun `GIVEN a downloaded episode WHEN getting its media THEN plays the download with no Worker request`() = runTest {

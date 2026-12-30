@@ -19,7 +19,6 @@ import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeLanguageMapper
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeMediaBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.EpisodeUrlBuilder
 import com.quare.bibleplanner.core.episodes.data.mapper.SeriesMapper
-import com.quare.bibleplanner.core.episodes.data.mapper.findThumbnailUrlOrNull
 import com.quare.bibleplanner.core.episodes.data.model.PODCASTS_FOLDER
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
@@ -356,8 +355,9 @@ internal class EpisodeDownloadRepositoryImpl(
             language = key.language,
         )
         val series = seriesFetcher.fetchSeries(book)
-        val version = series.episodes.find { episode -> episode.number == key.episode }?.version
+        val publishedEpisode = series.episodes.find { episode -> episode.number == key.episode }
             ?: throw EpisodeDownloadException(NOT_FOUND_STATUS)
+        val version = publishedEpisode.version
         val baseUrl = grant.baseUrl.trimEnd('/') + "/"
         val basePath = Url(baseUrl).encodedPath.trim('/').decodeURLPart()
         // Why: an empty folder would put the episode's files at the root, where deleting it deletes every download.
@@ -406,14 +406,10 @@ internal class EpisodeDownloadRepositoryImpl(
         try {
             val sizeBytes = filesDownloader.downloadAll(
                 files = files,
-                listedThumbnailUrl = seriesMapper
-                    .toModel(
-                        bookId = key.bookId,
-                        dto = series,
-                    ).findThumbnailUrlOrNull(
-                        episode = key.episode,
-                        language = key.language,
-                    ),
+                drawingUrl = seriesMapper.toDrawingUrlOrNull(
+                    bookId = key.bookId,
+                    dto = publishedEpisode,
+                ),
                 languageTag = languageTag,
                 baseUrl = baseUrl,
                 basePath = basePath,
