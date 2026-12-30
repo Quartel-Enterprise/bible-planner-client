@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tester_tools_title">Depuração</string>
+    <string name="tester_tools_description">Só em builds de depuração. O que você faz aqui muda os dados reais da conta de teste no servidor.</string>
+    <string name="tester_tools_account_free">Conta de teste: Grátis</string>
+    <string name="tester_tools_account_pro">Conta de teste: Pro</string>
+    <string name="tester_tools_account_switch_note">Para trocar de conta, saia e escolha a outra conta de teste na tela de login.</string>
+    <string name="tester_tools_account_pro_note">As cotas grátis não se aplicam a uma conta Pro. Entre na conta de teste Grátis para testá-las.</string>
+    <string name="tester_tools_quota_day_study">Estudo do dia</string>
+    <string name="tester_tools_quota_chapter_study">Estudo de capítulo</string>
+    <string name="tester_tools_quota_chapter_listening">Ouvir capítulo</string>
+    <string name="tester_tools_quota_chat">Chat com IA</string>
+    <string name="tester_tools_quota_rewarded_study">Estudos por anúncio</string>
+    <string name="tester_tools_usage">%1$d de %2$d usados</string>
+    <string name="tester_tools_usage_spent">%1$d de %2$d usados, esgotada</string>
+    <string name="tester_tools_unlimited_on_pro">Ilimitado no Pro</string>
+    <string name="tester_tools_reset">Zerar</string>
+    <string name="tester_tools_exhaust">Esgotar</string>
+    <string name="tester_tools_reset_description">Zerar %1$s</string>
+    <string name="tester_tools_exhaust_description">Esgotar %1$s</string>
+    <string name="tester_tools_reset_all">Zerar todas as cotas</string>
+    <string name="tester_tools_loading">Carregando cotas</string>
+    <string name="tester_tools_retry">Tentar de novo</string>
+    <string name="tester_tools_not_a_test_account">Esta conta não é uma conta de teste. Saia e entre em uma delas na tela de login.</string>
+    <string name="tester_tools_failed">Não foi possível carregar as cotas.</string>
+    <string name="tester_tools_offline">Sem conexão. Estas ações precisam de internet.</string>
+    <string name="tester_tools_no_quotas">Nenhuma cota para mostrar.</string>
+    <string name="tester_tools_message_reset">Cota zerada</string>
+    <string name="tester_tools_message_exhausted">Cota esgotada</string>
+    <string name="tester_tools_message_all_reset">Todas as cotas zeradas</string>
+    <string name="tester_tools_message_failed">Não deu certo. Tente de novo.</string>
+</resources>

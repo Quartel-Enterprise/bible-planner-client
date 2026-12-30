@@ -80,4 +80,7 @@
         <item quantity="one">%1$d mark in %2$s</item>
         <item quantity="other">%1$d marks in %2$s</item>
     </plurals>
+    <string name="profile_developer_section">Developer</string>
+    <string name="profile_tester_tools_option">Debug</string>
+    <string name="profile_tester_tools_option_subtitle">Clear or spend a test account\'s free allowances</string>
 </resources>

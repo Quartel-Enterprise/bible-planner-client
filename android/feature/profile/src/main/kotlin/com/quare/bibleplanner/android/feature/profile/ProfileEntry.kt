@@ -28,6 +28,7 @@ import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
+import com.quare.bibleplanner.core.model.route.TesterToolsNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarController
 import com.quare.bibleplanner.core.presentation.snackbar.AppSnackbarMessage
@@ -133,6 +134,7 @@ private fun rememberProfileTransitionScopes(): TransitionScopes? {
 // Why: only these open in the panel; a sheet or a dialog opened from the tab goes over the panel and leaves it open.
 private fun ProfileUiEvent.toPanelRoute(): NavKey? = when (this) {
     ProfileUiEvent.OnAccountCardClick -> AccountDetailsNavRoute
+    ProfileUiEvent.OnTesterToolsClick -> TesterToolsNavRoute
     is ProfileUiEvent.OnItemClick -> panelRoutes[type]
     else -> null
 }

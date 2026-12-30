@@ -794,6 +794,9 @@ low-signal-sounding names):
 
 - The login's test accounts (`LoginUiEvent.TestAccountClick`) — only a debug build with the developers' secret
   draws those buttons, so the click is never one of a person who uses the app.
+- The debug screen (every `TesterToolsUiEvent`, `ProfileUiEvent.OnTesterToolsClick` that opens it, and the screen
+  view of `TesterToolsNavRoute`, which maps to no destination) — drawn by the same builds only, to clear or spend a
+  test account's free allowances.
 - Scroll bookkeeping (`OnScrollStateChange`, `OnActiveRowVisibilityChange`, etc.) — continuous
   signals fired during a gesture, not a discrete action.
 - Animation/scroll-completion callbacks (`OnScrollToWeekCompleted`, `OnScrollToTopCompleted`,

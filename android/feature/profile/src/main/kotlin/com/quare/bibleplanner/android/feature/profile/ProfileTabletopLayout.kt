@@ -104,6 +104,9 @@ internal fun ProfileTabletopLayout(
                     isLoggedIn = isLoggedIn,
                     onEvent = onEvent,
                 )
+                if (state.isTesterToolsRowVisible) {
+                    ProfileDeveloperSection(onEvent = onEvent)
+                }
                 if (isLoggedIn) {
                     ProfileLogoutButton(onClick = { onEvent(ProfileUiEvent.OnLogoutClick) })
                 }

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tester_tools_title">Debug</string>
+    <string name="tester_tools_description">Only in debug builds. What you do here changes the test account\'s real data on the server.</string>
+    <string name="tester_tools_account_free">Test account: Free</string>
+    <string name="tester_tools_account_pro">Test account: Pro</string>
+    <string name="tester_tools_account_switch_note">To switch accounts, sign out and pick the other test account on the sign-in screen.</string>
+    <string name="tester_tools_account_pro_note">Free allowances don\'t apply to a Pro account. Sign in to the Free test account to try them.</string>
+    <string name="tester_tools_quota_day_study">Day study</string>
+    <string name="tester_tools_quota_chapter_study">Chapter study</string>
+    <string name="tester_tools_quota_chapter_listening">Chapter listening</string>
+    <string name="tester_tools_quota_chat">AI chat</string>
+    <string name="tester_tools_quota_rewarded_study">Studies by rewarded video</string>
+    <string name="tester_tools_usage">%1$d of %2$d used</string>
+    <string name="tester_tools_usage_spent">%1$d of %2$d used, none left</string>
+    <string name="tester_tools_unlimited_on_pro">Unlimited on Pro</string>
+    <string name="tester_tools_reset">Reset</string>
+    <string name="tester_tools_exhaust">Use up</string>
+    <string name="tester_tools_reset_description">Reset %1$s</string>
+    <string name="tester_tools_exhaust_description">Use up %1$s</string>
+    <string name="tester_tools_reset_all">Reset all allowances</string>
+    <string name="tester_tools_loading">Loading allowances</string>
+    <string name="tester_tools_retry">Try again</string>
+    <string name="tester_tools_not_a_test_account">This account isn\'t a test account. Sign out and sign in to one on the sign-in screen.</string>
+    <string name="tester_tools_failed">Couldn\'t load the allowances.</string>
+    <string name="tester_tools_offline">No connection. These actions need the internet.</string>
+    <string name="tester_tools_no_quotas">No allowances to show.</string>
+    <string name="tester_tools_message_reset">Allowance reset</string>
+    <string name="tester_tools_message_exhausted">Allowance used up</string>
+    <string name="tester_tools_message_all_reset">All allowances reset</string>
+    <string name="tester_tools_message_failed">That didn\'t work. Try again.</string>
+</resources>

@@ -63,6 +63,11 @@ sealed interface ProfileUiEvent : UiEvent {
         )
     }
 
+    // Why: only a debug build with the developers' secret draws the row, so the click is never one of a person who uses the app.
+    data object OnTesterToolsClick : ProfileUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
     data object OnLogoutClick : ProfileUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.LOGOUT_CLICKED,
