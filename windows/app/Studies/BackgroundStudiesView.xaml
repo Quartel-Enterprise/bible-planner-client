@@ -23,11 +23,8 @@
                     <Border
                         MaxWidth="360"
                         Margin="8,8,16,16"
-                        Padding="16,12"
-                        Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
                         BorderBrush="{ThemeResource ControlStrokeColorSecondaryBrush}"
-                        BorderThickness="1"
-                        CornerRadius="8"
+                        Style="{StaticResource FloatingCardStyle}"
                         Translation="0,0,24">
                         <Border.Shadow>
                             <ThemeShadow />
