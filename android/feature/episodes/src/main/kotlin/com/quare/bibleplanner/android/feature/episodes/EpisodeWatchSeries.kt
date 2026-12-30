@@ -35,9 +35,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDown
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowUiModel
 
-private const val EN_DASH = "–"
-private const val WORD_JOINER = '⁠'
-private const val NO_BREAK_SPACE = ' '
+private const val NO_BREAK_SPACE = '\u00A0'
 private val rowShape = RoundedCornerShape(16.dp)
 private val rowMinHeight = 79.dp
 private val thumbnailWidth = 112.dp
@@ -142,7 +140,7 @@ internal fun EpisodeWatchRow(
                 )
                 Text(
                     text = row.toPassageMetaText(bookName),
-                    // Why: a long book's line wraps on a small phone, and a plain break leaves "min" alone below it.
+                    // Why: a long book's line wraps on a small phone, and balanced it leaves no "15 min" alone below.
                     style = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Heading),
                     color = if (isCurrent) {
                         MaterialTheme.colorScheme.onSecondaryContainer
@@ -191,8 +189,8 @@ private fun CurrentEpisodeKickerRow(playback: EpisodeRowPlayback) {
 
 /*
  * Why: the drawings fill their whole frame, so the length goes in the text ("Genesis 3–5 · 15 min"), not over them.
- * Where the line wraps, the balanced break alone may still split "3–5" after its dash or "15 min" at its space, so a
- * word joiner and no-break spaces keep each of them whole, as on Apple.
+ * Where the line wraps, the no-break spaces keep "15 min" whole and the dot off the start of a line. Unlike Apple's
+ * text, this one takes no word joiner: Android never breaks after the dash of "3–5", and TalkBack reads what is here.
  */
 @Composable
 private fun EpisodeRowUiModel.toPassageMetaText(bookName: String): String {
@@ -205,7 +203,5 @@ private fun EpisodeRowUiModel.toPassageMetaText(bookName: String): String {
         R.string.episodes_duration_minutes,
         durationMinutes,
     )
-    val wholePassage = passage.replace(EN_DASH, "$EN_DASH$WORD_JOINER")
-    val wholeDuration = duration.replace(' ', NO_BREAK_SPACE)
-    return "$wholePassage$NO_BREAK_SPACE· $wholeDuration"
+    return "$passage$NO_BREAK_SPACE· ${duration.replace(' ', NO_BREAK_SPACE)}"
 }

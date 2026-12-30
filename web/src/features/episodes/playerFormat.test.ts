@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { messages } from '@/i18n/messages'
-import { clock, headingDetails, isShowingStatusOverlay, sceneTransform } from './playerFormat'
+import { chaptersText, clock, headingDetails, isShowingStatusOverlay, sceneTransform } from './playerFormat'
 import { aPlayer } from './testData'
 
 const { episodePlayer: strings } = messages.en
@@ -11,6 +11,16 @@ describe('clock', () => {
     expect(clock(65.9)).toBe('1:05')
     expect(clock(3725)).toBe('62:05')
     expect(clock(-3)).toBe('0:00')
+  })
+})
+
+describe('chaptersText', () => {
+  // The player's rows keep the passage's last word whole and on the length's line, so that word has to be the chapters.
+  it('ends with the chapters in every language', () => {
+    for (const { episodePlayer } of Object.values(messages)) {
+      expect(chaptersText('Genesis', 3, 5, episodePlayer)).toMatch(/ 3–5$/)
+      expect(chaptersText('Genesis', 3, 3, episodePlayer)).toMatch(/ 3$/)
+    }
   })
 })
 

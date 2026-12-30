@@ -5,6 +5,7 @@ import { CheckDot } from '@/components/CheckDot'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMessages } from '@/i18n/I18nProvider'
+import type { EpisodePlayerMessages, EpisodesMessages } from '@/i18n/messages'
 import { cn } from '@/lib/utils'
 import { EpisodePlayerTranscript } from './EpisodePlayerTranscript'
 import { EpisodeTile } from './EpisodeArt'
@@ -17,17 +18,16 @@ import { rowStateText } from './format'
  * the narrow card, and there the chapters go down whole with the length: left alone, the browser splits "3–5" or
  * "15 min" in two.
  */
-function RowDetails({ row, bookName }: { row: EpisodeRow; bookName: string }) {
-  const { episodePlayer: strings, episodes } = useMessages()
-  const passage = chaptersText(bookName, row.firstChapter, row.lastChapter, strings) ?? episodes.partIntroduction
+function rowDetails(row: EpisodeRow, bookName: string, player: EpisodePlayerMessages, episodes: EpisodesMessages) {
+  const passage = chaptersText(bookName, row.firstChapter, row.lastChapter, player) ?? episodes.partIntroduction
   const chaptersStart = passage.lastIndexOf(' ') + 1
   return (
-    <span className="text-[13px] wrap-anywhere text-muted-foreground">
+    <>
       {passage.slice(0, chaptersStart)}
       <span className="inline-block">
         {`${passage.slice(chaptersStart)} · ${episodes.durationMinutes(row.durationMinutes)}`}
       </span>
-    </span>
+    </>
   )
 }
 
@@ -53,7 +53,7 @@ const SeriesRow = memo(function SeriesRow({
   isCurrent: boolean
   events: EpisodePlayerEvents
 }) {
-  const { episodes } = useMessages()
+  const { episodePlayer: strings, episodes } = useMessages()
   // Why: the current row says how it plays in its kicker (playing or paused), so its state doesn't say it twice.
   const kicker = !isCurrent ? null : row.playback === 'playing' ? episodes.statePlaying : row.playback === 'paused' ? episodes.statePaused : null
   const state = rowStateText(kicker === null ? row : { ...row, playback: 'none' }, episodes)
@@ -86,7 +86,9 @@ const SeriesRow = memo(function SeriesRow({
             </span>
           )}
           <span className="line-clamp-2 text-[15px] leading-5 font-semibold">{`${String(row.number)}. ${row.title}`}</span>
-          <RowDetails row={row} bookName={bookName} />
+          <span className="text-[13px] wrap-anywhere text-muted-foreground">
+            {rowDetails(row, bookName, strings, episodes)}
+          </span>
           {state !== '' && <span className="sr-only">{state}</span>}
         </span>
         {row.isFinished && !row.isLocked && <CheckDot className="size-5" />}
