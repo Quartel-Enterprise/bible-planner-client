@@ -139,8 +139,8 @@ class SubscriptionDetailsViewModel(
     private var openPageJob: Job? = null
     private val openPageRepeatGuard = 1.seconds
 
-    // Why: fifty years; no plan sold lasts anywhere near it.
-    private val endlessThreshold = (50 * 365).days
+    // Why: fifty years, leap days included; no plan sold lasts anywhere near it.
+    private val endlessThreshold = (50 * 365.25).days
 
     override fun handleEvent(event: SubscriptionDetailsUiEvent) {
         if (event == SubscriptionDetailsUiEvent.Dismiss) {
