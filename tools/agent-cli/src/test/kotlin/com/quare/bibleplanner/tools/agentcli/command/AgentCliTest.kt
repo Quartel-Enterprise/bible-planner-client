@@ -1,14 +1,19 @@
 package com.quare.bibleplanner.tools.agentcli.command
 
 import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
+import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
+import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.tools.agentcli.fake.DayScreenViewModel
 import com.quare.bibleplanner.tools.agentcli.fake.createAgentCliFixture
 import com.quare.bibleplanner.tools.agentcli.session.AgentSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -28,10 +33,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class AgentCliTest {
     private val isStudyPaneOpen = MutableStateFlow(false)
+    private val signInRequests = mutableListOf<TestAccount>()
+    private val screenOpeningDelay = 30.milliseconds
+    private lateinit var navigator: Navigator
     private lateinit var trackedRoutes: List<NavKey>
     private lateinit var cli: AgentCli
     private lateinit var session: AgentSession
@@ -573,6 +582,169 @@ internal class AgentCliTest {
         assertFalse(errors.any(Response::isOk))
     }
 
+    @Test
+    fun `GIVEN the main screen WHEN signing in to the Pro account THEN signs in once and answers the current screen`() =
+        runTest {
+            // Given
+            prepareScenario()
+
+            // When
+            val response = send("sign-in pro")
+
+            // Then
+            assertEquals(
+                expected = listOf(TestAccount.PRO),
+                actual = signInRequests,
+            )
+            assertTrue(response.isOk)
+            assertEquals(
+                expected = Json.parseToJsonElement(
+                    """{"screen": "MainNavRoute", "viewModels": ["HomeViewModel", "SampleViewModel"], "stack": "MainNavRoute"}""",
+                ),
+                actual = response.result,
+            )
+        }
+
+    @Test
+    fun `GIVEN the main screen WHEN signing in to the free account THEN signs in to it once`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        val response = send("sign-in free")
+
+        // Then
+        assertEquals(
+            expected = listOf(TestAccount.FREE),
+            actual = signInRequests,
+        )
+        assertTrue(response.isOk)
+    }
+
+    @Test
+    fun `GIVEN an opened route WHEN signing in THEN answers that screen`() = runTest {
+        // Given
+        prepareScenario()
+        send("open DayNavRoute {\"dayNumber\": 2, \"weekNumber\": 1, \"readingPlanType\": \"BOOKS\"}")
+
+        // When
+        val response = send("sign-in free")
+
+        // Then
+        assertEquals(
+            expected = Json.parseToJsonElement(
+                """{"screen": "DayNavRoute", "viewModels": ["DayScreenViewModel"], "stack": "MainNavRoute > DayNavRoute"}""",
+            ),
+            actual = response.result,
+        )
+    }
+
+    @Test
+    fun `GIVEN a sign in that opens a screen shortly after WHEN signing in THEN answers the screen it ended on`() =
+        runTest {
+            // Given
+            prepareScenario(
+                screenOpenedAfterSignIn = DayNavRoute(
+                    dayNumber = 4,
+                    weekNumber = 1,
+                    readingPlanType = "BOOKS",
+                ),
+            )
+
+            // When
+            val response = send("sign-in pro")
+
+            // Then
+            assertEquals(
+                expected = Json.parseToJsonElement(
+                    """{"screen": "DayNavRoute", "viewModels": ["DayScreenViewModel"], "stack": "MainNavRoute > DayNavRoute"}""",
+                ),
+                actual = response.result,
+            )
+        }
+
+    @Test
+    fun `GIVEN a sign in that fails WHEN signing in THEN answers an error with the message of the failure`() = runTest {
+        // Given
+        prepareScenario(signInResult = Result.failure(IllegalStateException("DEV_SIGN_IN_SECRET is not set")))
+
+        // When
+        val response = send("sign-in pro")
+
+        // Then
+        assertFalse(response.isOk)
+        assertEquals(
+            expected = "DEV_SIGN_IN_SECRET is not set",
+            actual = response.error,
+        )
+        assertEquals(
+            expected = listOf(TestAccount.PRO),
+            actual = signInRequests,
+        )
+    }
+
+    @Test
+    fun `GIVEN a sign in that failed WHEN running the next command THEN the session still answers`() = runTest {
+        // Given
+        prepareScenario(signInResult = Result.failure(IllegalStateException("refused")))
+        send("sign-in free")
+
+        // When
+        val response = send("event OnDayClick {\"dayNumber\": 3}")
+
+        // Then
+        assertTrue(response.isOk)
+        assertEquals(
+            expected = "MainNavRoute > DayNavRoute",
+            actual = response.result.jsonObject["stack"]
+                ?.jsonPrimitive
+                ?.content,
+        )
+    }
+
+    @Test
+    fun `GIVEN sign-in commands naming no test account WHEN running them THEN explains the usage and never signs in`() =
+        runTest {
+            // Given
+            prepareScenario()
+            val lines = listOf("sign-in", "sign-in admin")
+
+            // When
+            val responses = lines.map { line -> send(line) }
+
+            // Then
+            assertEquals(
+                expected = listOf<String?>("usage: sign-in <free|pro>", "usage: sign-in <free|pro>"),
+                actual = responses.map(Response::error),
+            )
+            assertFalse(responses.any(Response::isOk))
+            assertEquals(
+                expected = emptyList(),
+                actual = signInRequests,
+            )
+        }
+
+    @Test
+    fun `GIVEN the main screen WHEN asking for help THEN lists the sign-in command with its accounts`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        val response = send("help")
+
+        // Then
+        assertEquals(
+            expected = 1,
+            actual = response.result.jsonArray.count { line ->
+                line.jsonPrimitive.content.startsWith("sign-in <free|pro> ")
+            },
+        )
+        assertEquals(
+            expected = emptyList(),
+            actual = signInRequests,
+        )
+    }
+
     private suspend fun send(line: String): Response {
         val json = cli.run(line).json.jsonObject
         return Response(
@@ -597,14 +769,29 @@ internal class AgentCliTest {
         )
     }
 
-    private suspend fun TestScope.prepareScenario(isWide: Boolean = false) {
+    private suspend fun TestScope.prepareScenario(
+        isWide: Boolean = false,
+        signInResult: Result<Unit> = Result.success(Unit),
+        screenOpenedAfterSignIn: NavKey? = null,
+    ) {
         val fixture = createAgentCliFixture(
             mainDispatcher = StandardTestDispatcher(testScheduler),
             isWide = isWide,
             isStudyPaneOpen = isStudyPaneOpen,
+            signInToTestAccount = { account ->
+                signInRequests += account
+                screenOpenedAfterSignIn?.let { route ->
+                    backgroundScope.launch {
+                        delay(screenOpeningDelay)
+                        navigator.navigate(route)
+                    }
+                }
+                signInResult
+            },
         )
         cli = fixture.cli
         session = fixture.session
+        navigator = fixture.navigator
         trackedRoutes = fixture.trackedRoutes
     }
 }
