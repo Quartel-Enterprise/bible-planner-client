@@ -87,7 +87,7 @@ struct WatchChapterTextView<Actions: View>: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityHint(WatchText.text("bible_version"))
+            .accessibilityHint(WatchText.text("versions_open_hint"))
         } else {
             label
         }
@@ -108,7 +108,7 @@ struct WatchChapterTextView<Actions: View>: View {
                 }
                 .padding(.top, 2)
                 .accessibilityLabel(version.id)
-                .accessibilityHint(WatchText.text("bible_version"))
+                .accessibilityHint(WatchText.text("versions_open_hint"))
             }
         }
     }
