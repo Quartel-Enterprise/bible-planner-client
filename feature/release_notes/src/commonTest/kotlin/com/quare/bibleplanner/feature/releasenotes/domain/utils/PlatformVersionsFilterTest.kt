@@ -5,7 +5,6 @@ import com.quare.bibleplanner.feature.releasenotes.domain.model.ReleaseNoteModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 internal class PlatformVersionsFilterTest {
     private val otherPlatforms = listOf(
@@ -66,50 +65,12 @@ internal class PlatformVersionsFilterTest {
     }
 
     @Test
-    fun `GIVEN Windows with no known first version WHEN filtering THEN shows only what came after the installed one`() {
-        // Given
-        prepareScenario(
-            platform = Platform.Desktop.Windows,
-            firstWindowsVersion = null,
-        )
-        val notes = notesOf("2.21.0", "2.20.0", "1.0.0")
-
-        // When
-        val filtered = versionsFilter.filter(notes)
-
-        // Then
-        assertEquals(notesOf("2.21.0"), filtered)
-    }
-
-    @Test
     fun `GIVEN another platform and a first Windows version WHEN filtering THEN keeps every note`() {
         otherPlatforms.forEach { platform ->
             // Given
             prepareScenario(
                 platform = platform,
                 firstWindowsVersion = "2.20.0",
-            )
-            val notes = notesOf("2.19.0", "2.21.0", "2.20.0")
-
-            // When
-            val filtered = versionsFilter.filter(notes)
-
-            // Then
-            assertEquals(
-                expected = notes,
-                actual = filtered,
-                message = "Notes on $platform",
-            )
-        }
-    }
-
-    @Test
-    fun `GIVEN another platform and no version published on Windows WHEN filtering THEN keeps every note`() {
-        otherPlatforms.forEach { platform ->
-            // Given
-            prepareScenario(
-                platform = platform,
-                firstWindowsVersion = null,
             )
             val notes = notesOf("2.19.0", "2.21.0", "2.20.0")
 
@@ -152,27 +113,12 @@ internal class PlatformVersionsFilterTest {
     }
 
     @Test
-    fun `GIVEN Windows with no known first version WHEN asking for the first version THEN the installed one is`() {
-        // Given
-        prepareScenario(
-            platform = Platform.Desktop.Windows,
-            firstWindowsVersion = null,
-        )
-
-        // When
-        val isFirstVersion = versionsFilter.isFirstVersion()
-
-        // Then
-        assertTrue(isFirstVersion)
-    }
-
-    @Test
     fun `GIVEN another platform WHEN asking for the first version THEN it never is`() {
         otherPlatforms.forEach { platform ->
             // Given
             prepareScenario(
                 platform = platform,
-                firstWindowsVersion = null,
+                firstWindowsVersion = "2.20.0",
             )
 
             // When
@@ -193,7 +139,7 @@ internal class PlatformVersionsFilterTest {
 
     private fun prepareScenario(
         platform: Platform,
-        firstWindowsVersion: String?,
+        firstWindowsVersion: String,
         installed: String = "2.20.0",
     ) {
         versionsFilter = PlatformVersionsFilter(
