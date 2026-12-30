@@ -61,6 +61,27 @@ public sealed class PendingStudyModel(StudyWording wording) : Observable
         else if (offer is not null) DrawOffer(offer, strings);
     }
 
+    /// <summary>What it says while it isn't known what there is to do, which holds for all of it.</summary>
+    internal void Wait(AppStrings strings)
+    {
+        (IsGenerating, IsOffered, IsLocked, IsBusy) = (false, false, false, false);
+        (Title, Subtitle) = (strings.Get(wording.Name(wording.Title)), strings.Get(wording.Name("view_hint")));
+        (Badge, Button, Error) = ("", "", "");
+    }
+
+    /// <summary>All that <see cref="Subtitle"/> may say of an offer.</summary>
+    internal static IEnumerable<string> OfferSubtitles(StudyWording wording, AppStrings strings) =>
+    [
+        strings.Get(wording.Name("view_hint")),
+        strings.Get(wording.Name("generate_hint")),
+        strings.Get(wording.Name("generate_hint_pro")),
+        strings.Get(wording.Name("exhausted_subtitle"), 0),
+    ];
+
+    /// <summary>All that <see cref="Button"/> may say.</summary>
+    internal static IEnumerable<string> OfferButtons(StudyWording wording, AppStrings strings) =>
+        new[] { "view", "generate", "subscribe" }.Select(name => strings.Get(wording.Name(name)));
+
     private static string ErrorText(StudyError? error, AppStrings strings) => error switch
     {
         StudyError.Offline => strings.Get("study_error_offline"),

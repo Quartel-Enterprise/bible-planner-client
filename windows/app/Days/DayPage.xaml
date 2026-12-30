@@ -134,10 +134,10 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Loads apart from the rest of the day, and stays out until it has. -->
+                        <!-- Loads apart from the rest of the day, with its place kept: what comes after it stays where it was. -->
                         <Border
                             Style="{StaticResource CardStyle}"
-                            Visibility="{x:Bind app:Visible.When(Study.IsLoaded), Mode=OneWay}">
+                            Visibility="{x:Bind app:Visible.When(Study.IsShown), Mode=OneWay}">
                             <Grid ColumnSpacing="16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -148,6 +148,31 @@
                                     Width="20"
                                     Height="20"
                                     IsLocked="{x:Bind Study.Study.IsLocked, Mode=OneWay}" />
+                                <!-- The room of the most it says, whatever it says now. -->
+                                <StackPanel
+                                    Grid.Column="1"
+                                    Opacity="0"
+                                    Spacing="2">
+                                    <TextBlock
+                                        AutomationProperties.AccessibilityView="Raw"
+                                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                                        Text=" " />
+                                    <TextBlock
+                                        AutomationProperties.AccessibilityView="Raw"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Text=" " />
+                                    <TextBlock
+                                        AutomationProperties.AccessibilityView="Raw"
+                                        Style="{StaticResource SecondaryTextStyle}"
+                                        Text="{x:Bind Study.LongestSubtitle, Mode=OneWay}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Border
+                                    Grid.Column="2"
+                                    Padding="12,0"
+                                    Opacity="0">
+                                    <TextBlock AutomationProperties.AccessibilityView="Raw" Text="{x:Bind Study.LongestButton, Mode=OneWay}" />
+                                </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                     <TextBlock
                                         AutomationProperties.HeadingLevel="Level2"
@@ -170,6 +195,7 @@
                                 <Button
                                     x:Name="StudyButton"
                                     Grid.Column="2"
+                                    HorizontalAlignment="Right"
                                     VerticalAlignment="Center"
                                     Click="OnStudyClick"
                                     Content="{x:Bind Study.Button, Mode=OneWay}"

@@ -35,6 +35,11 @@ public static class Visible
     /// <summary>Pause while a voice reads, play while it doesn't.</summary>
     public static string PlayGlyph(bool isPlaying) => isPlaying ? "\uE769" : "\uE768";
 
+    public static TextWrapping WrapUnless(bool isOneLine) => isOneLine ? TextWrapping.NoWrap : TextWrapping.Wrap;
+
+    /// <summary>The whole of a text that may be cut; null for none, since an empty tip would still show its box.</summary>
+    public static string? TipWith(string? text) => HasText(text) ? text : null;
+
     /// <summary>Every line when expanded, or the first few.</summary>
     public static int LinesWhen(bool isExpanded) => isExpanded ? 0 : 4;
 

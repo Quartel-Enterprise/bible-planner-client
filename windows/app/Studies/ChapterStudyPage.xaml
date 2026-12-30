@@ -73,7 +73,7 @@
         </Grid.RowDefinitions>
         <StackPanel
             MaxWidth="728"
-            Padding="24,24,24,0"
+            Padding="24,24,24,12"
             HorizontalAlignment="Stretch"
             Spacing="4">
             <TextBlock
@@ -92,6 +92,12 @@
                 </StackPanel>
             </Button>
         </StackPanel>
+        <!-- What was read already ends here, instead of against what is over it. -->
+        <Border
+            Height="1"
+            VerticalAlignment="Bottom"
+            Background="{ThemeResource DividerStrokeColorDefaultBrush}"
+            Visibility="{x:Bind app:Visible.With(Model.Study), Mode=OneWay}" />
 
         <ProgressRing
             x:Name="LoadingRing"

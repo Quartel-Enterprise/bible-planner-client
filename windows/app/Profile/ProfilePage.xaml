@@ -45,7 +45,8 @@
                                 <TextBlock
                                     Style="{StaticResource SecondaryTextStyle}"
                                     Text="{x:Bind Model.AccountSubtitle, Mode=OneWay}"
-                                    TextWrapping="Wrap"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="{x:Bind app:Visible.WrapUnless(Model.IsLoggedIn), Mode=OneWay}"
                                     Visibility="{x:Bind app:Visible.WithText(Model.AccountSubtitle), Mode=OneWay}" />
                                 <ProgressBar
                                     MaxWidth="160"
@@ -68,6 +69,7 @@
                                 AutomationProperties.Name="{x:Bind Model.AccountName, Mode=OneWay}"
                                 Click="OnAccountClick"
                                 Style="{StaticResource RowButtonStyle}"
+                                ToolTipService.ToolTip="{x:Bind app:Visible.TipWith(Model.Email), Mode=OneWay}"
                                 Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
                             <Button
                                 x:Name="PhotoButton"
@@ -199,6 +201,7 @@
                     <local:ProfileRow
                         x:Name="LogoutRow"
                         Glyph="&#xF3B1;"
+                        IsOneLine="True"
                         Opened="OnLogoutOpened"
                         Subtitle="{x:Bind Model.Email, Mode=OneWay}"
                         Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />

@@ -13,7 +13,8 @@
             HorizontalContentAlignment="Stretch"
             AutomationProperties.Name="{x:Bind local:ProfileRow.FullName(Title, Subtitle, Note), Mode=OneWay}"
             Click="OnClick"
-            Style="{StaticResource RowButtonStyle}">
+            Style="{StaticResource RowButtonStyle}"
+            ToolTipService.ToolTip="{x:Bind local:ProfileRow.TipOf(IsOneLine, Subtitle), Mode=OneWay}">
             <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -36,7 +37,8 @@
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
                         Text="{x:Bind Subtitle, Mode=OneWay}"
-                        TextWrapping="Wrap"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="{x:Bind app:Visible.WrapUnless(IsOneLine)}"
                         Visibility="{x:Bind app:Visible.WithText(Subtitle), Mode=OneWay}" />
                     <TextBlock
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"

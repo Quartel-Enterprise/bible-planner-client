@@ -209,8 +209,9 @@ text field.
 
 ### The AI studies
 
-The day's page has a card with its own screen (`dayStudyCard`), opened with the day's route, which loads apart from the day: the
-day opens without it when it fails. `PendingStudyModel` draws a study that isn't there to read (offered, being generated or
+The day's page has a card with its own screen (`dayStudyCard`), opened with the day's route, which loads apart from the day.
+The card is there from the start, with the room of the longest text it may show, so nothing under it moves when it loads. The day
+goes on without it when its screen can't open. `PendingStudyModel` draws a study that isn't there to read (offered, being generated or
 failed) for the card and for both study pages, which only differ in the prefix of their texts (`StudyWording`). A day's study that
 exists opens by itself once, as on Android. The functions let the desktop through without App Check (see `EXEMPT_PLATFORMS` in
 the backend), so studies are generated here too.
