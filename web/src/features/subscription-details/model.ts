@@ -33,6 +33,8 @@ export interface SubscriptionDetailsState {
   readonly isBusy: boolean
   /** The open confirmation: "confirm_plan_switch" or "confirm_cancel". */
   readonly dialog: string | null | undefined
+  /** The ProPerk keys of what Pro gives here ("day_study", "chat", "listening", "ad_free"). */
+  readonly perks: readonly string[]
 }
 
 /** The events the dialog sends: SubscriptionDetailsPresenter's handle methods, or a test's fake. */

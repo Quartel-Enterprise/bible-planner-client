@@ -16,7 +16,8 @@ import org.koin.mp.KoinPlatform
  * "charged_today_rest_refunded", "switched_now_billed_at_renewal", "at_next_renewal", "in_portal"; dialog
  * "confirm_plan_switch", "confirm_cancel") and the dates as local ISO date-times ("2026-01-31T07:05"), each null when
  * unknown or while it isn't "loaded". The switch* values are null when there is no plan to switch to, and pending*
- * when no change waits for the renewal.
+ * when no change waits for the renewal. perks has the ProPerk keys ("day_study", "chat", "listening", "ad_free") of
+ * what the Pro gives in this app, empty while "loading".
  */
 class JsSubscriptionDetailsState internal constructor(
     val status: String,
@@ -36,6 +37,7 @@ class JsSubscriptionDetailsState internal constructor(
     val isOffline: Boolean,
     val isBusy: Boolean,
     val dialog: String?,
+    val perks: Array<String>,
 )
 
 /*

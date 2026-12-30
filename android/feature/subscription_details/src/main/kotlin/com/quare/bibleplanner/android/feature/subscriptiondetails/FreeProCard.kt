@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.feature.subscriptiondetails
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,10 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.ProPerk
 
 // Why: a subscription that ended while the page was open leaves nothing to manage, so it invites to the Pro.
 @Composable
-internal fun FreeProCard(onSeeProClick: () -> Unit) {
+internal fun FreeProCard(
+    perks: List<ProPerk>,
+    onSeeProClick: () -> Unit,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
@@ -48,7 +53,7 @@ internal fun FreeProCard(onSeeProClick: () -> Unit) {
                 text = stringResource(R.string.subscription_details_free_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
             )
-            proPerkRes.forEach { perkRes ->
+            perks.forEach { perk ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -58,7 +63,7 @@ internal fun FreeProCard(onSeeProClick: () -> Unit) {
                         contentDescription = null,
                     )
                     Text(
-                        text = stringResource(perkRes),
+                        text = stringResource(perk.toTextRes()),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -82,9 +87,10 @@ internal fun FreeProCard(onSeeProClick: () -> Unit) {
     }
 }
 
-internal val proPerkRes = listOf(
-    R.string.subscription_details_perk_day_study,
-    R.string.subscription_details_perk_chat,
-    R.string.subscription_details_perk_listening,
-    R.string.subscription_details_perk_ad_free,
-)
+@StringRes
+internal fun ProPerk.toTextRes(): Int = when (this) {
+    ProPerk.DAY_STUDY -> R.string.subscription_details_perk_day_study
+    ProPerk.CHAT -> R.string.subscription_details_perk_chat
+    ProPerk.LISTENING -> R.string.subscription_details_perk_listening
+    ProPerk.AD_FREE -> R.string.subscription_details_perk_ad_free
+}

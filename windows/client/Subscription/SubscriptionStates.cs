@@ -42,6 +42,15 @@ public enum SubscriptionDialog
     CONFIRM_CANCEL,
 }
 
+/// <summary>What Pro gives, as the shared code names it.</summary>
+public enum ProPerk
+{
+    DAY_STUDY,
+    CHAT,
+    LISTENING,
+    AD_FREE,
+}
+
 /// <param name="Price">Null when the prices couldn't be read.</param>
 /// <param name="SavingsPercent">Null for a plan that saves nothing.</param>
 public sealed record PlanSwitchState(SubscriptionPlan Target, string? Price, int? SavingsPercent);
@@ -63,7 +72,8 @@ public sealed record LoadedSubscriptionState(
     SubscriptionDialog? Dialog);
 
 /// <param name="Loaded">Null for an account without a subscription, and while that isn't known.</param>
-public sealed record SubscriptionState(SubscriptionContent Content, LoadedSubscriptionState? Loaded);
+/// <param name="Perks">What Pro gives in this app.</param>
+public sealed record SubscriptionState(SubscriptionContent Content, LoadedSubscriptionState? Loaded, IReadOnlyList<ProPerk> Perks);
 
 /// <summary>What the subscription's page sends the shared code, as the bridge reads it.</summary>
 public static class SubscriptionEvents

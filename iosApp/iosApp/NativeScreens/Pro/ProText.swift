@@ -165,8 +165,8 @@ struct ProText: Equatable, LocalizedStringTable {
     }
 
     /// What Pro unlocks, listed on the free plan's invitation and as what canceling loses.
-    var proPerks: [String] {
-        ["perk_day_study", "perk_chat", "perk_listening", "perk_ad_free"].map { text("subscription_\($0)") }
+    func proPerks(_ perks: [ProPerk]) -> [String] {
+        perks.compactMap(ProPerkKind.init).map { text("subscription_perk_\($0.key)") }
     }
 
     /// A Kotlin `LocalDateTime` as its date alone, such as "Jan 15, 2027".
