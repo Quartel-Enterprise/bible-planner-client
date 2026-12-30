@@ -95,11 +95,8 @@ struct WatchEpisodePlayerView: View {
         "\(time(state.positionSeconds)) · \(time(state.durationSeconds))"
     }
 
-    /// An episode already playing, opened without a connection, doesn't know how many there are.
     private var position: String {
-        let number = Int(state.episodeNumber)
-        return state.episodeCount.map { WatchText.text("episode_position", number, $0.intValue) }
-            ?? WatchText.text("episode_number", number)
+        WatchText.episodePosition(state)
     }
 
     private func details(bookName: String) -> [String] {

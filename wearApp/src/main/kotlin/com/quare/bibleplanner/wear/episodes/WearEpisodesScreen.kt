@@ -7,7 +7,9 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -21,7 +23,6 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
-import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.watch.domain.model.WatchNowPlayingModel
 import com.quare.bibleplanner.core.watch.presentation.episodes.WatchEpisodesUiEvent
@@ -93,20 +94,17 @@ private fun ContinueEpisodeScreen(
                 maxLines = if (nowPlayingItem == null) 2 else 1,
                 // Why: the small type fits more in one line. With the button of what is playing over it, a second line leaves the bottom one no room.
                 style = if (nowPlayingItem == null) {
-                    MaterialTheme.typography.titleLarge
+                    MaterialTheme.typography.titleLarge.withoutLargerText()
                 } else {
                     MaterialTheme.typography.titleSmall
                 },
             )
         }
         item {
+            // Why: one line under the button of what is playing, as the title above it.
             SecondaryText(
-                text = stringResource(
-                    R.string.wear_episode_summary,
-                    state.bookId.getBookName(),
-                    state.episodeNumber,
-                    state.minutes,
-                ),
+                text = state.getSummaryLabel(),
+                maxLines = if (nowPlayingItem == null) Int.MAX_VALUE else 1,
             )
         }
         item {
@@ -124,6 +122,16 @@ private fun ContinueEpisodeScreen(
             }
         }
     }
+}
+
+// Why: the largest text of the screen already. Growing with the rest, it takes a second line and leaves the bottom button no room.
+@Composable
+private fun TextStyle.withoutLargerText(): TextStyle {
+    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    return copy(
+        fontSize = fontSize / scale,
+        lineHeight = lineHeight / scale,
+    )
 }
 
 @Composable

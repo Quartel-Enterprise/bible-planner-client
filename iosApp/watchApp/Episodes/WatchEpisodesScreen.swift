@@ -78,16 +78,9 @@ struct WatchEpisodesView: View {
             }
             Text(state.title)
                 .font(.title3.bold())
-            Text(
-                WatchText.text(
-                    "episode_summary",
-                    WatchScreens.shared.getBookName(bookId: state.bookId),
-                    Int(state.episodeNumber),
-                    Int(state.minutes)
-                )
-            )
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+            Text(WatchText.episodeSummary(state))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             WatchSmallButton(onClick: { onEvent(WatchEpisodesUiEventOnAllEpisodesClick.shared) }) {
                 HStack(spacing: 4) {
                     Text(WatchText.text("all_episodes"))

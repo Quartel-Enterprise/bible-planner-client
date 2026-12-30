@@ -19,7 +19,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiEvent
 import com.quare.bibleplanner.core.watch.presentation.episodeplayer.WatchEpisodePlayerUiState
 import com.quare.bibleplanner.wear.R
@@ -170,11 +169,3 @@ private fun WatchEpisodePlayerUiState.Player.getTimesLabel(): String = stringRes
     DateUtils.formatElapsedTime(positionSeconds),
     DateUtils.formatElapsedTime(durationSeconds),
 )
-
-@Composable
-private fun WatchEpisodePlayerUiState.Player.getPositionLabel(): String {
-    val bookName = bookId.getBookName()
-    return episodeCount?.let { count ->
-        stringResource(R.string.wear_episode_position, bookName, episodeNumber, count)
-    } ?: stringResource(R.string.wear_episode_position_only, bookName, episodeNumber)
-}

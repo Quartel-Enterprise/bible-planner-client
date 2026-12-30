@@ -142,7 +142,7 @@ private fun TransformingLazyColumnScope.seriesItems(
                 .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
             transformation = SurfaceTransformation(transformationSpec),
             secondaryLabel = {
-                Text(text = stringResource(R.string.wear_episode_row_details, row.number, row.minutes))
+                Text(text = row.getDetailsLabel())
             },
             icon = row.status.toIconOrNull()?.let { icon ->
                 {
