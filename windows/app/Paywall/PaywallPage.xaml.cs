@@ -12,10 +12,10 @@ public sealed partial class PaywallPage : UserControl, IRoutePage
 {
     private const double SideWidth = 420;
     private const double TwoColumnsWidth = 860;
-    private readonly Action<string> _showNotice;
+    private readonly Action<AppNotice> _showNotice;
     private AppStrings _strings;
 
-    public PaywallPage(Func<object, Task> send, Action<string> showNotice, AppTexts texts)
+    public PaywallPage(Func<object, Task> send, Action<AppNotice> showNotice, AppTexts texts)
     {
         (_showNotice, _strings) = (showNotice, texts.Strings);
         Model = new PaywallPageModel(send);
@@ -53,7 +53,7 @@ public sealed partial class PaywallPage : UserControl, IRoutePage
     public async void Handle(PaywallAction action)
     {
         if (action.Url is { } url) await Browser.OpenAsync(url);
-        if (action.Text(_strings) is { } text) _showNotice(text);
+        if (action.ToNotice(_strings) is { } notice) _showNotice(notice);
     }
 
     public void Leave()

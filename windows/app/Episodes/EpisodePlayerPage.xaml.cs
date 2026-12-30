@@ -24,7 +24,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     private const double TallestPicture = 0.68;
     private const double TallestInTheater = 0.8;
 
-    private readonly Action<string> _showNotice;
+    private readonly Action<AppNotice> _showNotice;
     private readonly Action<bool> _setFullScreen;
     private readonly EpisodeStage _stage;
     private readonly SeekSlider _seek;
@@ -37,7 +37,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     public EpisodePlayerPage(
         Func<object, Task> send,
         DialogQueue dialogs,
-        Action<string> showNotice,
+        Action<AppNotice> showNotice,
         Action<bool> setFullScreen,
         AppTexts texts)
     {
@@ -88,7 +88,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     public void Handle(EpisodePlayerAction action)
     {
         if (action.Frame is { } frame) Model.Move(frame);
-        if (action.Notice is { } notice) _showNotice(notice.TextOf(_texts.Strings));
+        if (action.Notice is { } notice) _showNotice(notice.ToNotice(_texts.Strings));
     }
 
     public void Leave()
@@ -392,7 +392,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     private async Task CopyAsync(bool isAtPosition)
     {
         if (Model.LinkOf(isAtPosition) is not { } link || !Copying.TryCopy(link)) return;
-        _showNotice(_texts.Strings.Get("verse_selection_copied_to_clipboard"));
+        _showNotice(AppNotice.Success(_texts.Strings.Get("verse_selection_copied_to_clipboard")));
         await Model.ReportLinkAsync(isAtPosition);
     }
 

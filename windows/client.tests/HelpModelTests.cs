@@ -166,7 +166,7 @@ public sealed class HelpModelTests
         var details = new SupportState("support@example.com", "2.18.0", locale, email, isPro).Details(Recorder.Texts());
 
         Assert.Equal(["App version", "Platform", "Language", "Account", "Subscription"], details.Select(detail => detail.Name));
-        Assert.Equal(["2.18.0", "Desktop", language, account, subscription], details.Select(detail => detail.Value));
+        Assert.Equal(["2.18.0", "Windows", language, account, subscription], details.Select(detail => detail.Value));
     }
 
     [Theory]

@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 internal fun Platform.toBundledString(): BundledString = when (this) {
     Platform.Android -> BundledStrings.platform_android
     Platform.Ios -> BundledStrings.platform_ios
+    Platform.Desktop.Windows -> BundledStrings.platform_windows
     is Platform.Desktop -> BundledStrings.platform_desktop
     Platform.Web -> BundledStrings.platform_web
 }

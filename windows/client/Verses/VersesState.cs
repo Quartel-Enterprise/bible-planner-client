@@ -1,3 +1,4 @@
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Localization;
 
 namespace BiblePlanner.Client.Verses;
@@ -26,8 +27,8 @@ public sealed record VerseSelectionState(
 /// <summary>What a removed color left behind.</summary>
 public sealed record DeleteColorAction(string Type, bool KeptHighlights)
 {
-    public string Text(AppStrings strings) =>
-        strings.Get(KeptHighlights ? "delete_highlight_color_removed_kept" : "delete_highlight_color_removed");
+    public AppNotice ToNotice(AppStrings strings) => AppNotice.Success(
+        strings.Get(KeptHighlights ? "delete_highlight_color_removed_kept" : "delete_highlight_color_removed"));
 }
 
 /// <param name="Text">What there is to copy.</param>

@@ -16,7 +16,7 @@ public sealed partial class DayPage : UserControl, IRoutePage
     private const double DatesWidth = 320;
 
     private readonly DialogQueue _dialogs;
-    private readonly Action<string> _showNotice;
+    private readonly Action<AppNotice> _showNotice;
     private AppTexts _texts;
     private ReadDateDialog? _dateDialog;
 
@@ -24,7 +24,7 @@ public sealed partial class DayPage : UserControl, IRoutePage
         Func<object, Task> send,
         Func<object, Task> sendToStudy,
         DialogQueue dialogs,
-        Action<string> showNotice,
+        Action<AppNotice> showNotice,
         AppTexts texts)
     {
         (_dialogs, _showNotice, _texts) = (dialogs, showNotice, texts);
@@ -69,12 +69,12 @@ public sealed partial class DayPage : UserControl, IRoutePage
     public void Handle(DayAction action)
     {
         if (action.Type == "clearFocus") ToggleDayButton.Focus(FocusState.Programmatic);
-        else if (Model.MessageOf(action) is { } message) _showNotice(message);
+        else if (Model.NoticeOf(action) is { } notice) _showNotice(notice);
     }
 
     public void Handle(StudyNotice notice)
     {
-        if (notice.Text(_texts.Strings) is { } text) _showNotice(text);
+        if (notice.ToNotice(_texts.Strings) is { } shown) _showNotice(shown);
     }
 
     public void Leave() => ShowDatePicker(null);

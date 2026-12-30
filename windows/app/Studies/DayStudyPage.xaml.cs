@@ -13,7 +13,7 @@ namespace BiblePlanner.App.Studies;
 /// <summary>The study of a day's passages: a summary, its context and questions about it.</summary>
 public sealed partial class DayStudyPage : UserControl, IRoutePage
 {
-    private readonly Action<string> _showNotice;
+    private readonly Action<AppNotice> _showNotice;
     private readonly PageDialogs _own;
     private readonly PendingStudyView _pending;
     private readonly Action<AiReport, AiReportStep> _tellReport;
@@ -23,7 +23,7 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
         Func<object, Task> send,
         DialogQueue dialogs,
         Action<AiReport, AiReportStep> tellReport,
-        Action<string> showNotice,
+        Action<AppNotice> showNotice,
         AppTexts texts)
     {
         (_own, _showNotice, _tellReport, _strings) = (new PageDialogs(dialogs), showNotice, tellReport, texts.Strings);
@@ -64,7 +64,7 @@ public sealed partial class DayStudyPage : UserControl, IRoutePage
 
     public void Handle(StudyNotice notice)
     {
-        if (notice.Text(_strings) is { } text) _showNotice(text);
+        if (notice.ToNotice(_strings) is { } shown) _showNotice(shown);
     }
 
     public void Leave() => _own.Close();

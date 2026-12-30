@@ -100,10 +100,14 @@
                         <ResourceDictionary>
                             <ResourceDictionary.ThemeDictionaries>
                                 <ResourceDictionary x:Key="Light">
+                                    <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
                                     <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
+                                    <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
                                 </ResourceDictionary>
                                 <ResourceDictionary x:Key="Default">
+                                    <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
                                     <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
+                                    <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
                                 </ResourceDictionary>
                             </ResourceDictionary.ThemeDictionaries>
                         </ResourceDictionary>

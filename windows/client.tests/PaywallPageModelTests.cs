@@ -1,3 +1,4 @@
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Paywall;
 using Xunit;
 
@@ -86,6 +87,16 @@ public sealed class PaywallPageModelTests
     }
 
     [Theory]
+    [InlineData(PaywallError.PURCHASE_CANCELLED, NoticeKind.Information)]
+    [InlineData(PaywallError.PAYMENT_PENDING, NoticeKind.Information)]
+    [InlineData(PaywallError.BROWSER_CHECKOUT_NOT_CONFIRMED, NoticeKind.Information)]
+    [InlineData(PaywallError.NETWORK, NoticeKind.Error)]
+    [InlineData(PaywallError.RESTORE_PURCHASE_FAILED, NoticeKind.Error)]
+    [InlineData(PaywallError.UNKNOWN, NoticeKind.Error)]
+    public void Shows_as_an_error_only_what_went_wrong(PaywallError error, NoticeKind kind) =>
+        Assert.Equal(kind, new PaywallAction("showError", Error: error).ToNotice(Recorder.Texts().Strings)?.Kind);
+
+    [Theory]
     [InlineData("en")]
     [InlineData("pt-BR")]
     [InlineData("es")]
@@ -96,10 +107,10 @@ public sealed class PaywallPageModelTests
         _model.Update(Loaded with { Features = Enum.GetValues<PaywallFeature>() });
 
         Assert.Equal(Enum.GetValues<PaywallFeature>().Length, _model.Features.Select(feature => feature.Title).Distinct().Count());
-        var errors = Enum.GetValues<PaywallError>().Select(error => new PaywallAction("showError", Error: error, StoreName: "Stripe").Text(strings)).ToArray();
+        var errors = Enum.GetValues<PaywallError>().Select(error => new PaywallAction("showError", Error: error, StoreName: "Stripe").ToNotice(strings)?.Text).ToArray();
         Assert.Equal(errors.Length, errors.Distinct().Count());
         Assert.Contains(errors, error => error!.Contains("Stripe", StringComparison.Ordinal));
-        Assert.Null(new PaywallAction("openLink", Url: "https://example.com").Text(strings));
+        Assert.Null(new PaywallAction("openLink", Url: "https://example.com").ToNotice(strings));
         foreach (var name in new[] { "windows_checkout_waiting", "windows_checkout_reopen", "congrats_title", "congrats_message", "congrats_button" })
             Assert.NotEqual("", strings.Get(name));
     }

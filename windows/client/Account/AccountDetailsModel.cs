@@ -71,8 +71,10 @@ public sealed class AccountDetailsModel(Func<object, Task> send) : Observable
 
     public Task GoBackAsync() => _leave.LeaveAsync();
 
-    public static string MessageText(AccountDetailsMessage message, AppStrings strings) => strings.Get(
-        message == AccountDetailsMessage.DEVICE_SIGNED_OUT ? "account_details_device_signed_out" : "account_details_action_error");
+    public static AppNotice NoticeOf(AccountDetailsMessage message, AppStrings strings) =>
+        message == AccountDetailsMessage.DEVICE_SIGNED_OUT
+            ? AppNotice.Success(strings.Get("account_details_device_signed_out"))
+            : AppNotice.Error(strings.Get("account_details_action_error"));
 
     private void Draw()
     {

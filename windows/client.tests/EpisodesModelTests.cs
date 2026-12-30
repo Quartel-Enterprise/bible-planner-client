@@ -218,7 +218,7 @@ public sealed class EpisodesModelTests
     [InlineData(EpisodeNotice.DownloadFailed, false, "Couldn't download the episode. Try again.")]
     [InlineData(EpisodeNotice.DownloadFailed, true, "There isn't enough space to download the episode.")]
     public void Says_what_went_wrong_with_an_episode(string type, bool isStorageFull, string expected) =>
-        Assert.Equal(expected, new EpisodeNotice(type, isStorageFull).TextOf(new AppStrings("en")));
+        Assert.Equal(AppNotice.Error(expected), new EpisodeNotice(type, isStorageFull).ToNotice(new AppStrings("en")));
 
     private void Show(LoadedEpisodesState state) => _model.Update(new EpisodesState(EpisodesContent.Loaded, state));
 }
