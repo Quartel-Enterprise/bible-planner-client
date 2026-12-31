@@ -86,6 +86,12 @@ extension View {
         }
     }
 
+    /// The label of a `tintedGlassButtonStyle` button. A Mac's toolbar draws it in white whatever the button's own color,
+    /// which only the dark wash keeps readable, so the light appearance asks for the accent on the label itself.
+    func tintedGlassLabel() -> some View {
+        modifier(TintedGlassLabel())
+    }
+
     /// A card that is a button and stands out in the content, the one exception to glass staying on navigation and
     /// controls: glass with a light wash of the accent, and the wash alone before Liquid Glass.
     @ViewBuilder
@@ -99,6 +105,24 @@ extension View {
             background(Color.accentColor.opacity(GlassTint.fallbackOpacity), in: RoundedRectangle(cornerRadius: cornerRadius))
         }
     }
+}
+
+private struct TintedGlassLabel: ViewModifier {
+    #if os(macOS)
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        if colorScheme == .light {
+            content.foregroundStyle(Color.accentColor)
+        } else {
+            content
+        }
+    }
+    #else
+    func body(content: Content) -> some View {
+        content
+    }
+    #endif
 }
 
 private enum GlassTint {

@@ -19,7 +19,8 @@ internal class ReadStudyPane(
     private val scope: CoroutineScope,
     private val studyUseCases: ReadStudyUseCases,
 ) {
-    private val isReaderShown = MutableStateFlow(true)
+    val isReaderShown: StateFlow<Boolean>
+        field = MutableStateFlow(true)
 
     val support: StateFlow<StudyPaneSupport>
         field = MutableStateFlow(StudyPaneSupport.UNAVAILABLE)

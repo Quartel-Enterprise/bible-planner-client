@@ -260,6 +260,7 @@ private struct BooksContent: View {
                         bookColumns(state.filteredBooks, state: state, foldColumns: foldColumns)
                     }
                 }
+                .id(contentID(state))
             }
             .padding()
             .frame(maxWidth: regularContentMaxWidth)
@@ -379,6 +380,7 @@ private struct BooksContent: View {
                         bookCards(state.filteredBooks, state: state, density: density)
                     }
                 }
+                .id(contentID(state))
             }
             .padding()
             .frame(maxWidth: regularContentMaxWidth)
@@ -398,6 +400,12 @@ private struct BooksContent: View {
                 onEvent: onEvent
             )
         }
+    }
+
+    /// Apart for the results and for every book. Why: both have the same ids for a book and for the top, and a lazy
+    /// container then keeps what it already drew, a name with no match marked or the testaments over the results.
+    private func contentID(_ state: BooksUiStateSuccess) -> Bool {
+        state.shouldShowTestamentToggle
     }
 
     /// The results header is the top of the list unless a reference or a corrected search comes above it.

@@ -80,12 +80,13 @@ struct StudyText: Equatable, LocalizedStringTable {
         return text(hero.isRewardedUnlockOffered ? "unlock" : "subscribe")
     }
 
-    /// The badge beside the hero's title: "PRO" for a Pro reader or a used-up quota, or the free studies left.
+    /// The badge beside the hero's title: "PRO" for a used-up quota, or the free studies left. None for a Pro reader,
+    /// who has nothing left to get.
     func chapterHeroBadge(_ hero: ChapterStudyHeroUiModel) -> StudyBadgeText? {
-        if hero.isPro || hero.isLocked {
+        if hero.isLocked {
             return proBadge
         }
-        guard let quota = hero.quota, !quota.isUnlocked, quota.remainingFree > 0 else { return nil }
+        guard !hero.isPro, let quota = hero.quota, !quota.isUnlocked, quota.remainingFree > 0 else { return nil }
         return freeBadge(remaining: Int(quota.remainingFree))
     }
 
@@ -125,15 +126,17 @@ struct StudyText: Equatable, LocalizedStringTable {
         }
     }
 
-    /// The badge beside the hero's title, like the shared card's: generated, "PRO", or the free studies left.
+    /// The badge beside the hero's title: generated, "PRO" for a used-up quota, or the free studies left. None for a
+    /// Pro reader, who has nothing left to get.
     func dayBadge(_ card: DayStudyCardUiModel) -> StudyBadgeText? {
         guard let mode = DayStudyCardModeKind(card.mode) else { return nil }
         if mode == .view {
             return generatedBadge
         }
-        if card.isPro || mode == .locked {
+        if mode == .locked {
             return proBadge
         }
+        guard !card.isPro else { return nil }
         let remainingFree = Int(StudyText.dayQuota(card)?.remainingFree ?? 0)
         guard remainingFree > 0 else { return nil }
         return freeBadge(remaining: remainingFree)
@@ -146,6 +149,9 @@ struct StudyText: Equatable, LocalizedStringTable {
         }
         if badge is ChapterStudyBadgeModelPro {
             return proBadge
+        }
+        if badge is ChapterStudyBadgeModelIncludedInPro {
+            return nil
         }
         if let free = badge as? ChapterStudyBadgeModelFree {
             return freeBadge(remaining: Int(free.remaining))

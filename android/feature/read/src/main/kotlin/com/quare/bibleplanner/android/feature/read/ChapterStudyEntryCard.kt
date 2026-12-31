@@ -100,8 +100,12 @@ private fun ChapterStudyBadge(badge: ChapterStudyBadgeModel) {
     Text(
         text = when (badge) {
             is ChapterStudyBadgeModel.Free -> stringResource(R.string.read_study_badge_free, badge.remaining)
+
             ChapterStudyBadgeModel.Generated -> stringResource(R.string.read_study_badge_generated)
-            ChapterStudyBadgeModel.Pro -> stringResource(R.string.read_study_badge_pro)
+
+            ChapterStudyBadgeModel.Pro,
+            ChapterStudyBadgeModel.IncludedInPro,
+            -> stringResource(R.string.read_study_badge_pro)
         },
         modifier = Modifier
             .background(

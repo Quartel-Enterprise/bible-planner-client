@@ -84,6 +84,10 @@ class ReadViewModel internal constructor(
     trackEvent: TrackEvent,
 ) : TrackedViewModel<ReadUiEvent>(trackEvent) {
     private val bookId = BookId.valueOf(route.bookId)
+    private val routeChapter = ChapterLocationModel(
+        bookId = bookId,
+        chapterNumber = route.chapterNumber,
+    )
     private val retryCount = MutableStateFlow(0)
 
     private val verticalChapters = verticalChaptersFactory.create(
@@ -290,14 +294,42 @@ class ReadViewModel internal constructor(
         }
     }
 
+    /*
+     * Why: a reader under another page waits to be back before it keeps only its chapter in view, which opens a new
+     * reader: opened meanwhile, that one would take the panel beside the reader on top.
+     */
     private fun observeVerticalReading() {
         observe(
-            observeReaderSettings()
-                .map { it.isVerticalReadingEnabled }
+            combine(
+                observeReaderSettings().map { it.isVerticalReadingEnabled },
+                studyPane.isReaderShown,
+            ) { isEnabled, isShown -> isEnabled.takeIf { isEnabled || isShown } }
+                .filterNotNull()
                 .distinctUntilChanged(),
         ) { isEnabled ->
-            if (isEnabled) verticalChapters.enable() else verticalChapters.disable()
+            if (isEnabled) verticalChapters.enable() else keepOnlyChapterInView()
         }
+    }
+
+    /*
+     * Why: a reader is of its route's chapter, so the one scrolled to opens in its place. This one keeps the chapters
+     * around it meanwhile, or the route's chapter would show while it leaves.
+     */
+    private suspend fun keepOnlyChapterInView() {
+        val chapterInView = visibleChapter.value ?: routeChapter
+        if (chapterInView == routeChapter) {
+            verticalChapters.disable()
+            return
+        }
+        // Why: the new reader opens before this one is cleared, and would open the panel of its selection again.
+        if (hasOwnSelection()) {
+            selectionHandler.clear()
+            navigator.close(VerseSelectionNavRoute)
+        }
+        navigator.navigateReplacing(
+            current = route,
+            route = createReaderRoute(chapterInView),
+        )
     }
 
     /*
@@ -305,29 +337,18 @@ class ReadViewModel internal constructor(
      * cleared after the next one opens, by when the selection may already belong to that one.
      */
     override fun onCleared() {
-        if (verseSelection.value?.let { isShowingChapter(it.chapter) } == true) {
-            selectionHandler.clear()
-        }
+        if (hasOwnSelection()) selectionHandler.clear()
         super.onCleared()
     }
+
+    private fun hasOwnSelection(): Boolean = verseSelection.value?.let { isShowingChapter(it.chapter) } == true
 
     // Why: top to bottom, since the study badges are watched for the chapters next to the visible one.
     private fun getShownChapters(
         prepended: List<ReadNavigationSuggestionModel>,
         appended: List<ReadNavigationSuggestionModel>,
-    ): List<ChapterLocationModel> {
-        val routeChapter = ChapterLocationModel(
-            bookId = bookId,
-            chapterNumber = route.chapterNumber,
-        )
-        return prepended.map(::toChapterLocation) + routeChapter + appended.map(::toChapterLocation)
-    }
-
-    private fun toChapterLocation(suggestion: ReadNavigationSuggestionModel): ChapterLocationModel =
-        ChapterLocationModel(
-            bookId = suggestion.bookId,
-            chapterNumber = suggestion.chapterNumber,
-        )
+    ): List<ChapterLocationModel> = prepended.map(ReadNavigationSuggestionModel::toChapterLocation) + routeChapter +
+        appended.map(ReadNavigationSuggestionModel::toChapterLocation)
 
     private fun isShowingChapter(chapter: ChapterRef): Boolean = ChapterLocationModel(
         bookId = chapter.bookId,
@@ -533,20 +554,20 @@ class ReadViewModel internal constructor(
          */
         selectionHandler.clear()
         viewModelScope.launch {
-            navigator.navigateReplacingTop(
-                ReadNavRoute(
-                    bookId = suggestion.bookId.name,
-                    chapterNumber = suggestion.chapterNumber,
-                    isChapterRead = chapterUseCases.isWholeChapterRead(
-                        chapterNumber = suggestion.chapterNumber,
-                        bookId = suggestion.bookId,
-                    ),
-                    isFromBookDetails = route.isFromBookDetails,
-                    targetVerseNumbers = emptyList(),
-                ),
-            )
+            navigator.navigateReplacingTop(createReaderRoute(suggestion.toChapterLocation()))
         }
     }
+
+    private suspend fun createReaderRoute(chapter: ChapterLocationModel): ReadNavRoute = ReadNavRoute(
+        bookId = chapter.bookId.name,
+        chapterNumber = chapter.chapterNumber,
+        isChapterRead = chapterUseCases.isWholeChapterRead(
+            chapterNumber = chapter.chapterNumber,
+            bookId = chapter.bookId,
+        ),
+        isFromBookDetails = route.isFromBookDetails,
+        targetVerseNumbers = emptyList(),
+    )
 
     private fun appendNextChapter() {
         if (uiState.value.settings.isVerticalReadingEnabled) verticalChapters.appendNextChapter()
