@@ -1,5 +1,7 @@
+using BiblePlanner.App.Covers;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
+using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Episodes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -9,7 +11,7 @@ using Microsoft.UI.Xaml.Input;
 namespace BiblePlanner.App.Episodes;
 
 /// <summary>The Episodes screen: what to go on hearing, above the series of every book or the ones a search found.</summary>
-public sealed partial class EpisodesPage : UserControl
+public sealed partial class EpisodesPage : UserControl, ICoverHost
 {
     private readonly MenuReporter _filterMenu;
     private readonly MenuReporter _sortMenu;
@@ -19,6 +21,7 @@ public sealed partial class EpisodesPage : UserControl
     public EpisodesPage()
     {
         Model = new EpisodesModel(screenEvent => _send(screenEvent));
+        Covers = new CoverStage(this) { CanMove = true };
         InitializeComponent();
         _filterMenu = new MenuReporter(FilterButton.Flyout, () => Model.OpenFiltersAsync(), () => Model.DismissFiltersAsync());
         _sortMenu = new MenuReporter(SortButton.Flyout, () => Model.OpenSortAsync(), () => Model.DismissSortAsync());
@@ -44,12 +47,16 @@ public sealed partial class EpisodesPage : UserControl
 
     public EpisodesModel Model { get; }
 
+    /// <summary>The model already leaves out the covers that may not move.</summary>
+    public CoverStage Covers { get; }
+
     private AppTexts? Texts { get; set; }
 
     /// <summary>Points the page at an open screen of the shared code, again after a restart.</summary>
-    public EpisodesModel Connect(Func<object, Task> send)
+    public EpisodesModel Connect(BridgeClient bridge, Func<object, Task> send)
     {
         _send = send;
+        Covers.Bridge = bridge;
         Model.Reset();
         return Model;
     }

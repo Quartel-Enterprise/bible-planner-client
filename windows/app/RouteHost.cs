@@ -360,7 +360,10 @@ public sealed class RouteHost(
                 view = chat;
                 break;
             case RouteKind.Series:
-                var series = new SeriesPage(Send, dialogs, showNotice, texts);
+                var series = new SeriesPage(Send, dialogs, showNotice, texts)
+                {
+                    Covers = { Bridge = bridge },
+                };
                 screen = bridge.OpenAsync<SeriesState>(
                     "series",
                     route.Id,

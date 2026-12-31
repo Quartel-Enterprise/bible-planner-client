@@ -14,11 +14,13 @@ internal sealed class FakeBridge : IBridgeTransport
     private static readonly string Grey = Drawing.Create(isGrey: true);
     private static readonly string WideColored = Drawing.CreateWide(isGrey: false);
     private static readonly string WideGrey = Drawing.CreateWide(isGrey: true);
+    private static readonly string Series = Drawing.CreateSeries();
     private readonly Channel<string> _lines = Channel.CreateUnbounded<string>();
     private int _opened;
     private int _closed;
 
     public int OpenScreens => _opened - _closed;
+    public int OpenedScreens => _opened;
     public int ClosedScreens => _closed;
 
     public async Task<string?> ReadLineAsync() =>
@@ -40,7 +42,12 @@ internal sealed class FakeBridge : IBridgeTransport
                 var book = shown.GetProperty("book").GetString();
                 var kind = shown.GetProperty("kind").GetString();
                 var hasCover = book != BookWithoutCover;
-                var (colored, grey) = kind == nameof(CoverKind.BOOK_HEADER) ? (WideColored, WideGrey) : (Colored, Grey);
+                var (colored, grey) = kind switch
+                {
+                    nameof(CoverKind.BOOK_HEADER) => (WideColored, WideGrey),
+                    nameof(CoverKind.SERIES) => (Series, null),
+                    _ => (Colored, Grey),
+                };
                 _lines.Writer.TryWrite(JsonSerializer.Serialize(new
                 {
                     type = "state",

@@ -43,6 +43,7 @@ public sealed class SeriesPageModel(Func<object, Task> send) : Observable
     private string _progressText = "";
     private string _continueText = "";
     private string? _imageUrl;
+    private string _coverBook = "";
     private double _progress;
     private int? _celebratedCount;
     private bool _keepsDownloads;
@@ -66,6 +67,9 @@ public sealed class SeriesPageModel(Func<object, Task> send) : Observable
     public string ContinueText { get => _continueText; private set => Set(ref _continueText, value); }
 
     public string? ImageUrl { get => _imageUrl; private set => Set(ref _imageUrl, value); }
+
+    /// <summary>The book whose animated cover goes over the picture, or empty where only the picture shows.</summary>
+    public string CoverBook { get => _coverBook; private set => Set(ref _coverBook, value); }
 
     /// <summary>From 0 to 100.</summary>
     public double Progress { get => _progress; private set => Set(ref _progress, value); }
@@ -146,6 +150,7 @@ public sealed class SeriesPageModel(Func<object, Task> send) : Observable
         {
             Title = series.Name;
             ImageUrl = series.ImageUrl;
+            CoverBook = SeriesCover.BookOf(series.BookId, series.ImageUrl, series.AreCoverAnimationsEnabled);
             Progress = series.Percent;
             ProgressText = EpisodeTexts.ProgressOf(
                 series.FinishedCount,

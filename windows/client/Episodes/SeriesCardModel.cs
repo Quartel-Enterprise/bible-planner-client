@@ -10,6 +10,7 @@ public sealed class SeriesCardModel(string bookId) : Observable
     private string _name = "";
     private string _details = "";
     private string? _imageUrl;
+    private string _coverBook = "";
     private double _progress;
     private bool _isComingSoon;
     private bool _hasProgress;
@@ -18,6 +19,9 @@ public sealed class SeriesCardModel(string bookId) : Observable
     public string Name { get => _name; private set => Set(ref _name, value); }
     public string Details { get => _details; private set => Set(ref _details, value); }
     public string? ImageUrl { get => _imageUrl; private set => Set(ref _imageUrl, value); }
+
+    /// <summary>The book whose animated cover goes over the picture, or empty where only the picture shows.</summary>
+    public string CoverBook { get => _coverBook; private set => Set(ref _coverBook, value); }
 
     /// <summary>From 0 to 100.</summary>
     public double Progress { get => _progress; private set => Set(ref _progress, value); }
@@ -30,13 +34,14 @@ public sealed class SeriesCardModel(string bookId) : Observable
 
     public string OpenName => $"{Name}, {Details}";
 
-    internal void Update(SeriesCardState state, AppStrings strings)
+    internal void Update(SeriesCardState state, bool areCoverAnimationsEnabled, AppStrings strings)
     {
         Name = state.Name;
         Details = state.IsComingSoon
             ? strings.Get("episode_series_coming_soon")
             : EpisodeTexts.SeriesOf(state, strings);
         ImageUrl = state.ImageUrl;
+        CoverBook = state.IsComingSoon ? "" : SeriesCover.BookOf(BookId, state.ImageUrl, areCoverAnimationsEnabled);
         Progress = state.Percent;
         IsComingSoon = state.IsComingSoon;
         HasProgress = !state.IsComingSoon && state.UnstartedAccess is null;
@@ -55,10 +60,10 @@ public sealed class SeriesSectionModel(string key) : Observable
     /// <summary>Empty for the series by name, which have no groups.</summary>
     public string Title { get => _title; private set => Set(ref _title, value); }
 
-    internal void Update(string title, IReadOnlyList<SeriesCardState> series, AppTexts texts)
+    internal void Update(string title, IReadOnlyList<SeriesCardState> series, bool areCoverAnimationsEnabled, AppTexts texts)
     {
         Title = title;
         Series.Match([.. series.Select(card => card.BookId)], card => card.BookId, id => new SeriesCardModel(id));
-        for (var i = 0; i < series.Count; i++) Series[i].Update(series[i], texts.Strings);
+        for (var i = 0; i < series.Count; i++) Series[i].Update(series[i], areCoverAnimationsEnabled, texts.Strings);
     }
 }

@@ -39,6 +39,7 @@ internal sealed partial class CoverChecks(string folder)
         await CheckOneAsync();
         await CheckManyAsync();
         await CheckFoldAsync();
+        await CheckSeriesAsync();
         return !_hasFailed;
     }
 
@@ -266,6 +267,56 @@ internal sealed partial class CoverChecks(string folder)
         cover.Book = FakeBridge.BookWithoutCover;
         await ExpectAsync("It says when there is no such cover", _ => cover.IsAvailable == false);
     }
+
+    // Over the picture of the series, as the episodes' pages have it.
+    private async Task CheckSeriesAsync()
+    {
+        // The whole of it, 225 high, from edge to edge.
+        const int row = 200;
+        var still = new Rgb(120, 200, 120);
+        _page.Children.Clear();
+        _page.Covers.CanMove = false;
+        var cover = new CoverView { Book = "RUT", Kind = CoverKind.SERIES };
+        _page.Children.Add(new Grid
+        {
+            Height = Drawing.Width * 9 / 16,
+            VerticalAlignment = VerticalAlignment.Top,
+            Children = { new Rectangle { Fill = BrushOf(still) }, cover },
+        });
+        bool IsStill(WindowPicture picture) =>
+            _process.OpenScreens == 0 && new[] { 20, 200, 380 }.All(x => picture[x, 10].IsLike(still) && picture[x, 215].IsLike(still));
+        bool IsWhole(WindowPicture picture) =>
+            picture[20, 10].IsLike(Drawing.Ground) && picture[380, 10].IsLike(Drawing.Ground) && picture[20, 215].IsLike(Drawing.Ground);
+        var opened = _process.OpenedScreens;
+
+        await Task.Delay(1000);
+        var before = WindowPicture.Take(Handle);
+        Tell("Where nothing moves, a series asks for no files and leaves its picture", IsStill(before) && _process.OpenedScreens == opened, before);
+        _page.Covers.CanMove = true;
+        await ExpectAsync("It takes the picture's place, all in color, with nothing read", IsWhole);
+        await ExpectMovingAsync("It moves", row);
+        // Near the end of its file, which a loop as long as a book's would never get to.
+        await ExpectAsync("Its form changes through its keyframes, up to the end of the file", picture =>
+            IsLike(picture, Drawing.SeriesTrianglePlace, Drawing.FirstForm)
+            && IsLike(picture, Drawing.SeriesNoCornerPlace, Drawing.Ground)
+            && IsLike(picture, Drawing.SeriesBlockPlace, Drawing.Ground));
+        await ExpectAsync("And is back as it starts over", picture =>
+            IsLike(picture, Drawing.SeriesBlockPlace, Drawing.FirstForm) && !IsLike(picture, Drawing.SeriesTrianglePlace, Drawing.FirstForm));
+        await ExpectMovingAsync("It goes on after its end", row);
+        (cover.IsFinaleVisible, cover.IsFinalePlaying) = (true, true);
+        await Task.Delay(500);
+        await ExpectMovingAsync("It has no finale to stop for", row);
+
+        SetSystemAnimations(false);
+        await ExpectAsync("With Windows' animations off it gives its picture back and lets its files go", IsStill);
+        SetSystemAnimations(true);
+        await ExpectAsync("With them on again it is back", IsWhole);
+        cover.Book = FakeBridge.BookWithoutCover;
+        await ExpectAsync("Without a cover its picture stays", picture => picture[20, 10].IsLike(still) && picture[380, 215].IsLike(still));
+        Tell("Which it says", cover.IsAvailable == false, WindowPicture.Take(Handle));
+    }
+
+    private static bool IsLike(WindowPicture picture, (int X, int Y) place, Rgb color) => picture[place.X, place.Y].IsLike(color);
 
     private static SolidColorBrush BrushOf(Rgb color) => new(ColorHelper.FromArgb(255, (byte)color.R, (byte)color.G, (byte)color.B));
 

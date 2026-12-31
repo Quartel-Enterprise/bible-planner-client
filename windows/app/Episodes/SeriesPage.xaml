@@ -52,7 +52,8 @@
                         <local:EpisodePicture
                             x:Name="Cover"
                             VerticalAlignment="Top"
-                            Address="{x:Bind Model.ImageUrl, Mode=OneWay}" />
+                            Address="{x:Bind Model.ImageUrl, Mode=OneWay}"
+                            CoverBook="{x:Bind Model.CoverBook, Mode=OneWay}" />
                         <StackPanel Grid.Column="1" Spacing="8">
                             <TextBlock
                                 AutomationProperties.HeadingLevel="Level1"
