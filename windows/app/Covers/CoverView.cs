@@ -258,6 +258,8 @@ public sealed partial class CoverView : Panel
             _ = PlayFinaleAsync(drawn, colored);
             return;
         }
+        // Only once its last picture is drawn, which the drawing on its way calls this again for.
+        if (_drawn != _wanted) return;
         EndFinale();
         _ = DrawAsync();
     }

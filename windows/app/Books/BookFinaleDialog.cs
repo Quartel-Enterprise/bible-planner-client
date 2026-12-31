@@ -82,8 +82,14 @@ public sealed partial class BookFinaleDialog : RouteDialog
     {
         if (!_model.IsLoaded) return;
         Title = _model.Title;
-        _passages.Text = _model.Passages;
-        _passages.Visibility = Visible.WithText(_model.Passages);
+        var passages = _model.Passages;
+        if (passages != _passages.Text)
+        {
+            _passages.Text = passages;
+            // A live region is only read when told it changed.
+            FrameworkElementAutomationPeer.FromElement(_passages)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }
+        _passages.Visibility = Visible.WithText(passages);
         _frame.Covers.CanMove = _model.MovesCover;
         var isDrawn = _cover.IsAvailable == true;
         _cover.ReadShare = _model.ReadShare(isDrawn, _frame.Covers.Moves);
