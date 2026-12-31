@@ -159,6 +159,9 @@ class EpisodesViewModel internal constructor(
                     isSortMenuVisible = options.isSortMenuVisible,
                     isFilterMenuVisible = options.isFilterMenuVisible,
                     areCoverAnimationsEnabled = areCoverAnimationsEnabled,
+                    // Why: the sheet changes without the catalog, whose state may hold an older one.
+                    voiceSearch = voiceSearch.state,
+                    microphonePicker = voiceSearch.microphonePicker,
                 ) ?: state
             },
         ) { state -> uiState.value = state }
