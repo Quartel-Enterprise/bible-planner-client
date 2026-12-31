@@ -21,9 +21,8 @@ internal fun BookPageCoverImage(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
-        val compositions = cover.compositions ?: return@Box
         CoverImage(
-            compositions = compositions,
+            compositions = cover.compositions,
             readShare = cover.model.readShare,
             segment = if (cover.model.isFinaleVisible) CoverSegment.FINISHED else CoverSegment.LOOP,
             isMoving = cover.isMoving,

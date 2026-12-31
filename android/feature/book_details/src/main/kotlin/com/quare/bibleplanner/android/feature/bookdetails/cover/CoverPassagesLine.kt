@@ -71,8 +71,7 @@ internal fun CoverPassagesLine(
                         modifier = Modifier
                             .clickable(role = Role.Button) {
                                 onEvent(BookDetailsUiEvent.OnCoverPassageClick(reference))
-                            }
-                            .semantics { contentDescription = "$bookName $reference" }
+                            }.semantics { contentDescription = "$bookName $reference" }
                             .padding(vertical = linkVerticalPadding),
                     )
                     if (part.suffix.isNotEmpty()) {

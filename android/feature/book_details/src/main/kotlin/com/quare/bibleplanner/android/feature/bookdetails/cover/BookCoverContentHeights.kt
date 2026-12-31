@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import kotlin.math.roundToInt
@@ -49,7 +48,7 @@ internal class BookCoverContentHeights private constructor(
     fun createFirstItemModifier(key: String): Modifier = createItemModifier(key)
         .onPlaced { coordinates -> firstItemCoordinates = coordinates }
 
-    fun createNameModifier(): Modifier = Modifier.onGloballyPositioned { coordinates ->
+    fun createNameModifier(): Modifier = Modifier.onPlaced { coordinates ->
         firstItemCoordinates?.takeIf { it.isAttached }?.let { firstItem ->
             nameTop = firstItem
                 .localPositionOf(

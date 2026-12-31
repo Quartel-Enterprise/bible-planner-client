@@ -93,8 +93,6 @@ internal fun BookDetailsCoverHeader(
             transitionScopes = transitionScopes,
         )
     }
-    // Why: while the files are read, a cover growing from the list must not be hidden by the empty place it grows into.
-    val isGroundShown = cover.compositions != null || !isPageEntering(transitionScopes)
     val barBottom = with(LocalDensity.current) { scrollState.geometry.barBottom.toDp() }
     Box(
         modifier = modifier
@@ -142,9 +140,8 @@ internal fun BookDetailsCoverHeader(
                 ).graphicsLayer {
                     shape = RoundedCornerShape(scrollState.getCoverCornerRadius())
                     clip = true
-                }.background(if (isGroundShown) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent)
-                .then(
-                    if (isCoverUnderStatusBar && isGroundShown) {
+                }.then(
+                    if (isCoverUnderStatusBar) {
                         Modifier.statusBarShade(
                             scrollState = scrollState,
                             statusBarHeight = statusBarHeight,
@@ -205,12 +202,6 @@ private fun CoverStatusBarIconsEffect(
         LightStatusBarIconsEffect()
     }
 }
-
-@Composable
-private fun isPageEntering(transitionScopes: TransitionScopes?): Boolean = transitionScopes
-    ?.animatedVisibilityScope
-    ?.transition
-    ?.let { it.targetState == EnterExitState.Visible && it.currentState != EnterExitState.Visible } == true
 
 @Composable
 private fun BackButton(
