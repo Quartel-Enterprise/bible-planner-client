@@ -34,6 +34,9 @@ internal class ReadDayCompletion(
     private val daysAskedAbout = mutableSetOf<PlanDayLocationModel>()
     private var openedSheet: DayReadingCompleteNavRoute? = null
 
+    var isCloseAwaited = false
+        private set
+
     val banner: StateFlow<PlanDayLocationModel?>
         field = MutableStateFlow<PlanDayLocationModel?>(null)
 
@@ -91,10 +94,15 @@ internal class ReadDayCompletion(
     // Why: true when a day was celebrated, which returns once its banner or sheet is gone.
     suspend fun awaitClosed(): Boolean {
         val sheet = openedSheet
-        openedSheet = null
         if (sheet == null && banner.value == null) return false
-        sheet?.let { appBackStack.awaitClosed(it) }
-        banner.first { it == null }
+        isCloseAwaited = true
+        try {
+            sheet?.let { appBackStack.awaitClosed(it) }
+            openedSheet = null
+            banner.first { it == null }
+        } finally {
+            isCloseAwaited = false
+        }
         return true
     }
 

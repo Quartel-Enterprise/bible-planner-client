@@ -20,6 +20,7 @@ import com.quare.bibleplanner.core.review.domain.model.ReviewTrigger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,13 +29,18 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ReadDayCompletionTest {
@@ -74,6 +80,8 @@ internal class ReadDayCompletionTest {
         weekNumber = 1,
         readingPlanType = "CHRONOLOGICAL",
     )
+
+    private val longerThanAnyWait = 1.minutes
 
     private lateinit var dayCompletion: ReadDayCompletion
     private lateinit var dayCelebration: DayCelebration
@@ -461,10 +469,108 @@ internal class ReadDayCompletionTest {
             assertTrue(reviewTriggers.isEmpty())
         }
 
+    @Test
+    fun `GIVEN nothing was celebrated WHEN waiting for the day to close THEN answers no at once`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(dialogSettings))
+
+        // When
+        val hasCelebratedDay = dayCompletion.awaitClosed()
+
+        // Then
+        assertFalse(hasCelebratedDay)
+        assertEquals(0, currentTime)
+    }
+
+    @Test
+    fun `GIVEN a day finished with the suggestion disabled WHEN waiting for it to close THEN answers no at once`() =
+        runTest {
+            // Given
+            prepareScenario(studySuggestionSettings = flowOf(disabledSettings))
+            dayCompletion.present(completedDay)
+
+            // When
+            val hasCelebratedDay = dayCompletion.awaitClosed()
+
+            // Then
+            assertFalse(hasCelebratedDay)
+            assertEquals(0, currentTime)
+        }
+
+    @Test
+    fun `GIVEN the sheet open WHEN it leaves the back stack THEN the wait for its close ends only then`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(dialogSettings))
+        dayCompletion.present(completedDay)
+        val closing = backgroundScope.async { dayCompletion.awaitClosed() }
+        advanceTimeBy(longerThanAnyWait)
+        val isWaitingWhileOpen = closing.isActive
+
+        // When
+        appBackStack.navigateBack()
+        runCurrent()
+
+        // Then
+        assertTrue(isWaitingWhileOpen)
+        assertTrue(closing.isCompleted)
+        assertTrue(closing.await())
+    }
+
+    @Test
+    fun `GIVEN a shown banner WHEN dismissing it THEN the wait for its close ends only then`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(bannerSettings))
+        dayCompletion.present(completedDay)
+        val closing = backgroundScope.async { dayCompletion.awaitClosed() }
+        advanceTimeBy(longerThanAnyWait)
+        val isWaitingWhileShown = closing.isActive
+
+        // When
+        dayCompletion.dismissBanner()
+        runCurrent()
+
+        // Then
+        assertTrue(isWaitingWhileShown)
+        assertTrue(closing.isCompleted)
+        assertTrue(closing.await())
+    }
+
+    @Test
+    fun `GIVEN a sheet already closed WHEN waiting for its close THEN does not wait forever`() = runTest {
+        // Given
+        prepareScenario(studySuggestionSettings = flowOf(dialogSettings))
+        dayCompletion.present(completedDay)
+        runCurrent()
+        appBackStack.navigateBack()
+
+        // When
+        val hasCelebratedDay = withTimeoutOrNull(longerThanAnyWait) { dayCompletion.awaitClosed() }
+
+        // Then
+        assertEquals(true, hasCelebratedDay)
+    }
+
+    @Test
+    fun `GIVEN a sheet that never opens WHEN waiting for its close THEN does not wait forever`() = runTest {
+        // Given
+        prepareScenario(
+            studySuggestionSettings = flowOf(dialogSettings),
+            isNavigationFollowed = false,
+        )
+        dayCompletion.present(completedDay)
+
+        // When
+        val hasCelebratedDay = withTimeoutOrNull(longerThanAnyWait) { dayCompletion.awaitClosed() }
+
+        // Then
+        assertNotNull(hasCelebratedDay)
+    }
+
     private fun TestScope.prepareScenario(
         studySuggestionSettings: Flow<StudySuggestionSettingsModel>,
         completedDayForChapter: PlanDayLocationModel? = null,
         initialReadDays: Int = 3,
+        isNavigationFollowed: Boolean = true,
     ) {
         val recordedLookups = mutableListOf<ChapterLocationModel>()
         lookedUpChapters = recordedLookups
@@ -496,8 +602,10 @@ internal class ReadDayCompletionTest {
             dayCelebration = dayCelebration,
         ).create(readerScope)
         commands = mutableListOf<NavigationCommand>().also { collected ->
-            backgroundScope.launch {
-                appBackStack.follow(navigator.commands.onEach { command -> collected += command })
+            if (isNavigationFollowed) {
+                backgroundScope.launch {
+                    appBackStack.follow(navigator.commands.onEach { command -> collected += command })
+                }
             }
         }
         runCurrent()

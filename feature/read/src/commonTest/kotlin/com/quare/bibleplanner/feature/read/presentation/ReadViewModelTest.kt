@@ -196,6 +196,7 @@ internal class ReadViewModelTest {
         ),
     )
     private var notificationPermissionRequests = 0
+    private var loginNudgeRequests = 0
     private val nextGenesisChapter = GetNextChapter { _, chapterNumber, _ ->
         ReadNavigationSuggestionModel(
             bookId = BookId.GEN,
@@ -827,6 +828,103 @@ internal class ReadViewModelTest {
         // Then
         assertTrue(commands.isEmpty())
     }
+
+    @Test
+    fun `GIVEN a book WHEN opening the reader THEN prepares the wide cover of its finale`() = runTest(testDispatcher) {
+        // Given
+        val bookFinales = FakeBookFinales()
+        prepareScenario(bookFinales = bookFinales)
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(BookId.GEN), bookFinales.preparedBooks)
+    }
+
+    @Test
+    fun `GIVEN a finale on screen WHEN it is over THEN the day of the same chapter opens only then`() =
+        runTest(testDispatcher) {
+            // Given
+            val finaleGate = CompletableDeferred<Unit>()
+            prepareScenario(
+                toggleWholeChapterReadStatus = { _, _ -> true },
+                dayCompletionCandidates = mapOf(
+                    ChapterLocationModel(
+                        bookId = BookId.GEN,
+                        chapterNumber = 3,
+                    ) to completedDay,
+                ),
+                bookFinales = FakeBookFinales(areShown = true).apply { presentationGate = finaleGate },
+            )
+            viewModel.onEvent(ReadUiEvent.ToggleReadStatus(BookId.GEN, 3))
+            runCurrent()
+            val commandsDuringFinale = commands.toList()
+
+            // When
+            finaleGate.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertTrue(commandsDuringFinale.isEmpty())
+            assertEquals(listOf(dayReadingCompleteCommand), commands)
+        }
+
+    @Test
+    fun `GIVEN a chapter that ends no day WHEN marking it read THEN asks for the login nudge once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                toggleWholeChapterReadStatus = { _, _ -> true },
+                getCompletedDayForChapter = { _, _ -> null },
+            )
+
+            // When
+            viewModel.onEvent(ReadUiEvent.ToggleReadStatus(BookId.GEN, 3))
+            runCurrent()
+
+            // Then
+            assertEquals(1, loginNudgeRequests)
+        }
+
+    @Test
+    fun `GIVEN a listened chapter unmarked under the banner WHEN marking it from the offer again THEN reads it`() =
+        runTest(testDispatcher) {
+            // Given
+            var isStoredAsRead = false
+            prepareScenario(
+                toggleWholeChapterReadStatus = { _, _ ->
+                    isStoredAsRead = !isStoredAsRead
+                    isStoredAsRead
+                },
+                getCompletedDayForChapter = { _, _ -> completedDay },
+                isWholeChapterRead = { _, _ -> isStoredAsRead },
+                studySuggestionSettings = StudySuggestionSettingsModel(
+                    isEnabled = true,
+                    mode = StudySuggestionMode.BANNER,
+                ),
+            )
+            val markFromOffer = ReadUiEvent.OnListeningMarkReadClick(
+                bookId = BookId.GEN,
+                chapterNumber = 3,
+            )
+            viewModel.onEvent(markFromOffer)
+            runCurrent()
+            viewModel.onEvent(ReadUiEvent.ToggleReadStatus(BookId.GEN, 3))
+            runCurrent()
+            val isReadAfterUnmarking = isStoredAsRead
+            val bannerBeforeMarkingAgain = viewModel.uiState.value.dayCompletionBanner
+
+            // When
+            viewModel.onEvent(markFromOffer)
+            runCurrent()
+
+            // Then
+            assertFalse(isReadAfterUnmarking)
+            assertEquals(completedDay, bannerBeforeMarkingAgain)
+            assertTrue(isStoredAsRead)
+            assertTrue(viewModel.uiState.value.header.isChapterRead)
+        }
 
     private fun selectedVerseNumbers(): List<Int> = (viewModel.uiState.value.content as ReadContentUiState.Success)
         .chapters
@@ -3250,7 +3348,9 @@ internal class ReadViewModelTest {
         prefetchChapterStudyStatus: PrefetchChapterStudyStatus = PrefetchChapterStudyStatus { },
         isPhraseHintPending: Boolean = false,
         isFirstReadingDownload: Flow<Boolean> = flowOf(false),
+        bookFinales: FakeBookFinales = FakeBookFinales(),
     ) {
+        loginNudgeRequests = 0
         pendingVerseFocusStore = PendingVerseFocusStore()
         chapterStudyAccessTargets = mutableListOf()
         prefetchedChapterStudyTargets = mutableListOf()
@@ -3374,8 +3474,8 @@ internal class ReadViewModelTest {
                         chapterStudyBadgeLoader = ReadChapterStudyBadgeLoader(studyUseCases),
                         uiStateMapper = ReadUiStateMapper(),
                         markFollowUps = ReadMarkFollowUps(
-                            bookFinales = FakeBookFinales(),
-                            requestLoginNudgeIfNeeded = { },
+                            bookFinales = bookFinales,
+                            requestLoginNudgeIfNeeded = { loginNudgeRequests++ },
                             appBackStack = AppBackStack(),
                         ),
                         versionDownloader = ReadVersionDownloader(

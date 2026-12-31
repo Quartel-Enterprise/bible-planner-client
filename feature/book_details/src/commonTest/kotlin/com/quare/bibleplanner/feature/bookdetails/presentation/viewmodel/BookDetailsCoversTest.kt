@@ -255,6 +255,79 @@ internal class BookDetailsCoversTest {
         assertEquals(listOf("1:3–4"), models.last().references())
     }
 
+    @Test
+    fun `GIVEN a finished book WHEN its finale is seen THEN tells the finale from waiting to seen`() = runTest {
+        // Given
+        prepareScenario()
+        val models = observe(finishedRuth)
+        val finaleBefore = models.last().finale
+
+        // When
+        sources.setFinaleSeen(BookId.RUT)
+        runCurrent()
+
+        // Then
+        assertEquals(BookFinaleState.WAITING_TO_BE_SEEN, finaleBefore)
+        assertEquals(BookFinaleState.SEEN, models.last().finale)
+    }
+
+    @Test
+    fun `GIVEN the animations setting answered WHEN the page can play THEN follows the page`() = runTest {
+        // Given
+        prepareScenario()
+        val answers = observeCanPlayFinale()
+
+        // When
+        sources.bookFinales.canPlay.value = true
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(null, false, true), answers.distinct())
+    }
+
+    @Test
+    fun `GIVEN the animations setting still loading WHEN the page can play THEN the finale still can not`() = runTest {
+        // Given
+        prepareScenario(areAnimationsEnabled = null)
+        val answers = observeCanPlayFinale()
+
+        // When
+        sources.bookFinales.canPlay.value = true
+        runCurrent()
+
+        // Then
+        assertEquals(false, answers.last())
+    }
+
+    @Test
+    fun `GIVEN a page that can play WHEN the animations setting answers off THEN the finale can play`() = runTest {
+        // Given
+        prepareScenario(areAnimationsEnabled = null)
+        sources.bookFinales.canPlay.value = true
+        val answers = observeCanPlayFinale()
+
+        // When
+        sources.animationsEnabled.value = false
+        runCurrent()
+
+        // Then
+        assertEquals(true, answers.last())
+    }
+
+    @Test
+    fun `GIVEN the flag off WHEN the page can play THEN tells nothing of a finale`() = runTest {
+        // Given
+        prepareScenario(areCoversEnabled = false)
+        val answers = observeCanPlayFinale()
+
+        // When
+        sources.bookFinales.canPlay.value = true
+        runCurrent()
+
+        // Then
+        assertEquals(listOf<Boolean?>(null), answers)
+    }
+
     private fun BookDetailsCoverModel.references(): List<String> = passages.map(CoverPassageModel::reference)
 
     // Every cover the page gets, the later ones too, as it keeps observing until the test ends.
@@ -270,6 +343,18 @@ internal class BookDetailsCoversTest {
         }
         runCurrent()
         return models
+    }
+
+    // Null stands for no cover at all.
+    private fun TestScope.observeCanPlayFinale(): List<Boolean?> {
+        val answers = mutableListOf<Boolean?>()
+        backgroundScope.launch {
+            covers.observeSources(BookDetailsNavRoute(BookId.RUT.name)).collect { sources ->
+                answers += sources?.canPlayFinale
+            }
+        }
+        runCurrent()
+        return answers
     }
 
     private fun prepareScenario(

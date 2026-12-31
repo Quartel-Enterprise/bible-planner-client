@@ -29,9 +29,13 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
 
+            // The scope the finale is stored as seen in
+            implementation(projects.core.utils)
+
             // Shared fakes
             implementation(projects.core.books.testing)
             implementation(projects.core.covers.testing)
+            implementation(projects.core.presentation.testing)
         }
     }
 }

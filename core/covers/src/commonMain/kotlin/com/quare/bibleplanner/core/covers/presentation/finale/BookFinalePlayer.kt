@@ -100,7 +100,7 @@ class BookFinalePlayer internal constructor(
                 AnalyticsParams.REASON to if (isJustFinished) REASON_JUST_FINISHED else REASON_FIRST_VISIT,
             ),
         )
-        isJustFinished = false
+        isJustFinished = surface == BookFinaleSurface.SHEET
     }
 
     private fun finish(isEarly: Boolean) {

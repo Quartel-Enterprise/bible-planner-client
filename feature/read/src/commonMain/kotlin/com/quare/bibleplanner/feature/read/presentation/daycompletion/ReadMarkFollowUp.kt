@@ -40,6 +40,8 @@ internal class ReadMarkFollowUp(
     suspend fun present() {
         bookFinales.presentLastOf(finishedBooks)
         if (isRead && !isDayPresentedOnTap) presentDay()
+        // Why: an earlier mark already waits for the day to close, and asks for the nudge once for both.
+        if (dayCompletion.isCloseAwaited) return
         val hasCelebratedDay = dayCompletion.awaitClosed()
         // Why: the day's sheet leads to its study, and the nudge doesn't follow the person there.
         if (!hasCelebratedDay || appBackStack.entries.value.isReaderOnTop) requestLoginNudgeIfNeeded()
