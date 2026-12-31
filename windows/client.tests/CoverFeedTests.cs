@@ -45,6 +45,19 @@ public sealed class CoverFeedTests
     }
 
     [Fact]
+    public async Task Tells_there_is_no_cover_when_its_screen_does_not_open()
+    {
+        var start = _feed.Bridge.StartAsync();
+        await _feed.ShowAsync("RUT", CoverKind.BOOK);
+
+        _transport.Receive("""{"type":"failure","id":1,"message":"no such screen"}""");
+        _transport.Receive("""{"type":"ready"}""");
+        await start.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.Equal([null], _files);
+    }
+
+    [Fact]
     public async Task Asks_for_nothing_when_let_go_while_its_screen_opens()
     {
         var gate = new TaskCompletionSource();
