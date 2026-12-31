@@ -283,7 +283,8 @@ has the bridge the files come from and whether they may move. Windows' own setti
   cover is drawn, in view and not paused. `FinaleEnded` comes at the end, or at once where nothing moves, with the last picture
   shown. It never comes for a cover without files, so the finale isn't taken as seen.
 - `Fallback` shows where there is no such cover. `IsAvailable` says whether there is one, for a page that looks another way
-  without it.
+  without it. `HasFailed` is only for files that are there and can't be drawn: the page and the dialog then send `FailCover`
+  for a finale that was asked for (`FinaleNotDrawn`), which leaves it for the next visit.
 - The colors are a share of what is seen of the drawing, not of the whole of it, as on the other apps. A cover cut from outside
   says how much that is (`FollowShown`).
 
