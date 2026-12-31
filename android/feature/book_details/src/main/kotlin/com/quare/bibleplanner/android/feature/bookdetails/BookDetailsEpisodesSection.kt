@@ -155,6 +155,7 @@ private fun EpisodesSeriesColumn(
         ) {
             EpisodeSeriesTile(
                 imageUrl = state.coverUrl,
+                movingBookId = state.bookId.takeIf { state.areCoverAnimationsEnabled },
                 modifier = blockModifier(tileBlockShape).width(thumbnailWidth),
             )
             Column(
@@ -263,6 +264,7 @@ internal fun BookDetailsEpisodesComingSoonCard() {
         ) {
             EpisodeSeriesTile(
                 imageUrl = null,
+                movingBookId = null,
                 modifier = Modifier
                     .width(thumbnailWidth)
                     .alpha(COMING_SOON_ALPHA),

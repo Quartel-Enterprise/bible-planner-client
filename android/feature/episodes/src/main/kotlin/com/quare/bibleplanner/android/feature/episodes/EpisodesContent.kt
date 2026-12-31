@@ -255,6 +255,7 @@ private fun LazyListScope.episodesItems(
     )
     sortedBooks(
         books = state.sortedBooks,
+        areCoverAnimationsEnabled = state.areCoverAnimationsEnabled,
         openBookId = openBookId,
         foldColumns = foldColumns,
         onEvent = onEvent,
@@ -283,6 +284,7 @@ private fun LazyListScope.bookGroups(
         bookRows(
             keyPrefix = GROUP_ROW_KEY_PREFIX,
             books = group.books,
+            areCoverAnimationsEnabled = state.areCoverAnimationsEnabled,
             sectionIndex = sectionIndex,
             foldColumns = foldColumns,
             openBookId = openBookId,
@@ -294,6 +296,7 @@ private fun LazyListScope.bookGroups(
 // Why: sorted by name, the series leave the Bible's groups for one list.
 private fun LazyListScope.sortedBooks(
     books: List<EpisodeBookUiModel>,
+    areCoverAnimationsEnabled: Boolean,
     openBookId: BookId?,
     foldColumns: FoldListColumns?,
     onEvent: (EpisodesUiEvent) -> Unit,
@@ -305,6 +308,7 @@ private fun LazyListScope.sortedBooks(
     bookRows(
         keyPrefix = SORTED_ROW_KEY_PREFIX,
         books = books,
+        areCoverAnimationsEnabled = areCoverAnimationsEnabled,
         sectionIndex = 1,
         foldColumns = foldColumns,
         openBookId = openBookId,
@@ -315,6 +319,7 @@ private fun LazyListScope.sortedBooks(
 private fun LazyListScope.bookRows(
     keyPrefix: String,
     books: List<EpisodeBookUiModel>,
+    areCoverAnimationsEnabled: Boolean,
     sectionIndex: Int,
     openBookId: BookId?,
     foldColumns: FoldListColumns?,
@@ -329,6 +334,7 @@ private fun LazyListScope.bookRows(
         EpisodesBookRow(
             book = book,
             isOpen = book.bookId == openBookId,
+            areCoverAnimationsEnabled = areCoverAnimationsEnabled,
             shape = shape,
             modifier = modifier,
             onClick = {

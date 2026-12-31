@@ -47,6 +47,7 @@ internal fun EpisodeSeriesHeader(
         ) {
             EpisodeSeriesTile(
                 imageUrl = state.coverUrl,
+                movingBookId = state.bookId.takeIf { state.areCoverAnimationsEnabled },
                 modifier = Modifier.width(thumbnailWidth),
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
