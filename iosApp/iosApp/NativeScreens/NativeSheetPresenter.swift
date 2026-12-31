@@ -7,6 +7,9 @@ import UIKit
 enum NativePresentationStyle {
     /// A page sheet resting at these heights, with a grabber.
     case sheet(detents: [UISheetPresentationController.Detent])
+    /// Rests as tall as its content (`NativePresentation.contentHeight`), and goes up when dragged. A Mac sheet as large
+    /// as its content.
+    case contentSheet
     /// A full height sheet to write in: no wider than a page of notes on an iPad, at the side of an iPhone on its side,
     /// where the text stays in sight, and on the lower half of an iPhone Duo standing half open when the screen asks
     /// (`NativePresentation.restsBelowFold`).
@@ -45,7 +48,15 @@ final class NativePresentation {
         }
     }
 
+    /// The height of a `contentSheet`'s content with its bar, told by the screen.
+    @ObservationIgnored var contentHeight: CGFloat? {
+        didSet {
+            if contentHeight != oldValue { onContentHeightChange() }
+        }
+    }
+
     @ObservationIgnored fileprivate var onRestChange: () -> Void = {}
+    @ObservationIgnored fileprivate var onContentHeightChange: () -> Void = {}
 }
 
 /// Presents a SwiftUI screen as a system sheet over the root, for a route the shared UI draws as a sheet.
@@ -89,7 +100,7 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
                     // The system draws a sheet below its full height as glass, which leaves dark mode's text and the
                     // tint over the blurred screen below. Drawn here since the sheet drops the hosting view's color.
                     switch style {
-                    case .sheet, .writingSheet, .fullScreenOnPhone:
+                    case .sheet, .contentSheet, .writingSheet, .fullScreenOnPhone:
                         Color(uiColor: .systemBackground)
                             .ignoresSafeArea()
                     case .dialog:
@@ -98,7 +109,7 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
                 }
         )
         switch style {
-        case .sheet, .fullScreenOnPhone:
+        case .sheet, .contentSheet, .fullScreenOnPhone:
             hostingController.modalPresentationStyle = .pageSheet
         case .writingSheet:
             hostingController.modalPresentationStyle = .formSheet
@@ -142,6 +153,10 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
         self.canUserDismiss = canUserDismiss
         super.init()
         configurePresentation()
+        presentation.onContentHeightChange = { [weak self] in
+            guard let sheet = self?.viewController.sheetPresentationController else { return }
+            sheet.animateChanges { sheet.invalidateDetents() }
+        }
         guard case .writingSheet? = style else { return }
         presentation.onRestChange = { [weak self] in self?.updateWritingSheet() }
         viewController.registerForTraitChanges(
@@ -279,6 +294,8 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
             sheet.prefersGrabberVisible = true
             switch style {
             case let .sheet(detents): sheet.detents = detents
+            case .contentSheet:
+                sheet.detents = [.fitting { [weak presentation] in presentation?.contentHeight }, .large()]
             case .writingSheet: configureWritingSheet(sheet)
             case .fullScreenOnPhone: sheet.detents = [.large()]
             case .dialog: break
@@ -386,6 +403,14 @@ final class NativeSheetPresenter: NSObject, UIAdaptivePresentationControllerDele
 }
 
 private extension UISheetPresentationController.Detent {
+    /// As tall as the content, half the screen until it was measured. An iPhone on its side only has the full height.
+    static func fitting(contentHeight: @escaping () -> CGFloat?) -> UISheetPresentationController.Detent {
+        .custom { context in
+            guard context.containerTraitCollection.verticalSizeClass != .compact else { return nil }
+            return min(contentHeight() ?? context.maximumDetentValue / 2, context.maximumDetentValue)
+        }
+    }
+
     /// The half of the window under an iPhone Duo's fold.
     static func belowFold(window: @escaping () -> UIWindow?) -> UISheetPresentationController.Detent {
         .custom { context in

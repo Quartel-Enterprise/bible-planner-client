@@ -26,7 +26,7 @@ final class CoverCanvas: PlatformView {
 
     /// The scroll the cover is in, which it never slows down by starting to play.
     var scroll: CoverScroll?
-    /// The finale ended, or there was no movement to show it with.
+    /// The finale ended, or its last picture is drawn where nothing moves. Never before there is a cover to see.
     var onFinaleEnd: (() -> Void)?
 
     private var content: Content?
@@ -213,7 +213,7 @@ final class CoverCanvas: PlatformView {
         refreshShare()
         guard let playback else {
             dropPlayers()
-            if !content.isMoving, content.isShown, content.playback == .finale { endFinale() }
+            endStillFinale()
             return
         }
         play(playback)
@@ -232,10 +232,8 @@ final class CoverCanvas: PlatformView {
         guard artWatch == nil, let cover = content?.cover else { return }
         artWatch = CoverArtWatch(cover) { [weak self] art in
             guard let self, content?.cover == cover, self.art == nil else { return }
-            guard let art else {
-                if content?.playback == .finale { endFinale() }
-                return
-            }
+            // The watch goes on: a finale waits for the files.
+            guard let art else { return }
             self.art = art
             isGreyUnreadable = false
             artWatch?.cancel()
@@ -279,6 +277,8 @@ final class CoverCanvas: PlatformView {
         stillFingerprint = still.fingerprint
         greyLayer.still = still.grey
         coloredLayer.still = still.colored
+        refreshShare()
+        endStillFinale()
     }
 
     // MARK: Color
@@ -296,6 +296,8 @@ final class CoverCanvas: PlatformView {
         guard let previous = drawnShare, share != previous else { return }
         // Off screen it waits, so a chapter read on another page raises the color on the way back.
         guard content.isShown || !content.isMoving else { return }
+        // Nothing drawn yet: a cover that opens on its finale would raise the color before anyone sees it.
+        guard !content.isMoving || coloredLayer.still != nil || coloredLayer.player != nil else { return }
         drawnShare = share
         greyDrop?.cancel()
         greyDrop = nil
@@ -407,6 +409,7 @@ final class CoverCanvas: PlatformView {
             if let grey, needsGrey { greyLayer.show(grey, segment: .loop, startFrame: startFrame) }
             coloredLayer.show(colored, segment: .loop, startFrame: startFrame)
         }
+        refreshShare()
     }
 
     private func startFinished(_ art: CoverArt) async {
@@ -451,6 +454,14 @@ final class CoverCanvas: PlatformView {
 
     /// Up to four times faster, a loop of eight seconds runs to its end in two.
     private static let loopEndMaxDuration: Double = 2
+
+    /// Where nothing moves the finale is its last picture, and it ends once that one shows.
+    private func endStillFinale() {
+        guard let content, content.playback == .finale, !content.isMoving, content.isShown, window != nil,
+              stillRequest != nil, stillRequest == wantedStill
+        else { return }
+        endFinale()
+    }
 
     private func endFinale() {
         guard !hasFinaleEnded else { return }

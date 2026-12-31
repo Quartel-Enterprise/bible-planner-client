@@ -202,6 +202,10 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         SwiftUIBookDetailsScreen(route: route)
     }
 
+    func createBookFinaleScreen(route: BookFinaleNavRoute) -> any NativeSheetScreen {
+        BookFinaleScreens.bookFinale(route: route)
+    }
+
     func createDayReadingCompleteScreen(route: DayReadingCompleteNavRoute) -> any NativeSheetScreen {
         DayReadingCompleteScreens.dayReadingComplete(route: route)
     }
