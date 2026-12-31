@@ -1547,6 +1547,19 @@ is swapping one prepared layer for the next. Handing a layer over still takes th
 covers takes `scrollsCovers()`: the covers it brings start to move when it stops. A new shape goes in the art's
 contract (`docs/cover-format.md` in bible-planner-media) and in `CoverKind`.
 
+The top of a book's page (`BookDetails/BookCover*.swift`) is the wide cover, while the book has one: `BookDetailsView` decides
+it (`showsCover`), and without it the page keeps its progress card. The cover is drawn once, over the list
+(`BookCoverHeader`), and never by a row: the list only leaves it the room, and `BookCoverScroll` follows the scroll apart from
+the page, so a frame of it draws the header alone. `BookCoverGeometry` has every measure: from edge to edge under 600 points, a
+card beside the name from there, and the moments it folds and unfolds at. The cover keeps one size and is cut and scaled from
+outside, since another size has its still drawn again, and `isPaused` holds its frame in the thumbnail. What it folds into depends
+on the bar: on iOS the navigation bar hides its background and its title and the header draws them, beside the back button, whose
+place is measured; beside the Books list on the Mac the pane's buttons float on it; and in a Mac window of its own the page
+leaves the toolbar as it is and only adds the thumbnail to it. On an iPhone on its side it is a row over the progress card, and
+doesn't fold. Under the status bar the drawing fades into the page's color, because the system draws the bar's text for the
+appearance, not for the drawing. Don't pad a list by its own content height: on the Mac the padding counts as content, and the
+page never stops laying itself out.
+
 Handwriting (`NativeScreens/NoteDrawing`): `NoteDrawingView` draws the shared strokes read-only on every Apple platform,
 with no PencilKit, and `NoteDrawingPreview` adds what to show while a drawing is on its way or comes from a newer app.
 A Mac has no pen, so its verse note sheet shows the drawing over the text and offers only to clear it

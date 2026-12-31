@@ -20,6 +20,8 @@ final class CoverCanvas: PlatformView {
         /// False while the app's animations are off or the system asks for less motion.
         let isMoving: Bool
         let isShown: Bool
+        /// Whether it holds the frame it is at.
+        let isPaused: Bool
     }
 
     /// The scroll the cover is in, which it never slows down by starting to play.
@@ -160,8 +162,15 @@ final class CoverCanvas: PlatformView {
         guard let content, content.isMoving, content.isShown, window != nil, !isInBackground, !bounds.isEmpty else {
             return nil
         }
+        // Paused before it ever played, it stays on its still.
+        guard !isPaused || segment != nil else { return nil }
         // A book not started is grey and still.
         return content.playback == .loop && content.share <= 0 && !isAlwaysColored ? nil : content.playback
+    }
+
+    private var isPaused: Bool {
+        guard let content, content.isPaused else { return false }
+        return content.playback != .finale || hasFinaleEnded
     }
 
     private var isAlwaysColored: Bool {
@@ -208,6 +217,14 @@ final class CoverCanvas: PlatformView {
             return
         }
         play(playback)
+        refreshPause()
+    }
+
+    /// Not held while a segment is being built, which asks again once it shows.
+    private func refreshPause() {
+        guard playing == nil || !isPaused else { return }
+        greyLayer.isPaused = isPaused
+        coloredLayer.isPaused = isPaused
     }
 
     /// Reads the files, for a still to draw or a segment to play.
@@ -346,6 +363,7 @@ final class CoverCanvas: PlatformView {
             }
             guard !Task.isCancelled else { return }
             self?.playing = nil
+            self?.refreshPause()
         }
     }
 
@@ -491,12 +509,25 @@ private final class CoverCopyLayer: CALayer {
     private(set) var segment: CoverSegment?
     private var shownAt: CFTimeInterval = 0
     private var startFrame: AnimationFrameTime = 0
+    private var pausedAt: CFTimeInterval?
+
+    /// Holds the player at its frame, and goes on from there.
+    var isPaused: Bool {
+        get { pausedAt != nil }
+        set {
+            guard newValue != isPaused, player != nil else { return }
+            let now = CACurrentMediaTime()
+            if let pausedAt { shownAt += now - pausedAt }
+            pausedAt = newValue ? now : nil
+            setPlayerSpeed(newValue ? 0 : 1)
+        }
+    }
 
     /// Where the loop is now. Counted here: Lottie answers with the segment's last frame while Core Animation plays it.
     var loopFrame: AnimationFrameTime {
         guard let animation = player?.animation, let length = animation.durationFrameTime(forMarker: CoverSegment.loop.rawValue)
         else { return 0 }
-        let frame = startFrame + (CACurrentMediaTime() - shownAt) * animation.framerate
+        let frame = startFrame + ((pausedAt ?? CACurrentMediaTime()) - shownAt) * animation.framerate
         return frame.truncatingRemainder(dividingBy: length)
     }
 
@@ -529,6 +560,7 @@ private final class CoverCopyLayer: CALayer {
             self.player = player.layer
             self.segment = segment
             shownAt = CACurrentMediaTime()
+            pausedAt = nil
             self.startFrame = startFrame
             layoutPlayer()
         }
@@ -550,6 +582,7 @@ private final class CoverCopyLayer: CALayer {
         CATransaction.withoutActions { player.removeFromSuperlayer() }
         self.player = nil
         segment = nil
+        pausedAt = nil
     }
 
     override func layoutSublayers() {

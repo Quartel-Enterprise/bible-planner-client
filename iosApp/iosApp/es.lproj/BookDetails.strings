@@ -17,3 +17,7 @@
 "unmark_all_confirm" = "Desmarcar";
 "cancel" = "Cancelar";
 "close" = "Cerrar";
+"cover_read_count" = "%1$ld de %2$ld leídos";
+"cover_passages_1" = "Inspirada en %1$@";
+"cover_passages_2" = "Inspirada en %1$@ y %2$@";
+"cover_passages_3" = "Inspirada en %1$@, %2$@ y %3$@";

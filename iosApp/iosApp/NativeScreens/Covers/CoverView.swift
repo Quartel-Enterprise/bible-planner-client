@@ -13,6 +13,8 @@ struct CoverView: View {
     var playback = CoverPlayback.loop
     /// The app's own switch; the system's Reduce Motion is followed here.
     let isAnimated: Bool
+    /// Holds the frame it is at, where a cover drawn small stops moving. The finale's moment goes on to its end.
+    var isPaused = false
     var onFinaleEnd: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -27,7 +29,8 @@ struct CoverView: View {
                 share: share,
                 playback: playback,
                 isMoving: isAnimated && !reduceMotion,
-                isShown: isVisible && !isPageCovered
+                isShown: isVisible && !isPageCovered,
+                isPaused: isPaused
             ),
             scroll: scroll,
             onFinaleEnd: onFinaleEnd

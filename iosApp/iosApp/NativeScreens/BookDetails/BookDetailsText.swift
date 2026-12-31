@@ -15,6 +15,56 @@ struct BookDetailsText: Equatable, LocalizedStringTable {
         format("read_count", Int(read), Int(total))
     }
 
+    /// Beside the cover, where the count is a line of text and not a card's figure.
+    func coverReadCount(read: Int32, total: Int32) -> String {
+        format("cover_read_count", Int(read), Int(total))
+    }
+
+    // MARK: The cover's passages
+
+    /// A piece of the passages' sentence that stays on one line: words, or a passage that opens the reader.
+    struct PassagePiece: Identifiable {
+        let id: Int
+        let text: String
+        /// Nil for the words around the passages.
+        let reference: String?
+        /// What the sentence has right after the passage, without a space.
+        let punctuation: String
+    }
+
+    /// "Inspired by Ruth 3:15–17 and 4:17–22" in its pieces. Empty for more passages than there are sentences for.
+    func coverPassages(_ references: [String]) -> [PassagePiece] {
+        guard (1 ... Self.maxCoverPassages).contains(references.count) else { return [] }
+        var pieces: [PassagePiece] = []
+        var words: [Substring] = []
+        func add(_ text: String, reference: String? = nil, punctuation: String = "") {
+            pieces.append(PassagePiece(id: pieces.count, text: text, reference: reference, punctuation: punctuation))
+        }
+        for word in text("cover_passages_\(references.count)").split(separator: " ") {
+            let placeholders = references.indices.map { "%\($0 + 1)$@" }
+            guard let index = placeholders.firstIndex(where: { word.hasPrefix($0) }) else {
+                words.append(word)
+                continue
+            }
+            if !words.isEmpty { add(words.joined(separator: " ")) }
+            words = []
+            // The first passage names the book, for all of them.
+            add(
+                index == 0 ? passageName(references[index]) : references[index],
+                reference: references[index],
+                punctuation: String(word.dropFirst(placeholders[index].count))
+            )
+        }
+        if !words.isEmpty { add(words.joined(separator: " ")) }
+        return pieces
+    }
+
+    func passageName(_ reference: String) -> String {
+        "\(bookName) \(reference)"
+    }
+
+    private static let maxCoverPassages = 3
+
     func toggleAllTitle(areAllChaptersRead: Bool) -> String {
         areAllChaptersRead ? text("mark_all_as_unread") : text("mark_all_as_read")
     }
