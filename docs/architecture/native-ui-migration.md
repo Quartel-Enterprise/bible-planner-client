@@ -1523,7 +1523,7 @@ it is: the screen that opens the editor sends the Compose warning route instead 
 
 Book covers (`NativeScreens/Covers`): `CoverView` draws the cover of a `CoverKey` (the book and its shape: upright, wide or its
 series'), cut anchored to the bottom, and gets the share read, a `CoverPlayback` and the app's switch; it follows Reduce Motion
-itself and shows its placeholder while there is no art. `.finale` lets the color reach the top, runs the loop to its end, plays
+itself and tells `onAvailable` whether there is art. `.finale` lets the color reach the top, runs the loop to its end, plays
 the finale once, calls `onFinaleEnd` and repeats `finished`; with nothing moving it goes straight to that still. Under it,
 `CoverCanvas` owns the layers, and three things keep them off the main thread: `CoverArtWatch` reads a file, `CoverStills` draws the
 still a cover shows until it plays, and `CoverPlayers` builds the Lottie layers of one segment, which Core Animation then moves

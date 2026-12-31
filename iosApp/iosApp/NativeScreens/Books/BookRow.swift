@@ -10,8 +10,7 @@ struct BookRow: View {
     var isOpen = false
     let onEvent: (BooksUiEvent) -> Void
 
-    @ScaledMetric(relativeTo: .title3) private var statusColumnWidth: CGFloat = 28
-    private let coverWidth: CGFloat = 44
+    @State private var isCoverMissing = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -19,14 +18,7 @@ struct BookRow: View {
                 onEvent(BooksUiEventOnBookClick(book: book))
             } label: {
                 HStack(spacing: 12) {
-                    if let cover = book.cover {
-                        BookCover(book: book, cover: cover, place: .row, strings: strings)
-                            .frame(width: coverWidth)
-                    } else {
-                        BookStatusIcon(book: book, strings: strings)
-                            .font(.title3)
-                            .frame(width: statusColumnWidth)
-                    }
+                    BookPicture(book: book, place: .row, strings: strings, isCoverMissing: $isCoverMissing)
                     VStack(alignment: .leading, spacing: 6) {
                         strings.highlightedName(book.name, query: searchQuery)
                             .font(.headline)
@@ -121,7 +113,10 @@ struct BookCard: View {
     var isOpen = false
     let onEvent: (BooksUiEvent) -> Void
 
+    @State private var isCoverMissing = false
+
     private var isCompact: Bool { density == .gridDense }
+    private var showsCover: Bool { book.cover != nil && !isCoverMissing }
 
     private var contentPadding: CGFloat {
         switch density {
@@ -144,12 +139,7 @@ struct BookCard: View {
             onEvent(BooksUiEventOnBookClick(book: book))
         } label: {
             VStack(alignment: .leading, spacing: isCompact ? 6 : 10) {
-                if let cover = book.cover {
-                    BookCover(book: book, cover: cover, place: .card(density), strings: strings)
-                } else {
-                    BookStatusIcon(book: book, strings: strings)
-                        .font(isCompact ? .body : .title2)
-                }
+                BookPicture(book: book, place: .card(density), strings: strings, isCoverMissing: $isCoverMissing)
                 strings.highlightedName(book.name, query: searchQuery)
                     .font(nameFont)
                     .lineLimit(isCompact ? 1 : 2, reservesSpace: true)
@@ -182,13 +172,13 @@ struct BookCard: View {
                 .font(isCompact ? .body : .title3)
                 .background {
                     // The heart lies on the cover then, whose colors it can't be told from.
-                    if book.cover != nil {
+                    if showsCover {
                         Circle()
                             .fill(Color(uiColor: .systemBackground).opacity(0.85))
                             .padding(-5)
                     }
                 }
-                .padding(book.cover == nil ? min(contentPadding, 12) : contentPadding + 9)
+                .padding(showsCover ? contentPadding + 9 : min(contentPadding, 12))
         }
         .contextMenu {
             BookFavoriteMenuButton(book: book, strings: strings, onEvent: onEvent)

@@ -14,7 +14,7 @@ import AppKit
 final class CoverCanvas: PlatformView {
     struct Content: Equatable {
         let cover: CoverKey
-        /// The chapters read, from 0 to 1. A series' cover, which has no grey copy, is always in full color.
+        /// The chapters read, from 0 to 1; where the color rises from when the cover opens on its finale. A series' cover, which has no grey copy, is always in full color.
         let share: Double
         let playback: CoverPlayback
         /// False while the app's animations are off or the system asks for less motion.
@@ -33,7 +33,9 @@ final class CoverCanvas: PlatformView {
     private var artWatch: CoverArtWatch?
     /// Kept while the cover is in the window: it keeps the files it started with, even if newer ones come meanwhile.
     private var art: CoverArt?
+    /// The still on screen, and the one it should be: a drawing that ends after the cover moved on is ignored.
     private var stillRequest: CoverStills.Request?
+    private var wantedStill: CoverStills.Request?
     private var stillDrawing: DispatchWorkItem?
     /// The share drawn, which waits for the cover to be on screen before it follows the book's.
     private var drawnShare: Double?
@@ -173,6 +175,7 @@ final class CoverCanvas: PlatformView {
         stillDrawing?.cancel()
         stillDrawing = nil
         stillRequest = nil
+        wantedStill = nil
         drawnShare = nil
         hasFinaleEnded = false
         greyLayer.still = nil
@@ -189,6 +192,8 @@ final class CoverCanvas: PlatformView {
             return
         }
         refreshStill()
+        // Also without a size, where the screen shows its icon until there is a cover.
+        if stillRequest == nil, art == nil { watchArt() }
         let playback = wantedPlayback
         refreshShare()
         guard let playback else {
@@ -206,9 +211,11 @@ final class CoverCanvas: PlatformView {
             guard let self, content?.cover == cover, self.art == nil else { return }
             guard let art else {
                 if stillRequest == nil { onAvailable?(false) }
+                if content?.playback == .finale { endFinale() }
                 return
             }
             self.art = art
+            onAvailable?(true)
             artWatch?.cancel()
             resumeAwaitedArt()
             refresh()
@@ -226,6 +233,7 @@ final class CoverCanvas: PlatformView {
             // In steps, so a card that grows by a few points keeps its still.
             pixelWidth: Int((size.width * displayScale / 32).rounded(.up)) * 32
         )
+        wantedStill = request
         guard request != stillRequest else { return }
         if let kept = CoverStills.shared.keptStill(request) {
             show(kept, for: request)
@@ -242,7 +250,7 @@ final class CoverCanvas: PlatformView {
     }
 
     private func show(_ still: CoverStill, for request: CoverStills.Request) {
-        guard request.cover == content?.cover else { return }
+        guard request == wantedStill else { return }
         stillRequest = request
         greyLayer.still = still.grey
         coloredLayer.still = still.colored
@@ -252,19 +260,20 @@ final class CoverCanvas: PlatformView {
     // MARK: Color
 
     private func refreshShare() {
-        guard let content else { return }
+        guard let content, !bounds.isEmpty else { return }
         let isColored = isAlwaysColored || content.playback != .loop
         let share = isColored ? 1 : min(max(content.share, 0), 1)
-        guard share != drawnShare else { return }
-        guard let previous = drawnShare else {
-            drawnShare = share
+        if drawnShare == nil {
+            // A cover that opens on its finale raises the color from the share it was given.
+            let isRising = content.playback == .finale && content.isMoving && !isAlwaysColored
+            drawnShare = isRising ? min(max(content.share, 0), 1) : share
             layoutColor()
-            return
         }
+        guard let previous = drawnShare, share != previous else { return }
         // Off screen it waits, so a chapter read on another page raises the color on the way back.
         guard content.isShown || !content.isMoving else { return }
         drawnShare = share
-        guard content.isMoving, !bounds.isEmpty else {
+        guard content.isMoving else {
             layoutColor()
             return
         }
@@ -339,7 +348,7 @@ final class CoverCanvas: PlatformView {
     }
 
     private var needsGrey: Bool {
-        art?.hasGrey == true && (drawnShare ?? 0) < 1
+        art?.hasGrey == true && ((drawnShare ?? 0) < 1 || riseEnd > CACurrentMediaTime())
     }
 
     private func startLoop(_ art: CoverArt) async {

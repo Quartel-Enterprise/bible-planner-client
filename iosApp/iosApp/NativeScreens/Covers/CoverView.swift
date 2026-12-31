@@ -1,25 +1,25 @@
 import Shared
 import SwiftUI
 
-/// The illustrated cover of a book or of its series, filling the space it gets from the bottom up. `placeholder` stands
-/// where there is no cover to draw.
+/// The illustrated cover of a book or of its series, filling the space it gets from the bottom up. `onAvailable` tells
+/// whether there is one to draw, once it is known; until then, and without one, an empty tile shows.
 ///
 /// Decorative: the book's name beside it is what VoiceOver reads.
-struct CoverView<Placeholder: View>: View {
+struct CoverView: View {
     let cover: CoverKey
-    /// The chapters read, from 0 to 1. No meaning for a series, always in full color.
+    /// The chapters read, from 0 to 1. For a cover that opens on its finale, the share the color rises from. No meaning
+    /// for a series, always in full color.
     var share: Double = 1
     var playback = CoverPlayback.loop
     /// The app's own switch; the system's Reduce Motion is followed here.
     let isAnimated: Bool
     var onFinaleEnd: () -> Void = {}
-    @ViewBuilder let placeholder: Placeholder
+    var onAvailable: (Bool) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isPageCovered) private var isPageCovered
     @Environment(\.coverScroll) private var scroll
     @State private var isVisible = true
-    @State private var isMissing = false
 
     var body: some View {
         CoverCanvasView(
@@ -31,15 +31,10 @@ struct CoverView<Placeholder: View>: View {
                 isShown: isVisible && !isPageCovered
             ),
             scroll: scroll,
-            onAvailable: { isAvailable in
-                if isMissing == isAvailable { isMissing = !isAvailable }
-            },
+            onAvailable: onAvailable,
             onFinaleEnd: onFinaleEnd
         )
         .background(.fill.tertiary)
-        .overlay {
-            if isMissing { placeholder }
-        }
         .onScrollVisibilityChange(threshold: 0.1) { isVisible = $0 }
         .accessibilityHidden(true)
     }

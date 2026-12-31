@@ -6,6 +6,19 @@ enum BookCoverPlace {
     case row
     case card(BookLayoutKind)
 
+    fileprivate var isRow: Bool {
+        if case .row = self { return true }
+        return false
+    }
+
+    fileprivate var iconFont: Font {
+        switch self {
+        case .row: .title3
+        case .card(.gridDense): .body
+        case .card: .title2
+        }
+    }
+
     fileprivate var cornerRadius: CGFloat {
         switch self {
         case .row, .card(.gridDense): 6
@@ -33,49 +46,64 @@ extension EnvironmentValues {
     @Entry var areCoverAnimationsEnabled = false
 }
 
-/// The book's upright cover, as wide as the space it gets, or its status icon where there is no cover to draw.
-struct BookCover: View {
+/// The book's upright cover, or its status icon where there is no cover to draw: the covers are off, or their files
+/// aren't on the device yet.
+struct BookPicture: View {
     let book: BookPresentationModel
-    let cover: BookCoverPresentationModel
     let place: BookCoverPlace
     let strings: BooksText
+    /// Also read by the card, which lays its heart on the cover.
+    @Binding var isCoverMissing: Bool
 
+    @ScaledMetric(relativeTo: .title3) private var rowIconWidth: CGFloat = 28
+    private let rowCoverWidth: CGFloat = 44
     @Environment(\.areCoverAnimationsEnabled) private var areAnimationsEnabled
 
     var body: some View {
+        if let cover = book.cover, !isCoverMissing {
+            coverView(cover)
+                .aspectRatio(CoverKind.book.canvasSize, contentMode: .fit)
+                .frame(width: place.isRow ? rowCoverWidth : nil)
+                .clipShape(RoundedRectangle(cornerRadius: place.cornerRadius, style: .continuous))
+                .overlay(alignment: .bottomTrailing) {
+                    if cover.isCheckVisible { check }
+                }
+                .animation(.spring(duration: 0.4), value: cover.isCheckVisible)
+        } else {
+            Image(systemName: strings.statusSymbol(isCompleted: book.isCompleted))
+                .foregroundStyle(Color.accentColor)
+                .accessibilityHidden(true)
+                .font(place.iconFont)
+                .frame(width: place.isRow ? rowIconWidth : nil)
+                .background {
+                    // Waits for the files, which may come while the list shows.
+                    if let cover = book.cover {
+                        coverView(cover)
+                            .frame(width: 0, height: 0)
+                    }
+                }
+        }
+    }
+
+    private func coverView(_ cover: BookCoverPresentationModel) -> some View {
         CoverView(
             cover: CoverKey(book: book.id, kind: .book),
             share: Double(cover.readShare),
             playback: cover.isFinaleVisible ? .finished : .loop,
-            isAnimated: areAnimationsEnabled && place.isWorthMoving
-        ) {
-            BookStatusIcon(book: book, strings: strings)
-        }
-        .aspectRatio(CoverKind.book.canvasSize, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: place.cornerRadius, style: .continuous))
-        .overlay(alignment: .bottomTrailing) {
-            if cover.isCheckVisible {
-                Image(systemName: "checkmark.circle.fill")
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, Color.accentColor)
-                    .font(place.checkFont)
-                    .padding(3)
-                    .accessibilityHidden(true)
-                    .transition(.scale.combined(with: .opacity))
+            isAnimated: areAnimationsEnabled && place.isWorthMoving,
+            onAvailable: { isAvailable in
+                if isCoverMissing == isAvailable { isCoverMissing = !isAvailable }
             }
-        }
-        .animation(.spring(duration: 0.4), value: cover.isCheckVisible)
+        )
     }
-}
 
-/// Whether the book is read, where it has no cover.
-struct BookStatusIcon: View {
-    let book: BookPresentationModel
-    let strings: BooksText
-
-    var body: some View {
-        Image(systemName: strings.statusSymbol(isCompleted: book.isCompleted))
-            .foregroundStyle(Color.accentColor)
+    private var check: some View {
+        Image(systemName: "checkmark.circle.fill")
+            .symbolRenderingMode(.palette)
+            .foregroundStyle(.white, Color.accentColor)
+            .font(place.checkFont)
+            .padding(3)
             .accessibilityHidden(true)
+            .transition(.scale.combined(with: .opacity))
     }
 }
