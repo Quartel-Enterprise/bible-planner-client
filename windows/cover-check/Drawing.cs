@@ -30,6 +30,17 @@ internal static class Drawing
     /// <summary>The wide cover: over the ground, a sky in the top quarter, which is what goes when it is cut.</summary>
     public static readonly Rgb Sky = new(224, 128, 32);
 
+    /// <summary>
+    /// In the series' block, and in the triangle it becomes and in the corner the block would have beside it. In the window's
+    /// pixels, where its drawing, 640 wide, shows <see cref="Width"/> wide.
+    /// </summary>
+    public static readonly (int X, int Y) SeriesBlockPlace = (55, 65);
+    public static readonly (int X, int Y) SeriesTrianglePlace = (325, 85);
+    public static readonly (int X, int Y) SeriesNoCornerPlace = (368, 45);
+
+    private const int BookFrames = 600;
+    private const int SeriesFrames = 240;
+
     public static string Create(bool isGrey)
     {
         double[] Color(Rgb color) => ColorOf(color, isGrey);
@@ -48,6 +59,7 @@ internal static class Drawing
         return Write(
             Width,
             Height,
+            BookFrames,
             Layer(1, 240, origin, [Box(250, 0, 150, 150), Fill(Still(Color(Finale)))], mask),
             Layer(2, 0, origin, form),
             Layer(3, 0, crossing, [Box(0, 150, 20, 320), Fill(Still(Color(Bar)))]),
@@ -64,9 +76,31 @@ internal static class Drawing
         return Write(
             width,
             height,
+            BookFrames,
             Layer(1, 0, crossing, [Box(0, 380, 20, 100), Fill(Bar)]),
             Layer(2, 0, origin, [Box(0, 0, width, height / 4), Fill(Sky)]),
             Layer(3, 0, origin, [Box(0, 0, width, height), Fill(Ground)]));
+    }
+
+    /// <summary>
+    /// A series' cover, in a file as long as its loop: a block that changes its form through its keyframes, on the left until
+    /// the middle, a triangle on the right near the end and back at it.
+    /// </summary>
+    public static string CreateSeries()
+    {
+        var origin = Still(new[] { 0, 0, 0 });
+        var crossing = Moving((0, new[] { 160, 0, 0 }), (120, new[] { 400, 0, 0 }), (SeriesFrames, new[] { 160, 0, 0 }));
+        var block = Square(40, 60, 100);
+        // As many corners as the block, two of them in the same place.
+        var triangle = Corners([500, 60], [600, 160], [500, 160], [500, 160]);
+        var form = Moving((0, new[] { block }), (120, new[] { block }), (200, new[] { triangle }), (220, new[] { triangle }), (SeriesFrames, new[] { block }));
+        return Write(
+            640,
+            360,
+            SeriesFrames,
+            Layer(1, 0, crossing, [Box(0, 260, 20, 100), Fill(Still(ColorOf(Bar, isGrey: false)))]),
+            Layer(2, 0, origin, [new { ty = "sh", ks = form }, Fill(Still(ColorOf(FirstForm, isGrey: false)))]),
+            Layer(3, 0, origin, [Box(0, 0, 640, 360), Fill(Still(ColorOf(Ground, isGrey: false)))]));
     }
 
     private static double[] ColorOf(Rgb color, bool isGrey)
@@ -77,13 +111,13 @@ internal static class Drawing
 
     private static object Fill(object color) => new { ty = "fl", o = Still(100), r = 1, c = color };
 
-    private static string Write(int width, int height, params object[] layers) =>
+    private static string Write(int width, int height, int frames, params object[] layers) =>
         JsonSerializer.Serialize(new
         {
             v = "5.7.0",
             fr = 30,
             ip = 0,
-            op = 600,
+            op = frames,
             w = width,
             h = height,
             nm = "check",
@@ -94,7 +128,7 @@ internal static class Drawing
                 new { tm = 0, cm = "loop", dr = 240 },
                 new { tm = 240, cm = "finale", dr = 120 },
                 new { tm = 360, cm = "finished", dr = 240 },
-            },
+            }.Where(marker => marker.tm < frames),
             layers,
         });
 
@@ -120,10 +154,12 @@ internal static class Drawing
         r = Still(0),
     };
 
-    private static object Square(int left, int top, int side)
+    private static object Square(int left, int top, int side) =>
+        Corners([left, top], [left + side, top], [left + side, top + side], [left, top + side]);
+
+    private static object Corners(params int[][] corners)
     {
-        int[][] straight = [[0, 0], [0, 0], [0, 0], [0, 0]];
-        int[][] corners = [[left, top], [left + side, top], [left + side, top + side], [left, top + side]];
+        int[][] straight = [.. corners.Select(_ => new[] { 0, 0 })];
         return new { c = true, i = straight, o = straight, v = corners };
     }
 

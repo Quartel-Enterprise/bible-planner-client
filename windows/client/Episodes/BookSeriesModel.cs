@@ -14,6 +14,7 @@ public sealed class BookSeriesModel(Func<object, Task> send) : Observable
     private string _details = "";
     private string _continueText = "";
     private string? _imageUrl;
+    private string _coverBook = "";
     private double _progress;
 
     public bool IsShown { get => _isShown; private set => Set(ref _isShown, value); }
@@ -31,6 +32,9 @@ public sealed class BookSeriesModel(Func<object, Task> send) : Observable
     public string ContinueText { get => _continueText; private set => Set(ref _continueText, value); }
 
     public string? ImageUrl { get => _imageUrl; private set => Set(ref _imageUrl, value); }
+
+    /// <summary>The book whose animated cover goes over the picture, or empty where only the picture shows.</summary>
+    public string CoverBook { get => _coverBook; private set => Set(ref _coverBook, value); }
 
     /// <summary>From 0 to 100.</summary>
     public double Progress { get => _progress; private set => Set(ref _progress, value); }
@@ -61,6 +65,9 @@ public sealed class BookSeriesModel(Func<object, Task> send) : Observable
         CanOpen = state.Loaded is not null;
         IsStarting = state.Loaded?.IsStarting == true;
         ImageUrl = state.Loaded?.ImageUrl;
+        CoverBook = state.Loaded is { } drawn
+            ? SeriesCover.BookOf(drawn.BookId, drawn.ImageUrl, drawn.AreCoverAnimationsEnabled)
+            : "";
         Progress = state.Loaded?.Percent ?? 0;
         Title = state.Loaded is { } counted
             ? strings.GetPlural("book_details_episodes_series", counted.EpisodeCount)

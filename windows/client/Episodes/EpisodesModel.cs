@@ -234,7 +234,7 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
         for (var i = 0; i < sections.Length; i++)
         {
             var (key, series) = sections[i];
-            Sections[i].Update(key == SortedKey ? "" : texts.BookGroupTitle(key), series, texts);
+            Sections[i].Update(key == SortedKey ? "" : texts.BookGroupTitle(key), series, state.AreCoverAnimationsEnabled, texts);
         }
         IsEmpty = sections.Length == 0 && state.Episodes.Count == 0 && state.ReferenceNotice is null;
     }

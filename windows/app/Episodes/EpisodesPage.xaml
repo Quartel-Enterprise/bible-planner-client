@@ -34,6 +34,7 @@
                             Width="112"
                             Height="63"
                             Address="{x:Bind ImageUrl, Mode=OneWay}"
+                            CoverBook="{x:Bind CoverBook, Mode=OneWay}"
                             Opacity="{x:Bind app:Visible.FadeWhen(IsComingSoon), Mode=OneWay}" />
                         <StackPanel
                             Grid.Column="1"

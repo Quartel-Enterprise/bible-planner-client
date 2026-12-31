@@ -1,3 +1,4 @@
+using BiblePlanner.App.Covers;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Episodes;
@@ -8,7 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 namespace BiblePlanner.App.Episodes;
 
 /// <summary>A series: how much of it was heard and its episodes, each to play, download or mark.</summary>
-public sealed partial class SeriesPage : UserControl, IRoutePage
+public sealed partial class SeriesPage : UserControl, IRoutePage, ICoverHost
 {
     private readonly PageDialogs _own;
     private readonly Action<AppNotice> _showNotice;
@@ -19,6 +20,7 @@ public sealed partial class SeriesPage : UserControl, IRoutePage
     {
         (_own, _showNotice, _texts) = (new PageDialogs(dialogs), showNotice, texts);
         Model = new SeriesPageModel(send);
+        Covers = new CoverStage(this);
         InitializeComponent();
         ApplyTexts(texts);
         Failure.RetryClicked += async () => await Model.RetryAsync();
@@ -26,12 +28,17 @@ public sealed partial class SeriesPage : UserControl, IRoutePage
         {
             if (change.PropertyName == nameof(Model.CelebratedCount)) Celebrate();
             if (change.PropertyName == nameof(Model.Downloads)) _downloads?.Update();
+            // Behind a failure it would keep its files, and go on moving.
+            if (change.PropertyName == nameof(Model.IsLoaded)) Covers.CanMove = Model.IsLoaded;
         };
         // Finished while another page was over it, it waits for this one to be back in view.
         RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => Celebrate());
     }
 
     public SeriesPageModel Model { get; }
+
+    /// <summary>They may move while the page shows its content: the model already leaves out the ones that may not.</summary>
+    public CoverStage Covers { get; }
 
     public void ApplyTexts(AppTexts texts)
     {

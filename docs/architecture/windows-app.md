@@ -305,10 +305,17 @@ to its top first. The cover takes no clicks, so what plays the finale again is a
 under the cover, and over the cover in the dialog. It is only there once the finale was seen, or its name would give it away
 to Narrator. A cover outside a page, as in a dialog, goes in a `CoverFrame`.
 
+A series' cover goes over the picture the series already has, inside `EpisodePicture`, in the Episodes tab, on the series'
+page and on its card on the book's page. The two start on the same drawing, so the picture stays under it: it shows until the
+cover is drawn and wherever it may not move. The models say which one moves (`CoverBook`, empty for none), so an episode's picture,
+or a page with the switch off, has no `CoverView` at all. It asks for its files only while it may move, Windows' own setting
+included: standing still it would show what is already there.
+
 `windows/cover-check` puts the control in a window and looks at the pixels: the grey and the colors, both copies on the same
-picture, the finale and what it hides before, Windows' animations off, the wide one as it folds, and the files let go far from the screen. It draws an
-invented cover (`Drawing.cs`), since the real ones can't be in this repository. It changes Windows' settings, so only CI runs it, through
-`run.ps1`, and keeps the picture of every step when one is wrong. A new segment or property of the control gets its step there.
+picture, the finale and what it hides before, Windows' animations off, the wide one as it folds, a series' one over its
+picture, and the files let go far from the screen. It draws an invented cover (`Drawing.cs`), since the real ones can't be in
+this repository. It changes Windows' settings, so only CI runs it, through `run.ps1`, and keeps the picture of every step when
+one is wrong. A new segment or property of the control gets its step there.
 
 ### The first reading
 

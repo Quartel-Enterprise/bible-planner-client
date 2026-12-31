@@ -1,5 +1,7 @@
+using BiblePlanner.App.Covers;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
+using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Episodes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -9,7 +11,7 @@ using Microsoft.UI.Xaml.Input;
 namespace BiblePlanner.App.Episodes;
 
 /// <summary>The Episodes screen: what to go on hearing, above the series of every book or the ones a search found.</summary>
-public sealed partial class EpisodesPage : UserControl
+public sealed partial class EpisodesPage : UserControl, ICoverHost
 {
     private readonly MenuReporter _filterMenu;
     private readonly MenuReporter _sortMenu;
@@ -19,6 +21,7 @@ public sealed partial class EpisodesPage : UserControl
     public EpisodesPage()
     {
         Model = new EpisodesModel(screenEvent => _send(screenEvent));
+        Covers = new CoverStage(this);
         InitializeComponent();
         _filterMenu = new MenuReporter(FilterButton.Flyout, () => Model.OpenFiltersAsync(), () => Model.DismissFiltersAsync());
         _sortMenu = new MenuReporter(SortButton.Flyout, () => Model.OpenSortAsync(), () => Model.DismissSortAsync());
@@ -36,6 +39,8 @@ public sealed partial class EpisodesPage : UserControl
         {
             // Not while the box has the same text, which setting it again would move the cursor of.
             if (change.PropertyName == nameof(Model.Search) && SearchBox.Text != Model.Search) SearchBox.Text = Model.Search;
+            // Behind a failure they would keep their files, and go on moving.
+            if (change.PropertyName == nameof(Model.IsLoaded)) Covers.CanMove = Model.IsLoaded;
         };
     }
 
@@ -44,12 +49,16 @@ public sealed partial class EpisodesPage : UserControl
 
     public EpisodesModel Model { get; }
 
+    /// <summary>They may move while the page shows its content: the model already leaves out the ones that may not.</summary>
+    public CoverStage Covers { get; }
+
     private AppTexts? Texts { get; set; }
 
     /// <summary>Points the page at an open screen of the shared code, again after a restart.</summary>
-    public EpisodesModel Connect(Func<object, Task> send)
+    public EpisodesModel Connect(BridgeClient bridge, Func<object, Task> send)
     {
         _send = send;
+        Covers.Bridge = bridge;
         Model.Reset();
         return Model;
     }

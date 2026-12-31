@@ -400,7 +400,9 @@ public sealed partial class CoverView : Panel
 
     private void Update()
     {
-        if (!IsNear || Book == "" || _stage is not { Bridge: { } bridge })
+        // A series' cover standing still is the picture its page already has, which isn't worth the files.
+        var isWanted = Kind != CoverKind.SERIES || _stage is { Moves: true };
+        if (!IsNear || Book == "" || !isWanted || _stage is not { Bridge: { } bridge })
         {
             Release();
             return;

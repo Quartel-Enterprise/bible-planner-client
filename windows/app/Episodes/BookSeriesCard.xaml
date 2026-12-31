@@ -37,7 +37,8 @@
                         x:Name="Picture"
                         Width="112"
                         Height="63"
-                        Address="{x:Bind Model.ImageUrl, Mode=OneWay}" />
+                        Address="{x:Bind Model.ImageUrl, Mode=OneWay}"
+                        CoverBook="{x:Bind Model.CoverBook, Mode=OneWay}" />
                     <StackPanel
                         Grid.Column="1"
                         VerticalAlignment="Center"

@@ -94,6 +94,44 @@ public sealed class EpisodesModelTests
         Assert.Equal(NameSortOrder.AlphabeticalDescending, _model.SortOrder);
     }
 
+    [Theory]
+    [InlineData(true, "https://example.com/gen.webp", false, "GEN")]
+    [InlineData(false, "https://example.com/gen.webp", false, "")]
+    [InlineData(true, null, false, "")]
+    [InlineData(true, "https://example.com/gen.webp", true, "")]
+    public void Animates_the_cover_of_a_series_out_with_a_picture(bool isEnabled, string? imageUrl, bool isComingSoon, string coverBook)
+    {
+        var series = Genesis with { ImageUrl = imageUrl, IsComingSoon = isComingSoon };
+        Show(Series with { Groups = [new("pentateuch", [series])], AreCoverAnimationsEnabled = isEnabled });
+
+        var card = Assert.Single(_model.Sections[0].Series);
+        Assert.Equal((coverBook, imageUrl), (card.CoverBook, card.ImageUrl));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Starts_and_stops_the_covers_on_the_cards_already_there(bool isSorted)
+    {
+        var still = isSorted
+            ? Series with { Groups = [], SortedSeries = [Genesis, Obadiah], SortOrder = NameSortOrder.AlphabeticalAscending }
+            : Series;
+        Show(still);
+        var card = _model.Sections[0].Series[0];
+        List<string> covers = [];
+        card.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(card.CoverBook)) covers.Add(card.CoverBook);
+        };
+
+        Show(still with { AreCoverAnimationsEnabled = true });
+        Show(still);
+
+        Assert.Equal(["GEN", ""], covers);
+        Assert.Same(card, _model.Sections[0].Series[0]);
+        Assert.Equal(Genesis.ImageUrl, card.ImageUrl);
+    }
+
     [Fact]
     public async Task Goes_back_to_the_order_of_the_Bible_by_picking_the_one_in_use_again()
     {

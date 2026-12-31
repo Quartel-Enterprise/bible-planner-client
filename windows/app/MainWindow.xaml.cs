@@ -487,7 +487,7 @@ public sealed partial class MainWindow : Window
         _episodesScreen = OpenTab<EpisodesState>(
             bridge,
             "episodes",
-            send => EpisodesPage.Connect(send).Update,
+            send => EpisodesPage.Connect(bridge, send).Update,
             action => EpisodesPage.Handle(action.Deserialize<EpisodeNotice>(BridgeJson.Options)!));
     }
 
@@ -720,7 +720,7 @@ public sealed partial class MainWindow : Window
         (_remindersScreen, _reminders, _audioScreen, _storeScreen) = (null, null, null, null);
         _audio.Stop();
         // Their files came from it.
-        BooksPage.Covers.Bridge = null;
+        (BooksPage.Covers.Bridge, EpisodesPage.Covers.Bridge) = (null, null);
         // Nothing plays without the process.
         MiniPlayer.Model.Connect(_ => Task.CompletedTask);
         EpisodeBar.Model.Connect(_ => Task.CompletedTask);

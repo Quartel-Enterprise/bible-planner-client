@@ -5,6 +5,17 @@ namespace BiblePlanner.Client.Tests;
 
 public sealed class BookSeriesModelTests
 {
+    private static readonly LoadedBookSeriesState Genesis = new(
+        "GEN",
+        ImageUrl: "https://example.com/gen.webp",
+        AreCoverAnimationsEnabled: true,
+        FinishedCount: 1,
+        EpisodeCount: 4,
+        Percent: 25,
+        IsFinished: false,
+        ContinueAction: null,
+        IsStarting: false);
+
     private readonly Recorder _recorder = new();
     private readonly BookSeriesModel _model;
 
@@ -51,4 +62,46 @@ public sealed class BookSeriesModelTests
         Assert.Equal((true, true, "Continue · Ep. 2", 25), (_model.CanOpen, _model.IsStarting, _model.ContinueText, _model.Progress));
         Assert.Equal(["""{"type":"open"}""", """{"type":"continue"}"""], _recorder.Sent);
     }
+
+    [Theory]
+    [InlineData(true, "https://example.com/gen.webp", "GEN")]
+    [InlineData(false, "https://example.com/gen.webp", "")]
+    [InlineData(true, null, "")]
+    public void Animates_the_cover_of_a_series_with_a_picture(bool isEnabled, string? imageUrl, string coverBook)
+    {
+        Show(Genesis with { ImageUrl = imageUrl, AreCoverAnimationsEnabled = isEnabled });
+
+        Assert.Equal((coverBook, imageUrl), (_model.CoverBook, _model.ImageUrl));
+    }
+
+    [Fact]
+    public void Starts_and_stops_the_cover_as_the_switch_changes()
+    {
+        var still = Genesis with { AreCoverAnimationsEnabled = false };
+        List<string> covers = [];
+        _model.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(_model.CoverBook)) covers.Add(_model.CoverBook);
+        };
+
+        Show(still);
+        Show(Genesis);
+        Show(still);
+
+        Assert.Equal(["GEN", ""], covers);
+        Assert.Equal(still.ImageUrl, _model.ImageUrl);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Takes_the_cover_away_with_the_series(bool isComingSoon)
+    {
+        Show(Genesis);
+        _model.Update(new BookSeriesState(true, isComingSoon, null));
+
+        Assert.Equal("", _model.CoverBook);
+    }
+
+    private void Show(LoadedBookSeriesState series) => _model.Update(new BookSeriesState(true, false, series));
 }
