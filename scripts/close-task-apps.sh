@@ -2,7 +2,8 @@
 
 # Quits the Mac apps that were launched from a build of this checkout: every running process whose
 # executable sits in an app bundle under the checkout's folder (the macOS app built into
-# iosApp/build/DerivedData, say). An agent that launches the app to look at a screen leaves it in the
+# iosApp/build/DerivedData, say, or the copies of it that scripts/mac-app-driver/mac.sh makes in
+# iosApp/build/mac-app-driver). An agent that launches the app to look at a screen leaves it in the
 # Dock, and several sessions working at once fill the Dock with copies nobody is using.
 #
 # Usage: scripts/close-task-apps.sh [--all] [--dry-run]

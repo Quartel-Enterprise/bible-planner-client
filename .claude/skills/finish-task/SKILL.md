@@ -90,6 +90,15 @@ checkout is on `main`):
 (cd <task checkout> && if [ -x scripts/close-task-apps.sh ]; then ./scripts/close-task-apps.sh; else <main checkout>/scripts/close-task-apps.sh; fi)
 ```
 
+A task that drove the Mac app ([docs/mac-app-driver.md](../../../docs/mac-app-driver.md)) also left its copies'
+preferences in `~/Library/Preferences`, the one thing the driver keeps outside the checkout. Delete them, with the
+copies, from inside the task's checkout too; a task that never used the driver has nothing to delete, and one
+branched before the script existed doesn't have it:
+
+```bash
+(cd <task checkout> && if [ -x scripts/mac-app-driver/mac.sh ]; then scripts/mac-app-driver/mac.sh clean; fi)
+```
+
 **Worktree mode:**
 
 ```bash
