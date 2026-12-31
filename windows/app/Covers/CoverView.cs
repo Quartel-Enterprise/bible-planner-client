@@ -66,6 +66,8 @@ public sealed partial class CoverView : Panel
     private readonly RectangleClip _corners;
     // How long the loop is playing, which the player doesn't say.
     private readonly Stopwatch _clock = new();
+    // Until the edge of the colors is where it goes.
+    private Task _rise = Task.CompletedTask;
     private CoverStage? _stage;
     private CoverFeed? _feed;
     private CoverState? _files;
@@ -137,9 +139,11 @@ public sealed partial class CoverView : Panel
             {
                 // From the same picture as the grey one, which stays under it until it is covered.
                 if (!before.NeedsColors) _colored.Player.SetProgress(before.Segment.From);
-                await RiseAsync(before.ColoredShare, 1);
-                if (version != _version) return;
+                Rise(before.ColoredShare, 1);
             }
+            // Also one a chapter just marked had started.
+            await _rise;
+            if (version != _version) return;
             _grey.Unload();
             var loop = CoverSegment.Loop(Kind);
             if (before.Segment == loop)
@@ -296,8 +300,9 @@ public sealed partial class CoverView : Panel
         var hasNewLayer = isGreyNew && _grey.IsLoaded || isColoredNew && _colored.IsLoaded;
         if (hasNewLayer || before?.Segment != picture.Segment || before?.IsMoving != picture.IsMoving) Play(picture);
         PauseUnlessInView();
-        if (before is { } last && stage.Moves) await RiseAsync(last.ColoredShare, picture.ColoredShare);
+        if (before is { } last && stage.Moves) Rise(last.ColoredShare, picture.ColoredShare);
         else PlaceEdge(picture.ColoredShare);
+        await _rise;
         // All covered: one drawing less to move.
         if (version == _version && !picture.NeedsGrey) _grey.Unload();
     }
@@ -323,7 +328,7 @@ public sealed partial class CoverView : Panel
         else _clock.Stop();
     }
 
-    private async Task RiseAsync(double from, double to)
+    private void Rise(double from, double to)
     {
         if (from == to) return;
         var length = CoverPicture.RiseBetween(from, to);
@@ -331,7 +336,7 @@ public sealed partial class CoverView : Panel
         rise.InsertKeyFrame(1, InsetOf(to));
         rise.Duration = length;
         _edge.StartAnimation(nameof(InsetClip.TopInset), rise);
-        await Task.Delay(length);
+        _rise = Task.Delay(length);
     }
 
     private void PlaceEdge(double share)

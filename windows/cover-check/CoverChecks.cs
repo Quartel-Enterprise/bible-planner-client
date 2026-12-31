@@ -78,7 +78,13 @@ internal sealed partial class CoverChecks(string folder)
         await Task.Delay(500);
         await ExpectStillAsync("It moves again with them on", isStill: false);
 
+        // As marking the last chapter does.
+        cover.ReadShare = 1;
+        await Task.Delay(100);
         var finale = cover.PlayFinaleAsync();
+        await Task.Delay(100);
+        var rising = WindowPicture.Take(Handle);
+        Tell("The grey copy stays under the colors while they rise", GroundAt(rising, 10).IsLike(Drawing.Ground.Grey), rising);
         await ExpectAsync("The colors reach the top before the finale", picture =>
             GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground) && !picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale));
         await ExpectAsync("The finale plays", picture => picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale));
