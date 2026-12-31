@@ -53,6 +53,15 @@ describe('ProfileContent', () => {
       expect(photo.getAttribute('src')).toBe('https://example.com/ana.png')
     })
 
+    it('draws the account still loading as shapes that stay still when the reader asked for less motion', () => {
+      renderContent(aProfile({ account: anAccount({ status: 'loading' }) }))
+
+      const pulsing = [...document.querySelectorAll('.animate-pulse')]
+      expect(pulsing).toHaveLength(3)
+      for (const shape of pulsing) expect(shape.classList.contains('motion-reduce:animate-none')).toBe(true)
+      expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
+    })
+
     it('explains a failed sign in without a sign in button', () => {
       renderContent(aProfile({ account: anAccount({ status: 'error' }) }))
 

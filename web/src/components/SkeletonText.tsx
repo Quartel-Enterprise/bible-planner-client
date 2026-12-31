@@ -1,6 +1,10 @@
+import { SkeletonBlock } from '@/components/SkeletonBlock'
 import { cn } from '@/lib/utils'
 
-/** A placeholder bar for text that is still loading, hidden from screen readers. */
+/**
+ * A placeholder bar for text that is still loading: a skeleton block the size of a line of text, which may sit where
+ * the text does. className gives it another size or shape.
+ */
 export function SkeletonText({ className }: { className?: string }) {
-  return <span aria-hidden className={cn('block h-3.5 animate-pulse rounded bg-muted', className)} />
+  return <SkeletonBlock as="span" className={cn('h-3.5 rounded', className)} />
 }

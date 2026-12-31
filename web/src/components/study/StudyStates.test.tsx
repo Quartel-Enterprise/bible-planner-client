@@ -42,10 +42,13 @@ describe('StudyHeroState', () => {
     expect(button.getAttribute('aria-busy')).toBe('true')
   })
 
-  it('shows a placeholder badge while the quota loads', () => {
+  it('shows a placeholder badge while the quota loads, still when the reader asked for less motion', () => {
     render(<StudyHeroState hero={aHero({ badge: 'loading' })} title="Daily study" hints={hints} onClick={vi.fn()} />)
 
     expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy()
+    const pulsing = [...document.querySelectorAll('.animate-pulse')]
+    expect(pulsing).toHaveLength(1)
+    for (const shape of pulsing) expect(shape.classList.contains('motion-reduce:animate-none')).toBe(true)
   })
 })
 
