@@ -61,3 +61,22 @@ export const stepScript = (text, name) => {
   }
   return script.join("\n");
 };
+
+/** One of GitHub's filter patterns: a `**` and a slash is any folders or none, `**` anything, `*` anything but a slash. */
+const matcher = (pattern) => {
+  const wildcards = { "**/": "(?:.*/)?", "**": ".*", "*": "[^/]*" };
+  const source = pattern.replace(/\*\*\/|\*\*|\*|[.+?^${}()|[\]\\]/g, (token) => wildcards[token] ?? `\\${token}`);
+  return new RegExp(`^${source}$`);
+};
+
+/** The `paths` or `paths-ignore` filter of the workflow's event: its patterns, and whether a change to these files starts it. */
+export const pathFilter = (text, event) => {
+  const [, block] = text.match(new RegExp(`^  ${event}:\\n((?: {4}.*\\n)+)`, "m")) ?? [];
+  const [, kind, list] = block?.match(/^ {4}(paths(?:-ignore)?):\n((?: {6}.*\n)+)/m) ?? [];
+  assert.ok(list, `${event} has a filter`);
+  const patterns = [...list.matchAll(/^ {6}- '(.*)'$/gm)].map(([, pattern]) => pattern);
+  const rules = patterns.map((pattern) => ({ negative: pattern.startsWith("!"), regExp: matcher(pattern.replace(/^!/, "")) }));
+  // The last pattern that matches a file decides.
+  const matches = (file) => rules.reduce((matched, { negative, regExp }) => (regExp.test(file) ? !negative : matched), false);
+  return { patterns, starts: (files) => files.some((file) => matches(file) === (kind === "paths")) };
+};

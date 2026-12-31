@@ -21,8 +21,17 @@ on:
       - 'feature/**'
       - 'build-logic/**'
       - '**/*.gradle.kts'
+      # But not the scripts of modules this app isn't built from. See docs/ci.md, "Build scripts of other apps"
+      - '!android/**/*.gradle.kts'
+      - '!androidApp/**/*.gradle.kts'
+      - '!wearApp/**/*.gradle.kts'
+      - '!watchShared/**/*.gradle.kts'
+      - '!tools/**/*.gradle.kts'
+      - '!windows/**/*.gradle.kts'
       - 'gradle.properties'
       - 'gradle/**'
+      # The app's version
+      - 'version.xcconfig'
       - '!**/*.md'
   push:
     branches:
@@ -38,8 +47,17 @@ on:
       - 'feature/**'
       - 'build-logic/**'
       - '**/*.gradle.kts'
+      # But not the scripts of modules this app isn't built from. See docs/ci.md, "Build scripts of other apps"
+      - '!android/**/*.gradle.kts'
+      - '!androidApp/**/*.gradle.kts'
+      - '!wearApp/**/*.gradle.kts'
+      - '!watchShared/**/*.gradle.kts'
+      - '!tools/**/*.gradle.kts'
+      - '!windows/**/*.gradle.kts'
       - 'gradle.properties'
       - 'gradle/**'
+      # The app's version
+      - 'version.xcconfig'
       - '!**/*.md'
 
 permissions:

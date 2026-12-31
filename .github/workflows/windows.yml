@@ -19,11 +19,23 @@ on:
       # Its texts are the Windows app's too
       - 'android/feature/*/src/main/res/values*/strings.xml'
       - 'android/designsystem/src/main/res/values*/strings.xml'
+      - 'androidApp/src/main/res/values*/strings.xml'
       - 'android/designsystem/src/main/res/font/**'
       - 'build-logic/**'
       - '**/*.gradle.kts'
+      # But not the scripts of modules this app isn't built from. See docs/ci.md, "Build scripts of other apps"
+      - '!android/**/*.gradle.kts'
+      - '!androidApp/**/*.gradle.kts'
+      - '!wearApp/**/*.gradle.kts'
+      - '!watchShared/**/*.gradle.kts'
+      - '!tools/**/*.gradle.kts'
+      - '!webBridge/**/*.gradle.kts'
       - 'gradle.properties'
       - 'gradle/**'
+      # The store listing's languages, which the client's tests hold windows/store-listing to
+      - 'scripts/store-screenshots/locales.tsv'
+      # The app's version
+      - 'version.xcconfig'
       - '!**/*.md'
   push:
     branches:
@@ -38,11 +50,23 @@ on:
       # Its texts are the Windows app's too
       - 'android/feature/*/src/main/res/values*/strings.xml'
       - 'android/designsystem/src/main/res/values*/strings.xml'
+      - 'androidApp/src/main/res/values*/strings.xml'
       - 'android/designsystem/src/main/res/font/**'
       - 'build-logic/**'
       - '**/*.gradle.kts'
+      # But not the scripts of modules this app isn't built from. See docs/ci.md, "Build scripts of other apps"
+      - '!android/**/*.gradle.kts'
+      - '!androidApp/**/*.gradle.kts'
+      - '!wearApp/**/*.gradle.kts'
+      - '!watchShared/**/*.gradle.kts'
+      - '!tools/**/*.gradle.kts'
+      - '!webBridge/**/*.gradle.kts'
       - 'gradle.properties'
       - 'gradle/**'
+      # The store listing's languages, which the client's tests hold windows/store-listing to
+      - 'scripts/store-screenshots/locales.tsv'
+      # The app's version
+      - 'version.xcconfig'
       - '!**/*.md'
 
 permissions:

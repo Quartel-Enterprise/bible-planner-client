@@ -863,6 +863,38 @@ requests' runs since `macos-app` gained its tests step, at 16:28 UTC of 2026-12-
 runner-minutes), the three levels save 4% of the minutes: the five runs of two web-only pull
 requests ask for no Mac, and 36 `macos-app` jobs skip the tests.
 
+## What build-and-test leaves out
+
+`build-and-test` has no list of what starts it, only of what doesn't (`paths-ignore`): the documentation, the store
+texts and the release notes' fragments, and the code of the apps none of its jobs builds or reads. Those are
+`iosApp/`, `web/` and the C# side of `windows/` (`app/`, `client/`, `client.tests/`, `store-listing/`). `web` and
+`windows` check the last two, and `ios-app` the first (see [When it runs](#when-it-runs)). A change to one of them
+next to any other file still runs all of it. Of the 391 commits of `main` from 2026-12-05 to 2026-12-30 that
+started it, one per pull request, 59 changed nothing else. A pull request's run takes about 14 minutes.
+
+`windows/bridge/` and `windows/contract/` are not in the list: `jvmTest` runs the bridge's tests, which read the
+contract. Before a Kotlin test, a Gradle script or a script `store-art-scripts` tests starts reading a file of an
+ignored folder, take that folder out of the list, or a change to the file alone would skip the test.
+
+GitHub doesn't say whether its filter sees the path a file was moved from, so a pull request that only moves a file
+out of a module into one of those folders may not start the workflow.
+
+The tests of these filters and of `web` and `windows`' (`node --test scripts/ci/workflow-path-filters.test.mjs`, in
+the `store-art-scripts` job) hold what each one starts on, and that `pull_request` and `push` list the same patterns:
+add a case when a build starts reading a file outside its folder.
+
+### Build scripts of other apps
+
+`web` and `windows` start on any module's `build.gradle.kts` but those of the modules their app isn't built from:
+`android/`, `androidApp/`, `wearApp/`, `watchShared/`, `tools/` and each other's bridge. A new module's script starts
+them until someone adds it to the list. The filter's last matching pattern decides, so the exclusions come after
+`**/*.gradle.kts`, and they name only the scripts, since `windows` reads the texts and fonts under `android/` and the texts of
+`androidApp/`.
+
+Gradle configures every module whatever it builds, so a script that fails to configure breaks those two builds too.
+`build-and-test` configures them all on Linux and finds that. One that fails on Windows alone first shows up in the
+next `windows` run.
+
 ## Screenshot tests
 
 The `screenshot-tests` and `record-screenshots` workflows left with the shared screens they checked
@@ -935,8 +967,8 @@ the way `web-site.yml` publishes it, with `scripts/build_web_site.sh` (the share
 typechecks before `vite build`), then runs lint and the Vitest tests. Last, it compiles `:webBridge` with
 `-Pbibleplanner.storeScreenshots=true`, the sample reading of the README's image, which no other build of the library has. `web/package.json` depends on
 the library's build folder (`file:`), so the Gradle build has to come first. Any Kotlin change can change the library or
-its TypeScript definitions, so it runs on changes to the shared modules, `webBridge/` and the build as well as
-`web/`, and skips Markdown-only ones. It is not a required check; `merge-when-green` waits for it.
+its TypeScript definitions, so it runs on changes to the shared modules, `webBridge/`, `version.xcconfig` and the build as well as
+`web/`, and skips Markdown-only ones and [the build scripts of other apps](#build-scripts-of-other-apps). It is not a required check; `merge-when-green` waits for it.
 Its job keeps the default cache switch (it writes on `main`, reads on pull requests) rather than
 `GRADLE_CACHE_READ_ONLY`, which is for jobs that barely use Gradle: it compiles every module's js
 target, which no other job's entry holds, so its own entry on `main` is what spares pull requests a
@@ -989,7 +1021,9 @@ never writes over it.
 
 ## Windows app
 
-`windows.yml` runs on `windows-latest` when the Windows app, the shared code or the Android texts it reads change. It
+`windows.yml` runs on `windows-latest` when the Windows app, the shared code or what else it reads changes: the Android
+texts and fonts, the app's version (`version.xcconfig`) and the store listing's languages
+(`scripts/store-screenshots/locales.tsv`). [The build scripts of other apps](#build-scripts-of-other-apps) don't start it. It
 tests the bridge and the modules whose JVM code depends on how Windows names files, collects the bridge's jars, tests the
 C# client library and builds the app. Then it builds the installer, signs it with a certificate made for the run, installs it and
 waits for the reading plan to show (`windows/app/Package/check-install.ps1`). Last, it compiles the bridge
@@ -1081,6 +1115,8 @@ To check a change to `renovate.json` before it merges:
   dispatches and in the `run-ui-tests` check and both lists of `merge-when-green.yml`.
 - Scope it with `paths` or `paths-ignore`, so a docs-only change doesn't run a build — unless it is
   a required check, which GitHub never reports for a workflow skipped by path filtering.
+  `**/*.gradle.kts` matches every app's modules: leave out those it doesn't build (see
+  [Build scripts of other apps](#build-scripts-of-other-apps)).
 - Use per-ref `concurrency` groups, and on `main` never cancel a run in progress if it writes a
   Gradle cache: a cancelled run saves no cache. Pull requests still cancel theirs, so such a
   workflow sets `cancel-in-progress: ${{ github.event_name == 'pull_request' }}` rather than `false`
