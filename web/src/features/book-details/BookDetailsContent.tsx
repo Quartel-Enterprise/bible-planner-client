@@ -452,8 +452,15 @@ export function BookDetailsContent({
       </div>
     </div>
   )
-  // Why: the main screen's frame is a <main> already, padded, and its bar and cover undo that padding.
-  if (isPanel) return page
-  // Why: a page of its own has the frame's padding for its bar to undo, and none around a cover from edge to edge.
-  return <main className={cn('mx-auto w-full max-w-6xl', !hasCover && 'p-4 md:p-6 lg:px-8')}>{page}</main>
+  // Why: the main screen's frame is a <main> already.
+  const Frame = isPanel ? 'div' : 'main'
+  return (
+    /*
+     * Why: without a cover a panel keeps the second padding it always had inside the main screen's, so nothing changes
+     * while the covers are off. A cover from edge to edge can't have it around.
+     */
+    <Frame className={cn(!(isPanel && hasCover) && 'mx-auto w-full max-w-6xl', !hasCover && 'p-4 md:p-6 lg:px-8')}>
+      {page}
+    </Frame>
+  )
 }

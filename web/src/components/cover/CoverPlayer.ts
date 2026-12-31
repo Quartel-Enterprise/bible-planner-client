@@ -112,6 +112,8 @@ export class CoverPlayer {
   private isMoving = false
   /** Whether its frame stays while its color still follows the share. */
   private isHeld = false
+  /** What it was to show when it was held, if that changed since: the way to the new goal starts when it is let go. */
+  private heldGoal: CoverGoal | null = null
   /** Whether it draws the file's own 30 pictures a second, and not one for each the screen shows. */
   private isAtFileFrameRate = false
   /** Let go of, on purpose or because a copy couldn't be drawn: it neither draws nor moves again. */
@@ -147,7 +149,8 @@ export class CoverPlayer {
     const previous = this.goal
     this.goal = this.reachable(goal)
     if (previous.segment !== goal.segment) this.isFinaleAwaited = goal.segment === 'finale'
-    this.moment = retarget(this.moment, previous, this.goal, this.ranges)
+    if (this.isHeld) this.heldGoal ??= previous
+    else this.moment = retarget(this.moment, previous, this.goal, this.ranges)
     this.follow()
   }
 
@@ -161,6 +164,10 @@ export class CoverPlayer {
   /** Keeps the frame it shows, and a finale waiting, until it is let go. The color still rises or falls to its share. */
   setHeld(isHeld: boolean) {
     this.isHeld = isHeld
+    if (!isHeld && this.heldGoal) {
+      this.moment = retarget(this.moment, this.heldGoal, this.goal, this.ranges)
+      this.heldGoal = null
+    }
     this.follow()
   }
 

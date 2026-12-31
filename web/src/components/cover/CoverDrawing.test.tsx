@@ -195,6 +195,21 @@ describe('CoverDrawing', () => {
     expect(onFinaleEnd).toHaveBeenCalledOnce()
   })
 
+  it('plays a finale asked for again only once it is let go, from its start', async () => {
+    const { rerender } = render(<CoverDrawing cover={cover} share={1} segment="finished" canMove isHeld />)
+    await pass(100)
+    const held = frameOf('colored')
+    rerender(<CoverDrawing cover={cover} share={1} segment="finale" canMove isHeld />)
+    await pass(1000)
+    expect(frameOf('colored')).toBe(held)
+
+    rerender(<CoverDrawing cover={cover} share={1} segment="finale" canMove />)
+    await pass(1000)
+
+    expect(frameOf('colored')).toBeGreaterThan(240)
+    expect(frameOf('colored')).toBeLessThan(300)
+  })
+
   it('keeps the picture of a still cover while it is held, and its finale waiting', async () => {
     const onFinaleEnd = vi.fn()
     const { rerender } = render(<CoverDrawing cover={cover} share={0.75} canMove={false} isHeld />)

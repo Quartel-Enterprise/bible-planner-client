@@ -139,6 +139,7 @@ describe('the cover of BookDetailsContent', () => {
     const { container } = renderBook(state, { coverFiles })
 
     expect(coverOf(container)).toBeNull()
+    expect((container.firstElementChild as HTMLElement).className.split(' ')).toContain('p-4')
     expect(screen.queryByText(/Inspired by/)).toBeNull()
     expect(screen.getByRole('heading', { name: 'Reading Progress' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Reading Progress' }).textContent).toContain('1 / 4 read')
