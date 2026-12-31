@@ -79,10 +79,10 @@ internal class BookDetailsCovers(
     }
 
     private fun observeEnabled(bookId: BookId): Flow<BookDetailsCoverSources> = combine(
-        finaleRepository.observeSeenCompletions(),
+        flow = finaleRepository.observeSeenCompletions(),
         // Why: the cover shows, still and without its line, while the passages and the setting load.
-        coverRepository.observeVerses(bookId).onStart { emit(null) },
-        observeCoverAnimationsEnabled().onStart { emit(false) },
+        flow2 = coverRepository.observeVerses(bookId).onStart { emit(null) },
+        flow3 = observeCoverAnimationsEnabled().onStart { emit(false) },
     ) { seenCompletions, verses, areAnimationsEnabled ->
         BookDetailsCoverSources(
             seenCompletedAt = seenCompletions[bookId],

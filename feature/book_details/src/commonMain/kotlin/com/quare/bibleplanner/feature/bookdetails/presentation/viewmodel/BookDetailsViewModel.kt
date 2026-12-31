@@ -61,9 +61,9 @@ class BookDetailsViewModel internal constructor(
     init {
         observe(
             combine(
-                getBookByIdFlow(bookId),
-                covers.observeSources(bookId),
-                ::Pair,
+                flow = getBookByIdFlow(bookId),
+                flow2 = covers.observeSources(bookId),
+                transform = ::Pair,
             ),
         ) { (fetchedBook, coverSources) ->
             val book = fetchedBook ?: return@observe
