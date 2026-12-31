@@ -11,8 +11,7 @@ struct BookCoverPassages: View {
     private static let linkReach: CGFloat = 12
 
     var body: some View {
-        // Why: the sentence needs the book's name, which loads a moment after the book.
-        if !references.isEmpty, !strings.bookName.isEmpty {
+        if strings.showsCoverPassages(references) {
             StudyFlowLayout(spacing: 4).callAsFunction {
                 ForEach(strings.coverPassages(references)) { piece in
                     if let reference = piece.reference {

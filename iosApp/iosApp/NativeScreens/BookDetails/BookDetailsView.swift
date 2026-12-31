@@ -172,30 +172,6 @@ private extension View {
         self
         #endif
     }
-
-    /// A round background for a bar's button on the cover, in its label so all of it can be pressed. Liquid Glass gives a
-    /// navigation bar's buttons theirs.
-    @ViewBuilder
-    func floatsOverCover(_ isOverCover: Bool) -> some View {
-        #if os(iOS)
-        if #available(iOS 26.0, *) {
-            self
-        } else if isOverCover {
-            frame(width: 36, height: 36)
-                .background(.regularMaterial, in: Circle())
-        } else {
-            self
-        }
-        #else
-        if isOverCover {
-            frame(width: 28, height: 28)
-                .background(.regularMaterial, in: Circle())
-                .contentShape(Circle())
-        } else {
-            self
-        }
-        #endif
-    }
 }
 
 /// Marks the book as a favorite or not, in the toolbar and in the Mac's header beside the Books list.
@@ -473,7 +449,7 @@ private struct BookDetailsList: View {
             }
             .coverRow()
             // A row of its own: it comes a moment after the card, and on the Mac the card's row wouldn't grow for it.
-            if !state.coverPassages.isEmpty, !strings.bookName.isEmpty {
+            if strings.showsCoverPassages(state.coverPassages.map(\.reference)) {
                 coverPassages
                     .padding(.top, 8)
                     .coverRow()

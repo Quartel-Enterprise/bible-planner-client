@@ -32,6 +32,12 @@ struct BookDetailsText: Equatable, LocalizedStringTable {
         let punctuation: String
     }
 
+    /// Whether the passages' sentence shows: the sentence needs the book's name, which loads a moment after the book,
+    /// and there is one only for up to `maxCoverPassages` of them.
+    func showsCoverPassages(_ references: [String]) -> Bool {
+        !bookName.isEmpty && (1 ... Self.maxCoverPassages).contains(references.count)
+    }
+
     /// "Inspired by Ruth 3:15–17 and 4:17–22" in its pieces. Empty for more passages than there are sentences for.
     func coverPassages(_ references: [String]) -> [PassagePiece] {
         guard (1 ... Self.maxCoverPassages).contains(references.count) else { return [] }
@@ -40,8 +46,8 @@ struct BookDetailsText: Equatable, LocalizedStringTable {
         func add(_ text: String, reference: String? = nil, punctuation: String = "") {
             pieces.append(PassagePiece(id: pieces.count, text: text, reference: reference, punctuation: punctuation))
         }
+        let placeholders = references.indices.map { "%\($0 + 1)$@" }
         for word in text("cover_passages_\(references.count)").split(separator: " ") {
-            let placeholders = references.indices.map { "%\($0 + 1)$@" }
             guard let index = placeholders.firstIndex(where: { word.hasPrefix($0) }) else {
                 words.append(word)
                 continue

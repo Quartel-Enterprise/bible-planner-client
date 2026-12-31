@@ -65,15 +65,3 @@ private struct FoldsCover: ViewModifier {
             .reportsScroll(to: scroll)
     }
 }
-
-private extension View {
-    /// Liquid Glass fades what goes under a bar, which would show under the cover's own.
-    @ViewBuilder
-    func hidesTopScrollEdgeEffect(_ isHidden: Bool) -> some View {
-        if #available(iOS 26.0, macOS 26.0, *) {
-            scrollEdgeEffectHidden(isHidden, for: .top)
-        } else {
-            self
-        }
-    }
-}
