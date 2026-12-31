@@ -927,8 +927,8 @@ files through `CoverPresenter` once the box is within a window's height of the s
 farther, and draws its `fallback` where there are none. `CoverDrawing` draws files already at hand. Both take the `share`
 read, the `segment` to play, `canMove` (the person's switch, and a layout too dense to move) and `onFinaleEnd`:
 
-- A new `share` rises or falls on the way, and a cover first drawn shows its share at once. To show a rise, draw the
-  old share first.
+- A new `share` rises or falls on the way, and a cover first drawn shows its share at once. To show it rise as it comes
+  on screen, give the old share as `initialShare`.
 - `segment="finale"` waits for the color to reach the top and the loop to end, plays the finale once, calls
   `onFinaleEnd` and repeats `finished`. Going back to `"finished"` and to `"finale"` again replays it.
 - It never moves out of the window or under `prefers-reduced-motion`, where the finale counts as played at once.
@@ -946,6 +946,13 @@ the bar's thumbnail and back, writing on the elements marked with `data-cover-pa
 panel, since it measures the sticky bar against the page. The cover's layer sticks too, once nothing of it is left under the
 bar, so the thumbnail doesn't tremble. `useShownCover` decides whether the page has a cover: it waits with its skeleton for the device to
 be looked at, and files that arrive after the page was drawn without them wait for it to be at its top.
+
+A book's finale plays in that cover (`useFinaleAtTop` takes the page back to its top first, and the folded cover holds the
+finale until it unfolds) or in `features/book-finale`, the dialog of the `"book_finale"` route. Both take `segmentOf` for
+what the cover plays and `ReplayFinaleButton` for the click that plays it again, which isn't there before the finale was
+seen: nothing on the screen, nor for a screen reader, may tell that there is one. `handleFinaleEnd` means "seen", so it is
+sent only from `onFinaleEnd`, which a cover without files never calls. The line under the cover is `CoverPassages`, with
+links on the page and plain text in the dialog.
 
 User-facing strings live in `src/i18n/messages.ts`, typed so every locale (en, pt-BR, es) has each one, with the
 translations the other UIs already use. `useMessages()` reads them; the locale is the app language setting, and until

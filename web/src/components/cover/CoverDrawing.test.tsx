@@ -108,6 +108,16 @@ describe('CoverDrawing', () => {
     expect(copies.get('colored')?.container.style.clipPath).toBe('inset(50% 0px 0px)')
   })
 
+  it('rises from the share it is first drawn with', async () => {
+    render(<CoverDrawing cover={cover} share={1} initialShare={0.5} canMove />)
+    await pass(500)
+    const halfway = copies.get('colored')?.container.style.clipPath
+    await pass(1000)
+
+    expect(halfway).toMatch(/^inset\(2\d/)
+    expect(copies.get('colored')?.container.style.clipPath).toBe('')
+  })
+
   it.each([
     ['its animations are off', false, false],
     ['the system asks for less motion', true, true],

@@ -11,6 +11,7 @@ import { RouteDialog } from '@/components/RouteDialog'
 import { Button } from '@/components/ui/button'
 import { DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useMessages } from '@/i18n/I18nProvider'
+import { cn } from '@/lib/utils'
 import type { BookFinaleEvents, BookFinaleState } from './model'
 
 interface Props {
@@ -83,11 +84,14 @@ export function BookFinaleContent({ state, bookName, coverFiles, events }: Props
           event.preventDefault()
           if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus()
         }}
-        className="inset-0 m-auto h-fit max-h-[85svh] max-w-[min(26rem,calc(100%-2rem))] translate-none gap-0 overflow-y-auto p-0 outline-none sm:max-w-[26rem]"
+        className={cn(
+          'inset-0 m-auto h-fit max-h-[85svh] translate-none gap-0 overflow-y-auto p-0 outline-none sm:max-w-[26rem]',
+          hasCover && 'short-wide:max-w-2xl short-wide:grid-cols-2 short-wide:items-center',
+        )}
       >
         {hasCover && (
-          // Why: a phone on its side has no height for the whole cover, which is cut from the top then, over its ground.
-          <div className="relative aspect-[4/3] max-h-[calc(85svh-12rem)] min-h-28 w-full overflow-hidden rounded-t-lg bg-muted">
+          // Why: a low window has no height for the whole cover, which is cut from the top then, where it is only ground.
+          <div className="relative aspect-[4/3] max-h-[calc(85svh-12rem)] min-h-28 w-full overflow-hidden rounded-t-lg bg-muted short-wide:max-h-[85svh] short-wide:rounded-l-lg short-wide:rounded-tr-none">
             {state && coverFiles && (
               <FinaleCover
                 state={state}
@@ -104,7 +108,7 @@ export function BookFinaleContent({ state, bookName, coverFiles, events }: Props
           onClick={dismiss}
           className="absolute top-2 right-2 rounded-full bg-background/85 hover:bg-background"
         />
-        <div className="flex flex-col items-center gap-1.5 px-6 pt-5 pb-6 text-center">
+        <div className="flex flex-col items-center gap-1.5 px-6 pt-5 pb-6 text-center short-wide:pt-12">
           <DialogTitle className="text-2xl leading-8 text-balance wrap-anywhere">{bookName !== '' && strings.title(bookName)}</DialogTitle>
           {/* Why: the room of the line is kept, so the button under it stays in its place. */}
           <div className="min-h-5 text-sm leading-5 text-balance text-muted-foreground">

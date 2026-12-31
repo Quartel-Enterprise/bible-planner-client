@@ -12,7 +12,16 @@ import type { BookDetailsState } from './model'
 vi.mock('@/components/cover/loadLottie', () => ({ loadLottie: vi.fn() }))
 
 /** An invented file: the player is a fake, and only its shape is read. */
-const file = JSON.stringify({ ip: 0, op: 240, layers: [], markers: [] })
+const file = JSON.stringify({
+  ip: 0,
+  op: 600,
+  layers: [],
+  markers: [
+    { cm: 'loop', tm: 0, dr: 240 },
+    { cm: 'finale', tm: 240, dr: 120 },
+    { cm: 'finished', tm: 360, dr: 240 },
+  ],
+})
 const files: DrawableCover = { coloredJson: file, greyJson: file }
 
 function aCoveredState(overrides: Partial<BookDetailsState> = {}): BookDetailsState {
@@ -223,6 +232,91 @@ describe('the cover of BookDetailsContent', () => {
     await settle()
 
     expect(coverOf(container)).toBeTruthy()
+  })
+
+  describe('as its finale plays', () => {
+    const finished = { readShare: 1, isCheckVisible: true, isFinaleVisible: false }
+    const replayName = "Play the cover's finale again"
+
+    const scrollWindow = vi.fn()
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      scrollWindow.mockReset()
+      vi.stubGlobal('scrollTo', scrollWindow)
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    async function pass(ms: number) {
+      // Why: act draws what changed only as it ends, so the player starts before the time that counts.
+      await act(() => vi.advanceTimersByTimeAsync(0))
+      await act(() => vi.advanceTimersByTimeAsync(ms))
+    }
+
+    it('takes the page back to its top, and tells its end only once it played', async () => {
+      const { events, update } = renderBook(aCoveredState({ areCoverAnimationsEnabled: true }), { coverFiles: files })
+      await pass(100)
+      expect(scrollWindow).not.toHaveBeenCalled()
+
+      update(aCoveredState({ cover: finished, isFinalePlaying: true, areCoverAnimationsEnabled: true }), {
+        coverFiles: files,
+      })
+      await pass(4000)
+      expect(scrollWindow).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: 'smooth' })
+      expect(events.handleFinaleEnd).not.toHaveBeenCalled()
+      await pass(8000)
+
+      expect(events.handleFinaleEnd).toHaveBeenCalledOnce()
+    })
+
+    it('scrolls the panel it is in, and not the books beside it', async () => {
+      const { container, update } = renderBook(aCoveredState(), { coverFiles: files })
+      container.style.overflowY = 'auto'
+      const scrollPanel = vi.fn()
+      container.scrollTo = scrollPanel
+
+      update(aCoveredState({ cover: finished, isFinalePlaying: true }), { coverFiles: files })
+      await pass(100)
+
+      expect(scrollPanel).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: 'smooth' })
+      expect(scrollWindow).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['are not there', null],
+      ['were not looked for yet', undefined],
+    ])('neither moves the page nor counts as seen while its files %s', async (_, coverFiles) => {
+      const { events } = renderBook(aCoveredState({ cover: finished, isFinalePlaying: true }), { coverFiles })
+      await pass(12_000)
+
+      expect(scrollWindow).not.toHaveBeenCalled()
+      expect(events.handleFinaleEnd).not.toHaveBeenCalled()
+    })
+
+    it('plays again from the cover, which is no button before it was seen', async () => {
+      const state = aCoveredState({ cover: finished, isFinalePlaying: true, areCoverAnimationsEnabled: true })
+      const { events, update } = renderBook(state, { coverFiles: files })
+      await pass(100)
+      expect(screen.queryByRole('button', { name: replayName })).toBeNull()
+
+      update({ ...state, cover: { ...finished, isFinaleVisible: true }, isFinalePlaying: false }, { coverFiles: files })
+      fireEvent.click(screen.getByRole('button', { name: replayName }))
+
+      expect(events.handleCoverClick).toHaveBeenCalledOnce()
+    })
+
+    it('is no button where nothing moves', async () => {
+      renderBook(
+        aCoveredState({ cover: { ...finished, isFinaleVisible: true }, areCoverAnimationsEnabled: false }),
+        { coverFiles: files },
+      )
+      await pass(100)
+
+      expect(screen.queryByRole('button', { name: replayName })).toBeNull()
+    })
   })
 
   describe('as the page scrolls', () => {

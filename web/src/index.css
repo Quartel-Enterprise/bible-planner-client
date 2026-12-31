@@ -15,6 +15,8 @@
  * that keeps its own color, which a tinted container would dim.
  */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+/* A phone on its side: too short for a dialog with a picture over its text, and wide enough for one beside the other. */
+@custom-variant short-wide (@media (max-height: 479px) and (min-width: 600px));
 
 :root {
   color-scheme: light;
