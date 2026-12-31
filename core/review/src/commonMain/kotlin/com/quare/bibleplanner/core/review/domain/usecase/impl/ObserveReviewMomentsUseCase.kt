@@ -56,7 +56,7 @@ internal class ObserveReviewMomentsUseCase(
             launch {
                 // Why: a book with a finale to show is asked about once that is over.
                 merge(
-                    bookCompletionNotifier.completedBooks.filter { !bookFinales.areShown.value },
+                    bookCompletionNotifier.completedBooks.filter { !bookFinales.areShown },
                     bookFinales.settledBooks,
                 ).collect {
                     // Why: a request takes seconds to decide, and it is about the screens shown when the book ended.

@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
  */
 interface BookFinales {
     // Why: false in an app that doesn't draw the finale.
-    val areShown: StateFlow<Boolean>
+    val areShown: Boolean
 
     // Why: a finale about to show, or showing, right after a reading: nothing may be asked over it.
     val isPresenting: Boolean

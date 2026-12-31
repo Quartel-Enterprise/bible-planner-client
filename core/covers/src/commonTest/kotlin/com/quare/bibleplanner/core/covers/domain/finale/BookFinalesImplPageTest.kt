@@ -134,7 +134,7 @@ internal class BookFinalesImplPageTest {
         val preparation = prepare()
 
         // Then
-        assertTrue(preparation.isActive)
+        assertTrue(preparation.isCompleted)
         assertEquals(emptyList(), covers.observedCovers)
     }
 

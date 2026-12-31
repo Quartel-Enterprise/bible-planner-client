@@ -226,7 +226,7 @@ internal class BookFinalesImplTest {
         presentRuth()
 
         // Then
-        assertFalse(finales.areShown.value)
+        assertFalse(finales.areShown)
         assertNothingPresented()
     }
 

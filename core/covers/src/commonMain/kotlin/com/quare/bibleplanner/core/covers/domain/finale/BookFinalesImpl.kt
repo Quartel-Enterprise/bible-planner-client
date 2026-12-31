@@ -52,7 +52,7 @@ internal class BookFinalesImpl(
     private val markMutex = Mutex()
     private val presentations = MutableStateFlow(0)
 
-    override val areShown: StateFlow<Boolean> = MutableStateFlow(support.isDrawn)
+    override val areShown: Boolean = support.isDrawn
 
     override val isPresenting: Boolean
         get() = presentations.value > 0
@@ -100,7 +100,7 @@ internal class BookFinalesImpl(
     }
 
     override suspend fun prepare(bookId: BookId) {
-        areShown.first { it }
+        if (!areShown) return
         getBookById(bookId).filterNotNull().first { book ->
             book.chapters.count { chapter -> !chapter.isRead } in 1..CHAPTERS_LEFT_TO_PREPARE
         }
@@ -108,7 +108,7 @@ internal class BookFinalesImpl(
     }
 
     override fun observeCanPlayOn(page: BookDetailsNavRoute): Flow<Boolean> {
-        if (!areShown.value) return flowOf(false)
+        if (!areShown) return flowOf(false)
         return combine(
             flow = appBackStack.entries,
             flow2 = observeWideCover(BookId.valueOf(page.bookId)),
@@ -123,7 +123,7 @@ internal class BookFinalesImpl(
         show: suspend (bookId: BookId, routesAtMark: List<NavKey>) -> Unit,
     ) {
         val bookId = finishedBooks.lastOrNull()
-        if (bookId == null || !areShown.value) {
+        if (bookId == null || !areShown) {
             onOver()
             return
         }

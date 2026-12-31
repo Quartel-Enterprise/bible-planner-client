@@ -41,7 +41,6 @@ internal class BookDetailsCovers(
 
     // Why: it starts null, so the page shows before the covers' sources answer.
     fun observeSources(page: BookDetailsNavRoute): Flow<BookDetailsCoverSources?> = observeLoaded(page)
-        .map<BookDetailsCoverSources, BookDetailsCoverSources?> { it }
         .onStart { emit(null) }
         .distinctUntilChanged()
 
@@ -75,7 +74,7 @@ internal class BookDetailsCovers(
         )
     }
 
-    private fun observeLoaded(page: BookDetailsNavRoute): Flow<BookDetailsCoverSources> = combine(
+    private fun observeLoaded(page: BookDetailsNavRoute): Flow<BookDetailsCoverSources?> = combine(
         flow = finaleRepository.observeSeenCompletions(),
         // Why: the cover shows, still and without its line, while the passages and the setting load.
         flow2 = coverRepository.observeVerses(BookId.valueOf(page.bookId)).onStart { emit(null) },

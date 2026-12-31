@@ -13,13 +13,10 @@ internal class ObserveSeriesCoverAnimationsEnabledUseCase(
 ) : ObserveSeriesCoverAnimationsEnabled {
     // Why: it starts false, so the episodes don't wait for the setting.
     override fun invoke(): Flow<Boolean> = observeCoverAnimationsEnabled()
-        .toFalseOnFailure()
-        .onStart { emit(false) }
+        .catch { error ->
+            // Why: failing to read it costs the movement, never the episodes.
+            Logger.w(error) { "Whether the series' covers may move can't be read" }
+            emit(false)
+        }.onStart { emit(false) }
         .distinctUntilChanged()
-
-    // Why: failing to read it costs the movement, never the episodes.
-    private fun Flow<Boolean>.toFalseOnFailure(): Flow<Boolean> = catch { error ->
-        Logger.w(error) { "Whether the series' covers may move can't be read" }
-        emit(false)
-    }
 }
