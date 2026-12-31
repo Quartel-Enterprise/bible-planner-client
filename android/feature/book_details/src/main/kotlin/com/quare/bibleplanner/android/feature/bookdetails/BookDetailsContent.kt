@@ -82,8 +82,10 @@ internal fun BookDetailsContent(
     val isAtTop by remember(listState) {
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
     }
+    val tabletopFold = rememberTabletopFold(minWindowWidth = twoColumnsMinWidth).takeIf { !isInSidePanel }
     val downloadedCover = rememberBookPageCover(state)
-    val cover = downloadedCover?.takeIf { isAtTop }
+    // Why: the folded layout draws none of this list, so a place kept in it from before the fold holds nothing back.
+    val cover = downloadedCover?.takeIf { isAtTop || tabletopFold != null }
     // Why: the cover a finale waits for only takes the page's top once the page is there.
     val isFinaleWaitingForTop = downloadedCover != null &&
         cover == null &&
@@ -91,7 +93,6 @@ internal fun BookDetailsContent(
     LaunchedEffect(isFinaleWaitingForTop) {
         if (isFinaleWaitingForTop) listState.animateScrollToItem(0)
     }
-    val tabletopFold = rememberTabletopFold(minWindowWidth = twoColumnsMinWidth).takeIf { !isInSidePanel }
     // Why: a cover on top of the page has the bar inside it, except on the upright half of a folded phone.
     val hasCoverHeader = cover != null && tabletopFold == null
     Scaffold(
