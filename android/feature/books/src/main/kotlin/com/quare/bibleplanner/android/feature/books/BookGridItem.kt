@@ -57,6 +57,7 @@ internal fun BookGridItem(
                     book = book,
                     cover = cover,
                     isMoving = isCoverMoving,
+                    transitionScopes = transitionScopes,
                     shape = RectangleShape,
                     checkSize = style.coverCheckSize,
                     checkPadding = style.coverCheckPadding,
@@ -67,7 +68,7 @@ internal fun BookGridItem(
             BookFavoriteButton(
                 book = book,
                 transitionScopes = transitionScopes,
-                isOverCover = book.cover != null,
+                isOverCover = cover != null,
                 onToggle = { onEvent(BooksUiEvent.OnToggleFavorite(book.id)) },
                 modifier = Modifier.align(Alignment.TopEnd),
             )

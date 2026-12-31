@@ -48,11 +48,8 @@ class CoverCompositionStore(
     ): CoverCompositions? {
         val fingerprint = animation.toFingerprint()
         parsedCovers[key]?.takeIf { it.fingerprint == fingerprint }?.let { return it.compositions }
-        val colored = parseOrNull(animation.coloredJson) ?: return null
-        val compositions = CoverCompositions(
-            colored = colored,
-            grey = animation.greyJson?.let { parseOrNull(it) ?: return null },
-        )
+        // Why: a file that is no animation is remembered too, or every scroll back would parse it again for nothing.
+        val compositions = parseOrNull(animation)
         parsedCovers.put(
             key,
             ParsedCover(
@@ -71,14 +68,24 @@ class CoverCompositionStore(
         greyJson?.hashCode(),
     )
 
+    private fun parseOrNull(animation: CoverAnimation): CoverCompositions? {
+        val colored = parseOrNull(animation.coloredJson) ?: return null
+        return CoverCompositions(
+            colored = colored,
+            grey = animation.greyJson?.let { parseOrNull(it) ?: return null },
+        )
+    }
+
     // Why: a null cache key keeps Lottie's own cache out, which would hold the same files a second time.
     private fun parseOrNull(json: String): LottieComposition? = LottieCompositionFactory
-        .fromJsonStringSync(json, null)
-        .value
+        .fromJsonStringSync(
+            json,
+            null,
+        ).value
 
     private class ParsedCover(
         val fingerprint: List<Int?>,
-        val compositions: CoverCompositions,
+        val compositions: CoverCompositions?,
     )
 
     private companion object {

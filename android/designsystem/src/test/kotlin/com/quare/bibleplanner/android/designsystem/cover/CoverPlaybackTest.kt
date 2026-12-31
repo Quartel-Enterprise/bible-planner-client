@@ -2,15 +2,16 @@ package com.quare.bibleplanner.android.designsystem.cover
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 
 internal class CoverPlaybackTest {
     @Test
     fun `GIVEN a whole loop left WHEN running to its end THEN it goes four times faster`() {
         // Given
-        val remainingSeconds = 8f
+        val remainingTime = 8.seconds
 
         // When
-        val speed = getSpeedToLoopEnd(remainingSeconds)
+        val speed = getSpeedToLoopEnd(remainingTime)
 
         // Then
         assertEquals(4f, speed)
@@ -19,10 +20,10 @@ internal class CoverPlaybackTest {
     @Test
     fun `GIVEN three seconds of loop left WHEN running to its end THEN it takes two seconds`() {
         // Given
-        val remainingSeconds = 3f
+        val remainingTime = 3.seconds
 
         // When
-        val speed = getSpeedToLoopEnd(remainingSeconds)
+        val speed = getSpeedToLoopEnd(remainingTime)
 
         // Then
         assertEquals(1.5f, speed)
@@ -31,10 +32,10 @@ internal class CoverPlaybackTest {
     @Test
     fun `GIVEN a second of loop left WHEN running to its end THEN it keeps its own speed`() {
         // Given
-        val remainingSeconds = 1f
+        val remainingTime = 1.seconds
 
         // When
-        val speed = getSpeedToLoopEnd(remainingSeconds)
+        val speed = getSpeedToLoopEnd(remainingTime)
 
         // Then
         assertEquals(1f, speed)

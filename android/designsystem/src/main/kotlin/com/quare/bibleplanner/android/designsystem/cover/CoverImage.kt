@@ -31,8 +31,9 @@ import com.airbnb.lottie.compose.rememberLottieAnimatable
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.seconds
 
-private const val FULL_COLOR_MILLIS = 2000
+private val fullColorDuration = 2.seconds
 
 /*
  * Why: a cover as docs/cover-format.md of bible-planner-media asks: the grey copy, and over it the colored one cut from
@@ -59,18 +60,20 @@ fun CoverImage(
     val coloredShare = remember { Animatable(drawnShare) }
     val currentOnFinaleEnd by rememberUpdatedState(onFinaleEnd)
     LaunchedEffect(readShare, isMoving) {
-        drawnShare = readShare
         if (isMoving) {
             coloredShare.animateTo(
                 targetValue = readShare,
                 animationSpec = tween(
-                    durationMillis = (abs(readShare - coloredShare.value) * FULL_COLOR_MILLIS).roundToInt(),
+                    durationMillis = (abs(readShare - coloredShare.value) * fullColorDuration.inWholeMilliseconds)
+                        .roundToInt(),
                     easing = LinearEasing,
                 ),
             )
         } else {
             coloredShare.snapTo(readShare)
         }
+        // Why: saved once drawn, so a cover left while its color rose rises again when it comes back.
+        drawnShare = readShare
     }
     val isUnread = readShare <= 0f
     LaunchedEffect(composition, segment, isMoving, isUnread) {
@@ -104,11 +107,13 @@ fun CoverImage(
         }
     }
     // Why: derived, so between two frames of the file nothing is drawn again.
-    val progress by remember(composition, segment, isAtFileFrameRate) {
+    // Why: a finale about to play starts from the loop, so its first frame must not give away the end of it.
+    val firstSegment = if (isMoving && segment == CoverSegment.FINALE) CoverSegment.LOOP else segment
+    val progress by remember(composition, firstSegment, isAtFileFrameRate) {
         derivedStateOf {
             when {
                 // Why: the effects start a frame late, and a finished book must not lack its finale until then.
-                animatable.composition == null -> composition.stillProgressOf(segment)
+                animatable.composition == null -> composition.stillProgressOf(firstSegment)
 
                 isAtFileFrameRate -> composition.toFileFrameProgress(animatable.progress)
 

@@ -75,6 +75,7 @@ internal fun BookListItem(
                     book = book,
                     cover = cover,
                     isMoving = isCoverMoving,
+                    transitionScopes = transitionScopes,
                     shape = coverShape,
                     checkSize = coverCheckSize,
                     checkPadding = coverCheckPadding,

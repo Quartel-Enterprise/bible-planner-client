@@ -16,6 +16,7 @@ import com.quare.bibleplanner.android.designsystem.cover.CoverCheckBadge
 import com.quare.bibleplanner.android.designsystem.cover.CoverImage
 import com.quare.bibleplanner.android.designsystem.cover.CoverSegment
 import com.quare.bibleplanner.android.designsystem.cover.rememberCoverCompositions
+import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.core.covers.domain.model.CoverKind
 import com.quare.bibleplanner.feature.books.presentation.model.BookCoverPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
@@ -29,6 +30,7 @@ internal fun BookCoverTile(
     book: BookPresentationModel,
     cover: BookCoverPresentationModel,
     isMoving: Boolean,
+    transitionScopes: TransitionScopes?,
     shape: Shape,
     checkSize: Dp,
     checkPadding: Dp,
@@ -50,7 +52,7 @@ internal fun BookCoverTile(
             if (loadedCompositions == null) {
                 BookTypeIcon(
                     book = book,
-                    transitionScopes = null,
+                    transitionScopes = transitionScopes,
                     iconSize = fallbackIconSize,
                     shape = shape,
                     iconAlpha = 1f,

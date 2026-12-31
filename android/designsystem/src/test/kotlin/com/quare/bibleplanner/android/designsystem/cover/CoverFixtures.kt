@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.designsystem.cover
 
+import com.airbnb.lottie.LottieComposition
 import com.airbnb.lottie.LottieCompositionFactory
 import com.quare.bibleplanner.core.covers.domain.model.CoverAnimation
 
@@ -18,10 +19,16 @@ internal val sampleCoverAnimation = CoverAnimation(
 )
 
 internal fun createSampleCompositions(): CoverCompositions = CoverCompositions(
-    colored = checkNotNull(LottieCompositionFactory.fromJsonStringSync(sampleCoverAnimation.coloredJson, null).value),
-    grey = checkNotNull(
-        LottieCompositionFactory.fromJsonStringSync(checkNotNull(sampleCoverAnimation.greyJson), null).value,
-    ),
+    colored = parseSample(sampleCoverAnimation.coloredJson),
+    grey = parseSample(checkNotNull(sampleCoverAnimation.greyJson)),
+)
+
+private fun parseSample(json: String): LottieComposition = checkNotNull(
+    LottieCompositionFactory
+        .fromJsonStringSync(
+            json,
+            null,
+        ).value,
 )
 
 private fun createCoverJson(

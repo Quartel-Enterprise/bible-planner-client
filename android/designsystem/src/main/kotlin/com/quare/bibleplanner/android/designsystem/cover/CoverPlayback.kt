@@ -10,11 +10,13 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.floor
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 private const val MAX_LOOP_SPEED = 4f
-private const val MAX_SECONDS_TO_LOOP_END = 2f
-private const val MILLIS_PER_SECOND = 1000f
 private const val FRAME_ROUNDING = 0.01f
+private val maxTimeToLoopEnd = 2.seconds
 
 /*
  * Why: the segments touch, so each one goes on from the frame the cover is at when that frame is its own: a finale that
@@ -100,10 +102,12 @@ internal fun LottieComposition.stillProgressOf(segment: CoverSegment): Float =
 internal fun LottieComposition.toFileFrameProgress(progress: Float): Float =
     (floor(progress * durationFrames + FRAME_ROUNDING) / durationFrames).coerceAtMost(1f)
 
-internal fun getSpeedToLoopEnd(remainingSeconds: Float): Float = (remainingSeconds / MAX_SECONDS_TO_LOOP_END).coerceIn(
-    minimumValue = 1f,
-    maximumValue = MAX_LOOP_SPEED,
-)
+internal fun getSpeedToLoopEnd(remainingTime: Duration): Float = (remainingTime / maxTimeToLoopEnd)
+    .toFloat()
+    .coerceIn(
+        minimumValue = 1f,
+        maximumValue = MAX_LOOP_SPEED,
+    )
 
 private fun CoroutineScope.launchLoop(
     animatable: LottieAnimatable,
@@ -139,7 +143,7 @@ private suspend fun LottieAnimatable.runLoopToItsEnd(composition: LottieComposit
         composition = composition,
         segment = CoverSegment.LOOP,
         iterations = 1,
-        speed = getSpeedToLoopEnd(remainingProgress * composition.duration / MILLIS_PER_SECOND),
+        speed = getSpeedToLoopEnd((remainingProgress * composition.duration).toDouble().milliseconds),
         initialProgress = progress,
     )
 }
