@@ -54,6 +54,8 @@ export interface BookDetailsEvents {
   handleCoverPassageClick(reference: string): void
   /** The finale's drawing ended, or had nothing to move: it counts as seen. */
   handleFinaleEnd(): void
+  /** The cover couldn't be drawn: its finale stays unseen for the next visit. */
+  handleCoverFail(): void
   /** Plays the finale again, and does nothing before it was seen. */
   handleCoverClick(): void
 }

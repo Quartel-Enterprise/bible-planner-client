@@ -459,6 +459,20 @@ internal class BookDetailsViewModelFinaleTest {
         }
 
     @Test
+    fun `GIVEN a cover that could not be drawn WHEN leaving the page THEN keeps the finale for the next visit`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sendEvent(BookDetailsUiEvent.OnCoverFail)
+
+            // When
+            leavePage()
+
+            // Then
+            assertTrue(page.finalesMarkedSeen.isEmpty())
+        }
+
+    @Test
     fun `GIVEN a finale that never started WHEN leaving the page THEN keeps it for the next visit`() =
         runTest(testDispatcher) {
             // Given

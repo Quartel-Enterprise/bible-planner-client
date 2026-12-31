@@ -12,6 +12,8 @@ import type { CoverSegment, DrawableCover } from './model'
 export interface CoverAppearance {
   /** The share of the book read, from 0 (grey) to 1. A change rises, or falls, on the way. A series' cover ignores it. */
   share: number
+  /** The share it is first drawn with, for one that comes on screen still to rise to its share. */
+  initialShare?: number
   segment?: CoverSegment
   /**
    * Whether it may move: false for a still picture, frame 0 or the one after the finale. It never moves out of the
@@ -48,6 +50,7 @@ interface Props extends CoverAppearance {
 export function CoverDrawing({
   cover,
   share,
+  initialShare = share,
   segment = 'loop',
   canMove,
   isOneOfMany = false,
@@ -83,7 +86,7 @@ export function CoverDrawing({
       lottie,
       { grey: greyRef.current, colored: coloredRef.current },
       { coloredJson, greyJson },
-      { share, segment },
+      { share: initialShare, segment },
       { onFinaleEnd: handleFinaleEnd, onError: handleError },
     )
   })

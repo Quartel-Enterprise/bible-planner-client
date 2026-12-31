@@ -221,6 +221,8 @@ class BookDetailsViewModel internal constructor(
 
             BookDetailsUiEvent.OnFinaleEnd -> finalePlayer.onEnd()
 
+            BookDetailsUiEvent.OnCoverFail -> finalePlayer.onCoverFail()
+
             BookDetailsUiEvent.OnCoverClick -> if (finalePlayer.canReplay) {
                 finalePlayer.replay()
                 trackEvent(

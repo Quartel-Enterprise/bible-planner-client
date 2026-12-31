@@ -13,6 +13,7 @@ export function fakeEvents() {
     handleChapterClick: vi.fn<(chapterNumber: number) => void>(),
     handleCoverPassageClick: vi.fn<(reference: string) => void>(),
     handleFinaleEnd: vi.fn<() => void>(),
+    handleCoverFail: vi.fn<() => void>(),
     handleCoverClick: vi.fn<() => void>(),
   } satisfies BookDetailsEvents
 }

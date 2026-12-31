@@ -174,6 +174,8 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
   nudge (`ReadMarkFollowUp` in the reader). The store review is asked for on `BookFinales.settledBooks`.
 - With no cover within 3 seconds, or with another screen opened meanwhile, no sheet opens and the finale waits on the
   book's page. There it plays in place (`BookDetailsUiState.Success.isFinalePlaying`), only with the page on top.
+- A screen whose cover can't be drawn, its files at hand, sends `OnCoverFail`: the finale then stays unseen for the next visit,
+  where closing the sheet or leaving the page would have counted as seen.
 - An app that doesn't draw the finale says so in its `platformCoversModule`: `BookFinaleSupport(isDrawn = false)`. Then
   nothing opens the route and nothing waits. Turn it on in the pull request that draws the sheet and the page's finale.
 - The app's start (`RefreshCovers`) brings the index and the 66 upright covers, and looks for a new version once a day.

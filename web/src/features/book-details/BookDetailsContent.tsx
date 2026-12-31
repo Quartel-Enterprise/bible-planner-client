@@ -2,7 +2,9 @@ import { ArrowLeft, Check, Heart, X } from 'lucide-react'
 import { useId, useRef, type ReactNode } from 'react'
 
 import { LoadingState } from '@/components/LoadingState'
+import { CoverPassages } from '@/components/cover/CoverPassages'
 import type { DrawableCover } from '@/components/cover/model'
+import { useFinaleNotDrawn } from '@/components/cover/useFinaleNotDrawn'
 import { SkeletonBlock } from '@/components/SkeletonBlock'
 import {
   AlertDialog,
@@ -24,8 +26,8 @@ import { useLineClampOverflow } from '@/lib/useLineClampOverflow'
 import { cn } from '@/lib/utils'
 import { useDismissWhenCovered } from '@/navigation/screenVisibility'
 import { BookCoverLayer } from './BookCoverLayer'
-import { CoverPassages } from './CoverPassages'
 import { useCoverFold } from './useCoverFold'
+import { useFinaleAtTop } from './useFinaleAtTop'
 import { useShownCover } from './useShownCover'
 import { BOOK_TITLE_ID, type BookChapter, type BookDetailsEvents, type BookDetailsState } from './model'
 
@@ -397,10 +399,13 @@ export function BookDetailsContent({
 }: Props) {
   const pageRef = useRef<HTMLDivElement>(null)
   // Why: the state alone says whether there are covers, so a page without them never waits for their files.
-  const { cover, onCoverFail } = useShownCover(state === null ? undefined : state.cover ? coverFiles : null, pageRef)
+  const { cover, isDrawable, hasFailed, onCoverFail } = useShownCover(state === null ? undefined : state.cover ? coverFiles : null, pageRef)
   const bookCover = state?.cover
   const hasCover = cover != null && bookCover != null
   const isFolded = useCoverFold(pageRef, hasCover)
+  const isFinalePlaying = state?.isFinalePlaying === true
+  useFinaleAtTop(pageRef, isFinalePlaying && isDrawable)
+  useFinaleNotDrawn(isFinalePlaying && hasFailed, events)
   // Why: the page would open one way and turn into the other a moment later.
   const isLoading = state === null || cover === undefined
   /*
@@ -425,6 +430,13 @@ export function BookDetailsContent({
             cover={bookCover}
             canMove={state?.areCoverAnimationsEnabled === true}
             isFolded={isFolded}
+            isFinalePlaying={isFinalePlaying}
+            onFinaleEnd={() => {
+              events.handleFinaleEnd()
+            }}
+            onReplay={() => {
+              events.handleCoverClick()
+            }}
             onFail={onCoverFail}
           />
         )}

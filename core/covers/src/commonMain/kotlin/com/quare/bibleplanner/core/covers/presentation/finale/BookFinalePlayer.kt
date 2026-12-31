@@ -69,6 +69,7 @@ class BookFinalePlayer internal constructor(
                 // Why: a page another screen covers draws nothing, so its finale would never tell that it ended.
                 if (!canPlay) {
                     onLeave()
+                    if (step.value == BookFinaleStep.NOT_DRAWN) reset()
                 } else if (finale == BookFinaleState.WAITING_TO_BE_SEEN && step.value == BookFinaleStep.NOT_STARTED) {
                     start()
                 }
@@ -91,6 +92,13 @@ class BookFinalePlayer internal constructor(
     fun onLeave() {
         if (step.value != BookFinaleStep.PLAYING) return
         finish(isEarly = true)
+    }
+
+    // Why: the files are there and can't be drawn (their player didn't download), and leaving then is not seeing it.
+    fun onCoverFail() {
+        if (step.value != BookFinaleStep.PLAYING) return
+        isReplay = false
+        step.value = BookFinaleStep.NOT_DRAWN
     }
 
     private fun reset() {

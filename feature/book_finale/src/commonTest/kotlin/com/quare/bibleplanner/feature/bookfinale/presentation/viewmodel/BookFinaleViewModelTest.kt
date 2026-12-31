@@ -448,6 +448,21 @@ internal class BookFinaleViewModelTest {
         }
 
     @Test
+    fun `GIVEN a cover that could not be drawn WHEN dismissing the sheet THEN the finale stays unseen`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(BookFinaleUiEvent.OnCoverFail)
+
+            // When
+            viewModel.onEvent(BookFinaleUiEvent.OnDismiss)
+
+            // Then
+            assertEquals(listOf<NavigationCommand>(closeSheetCommand), commands)
+            assertEquals(emptyList(), finaleRepository.marks)
+        }
+
+    @Test
     fun `GIVEN a finale that ended WHEN the sheet is gone THEN nothing more is marked nor tracked`() =
         viewModelStore.runTest {
             // Given
