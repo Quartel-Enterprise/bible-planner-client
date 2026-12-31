@@ -1,7 +1,8 @@
 # Third-party notices
 
 Some licenses require the app to ship a notice and the license text with every copy (LGPL, MPL, an
-Apache `NOTICE` file, BSD). Of the apps the project ships, only the Apple Watch one carries such a library: `libwebp`, below.
+Apache `NOTICE` file, BSD, MIT). Of the apps the project ships, two carry such a library: the Apple Watch one, `libwebp`, and the
+iPhone, iPad and Mac one, `lottie-ios`, both below.
 
 [JLayer](http://www.javazoom.net/javalayer/javalayer.html) (`javazoom:jlayer`, LGPL 2.1) decodes
 chapter listening MP3s on the JVM target, which runs the tests and `agent-cli`. Neither is distributed, so it needs no notice.
@@ -50,3 +51,9 @@ link to the license in its own metadata.
 The Apple Watch app opens the server's WebP pictures with [libwebp](https://chromium.googlesource.com/webm/libwebp) (BSD 3-Clause,
 copyright 2010 Google Inc.), unmodified, from the [libwebp-Xcode](https://github.com/SDWebImage/libwebp-Xcode) Swift package. Its license text is in
 the app's bundle, `iosApp/watchApp/Licenses/libwebp.txt`.
+
+The iPhone, iPad and Mac app plays the book covers with [lottie-ios](https://github.com/airbnb/lottie-ios) (Apache 2.0, by Airbnb,
+with no `NOTICE` file), unmodified, as the framework of the [lottie-spm](https://github.com/airbnb/lottie-spm) Swift package. It has
+the code of [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) and [LRUCache](https://github.com/nicklockwood/LRUCache) inside (MIT
+license, which asks for its notice in every copy), and of Airbnb's EpoxyCore (Apache 2.0). The license texts are in the app's bundle,
+`iosApp/iosApp/Licenses/lottie.txt`: bring them up to date with the package.
