@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["web"],
+      "text": {
+        "en": "With reduced motion turned on in your system, the gray shapes shown while your profile, your account and a study load no longer pulse.",
+        "pt": "Com a redução de movimento ativada no seu sistema, as formas cinza que aparecem enquanto seu perfil, sua conta e um estudo carregam não ficam mais pulsando.",
+        "es": "Con la reducción de movimiento activada en tu sistema, las formas grises que aparecen mientras cargan tu perfil, tu cuenta y un estudio ya no parpadean."
+      }
+    }
+  ]
+}

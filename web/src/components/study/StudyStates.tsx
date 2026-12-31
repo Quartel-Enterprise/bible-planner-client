@@ -1,6 +1,7 @@
 import { Check, CloudOff, LoaderCircle, Lock, LockOpen, RefreshCw, Sparkles, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { SkeletonText } from '@/components/SkeletonText'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { StudyHints } from '@/i18n/messages'
@@ -30,7 +31,11 @@ function StudyState({ icon, children }: { icon: ReactNode; children: ReactNode }
 function HeroBadge({ hero }: { hero: StudyHero }) {
   const { study: strings, loading } = useMessages()
   if (hero.badge === 'loading') {
-    return <span role="status" aria-label={loading} className="h-5 w-11 animate-pulse rounded-md bg-muted" />
+    return (
+      <span role="status" aria-label={loading} className="h-5 w-11">
+        <SkeletonText className="size-full rounded-md" />
+      </span>
+    )
   }
   const text = heroBadgeText(hero, strings)
   if (text === null) return null

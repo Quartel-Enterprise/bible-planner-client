@@ -65,7 +65,7 @@ export function ProfileAccountCard({ account, events }: { account: ProfileAccoun
   if (account.status === 'loading') {
     return (
       <div className={cardClass} aria-busy="true">
-        <span aria-hidden className="size-12 shrink-0 animate-pulse rounded-full bg-muted" />
+        <SkeletonText className="size-12 shrink-0 rounded-full" />
         <span className="flex flex-1 flex-col gap-2">
           <SkeletonText className="w-40" />
           <SkeletonText className="w-56" />
