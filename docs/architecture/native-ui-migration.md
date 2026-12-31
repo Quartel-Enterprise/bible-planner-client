@@ -1570,7 +1570,8 @@ itself. `CoverAvailability` says whether a cover has art, and `CoverAwaiter` wai
 the finale once, calls `onFinaleEnd` and repeats `finished`; with nothing moving it goes straight to that still. Under it,
 `CoverCanvas` owns the layers, and three things keep them off the main thread: `CoverArtWatch` reads a file, `CoverStills` draws the
 still a cover shows until it plays, and `CoverPlayers` builds the Lottie layers of one segment, which Core Animation then moves
-alone. Never call Lottie's `play` from the main thread: it sets the keyframes of some 70 layers and drops frames. Changing segment
+alone. The cut of the color is `CoverColorClip`, which moves it by the share and not by a height, so a cover that changes its size
+in the middle goes on in the new one. Never call Lottie's `play` from the main thread: it sets the keyframes of some 70 layers and drops frames. Changing segment
 is swapping one prepared layer for the next. Handing a layer over still takes the main thread about a frame, so a scroll view with
 covers takes `scrollsCovers()`: the covers it brings start to move when it stops. A series' cover (`EpisodeSeriesTile`)
 has no still: it is clear over the series' picture, which is the same drawing (except for a series published without a
