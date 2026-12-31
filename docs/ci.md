@@ -781,7 +781,10 @@ workflow leaves out what a change can't reach, at three levels.
 `feature/`, `core/`, `build-logic/`, the Gradle files, `.github/actions/gradle/`,
 `.github/actions/select-xcode/`, `version.xcconfig` (which `Config.xcconfig` includes and the root
 Gradle script reads), the workflow itself or its scripts (`scripts/ci/ios-app-*.sh`). Markdown doesn't
-start it. The watch app's folders do, though `watch-app` never runs there: `xcode-build` builds the
+start it, nor do the build scripts of the modules no Apple target is built from: `android/`,
+`androidApp/`, `wearApp/`, `tools/`, `windows/` and `webBridge/`. The filter's last matching pattern
+decides, so their exclusions come after `**/*.gradle.kts`. A module added elsewhere starts it until
+someone lists it there and in the script's `not_apple`. The watch app's folders do, though `watch-app` never runs there: `xcode-build` builds the
 watch app inside the iPhone's, and no job built a change to it on an unlabeled pull request. Such a
 push runs `macos-app` too, for nothing: `main` has no `changes` job to tell. A pull request starts it whatever it changes, with no `paths`: a
 labeled one then always has a run for `merge-when-green` to wait for, and the `changes` job below
@@ -794,16 +797,17 @@ from GitHub's merge of the pull request against its base
 waits for, and `xcode-build` and `macos-app` are skipped when its `apple` answer is `false`: nothing
 the two apps are built from is left once Markdown, the watch app's folders
 (`iosApp/watchApp`, `iosApp/watchWidgets`, but not their `Info.plist`, which Xcode checks against the iPhone
-app's as it embeds the watch's), the Windows app and the web's bridge (`windows/`, `webBridge/`: the bridges' build scripts still start
-the run, through `**/*.gradle.kts`, but ask for no Mac, since `build-and-test`, `windows` and `web` configure them) and the source sets neither job compiles are taken out.
-Those are `androidMain`, `androidHostTest`, `jvmMain`, `jvmTest`, `jsMain`, `jsTest`, `webMain` and
+app's as it embeds the watch's), the folders of the modules no Apple target is built from (the six above, build
+scripts included, which `build-and-test` configures on Linux) and the source sets neither job compiles are taken out.
+Those source sets are `androidMain`, `androidHostTest`, `jvmMain`, `jvmTest`, `jsMain`, `jsTest`, `webMain` and
 `watchosMain`, which `build-and-test`'s `watchos` job compiles on Linux.
 The script names each of them rather than a prefix, so a source set added later asks for a Mac until
 someone decides it shouldn't, and a `commonTest` still does: `:core:image` and
 `:core:provider:billing` compile theirs for the Mac.
 
-Leaving the bridges' build scripts out takes a small risk: Gradle configures them on a Mac too, so one that
-fails there alone, or that reaches into another project, first shows up on `main`'s run.
+Leaving those build scripts out takes a small risk: Gradle configures them on a Mac too, so one that
+fails there alone, or that reaches into another project, first shows up in a later run of `main`, the next
+one another change starts.
 
 `main`'s `paths` could leave those source sets out before a run even starts, and doesn't. GitHub doesn't say
 whether its filter sees the path a file was moved from, and a file moved from `commonMain` into
@@ -825,7 +829,7 @@ modules on purpose: the watch's Swift reads a few of its types, and far more pul
 **What `macos-app` skips.** Two of its steps follow the script's other answers:
 
 - **`Compile every module for macOS`** is skipped on a change to the Swift apps alone: nothing under
-  `core/`, `feature/` or `shared/`, and no Gradle file outside `windows/` and `webBridge/`. Every module is as the base compiled it, and
+  `core/`, `feature/` or `shared/`, and no Gradle file outside the six folders above. Every module is as the base compiled it, and
   the Xcode build still compiles the ones the framework links.
 - **`Run the Apple-only tests`** is skipped on a change that touches nothing under `core/` and
   nothing of the build (`build-logic/`, `gradle/`, the root's Gradle files, `version.xcconfig`).
@@ -841,7 +845,7 @@ diff wouldn't list.
 
 The script's tests (`node --test scripts/ci/ios-app-look-at-what-the-change-reaches.test.mjs`, in
 `build-and-test`'s `store-art-scripts` job) hold the workflow to the script: every path that starts
-it on `main` asks for a Mac on a pull request, the Windows and the web bridges' build scripts aside, and the jobs and steps read the answers. They also follow what the build scripts
+it on `main` asks for a Mac on a pull request, and the jobs and steps read the answers. They also follow what the build scripts
 of the Apple-only tests' modules depend on, module after module, with the modules the convention
 plugins of `build-logic` name, and fail when one sits outside `core/`: widen the script's `tests`
 rule then. The module graph's rules (see [Module graph](code-quality.md#module-graph)) wouldn't hold

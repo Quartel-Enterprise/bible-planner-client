@@ -47,6 +47,13 @@ on:
       - 'build-logic/**'
       - 'gradle/**'
       - '**/*.gradle.kts'
+      # But not the scripts of modules no Apple target is built from, which the script's not_apple leaves out too.
+      - '!android/**/*.gradle.kts'
+      - '!androidApp/**/*.gradle.kts'
+      - '!wearApp/**/*.gradle.kts'
+      - '!tools/**/*.gradle.kts'
+      - '!windows/**/*.gradle.kts'
+      - '!webBridge/**/*.gradle.kts'
       - 'gradle.properties'
       - 'gradlew'
       # Config.xcconfig includes it.
