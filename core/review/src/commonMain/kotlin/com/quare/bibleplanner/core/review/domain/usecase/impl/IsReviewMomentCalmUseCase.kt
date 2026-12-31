@@ -1,11 +1,13 @@
 package com.quare.bibleplanner.core.review.domain.usecase.impl
 
 import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.core.covers.domain.finale.BookFinales
 import com.quare.bibleplanner.core.inappupdate.domain.UpdatePromptPreferences
 import com.quare.bibleplanner.core.inappupdate.domain.model.UpdateAvailability
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.CheckForUpdate
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
+import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.review.domain.DayCelebration
 import com.quare.bibleplanner.core.review.domain.ReviewSession
@@ -31,14 +33,15 @@ internal class IsReviewMomentCalmUseCase(
     private val appForegroundStateHolder: AppForegroundStateHolder,
     private val reviewSession: ReviewSession,
     private val dayCelebration: DayCelebration,
+    private val bookFinales: BookFinales,
     private val updatePromptPreferences: UpdatePromptPreferences,
     private val checkForUpdate: CheckForUpdate,
 ) : IsReviewMomentCalm {
     private val settleTime: Duration = 2.seconds
 
     override suspend fun invoke(shownRoutes: List<NavKey>): Boolean {
-        // Why: the celebration of the day is still open, and closing it asks for itself.
-        if (isCelebrating(shownRoutes) || shownRoutes.any { it is DayReadingCompleteNavRoute }) return false
+        // Why: the celebration of the day or of the book is still open, and closing it asks for itself.
+        if (isCelebrating(shownRoutes) || shownRoutes.any { it.isCelebration }) return false
         if (shownRoutes.any { it.isReviewInterruption } || hasInterruption()) return false
         return isStayingCalm(shownRoutes) &&
             !hasInterruption() &&
@@ -84,7 +87,11 @@ internal class IsReviewMomentCalmUseCase(
     ): Boolean = !isForeground || currentRoutes != shownRoutes
 
     // Why: the banner stays in its reader while other screens cover it, out of sight.
-    private fun isCelebrating(shownRoutes: List<NavKey>): Boolean = dayCelebration.isShown && shownRoutes.isReaderOnTop
+    private fun isCelebrating(shownRoutes: List<NavKey>): Boolean =
+        bookFinales.isPresenting || (dayCelebration.isShown && shownRoutes.isReaderOnTop)
+
+    private val NavKey.isCelebration: Boolean
+        get() = this is DayReadingCompleteNavRoute || this is BookFinaleNavRoute
 
     private suspend fun hasInterruption(): Boolean = reviewSession.isInterrupted ||
         (updatePromptPreferences.getLastPromptedAt() ?: 0L) >= reviewSession.startedAt

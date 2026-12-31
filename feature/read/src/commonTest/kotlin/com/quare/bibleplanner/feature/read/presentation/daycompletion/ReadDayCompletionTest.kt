@@ -479,6 +479,7 @@ internal class ReadDayCompletionTest {
         dayCelebration = DayCelebration()
         dayCompletion = ReadDayCompletionFactory(
             navigator = navigator,
+            appBackStack = appBackStack,
             getCompletedDayForChapter = { bookId, chapterNumber ->
                 recordedLookups += ChapterLocationModel(
                     bookId = bookId,

@@ -21,7 +21,8 @@ class JsBookDetailsRoute internal constructor(
  * values: bookId is the BookId name and groupKey the BookGroup key, which loadBookNames() and loadBookTitles() name,
  * progress the read share from 0 to 1, and readPercentage the whole percentage the other UIs show.
  * coverPassages are the passages of the line under the wide cover, without the book's name ("3:15–17"); the
- * finale's are only there once it was seen.
+ * finale's are only there once it was seen. isFinalePlaying says to go back to the top and play the finale in the
+ * cover, until handleFinaleEnd().
  */
 class JsBookDetailsState internal constructor(
     val bookId: String,
@@ -38,6 +39,7 @@ class JsBookDetailsState internal constructor(
     val cover: JsBookCover?,
     val areCoverAnimationsEnabled: Boolean,
     val coverPassages: Array<String>,
+    val isFinalePlaying: Boolean,
 )
 
 class JsBookChapter internal constructor(
@@ -94,6 +96,15 @@ class BookDetailsPresenter(
 
     fun handleCoverPassageClick(reference: String) {
         send(BookDetailsUiEvent.OnCoverPassageClick(reference))
+    }
+
+    fun handleFinaleEnd() {
+        send(BookDetailsUiEvent.OnFinaleEnd)
+    }
+
+    // Why: plays the finale again, and does nothing before it was seen.
+    fun handleCoverClick() {
+        send(BookDetailsUiEvent.OnCoverClick)
     }
 
     fun dispose() {

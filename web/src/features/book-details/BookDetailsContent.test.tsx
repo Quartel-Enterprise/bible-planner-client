@@ -20,6 +20,8 @@ function fakeEvents() {
     handleUnmarkAllDismiss: vi.fn<() => void>(),
     handleChapterClick: vi.fn<(chapterNumber: number) => void>(),
     handleCoverPassageClick: vi.fn<(reference: string) => void>(),
+    handleFinaleEnd: vi.fn<() => void>(),
+    handleCoverClick: vi.fn<() => void>(),
   } satisfies BookDetailsEvents
 }
 
@@ -44,6 +46,7 @@ function aState(overrides: Partial<BookDetailsState> = {}): BookDetailsState {
     cover: null,
     areCoverAnimationsEnabled: false,
     coverPassages: [],
+    isFinalePlaying: false,
     ...overrides,
   }
 }

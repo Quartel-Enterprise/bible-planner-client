@@ -62,6 +62,7 @@ public enum RouteKind
     EpisodePlayer,
     ExpandedPhoto,
     InAppUpdate,
+    BookFinale,
 }
 
 public static class NavigationEvents

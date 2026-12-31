@@ -38,6 +38,14 @@ internal sealed interface BookDetailsEvent {
     ) : BookDetailsEvent
 
     @Serializable
+    @SerialName("endFinale")
+    data object EndFinale : BookDetailsEvent
+
+    @Serializable
+    @SerialName("replayFinale")
+    data object ReplayFinale : BookDetailsEvent
+
+    @Serializable
     @SerialName("back")
     data object Back : BookDetailsEvent
 }

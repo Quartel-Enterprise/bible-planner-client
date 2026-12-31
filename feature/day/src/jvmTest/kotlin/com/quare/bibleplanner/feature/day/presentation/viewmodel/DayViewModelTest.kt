@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.day.presentation.viewmodel
 
 import com.quare.bibleplanner.core.books.domain.usecase.GetBooksFlowUseCase
+import com.quare.bibleplanner.core.covers.testing.FakeBookFinales
 import com.quare.bibleplanner.core.date.ConvertTimestampToDatePickerInitialDateUseCase
 import com.quare.bibleplanner.core.date.ConvertUtcDateToLocalDateUseCase
 import com.quare.bibleplanner.core.date.GetFinalTimestampAfterEditionUseCase
@@ -92,6 +93,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -144,6 +146,7 @@ internal class DayViewModelTest {
     private lateinit var actions: MutableStateFlow<List<DayUiAction>>
     private lateinit var commands: MutableStateFlow<List<NavigationCommand>>
     private lateinit var loginNudgeRequested: CompletableDeferred<Unit>
+    private lateinit var bookFinales: FakeBookFinales
 
     @BeforeTest
     fun setUp() {
@@ -171,6 +174,51 @@ internal class DayViewModelTest {
         assertEquals(3, state.totalPassagesCount)
         assertEquals(Platform.Android, viewModel.platform)
     }
+
+    @Test
+    fun `GIVEN a day that ends a book WHEN toggling it THEN the login nudge waits for the finale`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            awaitLoaded()
+            val finale = CompletableDeferred<Unit>()
+            bookFinales.booksFinishedByMark = listOf(BookId.JON)
+            bookFinales.presentationGate = finale
+
+            // When
+            viewModel.onEvent(DayUiEvent.OnDayReadToggle)
+            bookFinales.awaitPresented()
+            val isNudgedDuringFinale = loginNudgeRequested.isCompleted
+            finale.complete(Unit)
+            loginNudgeRequested.await()
+
+            // Then
+            assertFalse(isNudgedDuringFinale)
+            assertEquals(listOf(listOf(BookId.JON)), bookFinales.presentedBooks)
+        }
+
+    @Test
+    fun `GIVEN the last chapter of a book WHEN checking it THEN presents the finale of that book`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            awaitLoaded()
+            bookFinales.booksFinishedByMark = listOf(BookId.JON)
+
+            // When
+            viewModel.onEvent(
+                DayUiEvent.OnChapterCheckboxClick(
+                    UpdateReadStatusOfPassageStrategy.Chapter(
+                        passageIndex = 0,
+                        chapterIndex = 0,
+                    ),
+                ),
+            )
+            bookFinales.awaitPresented()
+
+            // Then
+            assertEquals(listOf(listOf(BookId.JON)), bookFinales.presentedBooks)
+        }
 
     @Test
     fun `GIVEN an unread day WHEN toggling it THEN marks every passage read and asks for the login nudge`() =
@@ -1108,6 +1156,7 @@ internal class DayViewModelTest {
         actions = MutableStateFlow(emptyList())
         commands = MutableStateFlow(emptyList())
         loginNudgeRequested = CompletableDeferred()
+        bookFinales = FakeBookFinales()
         coordinator = FakeDayStudyGenerationCoordinator(pendingOpenKey)
         dayRepository = FakeDayRepository(
             day = plannedDay?.copy(notes = storedNotes),
@@ -1210,6 +1259,7 @@ internal class DayViewModelTest {
                 dayUiStateFlowFactory = dayUiStateFlowFactory,
                 deleteRouteNotesMapper = DeleteRouteNotesMapper(),
                 requestLoginNudgeIfNeeded = { loginNudgeRequested.complete(Unit) },
+                bookFinales = bookFinales,
                 applicationScope = ApplicationScope(backgroundScope),
                 generationCoordinator = coordinator,
                 navigator = navigator,

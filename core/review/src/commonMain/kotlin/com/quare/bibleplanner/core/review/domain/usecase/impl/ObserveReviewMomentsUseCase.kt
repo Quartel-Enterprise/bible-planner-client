@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.review.domain.usecase.impl
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
+import com.quare.bibleplanner.core.covers.domain.finale.BookFinales
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.provider.analytics.domain.TrackedEventNames
@@ -14,6 +15,8 @@ import com.quare.bibleplanner.core.review.domain.usecase.RequestReviewIfNeeded
 import com.quare.bibleplanner.core.review.domain.usecase.StartReviewGracePeriod
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
 /*
@@ -28,6 +31,7 @@ internal class ObserveReviewMomentsUseCase(
     private val appBackStack: AppBackStack,
     private val trackedEventNames: TrackedEventNames,
     private val bookCompletionNotifier: BookCompletionNotifier,
+    private val bookFinales: BookFinales,
 ) : ObserveReviewMoments {
     override suspend fun invoke() {
         coroutineScope {
@@ -50,7 +54,11 @@ internal class ObserveReviewMomentsUseCase(
                 }
             }
             launch {
-                bookCompletionNotifier.completedBooks.collect {
+                // Why: a book with a finale to show is asked about once that is over.
+                merge(
+                    bookCompletionNotifier.completedBooks.filter { !bookFinales.areShown.value },
+                    bookFinales.settledBooks,
+                ).collect {
                     // Why: a request takes seconds to decide, and it is about the screens shown when the book ended.
                     launch {
                         keepObservingAfter("request a review for a completed book") {

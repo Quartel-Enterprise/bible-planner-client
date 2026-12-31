@@ -49,6 +49,7 @@ import com.quare.bibleplanner.feature.addnotesfreewarning.di.addNotesFreeWarning
 import com.quare.bibleplanner.feature.applanguage.di.appLanguageModule
 import com.quare.bibleplanner.feature.bibleversion.di.bibleVersionModule
 import com.quare.bibleplanner.feature.bookdetails.di.bookDetailsModule
+import com.quare.bibleplanner.feature.bookfinale.di.bookFinaleModule
 import com.quare.bibleplanner.feature.books.di.featureBooksModule
 import com.quare.bibleplanner.feature.chapterstudy.di.featureChapterStudyModule
 import com.quare.bibleplanner.feature.chat.di.chatModule
@@ -176,6 +177,7 @@ object CommonKoinUtils {
         mobileAppModule,
         featureMobileAppModule,
         bookDetailsModule,
+        bookFinaleModule,
         featureEpisodesModule,
         devSignInModule,
         loginModule,

@@ -2,6 +2,8 @@ package com.quare.bibleplanner.feature.read.presentation.daycompletion
 
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.navigation.AppBackStack
+import com.quare.bibleplanner.core.model.navigation.awaitClosed
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.plan.domain.usecase.GetCompletedDayForChapter
@@ -13,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
@@ -20,6 +23,7 @@ import kotlinx.coroutines.launch
 
 internal class ReadDayCompletion(
     private val navigator: Navigator,
+    private val appBackStack: AppBackStack,
     private val getCompletedDayForChapter: GetCompletedDayForChapter,
     private val reviewRequester: DayCompletionReviewRequester,
     private val dayCelebration: DayCelebration,
@@ -28,6 +32,7 @@ internal class ReadDayCompletion(
 ) {
     // Why: unmarking the last chapter and marking it again completes nothing new.
     private val daysAskedAbout = mutableSetOf<PlanDayLocationModel>()
+    private var openedSheet: DayReadingCompleteNavRoute? = null
 
     val banner: StateFlow<PlanDayLocationModel?>
         field = MutableStateFlow<PlanDayLocationModel?>(null)
@@ -83,6 +88,16 @@ internal class ReadDayCompletion(
         }
     }
 
+    // Why: true when a day was celebrated, which returns once its banner or sheet is gone.
+    suspend fun awaitClosed(): Boolean {
+        val sheet = openedSheet
+        openedSheet = null
+        if (sheet == null && banner.value == null) return false
+        sheet?.let { appBackStack.awaitClosed(it) }
+        banner.first { it == null }
+        return true
+    }
+
     fun dismissBanner() {
         val day = banner.value ?: return
         banner.update { null }
@@ -99,6 +114,7 @@ internal class ReadDayCompletion(
     private fun openSheet(day: PlanDayLocationModel) {
         val route = day.toDayReadingCompleteRoute()
         navigator.navigate(route)
+        openedSheet = route
         // Why: the sheet can be closed without its ViewModel knowing (a swipe, the back gesture).
         requestReviewOnce(day) { reviewRequester.requestAfterClosing(route) }
     }

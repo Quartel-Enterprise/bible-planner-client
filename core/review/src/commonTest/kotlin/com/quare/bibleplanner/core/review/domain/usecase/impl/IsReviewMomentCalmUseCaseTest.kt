@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.review.domain.usecase.impl
 
 import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.core.covers.testing.FakeBookFinales
 import com.quare.bibleplanner.core.inappupdate.domain.UpdatePromptPreferences
 import com.quare.bibleplanner.core.inappupdate.domain.model.UpdateAvailability
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.CheckForUpdate
@@ -428,6 +429,7 @@ internal class IsReviewMomentCalmUseCaseTest {
             appForegroundStateHolder = appForegroundStateHolder,
             reviewSession = reviewSession,
             dayCelebration = dayCelebration,
+            bookFinales = FakeBookFinales(),
             updatePromptPreferences = updatePromptPreferences,
             checkForUpdate = checkForUpdate,
         )

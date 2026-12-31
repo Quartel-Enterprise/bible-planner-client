@@ -7,6 +7,9 @@ import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateBookReadStatusUseCase
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
+import com.quare.bibleplanner.core.covers.domain.finale.BookFinales
+import com.quare.bibleplanner.core.covers.domain.model.BookFinaleSurface
+import com.quare.bibleplanner.core.covers.presentation.finale.BookFinalePlayerFactory
 import com.quare.bibleplanner.core.loginnudge.domain.usecase.RequestLoginNudgeIfNeeded
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -34,14 +37,20 @@ class BookDetailsViewModel internal constructor(
     private val requestLoginNudgeIfNeeded: RequestLoginNudgeIfNeeded,
     private val navigator: Navigator,
     private val savedStateHandle: SavedStateHandle,
+    private val bookFinales: BookFinales,
     val platform: Platform,
     route: BookDetailsNavRoute,
     bookGroupMapper: BookGroupMapper,
     trackEvent: TrackEvent,
     getBookByIdFlow: GetBookByIdFlowUseCase,
     covers: BookDetailsCovers,
+    finalePlayerFactory: BookFinalePlayerFactory,
 ) : TrackedViewModel<BookDetailsUiEvent>(trackEvent) {
     private val bookId = BookId.valueOf(route.bookId)
+    private val finalePlayer = finalePlayerFactory.create(
+        bookId = bookId,
+        surface = BookFinaleSurface.PAGE,
+    )
 
     val uiState: StateFlow<BookDetailsUiState>
         field = MutableStateFlow<BookDetailsUiState>(BookDetailsUiState.Loading)
@@ -62,9 +71,10 @@ class BookDetailsViewModel internal constructor(
         observe(
             combine(
                 flow = getBookByIdFlow(bookId),
-                flow2 = covers.observeSources(bookId),
-                transform = ::Pair,
-            ),
+                flow2 = covers.observeSources(route),
+                // Why: only to draw the page again when the finale starts or ends, which finalePlayer tells.
+                flow3 = finalePlayer.step,
+            ) { fetchedBook, coverSources, _ -> fetchedBook to coverSources },
         ) { (fetchedBook, coverSources) ->
             val book = fetchedBook ?: return@observe
             val totalChapters = book.chapters.size
@@ -77,6 +87,10 @@ class BookDetailsViewModel internal constructor(
             val coverModel = covers.createCover(
                 book = book,
                 sources = coverSources,
+            )
+            finalePlayer.update(
+                finale = coverModel.finale,
+                canPlay = coverSources?.canPlayFinale == true,
             )
 
             uiState.update { currentState ->
@@ -100,10 +114,16 @@ class BookDetailsViewModel internal constructor(
                     cover = coverModel.cover,
                     areCoverAnimationsEnabled = coverModel.areAnimationsEnabled,
                     coverPassages = coverModel.passages,
+                    isFinalePlaying = finalePlayer.isPlaying,
                 )
             }
             isConfirmingUnmarkAllSaved = successState?.isConfirmingUnmarkAll == true
         }
+    }
+
+    override fun onCleared() {
+        finalePlayer.onLeave()
+        super.onCleared()
     }
 
     override fun handleEvent(event: BookDetailsUiEvent) {
@@ -199,6 +219,19 @@ class BookDetailsViewModel internal constructor(
                     ?.find { it.reference == event.reference }
                     ?.let(::openCoverPassage)
 
+            BookDetailsUiEvent.OnFinaleEnd -> finalePlayer.onEnd()
+
+            BookDetailsUiEvent.OnCoverClick -> if (finalePlayer.canReplay) {
+                finalePlayer.replay()
+                trackEvent(
+                    name = AnalyticsEventNames.BOOK_FINALE_REPLAYED,
+                    params = mapOf(
+                        AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
+                        AnalyticsParams.SURFACE to BookFinaleSurface.PAGE.analyticsValue,
+                    ),
+                )
+            }
+
             is BookDetailsUiEvent.OnChapterClick -> {
                 successState?.let {
                     viewModelScope.launch {
@@ -247,10 +280,17 @@ class BookDetailsViewModel internal constructor(
                 AnalyticsParams.IS_READ to isRead,
             ),
         )
+        if (isRead) finalePlayer.onFinishing()
         viewModelScope.launch {
-            markBookRead(
-                bookId = bookId,
-                isRead = isRead,
+            val finishedBooks = bookFinales.findFinishedBy {
+                markBookRead(
+                    bookId = bookId,
+                    isRead = isRead,
+                )
+            }
+            bookFinales.awaitOnPage(
+                finishedBooks = finishedBooks,
+                player = finalePlayer,
             )
             requestLoginNudgeIfNeeded()
         }

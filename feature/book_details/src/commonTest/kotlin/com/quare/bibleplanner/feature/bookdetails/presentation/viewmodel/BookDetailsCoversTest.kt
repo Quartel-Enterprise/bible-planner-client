@@ -1,8 +1,10 @@
 package com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel
 
 import com.quare.bibleplanner.core.covers.domain.model.BookCoverVerses
+import com.quare.bibleplanner.core.covers.domain.model.BookFinaleState
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.feature.bookdetails.fixture.COMPLETED_AT
 import com.quare.bibleplanner.feature.bookdetails.fixture.FakeCoverSources
 import com.quare.bibleplanner.feature.bookdetails.fixture.book
@@ -31,12 +33,14 @@ internal class BookDetailsCoversTest {
 
     private val noCover = BookDetailsCoverModel(
         cover = null,
+        finale = null,
         areAnimationsEnabled = false,
         passages = emptyList(),
     )
 
     private val halfReadRuthModel = BookDetailsCoverModel(
         cover = unfinishedCover,
+        finale = BookFinaleState.NOT_FINISHED,
         areAnimationsEnabled = true,
         passages = listOf(
             CoverPassageModel(
@@ -257,7 +261,7 @@ internal class BookDetailsCoversTest {
     private fun TestScope.observe(book: BookDataModel): List<BookDetailsCoverModel> {
         val models = mutableListOf<BookDetailsCoverModel>()
         backgroundScope.launch {
-            covers.observeSources(book.id).collect { sources ->
+            covers.observeSources(BookDetailsNavRoute(book.id.name)).collect { sources ->
                 models += covers.createCover(
                     book = book,
                     sources = sources,

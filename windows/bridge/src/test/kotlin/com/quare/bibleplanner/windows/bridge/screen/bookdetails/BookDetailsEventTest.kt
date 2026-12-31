@@ -25,6 +25,8 @@ internal class BookDetailsEventTest {
                 BookDetailsEvent.Back,
                 BookDetailsEvent.OpenChapter(chapterNumber = 3),
                 BookDetailsEvent.OpenCoverPassage(reference = "1:10–14"),
+                BookDetailsEvent.EndFinale,
+                BookDetailsEvent.ReplayFinale,
             ),
             events,
         )

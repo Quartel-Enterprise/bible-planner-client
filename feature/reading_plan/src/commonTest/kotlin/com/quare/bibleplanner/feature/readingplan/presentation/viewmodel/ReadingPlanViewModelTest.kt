@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.ResolveResumeReadTarget
 import com.quare.bibleplanner.core.books.domain.usecase.ResolveResumeReadTargetUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
+import com.quare.bibleplanner.core.covers.testing.FakeBookFinales
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookChapterModel
@@ -73,6 +74,7 @@ internal class ReadingPlanViewModelTest {
     private lateinit var selectedPlans: List<ReadingPlanType>
     private lateinit var dayReadUpdates: List<List<Any>>
     private var loginNudges = 0
+    private lateinit var bookFinales: FakeBookFinales
 
     @BeforeTest
     fun setUp() {
@@ -526,6 +528,31 @@ internal class ReadingPlanViewModelTest {
             actual = trackedEvents,
         )
     }
+
+    @Test
+    fun `GIVEN a day that ends a book WHEN marking it read THEN the login nudge waits for the finale`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            val finale = CompletableDeferred<Unit>()
+            bookFinales.booksFinishedByMark = listOf(BookId.JON)
+            bookFinales.presentationGate = finale
+
+            // When
+            viewModel.onEvent(
+                ReadingPlanUiEvent.OnDayReadClick(
+                    dayNumber = 1,
+                    weekNumber = 1,
+                ),
+            )
+            val nudgesDuringFinale = loginNudges
+            finale.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(listOf(BookId.JON)), bookFinales.presentedBooks)
+            assertEquals(0 to 1, nudgesDuringFinale to loginNudges)
+        }
 
     @Test
     fun `GIVEN an unread day WHEN marking it read THEN shows it read at once and persists it`() =
@@ -1421,6 +1448,7 @@ internal class ReadingPlanViewModelTest {
         selectedPlans = collectedPlans
         dayReadUpdates = collectedUpdates
         loginNudges = 0
+        bookFinales = FakeBookFinales()
         plans = MutableSharedFlow(replay = 1)
         initialPlans?.let(plans::tryEmit)
         selectedPlan = MutableStateFlow(ReadingPlanType.CHRONOLOGICAL)
@@ -1447,6 +1475,7 @@ internal class ReadingPlanViewModelTest {
                 collectedUpdates += listOf<Any>(weekNumber, dayNumber, isRead, readingPlanType)
             },
             requestLoginNudgeIfNeeded = { loginNudges++ },
+            bookFinales = bookFinales,
             navigator = navigator,
             currentTimestampProvider = { 0L },
             factory = ReadingPlanStateFactory(),

@@ -25,6 +25,7 @@ internal class NavigationSavedStateConfigurationTest {
         AppLanguageNavRoute,
         BibleVersionSelectorRoute,
         BookDetailsNavRoute(bookId = "GEN"),
+        BookFinaleNavRoute(bookId = "GEN"),
         ChapterStudyNavRoute(
             bookId = "GEN",
             chapterNumber = 3,

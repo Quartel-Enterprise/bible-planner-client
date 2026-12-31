@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.chapterstudy.domain.store.PendingVerseFocusSt
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.GetChapterStudyAccess
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.PrefetchChapterStudyStatus
 import com.quare.bibleplanner.core.chapterstudy.testing.FakeChapterStudyGenerationCoordinator
+import com.quare.bibleplanner.core.covers.testing.FakeBookFinales
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
@@ -74,6 +75,7 @@ import com.quare.bibleplanner.feature.read.fake.ThrowingBibleVersionDownloaderFa
 import com.quare.bibleplanner.feature.read.fixture.readSelectionUseCases
 import com.quare.bibleplanner.feature.read.presentation.daycompletion.DayCompletionReviewRequester
 import com.quare.bibleplanner.feature.read.presentation.daycompletion.ReadDayCompletionFactory
+import com.quare.bibleplanner.feature.read.presentation.daycompletion.ReadMarkFollowUps
 import com.quare.bibleplanner.feature.read.presentation.download.ReadVersionDownloader
 import com.quare.bibleplanner.feature.read.presentation.mapper.ReadUiStateMapper
 import com.quare.bibleplanner.feature.read.presentation.model.ChapterStudyEntrySource
@@ -3348,6 +3350,7 @@ internal class ReadViewModelTest {
                         ),
                         dayCompletionFactory = ReadDayCompletionFactory(
                             navigator = navigator,
+                            appBackStack = AppBackStack(),
                             getCompletedDayForChapter = getCompletedDayForChapter,
                             observeStudySuggestionSettings = { flowOf(studySuggestionSettings) },
                             reviewRequester = DayCompletionReviewRequester(
@@ -3370,7 +3373,11 @@ internal class ReadViewModelTest {
                         ),
                         chapterStudyBadgeLoader = ReadChapterStudyBadgeLoader(studyUseCases),
                         uiStateMapper = ReadUiStateMapper(),
-                        requestLoginNudgeIfNeeded = { },
+                        markFollowUps = ReadMarkFollowUps(
+                            bookFinales = FakeBookFinales(),
+                            requestLoginNudgeIfNeeded = { },
+                            appBackStack = AppBackStack(),
+                        ),
                         versionDownloader = ReadVersionDownloader(
                             isFirstReadingDownloadAutomatic = { true },
                             downloaderFacade = downloaderFacade,

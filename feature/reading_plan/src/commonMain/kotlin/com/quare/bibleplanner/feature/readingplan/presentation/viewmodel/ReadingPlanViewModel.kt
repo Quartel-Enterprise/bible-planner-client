@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.domain.model.reference.toReadNavRoute
 import com.quare.bibleplanner.core.books.domain.usecase.CalculateBibleProgressUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ResolveResumeReadTarget
+import com.quare.bibleplanner.core.covers.domain.finale.BookFinales
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.loginnudge.domain.usecase.RequestLoginNudgeIfNeeded
 import com.quare.bibleplanner.core.model.Navigator
@@ -63,6 +64,7 @@ class ReadingPlanViewModel internal constructor(
     private val deleteProgressMapper: DeleteProgressMapper,
     private val updateDayReadStatus: UpdateDayReadStatus,
     private val requestLoginNudgeIfNeeded: RequestLoginNudgeIfNeeded,
+    private val bookFinales: BookFinales,
     private val navigator: Navigator,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val requestReviewIfNeeded: RequestReviewIfNeeded,
@@ -412,12 +414,15 @@ class ReadingPlanViewModel internal constructor(
         rebuildLoadedFromCurrentModel()
 
         viewModelScope.launch {
-            updateDayReadStatus(
-                weekNumber = event.weekNumber,
-                dayNumber = event.dayNumber,
-                readingPlanType = selectedPlan,
-                isRead = newReadStatus,
-            )
+            val finishedBooks = bookFinales.findFinishedBy {
+                updateDayReadStatus(
+                    weekNumber = event.weekNumber,
+                    dayNumber = event.dayNumber,
+                    readingPlanType = selectedPlan,
+                    isRead = newReadStatus,
+                )
+            }
+            bookFinales.presentLastOf(finishedBooks)
             requestLoginNudgeIfNeeded()
         }
     }

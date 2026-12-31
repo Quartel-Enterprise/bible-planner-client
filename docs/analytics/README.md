@@ -78,14 +78,14 @@ Parameters shared across many events are defined once here; event files referenc
 | `book_id` | string | `genesis` | Bible book identifier |
 | `chapter_number` | int | `5` | 1-based chapter within the book |
 | `source` | string | event-specific enum | Which surface triggered the event |
-| `reason` | string | event-specific enum | Why the event happened (errors, gates) |
+| `reason` | string | event-specific enum | Why the event happened (errors, gates, a book's finale) |
 | `method` | string | `google` \| `apple` \| `paired_phone` \| `code` | Auth provider, or how a watch was connected |
 | `destination` | string | `login` \| `plans` \| `store` \| `read` \| `day` | What the watch opened: on the phone, or its own screen from Today |
 | `is_pro` | string | `"true"` | Whether the user has the Pro entitlement |
 | `is_rewarded` | string | `"false"` | Whether an AI study generation was unlocked with a rewarded video |
 | `is_default` | string | `"true"` | Whether the picked microphone is the system's default |
 | `is_listened` | string | `"true"` | Whether an episode was marked as listened (`"true"`) or as not listened (`"false"`) |
-| `surface` | string | `chapter_study` \| `day_study` \| `day_reading_complete` \| `chapter_listening` | Which locked surface offered a rewarded unlock |
+| `surface` | string | `chapter_study` \| `day_study` \| `day_reading_complete` \| `chapter_listening` \| `sheet` \| `page` | Which locked surface offered a rewarded unlock, or where a book's finale plays |
 
 ## Auto-collected events
 
@@ -159,6 +159,7 @@ logged once for the whole flow by `WearAccountRoot` and `WatchConnectScreen`, `w
 | `AppLanguageNavRoute` | `app_language` | `responsive` | — |
 | `BibleVersionSelectorRoute` | `bible_version_selector` | `screen` | — |
 | `BookDetailsNavRoute` | `book_details` | `screen` | `book_id` |
+| `BookFinaleNavRoute` | `book_finale` | `responsive` | `book_id` |
 | `EpisodeSeriesNavRoute` | `episode_series` | `screen` | `book_id` (the `BookId` name, e.g. `GEN`) |
 | `EpisodePlayerNavRoute` | `episode_player` | `screen` | `book_id` (the `BookId` name, e.g. `GEN`), `episode_number` |
 | `CongratsNavRoute` | `congrats` | `bottom_sheet` | — |
@@ -776,6 +777,11 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [testament_switched](events/testament_switched.md) | P2 | Books |
 | [synopsis_toggled](events/synopsis_toggled.md) | P2 | Books |
 | [cover_passage_opened](events/cover_passage_opened.md) | P2 | Books |
+| [book_finale_shown](events/book_finale_shown.md) | P2 | Books |
+| [book_finale_ended](events/book_finale_ended.md) | P2 | Books |
+| [book_finale_replayed](events/book_finale_replayed.md) | P2 | Books |
+| [book_finale_continue_clicked](events/book_finale_continue_clicked.md) | P2 | Books |
+| [book_finale_dismissed](events/book_finale_dismissed.md) | P2 | Books |
 | [plan_week_toggled](events/plan_week_toggled.md) | P2 | Books |
 | [plan_group_toggled](events/plan_group_toggled.md) | P2 | Books |
 | [plan_shortcut_used](events/plan_shortcut_used.md) | P2 | Books |

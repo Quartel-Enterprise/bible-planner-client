@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.review.domain.usecase.impl
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
 import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
+import com.quare.bibleplanner.core.covers.testing.FakeBookFinales
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.book.BookId
@@ -283,6 +284,7 @@ internal class ObserveReviewMomentsUseCaseTest {
             appBackStack = appBackStack,
             trackedEventNames = trackedEventNames,
             bookCompletionNotifier = bookCompletionNotifier,
+            bookFinales = FakeBookFinales(),
         )
         observing = backgroundScope.launch { observeReviewMoments() }
         runCurrent()

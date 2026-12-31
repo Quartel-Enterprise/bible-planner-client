@@ -20,7 +20,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiActi
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
-import com.quare.bibleplanner.windows.bridge.screen.books.toState
+import com.quare.bibleplanner.windows.bridge.screen.cover.toState
 import com.quare.bibleplanner.windows.bridge.screen.search.toState
 import kotlin.math.roundToInt
 

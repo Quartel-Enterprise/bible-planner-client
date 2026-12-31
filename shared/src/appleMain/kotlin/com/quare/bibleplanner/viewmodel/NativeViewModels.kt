@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
@@ -37,6 +38,7 @@ import com.quare.bibleplanner.feature.applanguage.presentation.AppLanguageViewMo
 import com.quare.bibleplanner.feature.bibleversion.presentation.BibleVersionViewModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.PendingBibleUpdatesViewModel
 import com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel.BookDetailsViewModel
+import com.quare.bibleplanner.feature.bookfinale.presentation.viewmodel.BookFinaleViewModel
 import com.quare.bibleplanner.feature.books.presentation.viewmodel.BooksViewModel
 import com.quare.bibleplanner.feature.chapterstudy.presentation.viewmodel.ChapterStudyViewModel
 import com.quare.bibleplanner.feature.chat.presentation.viewmodel.ChatViewModel
@@ -413,6 +415,13 @@ object NativeViewModels {
     @Throws(Exception::class)
     fun createBookEpisodesSection(route: BookDetailsNavRoute): ViewModelHolder<BookEpisodesSectionViewModel> =
         ViewModelHolder(BookEpisodesSectionViewModel::class) {
+            KoinPlatform.getKoin().get { parametersOf(route) }
+        }
+
+    // Why: the sheet of a book just finished; BookFinaleSupport tells when the apps draw it.
+    @Throws(Exception::class)
+    fun createBookFinale(route: BookFinaleNavRoute): ViewModelHolder<BookFinaleViewModel> =
+        ViewModelHolder(BookFinaleViewModel::class) {
             KoinPlatform.getKoin().get { parametersOf(route) }
         }
 

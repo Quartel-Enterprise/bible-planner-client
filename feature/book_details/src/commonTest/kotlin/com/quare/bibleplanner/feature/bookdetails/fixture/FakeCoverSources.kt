@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.covers.domain.model.BookCoverVerses
 import com.quare.bibleplanner.core.covers.domain.usecase.GetBookCoverState
 import com.quare.bibleplanner.core.covers.domain.usecase.GetCoverPassages
 import com.quare.bibleplanner.core.covers.testing.FakeBookFinaleRepository
+import com.quare.bibleplanner.core.covers.testing.FakeBookFinales
 import com.quare.bibleplanner.core.covers.testing.FakeCoverRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel.BookDetailsCovers
@@ -24,6 +25,7 @@ internal class FakeCoverSources(
 ) {
     val coversEnabled = MutableStateFlow(areCoversEnabled)
     val animationsEnabled = MutableStateFlow(areAnimationsEnabled)
+    val bookFinales = FakeBookFinales()
     private val finaleRepository = FakeBookFinaleRepository().also { it.seenCompletions.value = seenCompletions }
     private val coverRepository = FakeCoverRepository().also { it.verses.value = verses }
     private val getBookCoverState: GetBookCoverState
@@ -47,5 +49,6 @@ internal class FakeCoverSources(
         coverRepository = coverRepository,
         getBookCoverState = getBookCoverState,
         getCoverPassages = getCoverPassages,
+        bookFinales = bookFinales,
     )
 }

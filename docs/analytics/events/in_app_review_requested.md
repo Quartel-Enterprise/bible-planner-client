@@ -11,7 +11,7 @@ About 2 seconds after an achievement, when the review policy allows a prompt and
 | `trigger` | The moment |
 |---|---|
 | `day_completed` | The person closes the sheet or banner that celebrates the day's reading, from the 3rd day read of the selected plan on. With the study suggestion turned off nothing is shown to close, so the day itself is the moment. Only while they stay in the reader: going on to the study, the paywall or the login asks nothing. |
-| `book_completed` | A book becomes fully read, whichever screen it is marked from: the reader, the plan, the day screen or the book's own page. |
+| `book_completed` | A book becomes fully read, whichever screen it is marked from: the reader, the plan, the day screen or the book's own page. Where the covers are on, once the book's finale is over or, with no moment for it, right away. |
 | `streak_milestone` | [reading_streak_milestone](reading_streak_milestone.md). |
 | `progress_milestone` | [bible_progress_milestone](bible_progress_milestone.md), for a step of up to 1% of the Bible. |
 
@@ -23,7 +23,7 @@ The policy allows it:
 - Once per app version, and 60 days or more after the last request. Achievements that come together, such as a chapter that ends a day and a book, ask once.
 - When nothing got in the way during the visit: an update prompt, a login nudge or warning, a paywall or another offer of Pro, or a failure shown to the person. A visit ends after 30 minutes away from the app.
 - When no app update is waiting to be installed (`CheckForUpdate`).
-- When nothing else was opened and the app was not left during the 2 seconds, with the day's celebration closed. Switching between the main tabs is not noticed: they are one entry of the back stack.
+- When nothing else was opened and the app was not left during the 2 seconds, with the day's celebration and the book's finale closed. Switching between the main tabs is not noticed: they are one entry of the back stack.
 
 An achievement that isn't allowed to ask is not saved for later: the next one tries again.
 
@@ -32,7 +32,7 @@ An achievement that isn't allowed to ask is not saved for later: the next one tr
 `core/review/src/commonMain/kotlin/com/quare/bibleplanner/core/review/domain/usecase/impl/RequestReviewIfNeededUseCase.kt`, called by:
 
 - `DayCompletionReviewRequester` (`feature/read`) for `day_completed`. It follows the back stack, since the sheet can be closed without its ViewModel knowing.
-- `ObserveReviewMomentsUseCase` (`core/review`) for `book_completed`, told by `BookCompletionNotifier` where [book_completed](book_completed.md) fires. It runs from the app's start and also follows what gets in the way.
+- `ObserveReviewMomentsUseCase` (`core/review`) for `book_completed`, told by `BookCompletionNotifier` where [book_completed](book_completed.md) fires or, while the finales show, by `BookFinales.settledBooks`. It runs from the app's start and also follows what gets in the way.
 - `ReadingPlanViewModel` for the two milestones.
 
 `IsReviewMomentCalmUseCase` holds the rules about the moment, and `ShouldRequestReviewUseCase` the ones about time and version.

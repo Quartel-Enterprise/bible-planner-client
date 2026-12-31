@@ -28,7 +28,7 @@ import org.koin.mp.KoinPlatform
  * "add_notes_free_warning", "chat", "login", "login_warning", "login_sync_nudge", "paywall", "paywall_teaser",
  * "congrats", "subscription_details", "account_details", "rename_device", "edit_profile", "edit_name",
  * "edit_photo_source", "expanded_photo", "crop_photo", "logout", "delete_account", "delete_all_progress",
- * "share_verse", "share_verse_image", "listening_player", or "unsupported" for a route the web doesn't draw yet. The
+ * "share_verse", "share_verse_image", "listening_player", "book_finale", or "unsupported" for a route the web doesn't draw yet. The
  * route's arguments come in the field named after its kind, null for the other kinds.
  */
 class JsRoute internal constructor(
@@ -43,6 +43,7 @@ class JsRoute internal constructor(
     val deleteHighlightColor: JsDeleteHighlightColorRoute?,
     val addNotesFreeWarning: JsAddNotesFreeWarningRoute?,
     val bookDetails: JsBookDetailsRoute?,
+    val bookFinale: JsBookFinaleRoute?,
     val dayReadingComplete: JsDayReadingCompleteRoute?,
     val deleteVersion: JsDeleteVersionRoute?,
     val chapterStudy: JsChapterStudyRoute?,

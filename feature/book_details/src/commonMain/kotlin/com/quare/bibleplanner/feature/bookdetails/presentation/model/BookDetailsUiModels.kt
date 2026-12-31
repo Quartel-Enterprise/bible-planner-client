@@ -38,6 +38,11 @@ sealed interface BookDetailsUiState {
          * would give it away, so they are only here once it was seen. Empty hides the line.
          */
         val coverPassages: List<CoverPassageModel>,
+        /*
+         * Why: the page goes back to its top and plays the finale in its cover, until it tells OnFinaleEnd. True only
+         * with the cover downloaded and the page on top. It comes before cover.isFinaleVisible, which waits for the end.
+         */
+        val isFinalePlaying: Boolean,
     ) : BookDetailsUiState
 }
 
@@ -94,6 +99,18 @@ sealed interface BookDetailsUiEvent : UiEvent {
     ) : BookDetailsUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.COVER_PASSAGE_OPENED,
+        )
+    }
+
+    // Why: the drawing ended, or had nothing to move, and then the finale counts as seen.
+    data object OnFinaleEnd : BookDetailsUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
+    // Why: plays the finale again, and does nothing before it was seen.
+    data object OnCoverClick : BookDetailsUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.BOOK_FINALE_REPLAYED,
         )
     }
 
