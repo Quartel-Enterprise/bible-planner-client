@@ -941,7 +941,7 @@ read, the `segment` to play, `canMove` (the person's switch, and a layout too de
 
 The top of a book's page (`features/book-details`) is its wide cover, from edge to edge in a page under 600 pixels and a card
 beside the name from there. The width that counts is the page's own (a container query), since beside the books it is a panel.
-Open, the cover scrolls with the page and nothing is computed: scrolling cuts it from above. `useCoverFold` only folds it into
+Open, the cover just scrolls with the page, which cuts it from above. `useCoverFold` only folds it into
 the bar's thumbnail and back, writing on the elements marked with `data-cover-part`, and works the same in the window and in the
 panel, since it measures the sticky bar against the page. The cover's layer sticks too, once nothing of it is left under the
 bar, so the thumbnail doesn't tremble. `useShownCover` decides whether the page has a cover: it waits with its skeleton for the device to

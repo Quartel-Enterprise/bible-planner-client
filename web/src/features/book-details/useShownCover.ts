@@ -5,11 +5,11 @@ import type { DrawableCover } from '@/components/cover/model'
 function isScrolled(element: Element): boolean {
   // Why: the page keeps its place under another screen (hidden, by the back stack's host), and the window's is the other's.
   if (element.closest('[hidden]')) return true
-  if (window.scrollY > 0) return true
-  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-    if (parent !== document.documentElement && parent.scrollTop > 0) return true
+  // Why: the panel beside the books scrolls on its own, and the window's scroll is then the books'.
+  for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    if (['auto', 'scroll'].includes(getComputedStyle(parent).overflowY)) return parent.scrollTop > 0
   }
-  return false
+  return window.scrollY > 0
 }
 
 /** Whether the page is at its top, in the window or in the panel it scrolls in. Looked at only while enabled. */

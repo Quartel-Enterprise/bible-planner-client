@@ -165,6 +165,21 @@ describe('the cover of BookDetailsContent', () => {
     expect(coverOf(container)).toBeTruthy()
   })
 
+  it('minds the scroll of the panel it is in, and not the one of the books beside it', async () => {
+    const { container, update } = renderBook(aCoveredState(), { coverFiles: null })
+    container.style.overflowY = 'auto'
+    container.scrollTop = 80
+    scrollWindowTo(300)
+    update(aCoveredState(), { coverFiles: files })
+    expect(coverOf(container)).toBeNull()
+
+    container.scrollTop = 0
+    fireEvent.scroll(container)
+    await settle()
+
+    expect(coverOf(container)).toBeTruthy()
+  })
+
   it('comes in when the page shows again at its top, after its files came under another screen', async () => {
     const observers = new Set<() => void>()
     vi.stubGlobal(

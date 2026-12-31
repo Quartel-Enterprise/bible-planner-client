@@ -35,8 +35,8 @@ interface Parts {
 }
 
 /*
- * Why: written on the elements and not through React, since it follows every frame of a scroll. Open, the cover just
- * scrolls with the page, which cuts it from above, and nothing is written at all.
+ * Why: written on the elements and not through React, since it follows every frame of a scroll. The cover's own frame is
+ * written only as it folds and once folded: open, it just scrolls with the page, which cuts it from above.
  */
 class CoverFold {
   private readonly parts: Parts

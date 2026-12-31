@@ -122,20 +122,17 @@ export function CoverDrawing({
 
   useEffect(() => {
     if (!player) return
+    player.setHeld(isHeld)
     player.setGoal({ share, segment })
     if (isStill) player.showStill()
-  }, [player, share, segment, isStill])
+  }, [player, share, segment, isStill, isHeld])
 
   useEffect(() => {
     if (!player) return
     player.setMoving(!isStill && isOnScreen && !isScrolling, isOneOfMany)
     // Why: a cover is drawn before it comes on screen, and a finale nobody saw isn't over.
-    if (isStill && isOnScreen) player.endFinale()
-  }, [player, segment, isStill, isOnScreen, isScrolling, isOneOfMany])
-
-  useEffect(() => {
-    player?.setHeld(isHeld)
-  }, [player, isHeld])
+    if (isStill && isOnScreen && !isHeld) player.endFinale()
+  }, [player, segment, isStill, isHeld, isOnScreen, isScrolling, isOneOfMany])
 
   return (
     <span ref={rootRef} aria-hidden className={cn('absolute inset-0 block overflow-hidden', className)}>

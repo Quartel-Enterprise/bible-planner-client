@@ -195,6 +195,23 @@ describe('CoverDrawing', () => {
     expect(onFinaleEnd).toHaveBeenCalledOnce()
   })
 
+  it('keeps the picture of a still cover while it is held, and its finale waiting', async () => {
+    const onFinaleEnd = vi.fn()
+    const { rerender } = render(<CoverDrawing cover={cover} share={0.75} canMove={false} isHeld />)
+    await pass(100)
+    rerender(<CoverDrawing cover={cover} share={1} segment="finale" canMove={false} isHeld onFinaleEnd={onFinaleEnd} />)
+    await pass(100)
+    expect(frameOf('colored')).toBe(0)
+    expect(copies.get('colored')?.container.style.clipPath).toBe('')
+    expect(onFinaleEnd).not.toHaveBeenCalled()
+
+    rerender(<CoverDrawing cover={cover} share={1} segment="finale" canMove={false} onFinaleEnd={onFinaleEnd} />)
+    await pass(100)
+
+    expect(frameOf('colored')).toBe(360)
+    expect(onFinaleEnd).toHaveBeenCalledOnce()
+  })
+
   it('leaves a still finale unseen until it is on screen, and tells it once', async () => {
     let report: IntersectionObserverCallback = () => undefined
     vi.stubGlobal(

@@ -303,7 +303,7 @@ function PageBar({
       // Why: the art under a button may be of any color, so its icon stands on the page's own.
       !isFolded && '@max-[600px]:bg-background/85 @max-[600px]:shadow-sm @max-[600px]:hover:bg-background',
       // Why: the cover still passes behind the button as it folds, so the surface goes after it.
-      isFolded && '@max-[600px]:not-hover:delay-200',
+      isFolded && '@max-[600px]:not-hover:motion-safe:delay-200 motion-reduce:transition-none',
     )
   return (
     <header

@@ -164,9 +164,9 @@ export class CoverPlayer {
     this.follow()
   }
 
-  /** Shows the goal as a picture, with no way to it. */
+  /** Shows the goal as a picture, with no way to it; held, the picture stays and only its color is the goal's. */
   showStill() {
-    this.moment = stillMoment(this.goal, this.ranges)
+    this.moment = this.isHeld ? { ...this.moment, share: this.goal.share } : stillMoment(this.goal, this.ranges)
     this.drawOrFail()
   }
 
