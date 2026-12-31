@@ -105,6 +105,21 @@
       "groupSlug": "tailwind-major"
     },
     {
+      "description": "The remotion packages of the store video (scripts/store-video/remotion) must share a version: their major moves in one pull request.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "matchPackageNames": [
+        "remotion",
+        "@remotion/**"
+      ],
+      "groupName": "remotion major",
+      "groupSlug": "remotion-major"
+    },
+    {
       "description": "GoogleSignIn is declared by the Xcode project and by iosApp/exportedNativeBridge/Package.swift, at the same exact version.",
       "matchPackageNames": [
         "/GoogleSignIn-iOS/"

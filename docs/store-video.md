@@ -137,5 +137,8 @@ new address: run `play-link.mjs` again.
 - **The emulator is put back as it was**: the animation scales, Show taps, demo mode, the dark theme and the suspended
   apps.
 - **A drag must not start on something that a long press opens.**
+- **`overrides` in `remotion/package.json`** keeps `ws` at `8.23.4` or newer for `@remotion/renderer`, which pins the
+  exact `8.23.0` that Dependabot flags (the socket the renderer drives Chrome through). Drop it once a Remotion release
+  pins `8.23.4` or newer itself.
 - **Remotion's license** is free for individuals and companies of up to three people
   ([remotion.pro](https://www.remotion.pro/license)).

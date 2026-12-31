@@ -1067,7 +1067,8 @@ their heading or over the stores' limit.
 ## Dependency updates
 
 [Renovate](https://docs.renovatebot.com/) proposes the new releases of every platform: the Gradle catalog, the
-settings plugins and the Gradle wrapper, the npm packages of `web/` and of the Room web worker, the Swift packages of
+settings plugins and the Gradle wrapper, the npm packages of `web/`, of the Room web worker and of the store video's
+Remotion project (`scripts/store-video/remotion`), the Swift packages of
 the Xcode project (a regex manager in `renovate.json`) and of `iosApp/exportedNativeBridge/`, and the `uses:` of the
 workflows and actions. It runs as the Mend Renovate GitHub App, free, which has to list this repository among the ones
 it can access; `renovate.json` is its whole configuration. It replaced Dependabot, which only bumped the two
@@ -1075,7 +1076,7 @@ Quartel-Enterprise actions.
 
 - Every minor and patch goes in one pull request a week, `chore: bump the libraries of every platform`, opened on
   Monday before 9:00 (São Paulo). A major gets a pull request of its own, so its breaking changes are fixed apart from
-  the rest; the packages that must share a version (React, Tailwind, GoogleSignIn) move their major together.
+  the rest; the packages that must share a version (React, Tailwind, Remotion, GoogleSignIn) move their major together.
 - The ai-review refs move together in one pull request, the ktlint ruleset and its action in another, and
   copied-code-check in one of its own, all as soon as a release ships.
 - The stability rule and the pins are those of the `bump-versions` skill: a stable release only moves to a newer
