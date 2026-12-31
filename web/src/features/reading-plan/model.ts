@@ -3,10 +3,7 @@
  * ReadingPlanPresenter.kt), so the components take plain objects in tests and the real classes in the app.
  */
 
-export interface Passage {
-  readonly bookId: string
-  readonly chapterRanges: string | null | undefined
-}
+import type { Passage } from '@/lib/format'
 
 export interface PlanDayRef {
   readonly weekNumber: number
@@ -95,4 +92,4 @@ export interface ReadingPlanEvents {
   handleDeleteProgressClick(): void
 }
 
-export type { BookNames } from '@/lib/format'
+export type { BookNames, Passage } from '@/lib/format'

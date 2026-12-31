@@ -16,6 +16,7 @@ on:
       - '.github/actions/gradle/action.yml'
       - 'web/**'
       - 'shared/**'
+      - 'webBridge/**'
       - 'core/**'
       - 'feature/**'
       - 'build-logic/**'
@@ -32,6 +33,7 @@ on:
       - '.github/actions/gradle/action.yml'
       - 'web/**'
       - 'shared/**'
+      - 'webBridge/**'
       - 'core/**'
       - 'feature/**'
       - 'build-logic/**'
@@ -104,3 +106,10 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      # Only a build with this flag compiles the sample reading of the README's image (scripts/readme-hero), and nobody
+      # makes one until the plan's screen changes: a change that breaks it has to show here. Last, and a compile alone,
+      # so the library the steps above built and bundled is the one without it.
+      - name: Compile the sample reading
+        working-directory: .
+        run: ./gradlew :webBridge:compileKotlinJs -Pbibleplanner.storeScreenshots=true

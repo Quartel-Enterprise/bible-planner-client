@@ -1,6 +1,6 @@
 package com.quare.bibleplanner.core.books.data.datasource
 
-object BibleBooks {
+internal object BibleBooks {
     private val bookIds: List<String> = listOf(
         "GEN",
         "EXO",

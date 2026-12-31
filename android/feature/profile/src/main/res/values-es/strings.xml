@@ -80,4 +80,7 @@
         <item quantity="one">%1$d marca en %2$s</item>
         <item quantity="other">%1$d marcas en %2$s</item>
     </plurals>
+    <string name="profile_developer_section">Desarrollador</string>
+    <string name="profile_tester_tools_option">Depuración</string>
+    <string name="profile_tester_tools_option_subtitle">Restablecer o agotar las cuotas gratis de una cuenta de prueba</string>
 </resources>

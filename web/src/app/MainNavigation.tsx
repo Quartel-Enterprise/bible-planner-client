@@ -1,7 +1,7 @@
 import { BookOpen, CalendarDays, CircleUser, MonitorPlay } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { ProfilePhoto } from '@/features/profile/Avatar'
+import { ProfilePhoto } from '@/components/Avatar'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useElementSizeVariable } from '@/lib/useElementSizeVariable'
 import { cn } from '@/lib/utils'

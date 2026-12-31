@@ -14,7 +14,7 @@ Centralized, not per-destination:
 
 - Root back stack: `android/navigation/.../root/AndroidRootNavDisplay.kt` on Android, `shared/.../navigation/BackStackHost.kt` (`hostBackStack`) for SwiftUI and the web
 - Per-tab back stacks: `feature/main/.../navhost/BottomNavTabState.kt`
-- Windows: the same `hostBackStack`, through `hostJvmBackStack` (`shared/src/jvmMain/.../navigation/JvmBackStackHost.kt`), and the bridge's `HandleNavigationEvent` (`windows/bridge/.../screen/navigation/`) for its tabs, which the app tells it with `showTab`
+- Windows: the same `hostBackStack`, through `hostBridgeBackStack` (the same file), as the web's bridge, and the bridge's `HandleNavigationEvent` (`windows/bridge/.../screen/navigation/`) for its tabs, which the app tells it with `showTab`
 
 Both call the `TrackDestination` use case (`core/provider/analytics/.../TrackDestinationUseCase.kt`), which casts the `NavKey` to the sealed `NavRoute` (`core/model/.../route/NavRoute.kt`, implemented by every route) and maps it via `NavRouteToDestinationMapper` to a stable `screen_name` and a `screen_class`, using the table in [README.md](../README.md#navkey--screen_name--screen_class-mapping). Because the mapper's `when` is exhaustive over the sealed `NavRoute`, a new route that isn't added there fails the build. `MainNavRoute` itself is not logged (it is the tab container; the active tab's key is logged instead).
 

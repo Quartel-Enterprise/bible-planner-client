@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.chapterlistening.di
 
+import com.quare.bibleplanner.core.backgroundwork.domain.IsListeningInProgress
 import com.quare.bibleplanner.core.chapterlistening.data.datasource.ChapterAudioCacheDataSource
 import com.quare.bibleplanner.core.chapterlistening.data.datasource.ChapterAudioCacheDataSourceImpl
 import com.quare.bibleplanner.core.chapterlistening.data.datasource.ChapterAudioRemoteDataSource
@@ -30,7 +31,6 @@ import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningT
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetListeningWordsUseCase
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetTodayListeningDay
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.IsChapterOpenOnDevice
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.IsListeningInProgress
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ListeningDateProvider
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveActiveListeningOwner
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.ObserveChapterListeningAvailability

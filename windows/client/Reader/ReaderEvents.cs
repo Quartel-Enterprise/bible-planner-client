@@ -10,6 +10,19 @@ public enum StudyEntry
     CHAPTER_END,
 }
 
+/// <summary>What a click does to the verses already selected.</summary>
+public enum VersePick
+{
+    /// <summary>Leaves the clicked one alone, or nothing when it already was.</summary>
+    ONLY,
+
+    /// <summary>Adds it, or takes it out.</summary>
+    TOGGLE,
+
+    /// <summary>Goes up to it: the verses, or the phrase being selected.</summary>
+    RANGE,
+}
+
 /// <summary>What the reader sends the shared code, as the bridge reads it.</summary>
 public static class ReaderEvents
 {
@@ -41,12 +54,14 @@ public static class ReaderEvents
         new { type = "showChapter", bookId, chapterNumber };
 
     /// <summary>A click on the verse's number, which names no word.</summary>
-    public static object ClickVerse(string bookId, int chapterNumber, int verseNumber) =>
-        new { type = "clickVerse", bookId, chapterNumber, verseNumber };
+    /// <param name="pick">Null for a finger, which adds as on a phone.</param>
+    public static object ClickVerse(string bookId, int chapterNumber, int verseNumber, VersePick? pick) =>
+        new { type = "clickVerse", bookId, chapterNumber, verseNumber, pick };
 
     /// <summary>A click on the text.</summary>
-    public static object ClickWord(string bookId, int chapterNumber, WordPosition position) =>
-        new { type = "clickWord", bookId, chapterNumber, position };
+    /// <param name="pick">Null for a finger, which adds as on a phone.</param>
+    public static object ClickWord(string bookId, int chapterNumber, WordPosition position, VersePick? pick) =>
+        new { type = "clickWord", bookId, chapterNumber, position, pick };
 
     /// <summary>A double click, which selects the word alone.</summary>
     public static object HoldWord(string bookId, int chapterNumber, WordPosition position) =>

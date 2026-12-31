@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { aDrawing } from '@/features/note-drawing/testData'
+import { aDrawing } from '@/components/note-drawing/testData'
 import { verseElementId } from './format'
 import type { MarginNote } from './model'
 import { NoteMargin, type ChapterMargin } from './NoteMargin'

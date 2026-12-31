@@ -1,3 +1,4 @@
+import { accountName } from '@/lib/accountName'
 import { formatPlanDate } from '@/lib/format'
 import { hasKey } from '@/lib/keyed'
 import {
@@ -67,11 +68,6 @@ export function otherVersionsText(summary: AnnotationsSummary, strings: ProfileM
     .join(separator)
 }
 
-/** The account's name, or the no name string for an account without one or with a blank one. */
-export function accountName(displayName: string | null | undefined, strings: ProfileMessages): string {
-  return displayName?.trim() || strings.noName
-}
-
 export function accountTitle(account: ProfileAccount, strings: ProfileMessages): string {
   if (account.status === 'logged_in') return accountName(account.displayName, strings)
   if (account.status === 'error') return strings.accountErrorTitle
@@ -82,18 +78,6 @@ export function accountSubtitle(account: ProfileAccount, strings: ProfileMessage
   if (account.status === 'logged_in') return account.email ?? ''
   if (account.status === 'error') return strings.accountErrorSubtitle
   return strings.loggedOutSubtitle
-}
-
-/** Up to two initials of the name, empty without one (the avatar shows a person instead). */
-export function initials(name: string | null | undefined): string {
-  return (name ?? '')
-    .trim()
-    .split(/\s+/)
-    .filter((word) => word.length > 0)
-    .slice(0, 2)
-    // Why: by code point, so a name that starts with an emoji doesn't show half of a surrogate pair.
-    .map((word) => (Array.from(word)[0] ?? '').toUpperCase())
-    .join('')
 }
 
 /** A snackbar's text by the key ProfilePresenter gives; null for a key the web doesn't know. */

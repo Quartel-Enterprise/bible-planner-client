@@ -1,19 +1,9 @@
 import type { Locale, ReadMessages, StudyMessages } from '@/i18n/messages'
-import { studyBadgeLabel } from '@/features/study/format'
-import { bookName } from '@/lib/format'
+import { studyBadgeLabel } from '@/components/study/format'
+import { chapterKey } from '@/lib/chapter'
 import { clamp } from '@/lib/clamp'
 import { customBackground, customKeySaturation, isHighlightPreset, presetBackground } from '@/lib/highlightColors'
-import type { BookNames, ReadChapterLink, ReadMissingChapter, ReadStudyBadge } from './model'
-
-/** A chapter's name, such as "Genesis 3". */
-export function chapterTitle(chapter: ReadChapterLink, bookNames: BookNames, strings: ReadMessages): string {
-  return strings.chapterTitle(bookName(chapter.bookId, bookNames), chapter.chapterNumber)
-}
-
-/** The key that tells chapters apart, also when vertical reading shows several. */
-export function chapterKey(chapter: ReadChapterLink): string {
-  return `${chapter.bookId}-${String(chapter.chapterNumber)}`
-}
+import type { ReadChapterLink, ReadMissingChapter, ReadStudyBadge } from './model'
 
 /** The element id of a verse, which a verse focus scrolls to. */
 export function verseElementId(chapter: ReadChapterLink, verseNumber: number): string {

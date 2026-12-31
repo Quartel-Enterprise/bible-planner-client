@@ -25,6 +25,7 @@ kotlin {
             export(projects.core.presentation)
             export(projects.core.provider.crashlytics)
             export(projects.core.watch)
+            export(projects.core.devSignIn)
         }
     }
 
@@ -38,6 +39,8 @@ kotlin {
             implementation(projects.core.chapterListening)
             implementation(projects.core.date)
             implementation(projects.core.devices)
+            // Why: the SwiftUI connect screen draws a button per test account.
+            api(projects.core.devSignIn)
             implementation(projects.core.episodes)
             api(projects.core.model)
             implementation(projects.core.network)

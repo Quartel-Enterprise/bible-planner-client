@@ -5,8 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
-import { formatPlanDate } from '@/lib/format'
-import { readingLabel } from './format'
+import { formatPlanDate, readingLabel } from '@/lib/format'
 import type { BookNames, PlanDay, ReadingPlanEvents } from './model'
 
 interface Props {

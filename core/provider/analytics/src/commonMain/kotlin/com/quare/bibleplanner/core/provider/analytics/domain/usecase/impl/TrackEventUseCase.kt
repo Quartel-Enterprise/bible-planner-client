@@ -4,7 +4,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.TrackedEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 
-class TrackEventUseCase(
+internal class TrackEventUseCase(
     private val analyticsService: AnalyticsService,
     private val trackedEventNames: TrackedEventNames,
 ) : TrackEvent {

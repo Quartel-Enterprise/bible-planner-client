@@ -9,6 +9,7 @@ androidApp/          # Android application module
 wearApp/             # Wear OS application module, on core/ alone (see wear-app.md)
 watchShared/         # Kotlin framework of the Apple Watch app, on core/ alone (see watchos-app.md)
 windows/             # The Windows app in C#, and bridge/, the JVM process it runs the shared code in (see windows-app.md)
+webBridge/           # The JS library the React app in web/ imports: the presenters that hand the shared ViewModels to TypeScript, on top of shared/ (see native-ui-migration.md)
 iosApp/              # iOS, native macOS and Apple Watch apps (Xcode project); macosApp/ holds the Mac-only Swift files, watchApp/ and watchWidgets/ the watch's
 android/             # Native Android UI on Material 3 Expressive (see native-ui-migration.md, step 2)
 ├── designsystem/    # ExpressiveTheme, the components the native screens share, and their Compose helpers (ActionCollector, TransitionScopes, the root's locals, the sheet's close guard), the highlight colors and the color picker, AppTheme with the app's color schemes, and the reader and share card fonts in res/font
@@ -26,6 +27,9 @@ core/
 ├── presentation/    # (and presentation/testing: ViewModelTestStore, test-only) Bridge that lets SwiftUI and React use the shared ViewModels (FlowWatcher, Watch, ViewModelHolder), the app snackbar queue (AppSnackbarController), SharedElementKeys, and TrackedViewModel and UiEvent, the base of every shared ViewModel and its events
 ├── watch/           # What the watch apps share: a plain presenter per screen, no ViewModel (see wear-app.md)
 ├── pro_status/      # Whether the person is Pro, asked without knowing who answers: the store on the phone, the server on the watch
+├── clear/           # The interfaces each domain implements to wipe its local data on logout, and ClearLocalUserData. No dependencies
+│   └── impl/        # ClearLocalUserDataUseCase, which runs them: needs books, plan and sync, so only the composition root depends on it
+├── background_work/ # The interfaces a domain implements to say it has work an update's install would end (a study being generated, listening). No dependencies
 ├── utils/           # Kotlin extension utilities
 └── provider/
     ├── koin/        # Koin initialization — register new modules here
@@ -46,7 +50,15 @@ feature/
 - A feature never depends on another feature. `assertModuleGraph` fails the build on the first
   `:feature:* -> :feature:*` edge in a production source set; tests may still depend on a feature
   (the Day store screenshots draw the real study card).
-- Only the composition root, `:core:provider:koin` (and the apps' `:shared` and `:androidApp`), depends on features.
+- Only the composition root, `:core:provider:koin` (and the apps' `:shared` and `:androidApp`, and the web's and the
+  Windows app's bridges, `:webBridge` and `:windows:bridge`), depends on features.
+- The React web app keeps the same rule between the folders of `web/src/features`, which only `web/src/app` and
+  `main.tsx` import, tests included: its `local/layers` ESLint rule fails `npm run lint` on a feature that imports
+  another one. See [The React web app](native-ui-migration.md#the-react-web-app).
+- A contract several domains implement for one caller lives in a module with no dependencies
+  (`:core:clear`, `:core:background_work`), never in the caller's: a domain that implemented it there would sit
+  above everything the caller needs. `:core:clear:impl`, which runs the wipe, is the only `impl` module, and
+  `assertModuleGraph` lets only `:core:provider:koin` depend on it.
 - A `:testing` module (e.g. `:core:books:testing`) is only ever a test dependency: `assertModuleGraph`
   fails on a production edge to one. See [Shared fakes](../testing/fakes-and-coroutines.md#shared-fakes).
 - The native Android modules (`:android:*`) sit on top of the shared ones: nothing in `core`, `feature`,
@@ -105,6 +117,16 @@ src/commonMain/kotlin/.../
     ├── model/           # UiState, UiEvent, UiAction
     └── mapper/          # Domain model → presentation model (if needed)
 ```
+
+Everything under `data/` and `domain/usecase/impl/` is `internal`: the other modules reach it through the
+interfaces of `domain/`, and the module's own Koin file, which sees `internal`, binds one to the other. A
+class of those packages stays public only when something outside its module has to name it:
+
+- another module's production code: a platform class an app wires (`ListeningServiceExtension`), or a
+  piece several modules build on (`OfflineFirstSynchronizer`, `FreshSessionRunner`);
+- a public signature that carries it out: the DTO a public data source returns;
+- test support or a test of another module that needs what the real class does, not a fake of it
+  (`MatchNamesUseCase`; see [Shared fakes](../testing/fakes-and-coroutines.md#shared-fakes)).
 
 ## Naming Conventions
 

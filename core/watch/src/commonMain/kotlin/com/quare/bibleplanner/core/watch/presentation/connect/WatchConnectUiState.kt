@@ -1,11 +1,18 @@
 package com.quare.bibleplanner.core.watch.presentation.connect
 
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
+
 sealed interface WatchConnectUiState {
     data object Loading : WatchConnectUiState
 
-    data object Welcome : WatchConnectUiState
+    // Why: the test accounts are empty in every build but a debug one made with the secret (docs/getting-started.md).
+    data class Welcome(
+        val testAccounts: List<TestAccount>,
+    ) : WatchConnectUiState
 
-    data object SessionEnded : WatchConnectUiState
+    data class SessionEnded(
+        val testAccounts: List<TestAccount>,
+    ) : WatchConnectUiState
 
     data object Connecting : WatchConnectUiState
 

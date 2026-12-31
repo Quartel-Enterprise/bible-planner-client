@@ -8,11 +8,7 @@
     <Border
         MaxWidth="600"
         Margin="24"
-        Padding="16,12"
-        Background="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}"
-        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-        BorderThickness="1"
-        CornerRadius="8"
+        Style="{StaticResource FloatingCardStyle}"
         Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
         <Grid ColumnSpacing="16">
             <Grid.ColumnDefinitions>

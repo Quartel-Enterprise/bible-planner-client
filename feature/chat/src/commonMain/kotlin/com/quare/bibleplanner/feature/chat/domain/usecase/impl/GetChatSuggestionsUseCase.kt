@@ -10,7 +10,7 @@ import com.quare.bibleplanner.feature.chat.domain.usecase.GetChatSuggestions
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 
-class GetChatSuggestionsUseCase(
+internal class GetChatSuggestionsUseCase(
     private val hasCachedStudy: HasCachedStudyUseCase,
     private val getDayStudy: GetDayStudyUseCase,
 ) : GetChatSuggestions {

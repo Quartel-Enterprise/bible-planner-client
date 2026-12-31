@@ -22,6 +22,7 @@ class FakeDayStudyGenerationCoordinator(
     val consumedKeys = mutableListOf<String>()
     val dismissedFromCardKeys = mutableListOf<String>()
     val acknowledgedKeys = mutableListOf<String>()
+    val generatingCountExcludedKeys = mutableListOf<String>()
     var generatingCount = 0
     val unservedRewardKeys = mutableSetOf<String>()
 
@@ -76,7 +77,10 @@ class FakeDayStudyGenerationCoordinator(
         acknowledgedKeys += key
     }
 
-    override fun getGeneratingCount(excludingKey: String?): Int = generatingCount
+    override fun getGeneratingCount(excludingKey: String?): Int {
+        excludingKey?.let(generatingCountExcludedKeys::add)
+        return generatingCount
+    }
 
     override fun hasUnservedReward(key: String): Boolean = key in unservedRewardKeys
 

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.daystudy.di
 
+import com.quare.bibleplanner.core.backgroundwork.domain.IsDayStudyGenerating
 import com.quare.bibleplanner.core.clear.domain.ClearDayStudyLocalData
 import com.quare.bibleplanner.core.daystudy.data.datasource.DayStudyLocalDataSource
 import com.quare.bibleplanner.core.daystudy.data.datasource.DayStudyRemoteDataSource
@@ -24,6 +25,7 @@ import com.quare.bibleplanner.core.daystudy.domain.usecase.GetDayPassagesForDayS
 import com.quare.bibleplanner.core.daystudy.domain.usecase.GetDayStudyQuotaUseCase
 import com.quare.bibleplanner.core.daystudy.domain.usecase.GetDayStudyUseCase
 import com.quare.bibleplanner.core.daystudy.domain.usecase.HasCachedStudyUseCase
+import com.quare.bibleplanner.core.daystudy.domain.usecase.IsDayStudyGeneratingUseCase
 import com.quare.bibleplanner.core.daystudy.domain.usecase.PrefetchDayStudyQuota
 import com.quare.bibleplanner.core.daystudy.domain.usecase.PrefetchDayStudyQuotaUseCase
 import org.koin.core.module.dsl.factoryOf
@@ -55,4 +57,5 @@ val dayStudyModule = module {
     factoryOf(::PrefetchDayStudyQuotaUseCase).bind<PrefetchDayStudyQuota>()
     factoryOf(::HasCachedStudyUseCase)
     factoryOf(::ClearDayStudyLocalDataUseCase).bind<ClearDayStudyLocalData>()
+    factoryOf(::IsDayStudyGeneratingUseCase).bind<IsDayStudyGenerating>()
 }

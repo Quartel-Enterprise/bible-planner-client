@@ -2,7 +2,7 @@ import { Eraser } from 'lucide-react'
 
 import { RouteAlertDialog } from '@/components/RouteAlertDialog'
 import { Button } from '@/components/ui/button'
-import { NoteDrawingImage } from '@/features/note-drawing/NoteDrawingImage'
+import { NoteDrawingImage } from '@/components/note-drawing/NoteDrawingImage'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { VerseNoteEvents, VerseNoteState } from './model'
 

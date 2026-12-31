@@ -259,10 +259,22 @@ internal class StudyMapperTest {
         val event = DayStudyCardEvent.Open
 
         // When
-        val uiEvent = mapper.mapCardEvent(event)
+        val uiEvent = mapper.mapCardEventOrNull(event)
 
         // Then
-        assertEquals<DayStudyUiEvent>(DayStudyUiEvent.OnCardClick, uiEvent)
+        assertEquals<DayStudyUiEvent?>(DayStudyUiEvent.OnCardClick, uiEvent)
+    }
+
+    @Test
+    fun `GIVEN a study seen on the page WHEN mapping the event THEN the shared ViewModel gets none`() {
+        // Given
+        val event = DayStudyCardEvent.Seen
+
+        // When
+        val uiEvent = mapper.mapCardEventOrNull(event)
+
+        // Then
+        assertNull(uiEvent)
     }
 
     @Test

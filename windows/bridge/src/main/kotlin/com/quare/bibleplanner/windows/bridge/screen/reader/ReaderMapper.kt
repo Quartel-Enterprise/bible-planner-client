@@ -124,16 +124,29 @@ internal class ReaderMapper(
                         chapterNumber = event.chapterNumber,
                     )?.takeIf { chapter -> chapter.hasVerse(event.verseNumber) }
                     ?.let { chapter ->
-                        ReadUiEvent.OnVerseClick(
+                        event.pick?.let { pick ->
+                            ReadUiEvent.OnVersePick(
+                                chapter = chapter.chapter,
+                                verseNumber = event.verseNumber,
+                                pick = pick,
+                            )
+                        } ?: ReadUiEvent.OnVerseClick(
                             chapter = chapter.chapter,
                             verseNumber = event.verseNumber,
                         )
                     }
 
             is ReaderEvent.ClickWord -> state.mapInChapter(event.bookId, event.chapterNumber) { chapter ->
-                ReadPhraseUiEvent.OnVerseTextClick(
+                val position = event.position.toPosition()
+                event.pick?.let { pick ->
+                    ReadPhraseUiEvent.OnVerseTextPick(
+                        chapter = chapter,
+                        position = position,
+                        pick = pick,
+                    )
+                } ?: ReadPhraseUiEvent.OnVerseTextClick(
                     chapter = chapter,
-                    position = event.position.toPosition(),
+                    position = position,
                 )
             }
 

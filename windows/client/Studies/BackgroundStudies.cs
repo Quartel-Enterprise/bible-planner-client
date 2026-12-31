@@ -48,7 +48,7 @@ public sealed class BackgroundStudyModel(string key) : Observable
     }
 }
 
-/// <summary>Stands under every page: draws nothing, only turns the shared state into what the window binds to.</summary>
+/// <summary>Stands over every page: draws nothing, only turns the shared state into what the window binds to.</summary>
 public sealed class BackgroundStudiesModel : Observable
 {
     private Func<object, Task> _send = _ => Task.CompletedTask;

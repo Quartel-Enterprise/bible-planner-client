@@ -16,6 +16,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.PhraseHandle
 import com.quare.bibleplanner.feature.read.presentation.model.PhrasePromptsUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
+import com.quare.bibleplanner.feature.read.presentation.model.VersePick
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -37,6 +38,9 @@ internal class ReadSelectionHandler(
     private var isHintSetAsSeen = false
 
     private var dragStart: VersePosition? = null
+
+    // Why: a range starts at the last verse clicked alone, as in the lists of Windows, so another one can shrink it.
+    private var rangeStart: Int? = null
 
     val selection: StateFlow<VerseSelection?> = selectionUseCases.observeVerseSelection()
 
@@ -65,11 +69,76 @@ internal class ReadSelectionHandler(
             chapter = chapter,
             verseNumber = verseNumber,
         )
-        val verseNumbers = selection?.verseNumbers.orEmpty()
+        rangeStart = verseNumber
         phraseHighlighter.onSelectionOpened()
         if (selection == null) {
             navigator.navigateBack()
         }
+        trackVerses(
+            verseNumber = verseNumber,
+            verseNumbers = selection?.verseNumbers.orEmpty(),
+        )
+    }
+
+    fun pickVerse(
+        chapter: ChapterRef,
+        verseNumber: Int,
+        pick: VersePick,
+        chapters: List<ReadChapterUiModel>,
+    ) {
+        val current = selection.value?.takeIf { it.chapter == chapter }
+        // Why: a click on the only verse selected takes it out, which is how the mouse alone ends a selection.
+        val isOnlySelected = current?.isPhrase == false && current.verseNumbers == listOf(verseNumber)
+        if (pick == VersePick.TOGGLE || (pick == VersePick.ONLY && isOnlySelected)) {
+            toggleVerse(
+                chapter = chapter,
+                verseNumber = verseNumber,
+            )
+            return
+        }
+        val verseNumbers = if (pick == VersePick.RANGE) {
+            chapters.getRangeTo(
+                chapter = chapter,
+                verseNumber = verseNumber,
+                selectedNumbers = current?.verseNumbers.orEmpty(),
+            )
+        } else {
+            rangeStart = verseNumber
+            listOf(verseNumber)
+        }
+        phraseHighlighter.onSelectionOpened()
+        selectionUseCases.selectVerses(
+            chapter = chapter,
+            verseNumbers = verseNumbers,
+        )
+        trackVerses(
+            verseNumber = verseNumber,
+            verseNumbers = verseNumbers,
+        )
+    }
+
+    // Why: a verse taken out, or a phrase, leaves no start: the range is then from the farthest end of the selection.
+    private fun List<ReadChapterUiModel>.getRangeTo(
+        chapter: ChapterRef,
+        verseNumber: Int,
+        selectedNumbers: List<Int>,
+    ): List<Int> {
+        val farthest = selectedNumbers.firstOrNull()?.takeIf { first -> first <= verseNumber }
+            ?: selectedNumbers.lastOrNull()
+            ?: verseNumber
+        val start = rangeStart?.takeIf { it in selectedNumbers } ?: farthest
+        rangeStart = start
+        val range = minOf(start, verseNumber)..maxOf(start, verseNumber)
+        return getVerses(chapter)
+            .map(VerseUiModel::number)
+            .filter { number -> number in range }
+            .ifEmpty { listOf(verseNumber) }
+    }
+
+    private fun trackVerses(
+        verseNumber: Int,
+        verseNumbers: List<Int>,
+    ) {
         trackEvent(
             name = AnalyticsEventNames.VERSE_SELECTION_TOGGLED,
             params = mapOf(
@@ -85,6 +154,11 @@ internal class ReadSelectionHandler(
     ) {
         when (event) {
             is ReadPhraseUiEvent.OnVerseTextClick -> onTextClick(
+                event = event,
+                chapters = chapters,
+            )
+
+            is ReadPhraseUiEvent.OnVerseTextPick -> onTextPick(
                 event = event,
                 chapters = chapters,
             )
@@ -149,25 +223,69 @@ internal class ReadSelectionHandler(
             return
         }
         // Why: while whole verses are being picked a tap keeps picking verses, highlighted words or not.
-        val highlighted = if (current == null) {
-            chapters.getHighlightedPhrase(
-                event = event,
+        val isHighlightSelected = current == null && selectHighlight(
+            chapter = event.chapter,
+            position = event.position,
+            word = word,
+            chapters = chapters,
+        )
+        if (isHighlightSelected) return
+        toggleVerse(
+            chapter = event.chapter,
+            verseNumber = event.position.verseNumber,
+        )
+    }
+
+    private fun onTextPick(
+        event: ReadPhraseUiEvent.OnVerseTextPick,
+        chapters: List<ReadChapterUiModel>,
+    ) {
+        val current = selection.value?.takeIf { it.chapter == event.chapter }
+        val word = chapters.getPhrase(
+            chapter = event.chapter,
+            start = event.position,
+            end = event.position,
+        )
+        if (event.pick == VersePick.RANGE && current?.isPhrase == true) {
+            extendPhrase(
+                current = current,
                 word = word,
+                chapters = chapters,
             )
-        } else {
-            emptyList()
+            return
         }
-        if (highlighted.isEmpty()) {
-            toggleVerse(
-                chapter = event.chapter,
-                verseNumber = event.position.verseNumber,
-            )
-        } else {
-            startPhrase(
-                phrase = highlighted,
-                method = METHOD_HIGHLIGHT,
-            )
-        }
+        val isHighlightSelected = event.pick == VersePick.ONLY && current == null && selectHighlight(
+            chapter = event.chapter,
+            position = event.position,
+            word = word,
+            chapters = chapters,
+        )
+        if (isHighlightSelected) return
+        pickVerse(
+            chapter = event.chapter,
+            verseNumber = event.position.verseNumber,
+            pick = event.pick,
+            chapters = chapters,
+        )
+    }
+
+    // Why: false when no highlight is on the word, and the click is then for its verse.
+    private fun selectHighlight(
+        chapter: ChapterRef,
+        position: VersePosition,
+        word: List<PhraseFragment>,
+        chapters: List<ReadChapterUiModel>,
+    ): Boolean {
+        val highlighted = chapters.getHighlightedPhrase(
+            chapter = chapter,
+            position = position,
+            word = word,
+        )
+        startPhrase(
+            phrase = highlighted,
+            method = METHOD_HIGHLIGHT,
+        )
+        return highlighted.isNotEmpty()
     }
 
     // Why: whole verses stay, since they are picked one by one and a tap that misses the next would lose them all.
@@ -309,18 +427,19 @@ internal class ReadSelectionHandler(
     )
 
     private fun List<ReadChapterUiModel>.getHighlightedPhrase(
-        event: ReadPhraseUiEvent.OnVerseTextClick,
+        chapter: ChapterRef,
+        position: VersePosition,
         word: List<PhraseFragment>,
     ): List<PhraseFragment> {
-        val (verseNumber, offset) = event.position
+        val (verseNumber, offset) = position
         val wordStart = word.firstOrNull()?.startOffset ?: offset
-        val range = getVerses(event.chapter)
+        val range = getVerses(chapter)
             .find { verse -> verse.number == verseNumber }
             ?.highlightRanges
             ?.find { range -> wordStart in range.start until range.endExclusive }
             ?: return emptyList()
         return getPhrase(
-            chapter = event.chapter,
+            chapter = chapter,
             start = VersePosition(
                 verseNumber = verseNumber,
                 offset = range.start,

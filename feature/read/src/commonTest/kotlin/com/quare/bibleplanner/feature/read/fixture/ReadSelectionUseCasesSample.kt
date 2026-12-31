@@ -16,6 +16,7 @@ internal fun readSelectionUseCases(
             verseNumber = verseNumber,
         )
     },
+    selectVerses = selectionStore::selectVerses,
     clearVerseSelection = { selectionStore.clear() },
     getPhraseFragments = SnappingGetPhraseFragments,
     selectPhrase = selectionStore::selectPhrase,

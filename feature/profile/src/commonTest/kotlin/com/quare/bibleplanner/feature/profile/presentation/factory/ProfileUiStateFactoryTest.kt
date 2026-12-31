@@ -158,6 +158,30 @@ internal class ProfileUiStateFactoryTest {
     }
 
     @Test
+    fun `GIVEN a build that signs in to test accounts WHEN creating the initial state THEN offers them`() = runTest {
+        // Given
+        prepareScenario(isTestSignInAvailable = true)
+
+        // When
+        val state = factory.createInitialState()
+
+        // Then
+        assertTrue(state.isTestSignInAvailable)
+    }
+
+    @Test
+    fun `GIVEN a build without test accounts WHEN creating the initial state THEN offers no test account`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        val state = factory.createInitialState()
+
+        // Then
+        assertFalse(state.isTestSignInAvailable)
+    }
+
+    @Test
     fun `GIVEN a phone WHEN creating the initial state THEN does not offer the app it already runs`() = runTest {
         listOf(Platform.Android, Platform.Ios).forEach { platform ->
             // Given
@@ -761,6 +785,7 @@ internal class ProfileUiStateFactoryTest {
         totalChapters: Int = 1189,
         annotatedPassages: List<AnnotatedPassage> = emptyList(),
         versionCounts: List<VersionAnnotationCount> = emptyList(),
+        isTestSignInAvailable: Boolean = false,
     ) {
         val bibleRepository = FakeBibleRepository(
             bibles = listOf(
@@ -823,6 +848,7 @@ internal class ProfileUiStateFactoryTest {
             platform = platform,
             getToday = { today.value },
             observeToday = { today },
+            isTestSignInAvailable = { isTestSignInAvailable },
         )
         states = mutableListOf<ProfileUiState>().also { collected ->
             backgroundScope.launch {

@@ -36,11 +36,12 @@ platform after each one.
    `:core:presentation` holds the bridge Swift and JS use to reach them (`FlowWatcher`, `Watch`, `ViewModelHolder`,
    see Blitz Split's [state management](https://github.com/Quartel-Enterprise/blitz-split-client/blob/main/docs/architecture/state-management.md#the-bridge)).
    Navigation becomes a shared back stack the ViewModels drive, which each UI draws. `:shared` becomes the
-   composition root that builds the Apple framework and the JS library. The web needs a `js` target with
+   composition root that builds the Apple framework, and `:webBridge` builds the JS library on top of it. The web needs a `js` target with
    `@JsExport` for that: Kotlin/Wasm can't export generic classes, `fun interface`s or lambdas, so the modules the
    web reaches gain a `js` target next to (and later instead of) `wasmJs`. Web code goes in `webMain`, which fed both
-   targets while the Compose web app lived, and `:shared` builds the `shared` JS library with
-   TypeScript definitions (`./gradlew :shared:jsBrowserProductionLibraryDistribution`). A module whose build adds its
+   targets while the Compose web app lived, and `:webBridge`, a module of its own as the Windows app's bridge is,
+   builds the `shared` JS library with TypeScript definitions on top of `:shared`
+   (`./gradlew :webBridge:jsBrowserProductionLibraryDistribution`). A module whose build adds its
    own `dependsOn` edges turns off the default hierarchy, so it calls `dependJsMainOnWebMain()` (build-logic)
    to wire `jsMain` to `webMain`. The js target builds ES modules, so `import.meta.url` (the Room
    worker) keeps working once the React app bundles the library.
@@ -301,7 +302,7 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   platform draws the voice sheet, the correction card, the reference notice and the sort and filter buttons from one
   shared piece (Android `designsystem/search`: `ListSortButton`, `ListFilterButton`, `SearchCorrectionSection`; SwiftUI
   `NativeScreens/Search`: `ListSortMenu`, `NameSortSection`, `ListFilterSection`, the generic `SearchCorrectionView`;
-  web `features/search`: `ListMenus.tsx`, `SearchCorrectionCard.tsx`) that reports through
+  web `components/search`: `ListMenus.tsx`, `SearchCorrectionCard.tsx`) that reports through
   the tab's own events. Books keeps its order in its view options menu on iOS and the web, beside the layout.
 - The voice search's "Microphone" picker shows only where the app can listen on a chosen input: the web, in
   browsers whose recognizer takes an audio track, and the Mac. iPhone, iPad and Android leave the routing to the
@@ -805,8 +806,9 @@ A route the SwiftUI root can't draw shows a page the user can close (`Unsupporte
 Members of a Kotlin class that isn't `@JsExport`ed get mangled names in the JS output, and the feature modules don't
 export their types from `commonMain` (they couldn't while they also built for Kotlin/Wasm, which only exports
 functions, and it keeps the exports in one place). So React doesn't reach the ViewModel
-itself, as Swift does, but a presenter in `:shared`'s `jsMain` (`com.quare.bibleplanner.bridge`, files marked
-`@file:JsExport`), like Blitz Split's:
+itself, as Swift does, but a presenter in `:webBridge` (package `com.quare.bibleplanner.bridge`, files marked
+`@file:JsExport`), like Blitz Split's. The module depends on `:shared` for the Koin graph and the app's start,
+and builds no Apple app, so a change to a presenter asks for no Mac:
 
 1. The ViewModel is ready for Swift (above): `public` with an `internal constructor`, and a `stateWatcher`.
 2. The presenter (`MainPresenter`) builds the screen's `ViewModelHolder` from Koin, the JS analogue of
@@ -863,14 +865,17 @@ use).
 system (shadcn's zinc with the brand primary, light and dark, each in standard, medium and high contrast), shadcn/ui
 components in `src/components/ui`
 (`components.json`, so `npx shadcn add` works), ESLint and Vitest. It depends on the library
-`./gradlew :shared:jsBrowserProductionLibraryDistribution` builds in `shared/build/dist/js/productionLibrary`, as
-the local package `bibleplanner-shared` (`file:`), with its TypeScript definitions.
+`./gradlew :webBridge:jsBrowserProductionLibraryDistribution` builds in
+`webBridge/build/dist/js/productionLibrary`, as the local package `bibleplanner-shared` (`file:`), with its TypeScript
+definitions.
 Two things in `vite.config.ts` let Vite bundle it: a plugin that points the Room worker URL
 (`bibleplanner-sqlite-worker/worker.js`, a local npm package) at
 `core/provider/room/web-worker/worker.js`, and an alias of Ktor's Node-only `ws` import to the browser's `WebSocket`.
 The library's texts and bundled files are compiled into it, so it fetches nothing of its own.
 The app installs `@js-joda/core` and `@sqlite.org/sqlite-wasm` itself, at the versions the library and the worker
-use, since npm doesn't install the dependencies of a linked build folder.
+use, since npm doesn't install the dependencies of a linked build folder. That holds while the folder is outside
+`web/`, which is one reason the module stands beside `shared/`; the other is the library's source maps, whose paths
+reach the Kotlin files from that depth.
 
 The worker keeps the database in the `opfs-sahpool` VFS, whose files only one page can hold at a time. A sign-in
 leaves the page and comes back to a new one, which may start before the old one lets go, so the worker waits for the
@@ -879,6 +884,21 @@ database. A page the browser keeps for back/forward ends its worker, and reloads
 tab keeps the pool, a cross-origin isolated page falls back to the default OPFS VFS after 3 seconds; one that isn't
 (Safari, which ignores COEP `credentialless`) shows its loading state until that tab closes. The worker's tests are
 in `web/src/bridge/sqliteWorker.test.ts`.
+
+`src` is layered as the Gradle modules are (see [Dependency rules](module-structure.md#dependency-rules)). A folder
+of `src/features` holds one screen or flow, and never imports another feature, nor `src/app`. What two features show
+or read goes down, never sideways: a view to `src/components`, where a kit with its own model, format and test data
+gets a folder (`account`, `listening`, `note-drawing`, `search`, `study`), and a function, a hook or a type without a
+view to `src/lib`. Those two, `src/bridge`, `src/navigation` and `src/i18n` are the shared folders, and none of them
+imports a feature or the app. Only the composition root, `src/app` and `main.tsx`, imports features, and it is where
+one feature's screen goes inside another's: `App` hands `BookDetailsScreen` the series card of `features/episodes` as
+its `episodes` slot, so the book's page never imports the episodes. The `local/layers` ESLint rule
+(`web/eslint-rules/layers.js`, tested beside it) makes `npm run lint` fail on an import that breaks this. It resolves
+the path, so the `@/` alias, a relative path, `export … from`, `import()` (a type's too) and a test's `vi.mock()` are
+all the same to it, and a new feature or shared folder is covered without touching it: whatever is in `src` and isn't
+a feature or the composition root is a shared folder, `src/test` included. Tests and test data are held to it too,
+where Gradle lets a test depend on a feature: a kit's `testData.ts` moves down with it. There is no exception list:
+wire the pair in `src/app` or move the shared piece down instead of disabling the rule on a line.
 
 A screen holds its presenter with the hooks of `src/bridge/usePresenter.ts`:
 
@@ -1269,7 +1289,7 @@ offers the unlock on JS and the route is never pushed there.
 
 The chapter and day studies are screens too (route kinds `"chapter_study"` and `"day_study"`), opened from the reader's
 study button and card and from the day's study row. `ChapterStudyPresenter` and `DayStudyPresenter` word both heroes in
-one `JsStudyHero` (badge, subtitle and button keys, the same choices as the Compose heroes), so `src/features/study`
+one `JsStudyHero` (badge, subtitle and button keys, the same choices as the Compose heroes), so `src/components/study`
 draws the hero with its free quota or Pro badge and lock, the generation's phases, and the offline or generic error with
 its retry for both. The chapter study (`src/features/chapter-study`) shows the summary, context, outline (back to the
 reader at those verses, as on a phone), people and places, key verse with sharing, cross references (the reader at
@@ -1320,7 +1340,7 @@ The account routes the Profile tab opens are dialog routes too. Account details 
 ViewModels' `OnClose`, which tracks the dismissal and pops the route; edit profile opens the next route from its UI
 rather than its ViewModel, so its presenter swaps the sheet for the route its ViewModel emits through the `Navigator`,
 as SwiftUI does through `NativeNavigator`. The name dialog's cancel sends `EditNameUiEvent.OnCancel`. Sign out, delete all progress, delete account and the rename device and name fields are alert
-dialogs (`src/features/account`'s `AccountAlertDialog`), which show the ViewModel's progress phases instead of their
+dialogs (`src/components/account`'s `AccountAlertDialog`), which show the ViewModel's progress phases instead of their
 actions while it works, and a failure inline while they ask again. A message emitted as a route closes (signed out,
 account deleted, name updated, a failed rename) goes to the app's snackbar (`RootSnackbar`), which outlives the route;
 since a modal dialog hides everything outside it, a dialog that stays open (account details, the expanded photo)
@@ -1678,4 +1698,4 @@ of it the JVM process starting, and both processes used about 500 MB of memory: 
 
 The app must not ship with `agent-cli` as its bridge: it is a test tool that reads state through reflection and answers
 any program on the computer. The app's own bridge, `:windows:bridge`, has a contract per screen, like the presenters React
-uses in the `jsMain` of `:shared`, and talks over the process's stdin and stdout: see [The Windows app](windows-app.md).
+uses in `:webBridge`, and talks over the process's stdin and stdout: see [The Windows app](windows-app.md).

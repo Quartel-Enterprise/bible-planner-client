@@ -7,8 +7,7 @@ import kotlinx.serialization.json.Json
 
 /*
  * Why: the downloads under way, one small file each beside the bytes they resume from, so wiping the downloads folder
- * (a logout) forgets them too. Not a Room table: one more entity pushes the generated schema check past the JVM's
- * method size limit.
+ * (a logout) forgets them too.
  */
 internal class EpisodePendingDownloadStore(
     private val fileStore: EpisodeDownloadFileStore,

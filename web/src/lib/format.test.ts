@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatLocalDateTime, parseLocalDateTime, verseReference } from './format'
+import { messages } from '@/i18n/messages'
+import { formatLocalDateTime, languageName, parseLocalDateTime, readingLabel, verseReference } from './format'
 
 describe('local date and time', () => {
   it('reads the wall clock time without a time zone moving it', () => {
@@ -29,5 +30,35 @@ describe('verseReference', () => {
 
   it('falls back to the BookId name before the names load', () => {
     expect(verseReference('GEN', 1, '1', new Map())).toBe('GEN 1:1')
+  })
+})
+
+describe('readingLabel', () => {
+  const bookNames = new Map([
+    ['GEN', 'Genesis'],
+    ['EXO', 'Exodus'],
+  ])
+
+  it('joins the passages with their book names and chapters', () => {
+    expect(
+      readingLabel(
+        [
+          { bookId: 'GEN', chapterRanges: '1-3' },
+          { bookId: 'EXO', chapterRanges: null },
+        ],
+        bookNames,
+      ),
+    ).toBe('Genesis 1-3, Exodus')
+  })
+
+  it('falls back to the book id while the names are missing', () => {
+    expect(readingLabel([{ bookId: 'PSA', chapterRanges: '23' }], new Map())).toBe('PSA 23')
+  })
+})
+
+describe('languageName', () => {
+  it('names the known languages and shows an unknown one as itself', () => {
+    expect(languageName('pt-BR', messages.en.languageNames)).toBe('Portuguese (Brazil)')
+    expect(languageName('fr', messages.en.languageNames)).toBe('fr')
   })
 })

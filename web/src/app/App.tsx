@@ -35,6 +35,7 @@ import { ContinueInAppBanner } from '@/features/episode-link/ContinueInAppBanner
 import { EpisodeLinkScreen } from '@/features/episode-link/EpisodeLinkScreen'
 import { sessionLinkStorage, type AddressLink } from '@/features/episode-link/link'
 import { useEpisodeLink } from '@/features/episode-link/useEpisodeLink'
+import { BookEpisodesSection } from '@/features/episodes/BookEpisodesSection'
 import { EpisodePlayerScreen } from '@/features/episodes/EpisodePlayerScreen'
 import { EpisodeSeriesScreen } from '@/features/episodes/EpisodeSeriesScreen'
 import { PixQrDialog } from '@/features/donation/PixQrDialog'
@@ -89,7 +90,10 @@ function renderScreen(route: JsRoute, controls: ScreenControls<JsRoute>) {
      */
     return (
       <main className="mx-auto w-full max-w-6xl p-4 md:p-6 lg:px-8">
-        <BookDetailsScreen route={route.bookDetails} />
+        <BookDetailsScreen
+          route={route.bookDetails}
+          episodes={<BookEpisodesSection route={route.bookDetails} />}
+        />
       </main>
     )
   }

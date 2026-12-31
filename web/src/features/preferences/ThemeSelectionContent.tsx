@@ -9,8 +9,8 @@ import { Switch } from '@/components/ui/switch'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
 import type { ContrastKey, ThemeKey } from '@/i18n/messages'
-import { ChoiceList } from './ChoiceList'
-import { SyncToggle } from './SyncToggle'
+import { ChoiceList } from '@/components/ChoiceList'
+import { SyncToggle } from '@/components/SyncToggle'
 import type { ThemeSelection, ThemeSelectionEvents } from './model'
 
 const themeIcons: Record<ThemeKey, ReactNode> = {

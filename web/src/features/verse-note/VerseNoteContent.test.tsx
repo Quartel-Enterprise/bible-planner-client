@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { aDrawing } from '@/features/note-drawing/testData'
+import { aDrawing } from '@/components/note-drawing/testData'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { VerseNoteContent } from './VerseNoteContent'

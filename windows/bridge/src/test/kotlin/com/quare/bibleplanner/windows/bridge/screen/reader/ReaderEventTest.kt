@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.screen.reader
 
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.read.presentation.model.ChapterStudyEntrySource
+import com.quare.bibleplanner.feature.read.presentation.model.VersePick
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -46,6 +47,7 @@ internal class ReaderEventTest {
                     bookId = BookId.GEN,
                     chapterNumber = 2,
                     verseNumber = 4,
+                    pick = VersePick.TOGGLE,
                 ),
                 ReaderEvent.ClickWord(
                     bookId = BookId.GEN,
@@ -54,6 +56,7 @@ internal class ReaderEventTest {
                         verseNumber = 4,
                         offset = 3,
                     ),
+                    pick = null,
                 ),
                 ReaderEvent.HoldWord(
                     bookId = BookId.GEN,

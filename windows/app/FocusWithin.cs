@@ -1,3 +1,4 @@
+using BiblePlanner.Client;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -19,4 +20,17 @@ internal static class FocusWithin
         }
         return null;
     }
+
+    /// <summary>
+    /// Tells when an element is about to be hidden with the focus in it, which would fall to the top of the window. Called
+    /// before the element's InitializeComponent: once its own bindings hide it, the focus is already out of it.
+    /// </summary>
+    /// <param name="element">What gets hidden.</param>
+    /// <param name="model">What says so.</param>
+    /// <param name="onLost">What to do about the focus.</param>
+    public static void WatchHiding(FrameworkElement element, IHideable model, Action onLost) =>
+        model.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(IHideable.IsShown) && !model.IsShown && Find(element) is not null) onLost();
+        };
 }

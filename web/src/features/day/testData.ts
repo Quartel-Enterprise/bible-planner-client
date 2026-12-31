@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-import { aHero } from '@/features/study/testData'
+import { aHero } from '@/components/study/testData'
 import type { DayDatePicker, DayEvents, DayLoaded, DayPassageRow, DayStudyCard } from './model'
 
 export const bookNames: ReadonlyMap<string, string> = new Map([

@@ -66,14 +66,15 @@ private struct WatchConnectView: View {
 
     var body: some View {
         switch uiState {
-        case is WatchConnectUiStateWelcome: welcome
-        case is WatchConnectUiStateSessionEnded:
+        case let state as WatchConnectUiStateWelcome: welcome(testAccounts: state.testAccounts)
+        case let state as WatchConnectUiStateSessionEnded:
             message(
                 symbol: "person",
                 title: "session_ended_title",
                 note: "session_ended_note",
                 button: "connect_again",
-                event: WatchConnectUiEventOnConnectClick.shared
+                event: WatchConnectUiEventOnConnectClick.shared,
+                testAccounts: state.testAccounts
             )
         case is WatchConnectUiStateConnecting: progress(title: "connecting")
         case is WatchConnectUiStateGettingCode: progress(title: "getting_code")
@@ -111,7 +112,7 @@ private struct WatchConnectView: View {
         }
     }
 
-    private var welcome: some View {
+    private func welcome(testAccounts: [TestAccount]) -> some View {
         WatchButtonPage(
             buttonText: WatchText.text("connect"),
             emphasis: .primary,
@@ -128,6 +129,19 @@ private struct WatchConnectView: View {
             Text(WatchText.text("connect_note"))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+            testAccountButtons(testAccounts)
+        }
+    }
+
+    /// Only a Debug build with the developers' secret lists accounts here (docs/getting-started.md).
+    @ViewBuilder
+    private func testAccountButtons(_ accounts: [TestAccount]) -> some View {
+        ForEach(accounts, id: \.self) { account in
+            WatchSmallButton(text: WatchText.text(account == .pro ? "test_account_pro" : "test_account_free")) {
+                onEvent(WatchConnectUiEventOnTestAccountClick(account: account))
+            }
+            .fixedSize()
+            .padding(.top, 8)
         }
     }
 
@@ -192,7 +206,8 @@ private struct WatchConnectView: View {
         note: String?,
         button: String,
         event: any WatchConnectUiEvent,
-        offersCode: Bool = false
+        offersCode: Bool = false,
+        testAccounts: [TestAccount] = []
     ) -> some View {
         WatchMessagePage(
             symbol: symbol,
@@ -206,6 +221,7 @@ private struct WatchConnectView: View {
                     .fixedSize()
                     .padding(.top, 8)
             }
+            testAccountButtons(testAccounts)
         }
     }
 }

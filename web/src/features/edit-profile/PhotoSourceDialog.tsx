@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRootSnackbar } from '@/components/RootSnackbar'
 import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
 import { useMessages } from '@/i18n/I18nProvider'
-import { photoMessageText } from './format'
+import { photoMessageText } from '@/lib/photoMessage'
 import { PhotoSourceContent } from './PhotoSourceContent'
 import { ExpandedPhotoContent } from './ExpandedPhotoContent'
 

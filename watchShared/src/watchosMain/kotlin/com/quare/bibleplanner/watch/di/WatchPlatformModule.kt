@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.watch.di
 
+import com.quare.bibleplanner.core.devsignin.domain.provider.DevSignInSecretProvider
 import com.quare.bibleplanner.core.provider.analytics.SilentAnalyticsService
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
 import com.quare.bibleplanner.core.provider.crashlytics.SilentCrashReporter
@@ -20,6 +21,9 @@ import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import platform.Foundation.NSBundle
+
+private const val DEV_SIGN_IN_SECRET_INFO_PLIST_KEY = "DevSignInSecret"
 
 internal val watchPlatformModule: Module = module {
     includes(appleLanguageProviderModule)
@@ -32,4 +36,14 @@ internal val watchPlatformModule: Module = module {
     singleOf(::PairedIphone)
     factoryOf(::RequestIphoneApproval).bind<RequestPhoneApproval>()
     factoryOf(::OpenOnIphone).bind<OpenOnPhone>()
+    /*
+     * Why: the secret is an Info.plist key that only a Debug build of the watch app gets, written into the built file
+     * from the untracked local.properties (scripts/add-dev-sign-in-secret.sh), so a shipped build offers no test
+     * account. Over devSignInModule's provider, which gives none: this module comes after watchModules.
+     */
+    factory<DevSignInSecretProvider> {
+        DevSignInSecretProvider {
+            (NSBundle.mainBundle.objectForInfoDictionaryKey(DEV_SIGN_IN_SECRET_INFO_PLIST_KEY) as? String).orEmpty()
+        }
+    }
 }

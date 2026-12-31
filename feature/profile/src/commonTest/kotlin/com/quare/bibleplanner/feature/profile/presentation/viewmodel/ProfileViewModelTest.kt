@@ -37,6 +37,7 @@ import com.quare.bibleplanner.core.model.route.ReadingReminderNavRoute
 import com.quare.bibleplanner.core.model.route.ReleaseNotesNavRoute
 import com.quare.bibleplanner.core.model.route.StudySuggestionNavRoute
 import com.quare.bibleplanner.core.model.route.SubscriptionDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.TesterToolsNavRoute
 import com.quare.bibleplanner.core.model.route.ThemeNavRoute
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
@@ -167,6 +168,27 @@ internal class ProfileViewModelTest {
             actual = commands,
         )
     }
+
+    @Test
+    fun `GIVEN the profile WHEN tapping the debug row THEN opens the debug screen without tracking it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnTesterToolsClick)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf(NavigationCommand.Navigate(TesterToolsNavRoute)),
+                actual = commands,
+            )
+            assertEquals(
+                expected = emptyList(),
+                actual = trackedEvents,
+            )
+        }
 
     @Test
     fun `GIVEN the profile WHEN tapping an option THEN tracks the clicked option`() = runTest(testDispatcher) {
@@ -1086,6 +1108,7 @@ internal class ProfileViewModelTest {
                 platform = platform,
                 getToday = { LocalDate.parse("2026-01-01") },
                 observeToday = { flowOf(LocalDate.parse("2026-01-01")) },
+                isTestSignInAvailable = { false },
             ),
             trackEvent = { name, params -> collectedEvents += name to params },
         )

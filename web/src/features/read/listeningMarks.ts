@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { sameChapter } from '@/features/listening/format'
-import type { ListeningPlayer } from '@/features/listening/model'
+import { sameChapter } from '@/components/listening/format'
+import type { ListeningPlayer } from '@/components/listening/model'
+import { chapterKey } from '@/lib/chapter'
 import { cssPixels } from '@/lib/cssPixels'
-import { chapterKey, verseElementId } from './format'
+import { verseElementId } from './format'
 import type { ReadChapter } from './model'
 import { stickyTopHeight } from './useReaderScroll'
 

@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace BiblePlanner.App.Studies;
 
-/// <summary>What goes on with the studies whose page was left, under whichever page is in view.</summary>
+/// <summary>What goes on with the studies whose page was left, over the end of whichever page is in view.</summary>
 public sealed partial class BackgroundStudiesView : UserControl
 {
     public BackgroundStudiesView() => InitializeComponent();

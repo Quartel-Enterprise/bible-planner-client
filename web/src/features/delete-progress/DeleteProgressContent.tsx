@@ -1,8 +1,8 @@
 import { ListX } from 'lucide-react'
 
-import { AccountAlertDialog } from '@/features/account/AccountAlertDialog'
-import { ConsequenceList } from '@/features/account/ConsequenceList'
-import { ErrorNotice } from '@/features/account/ErrorNotice'
+import { AccountAlertDialog } from '@/components/account/AccountAlertDialog'
+import { ConsequenceList } from '@/components/account/ConsequenceList'
+import { ErrorNotice } from '@/components/account/ErrorNotice'
 import { useMessages } from '@/i18n/I18nProvider'
 
 /** The events the dialog sends: DeleteAllProgressPresenter's handle methods, or a test's fake. */

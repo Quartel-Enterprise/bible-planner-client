@@ -222,9 +222,15 @@ the chapter's `freeStudiesLeft`, from the shared badge, which is null for Pro an
 
 A day read to its last chapter suggests its study, in a dialog of the back stack (`completion`) or in the reader's banner
 (`completionBanner`), as the preference says. The banner has no route: the reader's state gives the day a number
-(`CompletedDayRegistry`), which its screen opens with. `backgroundStudies` is open while the app is, and draws under every page
+(`CompletedDayRegistry`), which its screen opens with. `backgroundStudies` is open while the app is, and draws over every page
 the studies whose own page was left, except the one of a day whose page is still under the page in view: that day's card has it,
-and the shared code leaves it out, as on the other apps.
+and the shared code leaves it out, as on the other apps. Only here, a day's page that is in view with its study ready takes the
+notice away for good (`seen`, `dismissReadyNotice`), since the person already knows. A chapter's study has no such notice.
+
+The notice has no row of its own: `NoticePlace` stands it over the corner where the text of the page in view ends, above what the
+page keeps under its text (the chat's box, the reader's banner), and gives that text the room to scroll past it. It stays out of
+a video on the whole screen and of the page that cuts a photo, whose buttons are at the bottom. `TextFocus` leaves that room out of
+what the space bar scrolls.
 
 ### The AI chat
 
@@ -275,6 +281,13 @@ the first chapter, which takes longer to prepare, it says the download stopped, 
 or to choose another version. A first run offline doesn't even have the list of versions: trying again loads it first
 (`ReadVersionDownloader`).
 
+### Selecting verses
+
+Only here a click leaves the clicked verse alone in the selection, as in the lists of Windows, instead of adding it as a tap does on
+the other apps. Ctrl adds it or takes it out, Shift selects from the last verse clicked without it (or takes the phrase being selected
+up to the word), and the only verse selected goes away with another click. A verse's number does the same from the keyboard. A finger
+or a pen, with no keys to hold, still adds. The click says which one (`VersePick`), and the shared code does it.
+
 ### The reading ruler
 
 `ReadingRuler` draws over the text what the wide readers of the other apps do: two shades with a lit band between them,
@@ -288,8 +301,9 @@ A page with a long text (the reader, the studies, the legal texts, the release n
 `TextFocus`, or the keys that scroll would go to the page's first button. The text draws a line at its top for who uses the keyboard,
 instead of an outline around the page (`UseSystemFocusVisuals` is off), and takes the space bar only while it has the focus itself, so
 the numbers, the sliders and the ruler keep their keys. The reader takes it again with each chapter it loads in view; the other pages
-only the first time, so a text that comes again leaves the focus where it is. The bar of the chapter being listened to goes away
-when the voice stops: if it had the focus, the text of the page in view takes it back, or the page's first control.
+only the first time, so a text that comes again leaves the focus where it is. The bar of the chapter or the episode
+being listened to goes away when it is stopped: if it had the focus, the text of the page in view takes it back, or the page's first
+control (`FocusWithin.WatchHiding`).
 
 `ContentDialog` gives the focus to the first thing inside it, whatever `DefaultButton` says. A `RouteDialog` with a link or a button in
 its content that must not be pressed as it opens names it in `PassFirstFocusOver`, which keeps it out of the tab order until something

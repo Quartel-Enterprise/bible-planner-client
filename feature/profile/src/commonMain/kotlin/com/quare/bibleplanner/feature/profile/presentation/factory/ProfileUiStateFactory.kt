@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedBibleFlowUseC
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
 import com.quare.bibleplanner.core.date.GetToday
 import com.quare.bibleplanner.core.date.ObserveToday
+import com.quare.bibleplanner.core.devsignin.domain.usecase.IsTestSignInAvailable
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
 import com.quare.bibleplanner.core.model.theme.ContrastType
 import com.quare.bibleplanner.core.model.theme.Theme
@@ -67,6 +68,7 @@ internal class ProfileUiStateFactory(
     private val platform: Platform,
     private val getToday: GetToday,
     private val observeToday: ObserveToday,
+    private val isTestSignInAvailable: IsTestSignInAvailable,
 ) {
     private val settledStatuses = setOf(DownloadStatus.DONE, DownloadStatus.NOT_STARTED)
 
@@ -97,6 +99,8 @@ internal class ProfileUiStateFactory(
         isPrivacyOptionsVisible = adsConsentService.isPrivacyOptionsRequired.value,
         isRatingStoreChooserVisible = false,
         isMobileAppRowVisible = platform.isMobileAppOffered(),
+        // Why: the debug screen changes a test account on the server, which only a build that signs in to one can do.
+        isTestSignInAvailable = isTestSignInAvailable(),
     )
 
     fun create(initialState: ProfileUiState): Flow<ProfileUiState> = merge(

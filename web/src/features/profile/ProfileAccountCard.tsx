@@ -3,10 +3,10 @@ import { ChevronRight, CircleAlert, CircleUser } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
-import { Avatar } from './Avatar'
+import { Avatar } from '@/components/Avatar'
+import { SkeletonText } from '@/components/SkeletonText'
 import { accountSubtitle, accountTitle } from './format'
 import type { ProfileAccount, ProfileEvents } from './model'
-import { SkeletonText } from './ProfileRow'
 
 const cardClass = 'flex items-center gap-3 rounded-xl border bg-card p-4 text-card-foreground'
 
