@@ -1,6 +1,5 @@
 using BiblePlanner.Client.Bridge;
 using Microsoft.UI.Xaml;
-using Windows.UI.ViewManagement;
 
 namespace BiblePlanner.App.Covers;
 
@@ -8,15 +7,13 @@ namespace BiblePlanner.App.Covers;
 public sealed class CoverStage
 {
     private readonly FrameworkElement _page;
-    // Kept, since it only tells of a change while it is there.
-    private readonly UISettings _settings = new();
+    private readonly WindowsAnimations _animations;
 
     public CoverStage(FrameworkElement page)
     {
         _page = page;
         page.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => Changed?.Invoke());
-        // Told outside the window's thread.
-        _settings.AnimationsEnabledChanged += (_, _) => page.DispatcherQueue.TryEnqueue(() => Changed?.Invoke());
+        _animations = new WindowsAnimations(page, () => Changed?.Invoke());
     }
 
     public event Action? Changed;
@@ -44,7 +41,7 @@ public sealed class CoverStage
         }
     }
 
-    public bool Moves => CanMove && _settings.AnimationsEnabled;
+    public bool Moves => CanMove && _animations.IsOn;
 
     /// <summary>A page another one covers stays open, with nobody to see its covers.</summary>
     public bool IsShown => _page.Visibility == Visibility.Visible;
