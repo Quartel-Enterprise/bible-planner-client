@@ -11,6 +11,8 @@
 "contrast_standard" = "Padrão";
 "contrast_medium" = "Médio";
 "contrast_high" = "Alto";
+"cover_animations" = "Animações das capas";
+"cover_animations_description" = "Desative para deixar as capas dos livros paradas";
 "theme_sync_description" = "Salva seu tema na conta e aplica em todos os dispositivos";
 "language_title" = "Idioma do Aplicativo";
 "language_sync_description" = "Mantenha seu idioma igual em todos os seus dispositivos";

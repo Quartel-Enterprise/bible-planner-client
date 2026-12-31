@@ -174,6 +174,8 @@ private struct BooksContent: View {
             }
         }
         .readsWidth(atLeast: wideMinWidth, $isWide)
+        .scrollsCovers()
+        .environment(\.areCoverAnimationsEnabled, state.areCoverAnimationsEnabled)
         #if os(macOS)
         // The View menu's ⌘+ and ⌘− (MacApp), which only the books on screen answer.
         .onAppear { isOnScreen = true }
