@@ -138,7 +138,7 @@ internal class FindScripturePassagesUseCaseTest {
         BookId.FIRST_TI to "1 Timóteo",
         BookId.SECOND_TI to "2 Timóteo",
         BookId.TIT to "Tito",
-        BookId.PHM to "Filémon",
+        BookId.PHM to "Filemom",
         BookId.HEB to "Hebreus",
         BookId.JAS to "Tiago",
         BookId.FIRST_PE to "1 Pedro",

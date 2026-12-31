@@ -17,4 +17,9 @@ interface ChapterAudioRepository {
     )
 
     suspend fun evict(audioPath: String)
+
+    // Why: only whoever plays the audio knows it has something to play, which is what spends the free listening.
+    suspend fun markPlayed(chapter: ChapterLocationModel)
+
+    suspend fun giveBackFreeListening(chapter: ChapterLocationModel)
 }

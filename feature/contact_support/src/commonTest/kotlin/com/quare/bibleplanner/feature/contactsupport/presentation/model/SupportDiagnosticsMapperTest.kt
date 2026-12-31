@@ -47,16 +47,27 @@ internal class SupportDiagnosticsMapperTest {
     }
 
     @Test
-    fun `GIVEN the other desktop platforms WHEN mapping them THEN returns the desktop name in every language`() {
+    fun `GIVEN a Mac WHEN mapping the platform THEN returns the macOS name in every language`() {
         // Given
-        val platforms = listOf(Platform.Desktop.MacOs, Platform.Desktop.Linux)
+        val platform = Platform.Desktop.MacOs
 
         // When
-        val texts = platforms.map { platform -> platform.toBundledString().inEveryLanguage() }
+        val texts = platform.toBundledString().inEveryLanguage()
 
         // Then
-        val desktopTexts = listOf("Desktop", "Desktop", "Escritorio")
-        assertEquals(listOf(desktopTexts, desktopTexts), texts)
+        assertEquals(listOf("macOS", "macOS", "macOS"), texts)
+    }
+
+    @Test
+    fun `GIVEN Linux WHEN mapping the platform THEN returns the desktop name in every language`() {
+        // Given
+        val platform = Platform.Desktop.Linux
+
+        // When
+        val texts = platform.toBundledString().inEveryLanguage()
+
+        // Then
+        assertEquals(listOf("Desktop", "Desktop", "Escritorio"), texts)
     }
 
     @Test

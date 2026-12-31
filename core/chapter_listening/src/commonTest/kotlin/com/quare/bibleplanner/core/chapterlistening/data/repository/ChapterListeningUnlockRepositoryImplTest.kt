@@ -341,6 +341,137 @@ internal class ChapterListeningUnlockRepositoryImplTest {
     }
 
     @Test
+    fun `GIVEN two unlocks WHEN giving the free one back THEN keeps the other`() = runTest {
+        // Given
+        prepareScenario()
+        prepareTwoUnlocks()
+
+        // When
+        repository.giveBackFreeUnlock(genesisOne)
+
+        // Then
+        assertEquals(setOf(johnThree), findUnlockedChapters())
+    }
+
+    @Test
+    fun `GIVEN an unlock the account knows WHEN giving it back THEN keeps it`() = runTest {
+        // Given
+        prepareScenario()
+        prepareTwoUnlocks()
+        repository.confirmUnlock(genesisOne)
+
+        // When
+        repository.giveBackFreeUnlock(genesisOne)
+
+        // Then
+        assertEquals(setOf(genesisOne, johnThree), findUnlockedChapters())
+    }
+
+    @Test
+    fun `GIVEN a chapter unlocked with a video WHEN giving it back THEN keeps it`() = runTest {
+        // Given
+        prepareScenario()
+        prepareTwoUnlocks()
+
+        // When
+        repository.giveBackFreeUnlock(johnThree)
+
+        // Then
+        assertEquals(setOf(genesisOne, johnThree), findUnlockedChapters())
+    }
+
+    @Test
+    fun `GIVEN a chapter that played untold WHEN giving it back THEN keeps it untold`() = runTest {
+        // Given
+        prepareScenario()
+        prepareTwoUnlocks()
+        repository.markUnlockPlayed(genesisOne)
+
+        // When
+        repository.giveBackFreeUnlock(genesisOne)
+
+        // Then
+        assertEquals(
+            createUnlock(
+                chapter = genesisOne,
+                source = ListeningUnlockSource.FREE,
+                isKnownByAccount = false,
+            ),
+            repository.loadTodayUnlocks().find { unlock -> unlock.chapter == genesisOne },
+        )
+    }
+
+    @Test
+    fun `GIVEN a chapter that played WHEN taking its unlock again THEN it still cannot be given back`() = runTest {
+        // Given
+        prepareScenario()
+        prepareTwoUnlocks()
+        repository.markUnlockPlayed(genesisOne)
+
+        // When
+        repository.reclaimUnlock(genesisOne)
+        repository.giveBackFreeUnlock(genesisOne)
+
+        // Then
+        assertEquals(setOf(genesisOne, johnThree), findUnlockedChapters())
+    }
+
+    @Test
+    fun `GIVEN an unlock given back WHEN taking it again THEN it counts again untold`() = runTest {
+        // Given
+        prepareScenario()
+        prepareTwoUnlocks()
+        repository.giveBackFreeUnlock(genesisOne)
+
+        // When
+        repository.reclaimUnlock(genesisOne)
+
+        // Then
+        assertEquals(
+            createUnlock(
+                chapter = genesisOne,
+                source = ListeningUnlockSource.FREE,
+                isKnownByAccount = false,
+            ),
+            repository.loadTodayUnlocks().find { unlock -> unlock.chapter == genesisOne },
+        )
+    }
+
+    @Test
+    fun `GIVEN an unlock the account knows WHEN it plays THEN the account still knows it`() = runTest {
+        // Given
+        prepareScenario()
+        prepareTwoUnlocks()
+        repository.confirmUnlock(genesisOne)
+
+        // When
+        repository.markUnlockPlayed(genesisOne)
+
+        // Then
+        assertEquals(
+            createUnlock(
+                chapter = genesisOne,
+                source = ListeningUnlockSource.FREE,
+                isKnownByAccount = true,
+            ),
+            repository.loadTodayUnlocks().find { unlock -> unlock.chapter == genesisOne },
+        )
+    }
+
+    @Test
+    fun `GIVEN an unlimited account WHEN giving an unlock back THEN it stays unlimited`() = runTest {
+        // Given
+        prepareScenario(fetchStatus = { createStatus(emptyList()).copy(isUnlimited = true) })
+        repository.fetchAccountStatus()
+
+        // When
+        repository.giveBackFreeUnlock(genesisOne)
+
+        // Then
+        assertTrue(repository.loadIsUnlimitedToday())
+    }
+
+    @Test
     fun `GIVEN a device in Sao Paulo WHEN asking the server THEN sends its offset and returns the day`() = runTest {
         // Given
         prepareScenario(fetchStatus = { createStatus(listOf(genesisOnAccount)) })

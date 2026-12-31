@@ -34,6 +34,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -61,46 +62,21 @@ internal class ChapterAudioRepositoryImpl(
         chapter: ChapterLocationModel,
         isForPlayback: Boolean,
     ): ChapterAudioResultModel {
+        // Why: a retry plays without asking for the unlock again, so one given back is taken again before it is told.
+        if (isForPlayback) reclaimUnlock(chapter)
         val unlock = findUnlock(chapter)
-        /*
-         * Why: a chapter played without an unlock here is a Pro user's, or one whose access couldn't be checked. The
-         * free unlock costs a Pro user nothing, and it makes the server look again at someone who just subscribed.
-         */
-        val request = toRequest(
-            bibleVersionId = bibleVersionId,
-            chapter = chapter,
-            unlockSource = unlock?.source ?: ListeningUnlockSource.FREE.takeIf { isForPlayback },
-        )
-        val chapterKey = toChapterKey(request)
-        findCached(chapterKey)?.let { cached ->
-            val isRefused = unlock?.isKnownByAccount == false && isRefusedByAccount(
-                chapterKey = chapterKey,
-                request = request,
+        return try {
+            loadUnlockedChapterAudio(
+                bibleVersionId = bibleVersionId,
+                chapter = chapter,
+                isForPlayback = isForPlayback,
                 unlock = unlock,
             )
-            return if (isRefused) {
-                ChapterAudioResultModel.Failed(ChapterAudioFailureModel.LIMIT_REACHED)
-            } else {
-                ChapterAudioResultModel.Ready(cached)
-            }
+        } catch (cancellation: CancellationException) {
+            // Why: whoever stops while the audio is still being prepared heard nothing.
+            if (isForPlayback) withContext(NonCancellable) { giveBackFreeListening(chapter) }
+            throw cancellation
         }
-        // Why: a chapter still being prefetched is awaited, not asked of the server a second time.
-        return suspendRunCatching {
-            withChapterLock(chapterKey) {
-                findCached(chapterKey) ?: download(
-                    request = request,
-                    unlock = unlock,
-                    chapterKey = chapterKey,
-                )
-            }
-        }.fold(
-            onSuccess = ChapterAudioResultModel::Ready,
-            onFailure = { throwable ->
-                val failure = toFailure(throwable, chapterKey)
-                if (failure == ChapterAudioFailureModel.LIMIT_REACHED) removeUnlock(chapter)
-                ChapterAudioResultModel.Failed(failure)
-            },
-        )
     }
 
     override suspend fun refresh(
@@ -157,6 +133,85 @@ internal class ChapterAudioRepositoryImpl(
     override suspend fun evict(audioPath: String) {
         suspendRunCatching { cacheDataSource.remove(audioPath) }
             .onFailure { throwable -> Logger.e(throwable) { "Could not drop the cached audio $audioPath" } }
+    }
+
+    override suspend fun markPlayed(chapter: ChapterLocationModel) {
+        suspendRunCatching { unlockRepository.markUnlockPlayed(chapter) }
+            .onFailure { throwable ->
+                Logger.e(throwable) { "Could not mark the listening unlock of $chapter as played" }
+            }
+    }
+
+    /*
+     * Why: a free listening is only spent by a chapter whose audio came. The server gives its own record back too when
+     * it has no audio to answer with, and it has the last word when one it couldn't answer in time still finishes.
+     */
+    override suspend fun giveBackFreeListening(chapter: ChapterLocationModel) {
+        suspendRunCatching { unlockRepository.giveBackFreeUnlock(chapter) }
+            .onFailure { throwable ->
+                Logger.e(throwable) { "Could not give the listening unlock of $chapter back" }
+            }
+    }
+
+    private suspend fun reclaimUnlock(chapter: ChapterLocationModel) {
+        suspendRunCatching { unlockRepository.reclaimUnlock(chapter) }
+            .onFailure { throwable ->
+                Logger.e(throwable) { "Could not take the listening unlock of $chapter again" }
+            }
+    }
+
+    private suspend fun loadUnlockedChapterAudio(
+        bibleVersionId: String,
+        chapter: ChapterLocationModel,
+        isForPlayback: Boolean,
+        unlock: ListeningUnlockModel?,
+    ): ChapterAudioResultModel {
+        /*
+         * Why: a chapter played without an unlock here is a Pro user's, or one whose access couldn't be checked. The
+         * free unlock costs a Pro user nothing, and it makes the server look again at someone who just subscribed.
+         */
+        val request = toRequest(
+            bibleVersionId = bibleVersionId,
+            chapter = chapter,
+            unlockSource = unlock?.source ?: ListeningUnlockSource.FREE.takeIf { isForPlayback },
+        )
+        val chapterKey = toChapterKey(request)
+        findCached(chapterKey)?.let { cached ->
+            val isRefused = unlock?.isKnownByAccount == false && isRefusedByAccount(
+                chapterKey = chapterKey,
+                request = request,
+                unlock = unlock,
+            )
+            return if (isRefused) {
+                ChapterAudioResultModel.Failed(ChapterAudioFailureModel.LIMIT_REACHED)
+            } else {
+                ChapterAudioResultModel.Ready(cached)
+            }
+        }
+        // Why: a chapter still being prefetched is awaited, not asked of the server a second time.
+        return suspendRunCatching {
+            withChapterLock(chapterKey) {
+                findCached(chapterKey) ?: download(
+                    request = request,
+                    unlock = unlock,
+                    chapterKey = chapterKey,
+                )
+            }
+        }.fold(
+            onSuccess = ChapterAudioResultModel::Ready,
+            onFailure = { throwable ->
+                val failure = toFailure(throwable, chapterKey)
+                when {
+                    failure == ChapterAudioFailureModel.LIMIT_REACHED -> removeUnlock(chapter)
+
+                    // Why: the chapter waits for the sign-in and plays right after it, which needs it still unlocked.
+                    failure == ChapterAudioFailureModel.NOT_SIGNED_IN -> Unit
+
+                    isForPlayback -> giveBackFreeListening(chapter)
+                }
+                ChapterAudioResultModel.Failed(failure)
+            },
+        )
     }
 
     private fun toRequest(

@@ -56,6 +56,13 @@ internal class ListeningSegmentLoader(
                     session = session,
                 )
             }.orEmpty()
+        if (loadedAudio != null) {
+            settleFreeListening(
+                chapter = session.segment.chapter,
+                hasPlayableAudio = verses.isNotEmpty(),
+            )
+        }
+        // Why: read after everything above that suspends, so a pause made meanwhile isn't overwritten.
         val statusWhileLoading = store.session?.status
         val status = when {
             result is ChapterAudioResultModel.Failed -> result.failure.toListeningStatus()
@@ -97,6 +104,17 @@ internal class ListeningSegmentLoader(
 
     fun forgetRetryStart() {
         retryStart = null
+    }
+
+    private suspend fun settleFreeListening(
+        chapter: ChapterLocationModel,
+        hasPlayableAudio: Boolean,
+    ) {
+        if (hasPlayableAudio) {
+            chapterAudioRepository.markPlayed(chapter)
+        } else {
+            chapterAudioRepository.giveBackFreeListening(chapter)
+        }
     }
 
     private fun findLeftSession(nextChapter: ChapterLocationModel): ListeningSessionModel? {

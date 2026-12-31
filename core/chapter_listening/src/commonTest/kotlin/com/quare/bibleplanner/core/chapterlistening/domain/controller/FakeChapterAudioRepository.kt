@@ -17,6 +17,8 @@ internal class FakeChapterAudioRepository(
     val playbackRequests = mutableListOf<ChapterLocationModel>()
     val refreshed = mutableListOf<ChapterLocationModel>()
     val evicted = mutableListOf<String>()
+    val played = mutableListOf<ChapterLocationModel>()
+    val givenBack = mutableListOf<ChapterLocationModel>()
 
     override suspend fun loadChapterAudio(
         bibleVersionId: String,
@@ -40,5 +42,13 @@ internal class FakeChapterAudioRepository(
 
     override suspend fun evict(audioPath: String) {
         evicted += audioPath
+    }
+
+    override suspend fun markPlayed(chapter: ChapterLocationModel) {
+        played += chapter
+    }
+
+    override suspend fun giveBackFreeListening(chapter: ChapterLocationModel) {
+        givenBack += chapter
     }
 }

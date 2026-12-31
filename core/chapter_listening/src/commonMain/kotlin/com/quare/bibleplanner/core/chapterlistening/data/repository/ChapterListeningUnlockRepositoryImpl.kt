@@ -11,6 +11,8 @@ import com.quare.bibleplanner.core.chapterlistening.data.datasource.ListeningAcc
 import com.quare.bibleplanner.core.chapterlistening.data.dto.ListeningAccountStatusRequestDto
 import com.quare.bibleplanner.core.chapterlistening.data.mapper.ListeningAccountStatusMapper
 import com.quare.bibleplanner.core.chapterlistening.data.model.AccountStatusAnswerModel
+import com.quare.bibleplanner.core.chapterlistening.data.model.ListeningUnlockRecordModel
+import com.quare.bibleplanner.core.chapterlistening.data.model.ListeningUnlockRecordState
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningDayStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningUnlockSource
@@ -50,16 +52,9 @@ internal class ChapterListeningUnlockRepositoryImpl(
     private val unlockedChaptersKey = stringSetPreferencesKey("listening_unlocked_chapters")
     private val unlimitedUserIdsKey = stringSetPreferencesKey("listening_unlimited_user_ids")
 
-    override suspend fun loadTodayUnlocks(): List<ListeningUnlockModel> {
-        val userId = getAuthenticatedUserId()
-        return loadToday(unlockedChaptersKey)
-            .filter { key ->
-                isOwnedBy(
-                    key = key,
-                    userId = userId,
-                )
-            }.mapNotNull(::toUnlockOrNull)
-    }
+    override suspend fun loadTodayUnlocks(): List<ListeningUnlockModel> = loadTodayRecords()
+        .filterNot { record -> record.state == ListeningUnlockRecordState.GIVEN_BACK }
+        .map(::toUnlock)
 
     override suspend fun loadIsUnlimitedToday(): Boolean = getAuthenticatedUserId() in loadToday(unlimitedUserIdsKey)
 
@@ -67,25 +62,49 @@ internal class ChapterListeningUnlockRepositoryImpl(
         chapter: ChapterLocationModel,
         source: ListeningUnlockSource,
     ) {
-        updateUnlocks { unlocks ->
-            unlocks.filterNot { unlock -> unlock.chapter == chapter } + ListeningUnlockModel(
+        updateRecords { records ->
+            records.filterNot { record -> record.chapter == chapter } + ListeningUnlockRecordModel(
                 chapter = chapter,
                 source = source,
-                isKnownByAccount = false,
+                state = ListeningUnlockRecordState.UNLOCKED,
             )
         }
     }
 
     override suspend fun confirmUnlock(chapter: ChapterLocationModel) {
-        updateUnlocks { unlocks ->
-            unlocks.map { unlock ->
-                if (unlock.chapter == chapter) unlock.copy(isKnownByAccount = true) else unlock
+        updateRecord(chapter) { record -> record.copy(state = ListeningUnlockRecordState.KNOWN_BY_ACCOUNT) }
+    }
+
+    override suspend fun markUnlockPlayed(chapter: ChapterLocationModel) {
+        updateRecord(chapter) { record ->
+            if (record.state == ListeningUnlockRecordState.KNOWN_BY_ACCOUNT) {
+                record
+            } else {
+                record.copy(state = ListeningUnlockRecordState.PLAYED)
+            }
+        }
+    }
+
+    override suspend fun giveBackFreeUnlock(chapter: ChapterLocationModel) {
+        updateRecord(chapter) { record ->
+            val isUnplayedFreeUnlock = record.source == ListeningUnlockSource.FREE &&
+                record.state == ListeningUnlockRecordState.UNLOCKED
+            if (isUnplayedFreeUnlock) record.copy(state = ListeningUnlockRecordState.GIVEN_BACK) else record
+        }
+    }
+
+    override suspend fun reclaimUnlock(chapter: ChapterLocationModel) {
+        updateRecord(chapter) { record ->
+            if (record.state == ListeningUnlockRecordState.GIVEN_BACK) {
+                record.copy(state = ListeningUnlockRecordState.UNLOCKED)
+            } else {
+                record
             }
         }
     }
 
     override suspend fun removeUnlock(chapter: ChapterLocationModel) {
-        updateUnlocks { unlocks -> unlocks.filterNot { unlock -> unlock.chapter == chapter } }
+        updateRecords { records -> records.filterNot { record -> record.chapter == chapter } }
         // Why: an unlock is dropped when the server refuses it, which it never does to an unlimited account.
         saveUnlimited(false)
     }
@@ -122,6 +141,17 @@ internal class ChapterListeningUnlockRepositoryImpl(
         return accountStatusMapper.mapStatus(status)
     }
 
+    private suspend fun loadTodayRecords(): List<ListeningUnlockRecordModel> {
+        val userId = getAuthenticatedUserId()
+        return loadToday(unlockedChaptersKey)
+            .filter { key ->
+                isOwnedBy(
+                    key = key,
+                    userId = userId,
+                )
+            }.mapNotNull(::toRecordOrNull)
+    }
+
     private suspend fun loadToday(key: Preferences.Key<Set<String>>): Set<String> {
         val preferences = dataStore.data.first()
         return if (preferences[unlockDateKey] == dateProvider.today.toString()) {
@@ -137,8 +167,8 @@ internal class ChapterListeningUnlockRepositoryImpl(
      */
     private suspend fun saveAccountUnlocks(accountUnlocks: List<ListeningUnlockModel>) {
         val accountChapters = accountUnlocks.map { unlock -> unlock.chapter }.toSet()
-        updateUnlocks { unlocks ->
-            accountUnlocks + unlocks.filterNot { unlock -> unlock.chapter in accountChapters }
+        updateRecords { records ->
+            accountUnlocks.map(::toAccountRecord) + records.filterNot { record -> record.chapter in accountChapters }
         }
     }
 
@@ -150,7 +180,20 @@ internal class ChapterListeningUnlockRepositoryImpl(
         }
     }
 
-    private suspend fun updateUnlocks(transform: (List<ListeningUnlockModel>) -> List<ListeningUnlockModel>) {
+    private suspend fun updateRecord(
+        chapter: ChapterLocationModel,
+        transform: (ListeningUnlockRecordModel) -> ListeningUnlockRecordModel,
+    ) {
+        // Why: a Pro user's chapter has no record, so playing one costs a read and no write.
+        if (loadTodayRecords().none { record -> record.chapter == chapter }) return
+        updateRecords { records ->
+            records.map { record -> if (record.chapter == chapter) transform(record) else record }
+        }
+    }
+
+    private suspend fun updateRecords(
+        transform: (List<ListeningUnlockRecordModel>) -> List<ListeningUnlockRecordModel>,
+    ) {
         updateToday { preferences, userId ->
             // Why: an unlock of another account may not have reached the server yet, so it waits for that account here.
             val (ownKeys, otherKeys) = preferences[unlockedChaptersKey].orEmpty().partition { key ->
@@ -159,10 +202,10 @@ internal class ChapterListeningUnlockRepositoryImpl(
                     userId = userId,
                 )
             }
-            val ownUnlocks = transform(ownKeys.mapNotNull(::toUnlockOrNull))
-            preferences[unlockedChaptersKey] = otherKeys.toSet() + ownUnlocks.map { unlock ->
+            val ownRecords = transform(ownKeys.mapNotNull(::toRecordOrNull))
+            preferences[unlockedChaptersKey] = otherKeys.toSet() + ownRecords.map { record ->
                 toKey(
-                    unlock = unlock,
+                    record = record,
                     userId = userId,
                 )
             }
@@ -192,14 +235,26 @@ internal class ChapterListeningUnlockRepositoryImpl(
         return owner == null || owner == userId
     }
 
+    private fun toUnlock(record: ListeningUnlockRecordModel): ListeningUnlockModel = ListeningUnlockModel(
+        chapter = record.chapter,
+        source = record.source,
+        isKnownByAccount = record.state == ListeningUnlockRecordState.KNOWN_BY_ACCOUNT,
+    )
+
+    private fun toAccountRecord(unlock: ListeningUnlockModel): ListeningUnlockRecordModel = ListeningUnlockRecordModel(
+        chapter = unlock.chapter,
+        source = unlock.source,
+        state = ListeningUnlockRecordState.KNOWN_BY_ACCOUNT,
+    )
+
     private fun toKey(
-        unlock: ListeningUnlockModel,
+        record: ListeningUnlockRecordModel,
         userId: String,
     ): String = listOf(
-        unlock.chapter.bookId.name,
-        unlock.chapter.chapterNumber.toString(),
-        unlock.source.key,
-        if (unlock.isKnownByAccount) KNOWN_BY_ACCOUNT else KNOWN_BY_DEVICE,
+        record.chapter.bookId.name,
+        record.chapter.chapterNumber.toString(),
+        record.source.key,
+        record.state.key,
         userId,
     ).joinToString(SEPARATOR)
 
@@ -207,24 +262,23 @@ internal class ChapterListeningUnlockRepositoryImpl(
      * Why: the versions before the shared free chapter stored only the book and the chapter. They offered the video
      * first, and the free chapter may be spent on another device, so taking it for free could waste a watched video.
      */
-    private fun toUnlockOrNull(key: String): ListeningUnlockModel? {
+    private fun toRecordOrNull(key: String): ListeningUnlockRecordModel? {
         val parts = key.split(SEPARATOR)
         val bookId = BookId.entries.find { it.name == parts.firstOrNull() } ?: return null
         val chapterNumber = parts.getOrNull(1)?.toIntOrNull() ?: return null
-        return ListeningUnlockModel(
+        return ListeningUnlockRecordModel(
             chapter = ChapterLocationModel(
                 bookId = bookId,
                 chapterNumber = chapterNumber,
             ),
             source = ListeningUnlockSource.entries.find { source -> source.key == parts.getOrNull(2) }
                 ?: ListeningUnlockSource.REWARDED,
-            isKnownByAccount = parts.getOrNull(3) == KNOWN_BY_ACCOUNT,
+            state = ListeningUnlockRecordState.entries.find { state -> state.key == parts.getOrNull(3) }
+                ?: ListeningUnlockRecordState.UNLOCKED,
         )
     }
 
     private companion object {
         const val SEPARATOR = ":"
-        const val KNOWN_BY_ACCOUNT = "account"
-        const val KNOWN_BY_DEVICE = "device"
     }
 }

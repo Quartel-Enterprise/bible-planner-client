@@ -82,5 +82,13 @@ internal class StoreScreenshotsMedia(
         override suspend fun evict(audioPath: String) {
             // Why: every chapter plays the same silent file.
         }
+
+        override suspend fun markPlayed(chapter: ChapterLocationModel) {
+            // Why: every chapter is open in the captures, so none is spent.
+        }
+
+        override suspend fun giveBackFreeListening(chapter: ChapterLocationModel) {
+            // Why: every chapter is open in the captures, so none is spent.
+        }
     }
 }

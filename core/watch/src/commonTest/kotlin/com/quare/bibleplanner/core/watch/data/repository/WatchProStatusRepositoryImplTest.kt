@@ -313,4 +313,10 @@ private class FakeListeningStatusServer(
     override suspend fun confirmUnlock(chapter: ChapterLocationModel): Unit = error("unused")
 
     override suspend fun removeUnlock(chapter: ChapterLocationModel): Unit = error("unused")
+
+    override suspend fun markUnlockPlayed(chapter: ChapterLocationModel): Unit = error("unused")
+
+    override suspend fun giveBackFreeUnlock(chapter: ChapterLocationModel): Unit = error("unused")
+
+    override suspend fun reclaimUnlock(chapter: ChapterLocationModel): Unit = error("unused")
 }

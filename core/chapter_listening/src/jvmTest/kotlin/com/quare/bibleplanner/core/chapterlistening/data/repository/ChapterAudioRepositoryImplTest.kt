@@ -44,9 +44,12 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlinx.datetime.LocalDateTime
 import kotlinx.io.IOException
 import kotlinx.io.files.Path
@@ -1110,7 +1113,7 @@ internal class ChapterAudioRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN no connection WHEN playing an uncached chapter unlocked here THEN keeps the unlock untold`() = runTest {
+    fun `GIVEN no connection WHEN playing an uncached chapter unlocked here THEN gives the unlock back`() = runTest {
         // Given
         prepareScenario(
             respond = { throw IOException("offline") },
@@ -1126,6 +1129,283 @@ internal class ChapterAudioRepositoryImplTest {
 
         // Then
         assertEquals(ChapterAudioResultModel.Failed(ChapterAudioFailureModel.NO_CONNECTION), result)
+        assertEquals(emptyList(), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN the monthly budget spent WHEN playing a chapter unlocked here THEN gives only its unlock back`() =
+        runTest {
+            // Given
+            prepareScenario(
+                respond = respondBudgetReached(),
+                unlocks = listOf(freeUnlock, freeUnlock.copy(chapter = genesisTwo)),
+            )
+
+            // When
+            val result = playGenesisOne()
+
+            // Then
+            assertEquals(ChapterAudioResultModel.Failed(ChapterAudioFailureModel.BUDGET_REACHED), result)
+            assertEquals(listOf(freeUnlock.copy(chapter = genesisTwo)), unlockRepository.unlocks)
+        }
+
+    @Test
+    fun `GIVEN a failed generation WHEN playing a chapter unlocked here THEN gives the unlock back`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondFunction(
+                status = HttpStatusCode.BadGateway,
+                body = """{"error":"failed","code":"GENERATION_FAILED"}""",
+            ),
+            unlocks = listOf(freeUnlock),
+        )
+
+        // When
+        val result = playGenesisOne()
+
+        // Then
+        assertEquals(ChapterAudioResultModel.Failed(ChapterAudioFailureModel.UNAVAILABLE), result)
+        assertEquals(emptyList(), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN a chapter the server narrated WHEN its download fails THEN stays spent as on the account`() = runTest {
+        // Given
+        prepareScenario(
+            respond = { request ->
+                if (request.url.host == AUDIO_HOST) throw IOException("offline")
+                respondOk()(request)
+            },
+            unlocks = listOf(freeUnlock),
+        )
+
+        // When
+        val result = playGenesisOne()
+
+        // Then
+        assertEquals(ChapterAudioResultModel.Failed(ChapterAudioFailureModel.NO_CONNECTION), result)
+        assertEquals(listOf(freeUnlock.copy(isKnownByAccount = true)), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN a chapter still being prepared WHEN the person stops it THEN gives the unlock back`() = runTest {
+        // Given
+        prepareScenario(
+            respond = { awaitCancellation() },
+            unlocks = listOf(freeUnlock),
+        )
+        val playing = launch { playGenesisOne() }
+        while (requests.isEmpty()) yield()
+
+        // When
+        playing.cancelAndJoin()
+
+        // Then
+        assertEquals(emptyList(), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN cached audio waiting for the server WHEN the person stops it THEN gives the unlock back`() = runTest {
+        // Given
+        cacheGenesisOne()
+        prepareScenario(
+            respond = { awaitCancellation() },
+            unlocks = listOf(freeUnlock),
+        )
+        val playing = launch { playGenesisOne() }
+        while (requests.isEmpty()) yield()
+
+        // When
+        playing.cancelAndJoin()
+
+        // Then
+        assertEquals(emptyList(), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN cached audio stopped before it played WHEN playing it again THEN tells the account`() = runTest {
+        // Given
+        var isServerSilent = true
+        cacheGenesisOne()
+        prepareScenario(
+            respond = { request ->
+                if (isServerSilent) awaitCancellation()
+                respondOk()(request)
+            },
+            unlocks = listOf(freeUnlock),
+        )
+        val stopped = launch { playGenesisOne() }
+        while (requests.isEmpty()) yield()
+        stopped.cancelAndJoin()
+        isServerSilent = false
+        requests.clear()
+
+        // When
+        val result = playGenesisOne()
+
+        // Then
+        assertTrue(result is ChapterAudioResultModel.Ready)
+        assertEquals(listOf("free"), findRequestedUnlocks())
+        assertEquals(listOf(freeUnlock.copy(isKnownByAccount = true)), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN an unlock given back WHEN a retry plays the chapter THEN it is spent on the account`() = runTest {
+        // Given
+        var isOffline = true
+        prepareScenario(
+            respond = { request ->
+                if (isOffline) throw IOException("offline")
+                respondOk()(request)
+            },
+            unlocks = listOf(freeUnlock),
+        )
+        playGenesisOne()
+        isOffline = false
+
+        // When
+        val result = playGenesisOne()
+
+        // Then
+        assertTrue(result is ChapterAudioResultModel.Ready)
+        assertEquals(listOf(freeUnlock.copy(isKnownByAccount = true)), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN an unlock given back WHEN only the download of a retry fails THEN it is spent on the account`() =
+        runTest {
+            // Given
+            var isOffline = true
+            prepareScenario(
+                respond = { request ->
+                    if (isOffline || request.url.host == AUDIO_HOST) throw IOException("offline")
+                    respondOk()(request)
+                },
+                unlocks = listOf(freeUnlock),
+            )
+            playGenesisOne()
+            isOffline = false
+
+            // When
+            val result = playGenesisOne()
+
+            // Then
+            assertEquals(ChapterAudioResultModel.Failed(ChapterAudioFailureModel.NO_CONNECTION), result)
+            assertEquals(listOf(freeUnlock.copy(isKnownByAccount = true)), unlockRepository.unlocks)
+        }
+
+    @Test
+    fun `GIVEN no unlock to give back WHEN a retry plays the chapter THEN records no unlock`() = runTest {
+        // Given
+        var isOffline = true
+        prepareScenario(
+            respond = { request ->
+                if (isOffline) throw IOException("offline")
+                respondOk()(request)
+            },
+        )
+        playGenesisOne()
+        isOffline = false
+
+        // When
+        val result = playGenesisOne()
+
+        // Then
+        assertTrue(result is ChapterAudioResultModel.Ready)
+        assertEquals(emptyList(), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN a chapter that already played offline WHEN another version has no audio THEN it stays spent`() =
+        runTest {
+            // Given
+            cacheGenesisOne()
+            prepareScenario(
+                respond = { throw IOException("offline") },
+                unlocks = listOf(freeUnlock),
+            )
+            playGenesisOne()
+            repository.markPlayed(genesisOne)
+
+            // When
+            val result = repository.loadChapterAudio(
+                bibleVersionId = "WEB",
+                chapter = genesisOne,
+                isForPlayback = true,
+            )
+
+            // Then
+            assertEquals(ChapterAudioResultModel.Failed(ChapterAudioFailureModel.NO_CONNECTION), result)
+            assertEquals(listOf(freeUnlock), unlockRepository.unlocks)
+        }
+
+    @Test
+    fun `GIVEN an unlock the account knows WHEN its audio does not come THEN it stays spent`() = runTest {
+        // Given
+        val knownUnlock = freeUnlock.copy(isKnownByAccount = true)
+        prepareScenario(
+            respond = respondBudgetReached(),
+            unlocks = listOf(knownUnlock),
+        )
+
+        // When
+        playGenesisOne()
+
+        // Then
+        assertEquals(listOf(knownUnlock), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN a chapter unlocked with a video WHEN no audio comes THEN keeps it unlocked for another try`() = runTest {
+        // Given
+        val rewardedUnlock = freeUnlock.copy(source = ListeningUnlockSource.REWARDED)
+        prepareScenario(
+            respond = respondBudgetReached(),
+            unlocks = listOf(rewardedUnlock),
+        )
+
+        // When
+        playGenesisOne()
+
+        // Then
+        assertEquals(listOf(rewardedUnlock), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN an expired session WHEN playing a chapter unlocked here THEN keeps it for the next sign-in`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondFunction(
+                status = HttpStatusCode.Unauthorized,
+                body = """{"error":"Unauthorized"}""",
+            ),
+            unlocks = listOf(freeUnlock),
+        )
+
+        // When
+        val result = playGenesisOne()
+
+        // Then
+        assertEquals(ChapterAudioResultModel.Failed(ChapterAudioFailureModel.NOT_SIGNED_IN), result)
+        assertEquals(listOf(freeUnlock), unlockRepository.unlocks)
+    }
+
+    @Test
+    fun `GIVEN an unlocked chapter WHEN its prefetch fails THEN keeps the unlock`() = runTest {
+        // Given
+        prepareScenario(
+            respond = respondBudgetReached(),
+            unlocks = listOf(freeUnlock),
+        )
+
+        // When
+        repository.loadChapterAudio(
+            bibleVersionId = "A21",
+            chapter = genesisOne,
+            isForPlayback = false,
+        )
+
+        // Then
         assertEquals(listOf(freeUnlock), unlockRepository.unlocks)
     }
 
@@ -1451,12 +1731,14 @@ internal class ChapterAudioRepositoryImplTest {
 
     private suspend fun TestScope.cacheGenesisOne() {
         prepareScenario(respond = respondOk())
-        repository.loadChapterAudio(
-            bibleVersionId = "A21",
-            chapter = genesisOne,
-            isForPlayback = true,
-        )
+        playGenesisOne()
     }
+
+    private suspend fun playGenesisOne(): ChapterAudioResultModel = repository.loadChapterAudio(
+        bibleVersionId = "A21",
+        chapter = genesisOne,
+        isForPlayback = true,
+    )
 
     private fun findRequestedUnlocks(): List<String?> = findFunctionBodies().map { body ->
         body["unlock"]?.jsonPrimitive?.contentOrNull
@@ -1474,6 +1756,12 @@ internal class ChapterAudioRepositoryImplTest {
         respondFunction(
             status = HttpStatusCode.PaymentRequired,
             body = """{"error":"limit","code":"LISTENING_LIMIT_REACHED"}""",
+        )
+
+    private fun respondBudgetReached(): suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData =
+        respondFunction(
+            status = HttpStatusCode.ServiceUnavailable,
+            body = """{"error":"spent","code":"MONTHLY_BUDGET_REACHED"}""",
         )
 
     private fun respondOk(

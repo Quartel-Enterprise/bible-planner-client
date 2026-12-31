@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "A chapter whose audio doesn't arrive no longer uses up your free chapter of the day: you can choose another one to listen to.",
+        "pt": "Um capítulo cujo áudio não chega não gasta mais o seu capítulo grátis do dia: você pode escolher outro para ouvir.",
+        "es": "Un capítulo cuyo audio no llega ya no gasta tu capítulo gratis del día: puedes elegir otro para escuchar."
+      }
+    }
+  ]
+}

@@ -266,6 +266,8 @@ internal class ListeningSegmentLoaderTest {
             assertEquals(ListeningStatusModel.AUDIO_UNAVAILABLE, status)
             assertEquals(listOf(audio.audioPath), audioRepository.evicted)
             assertEquals("no_verses", trackedEvents.single().second["reason"])
+            assertEquals(listOf(genesisOne), audioRepository.givenBack)
+            assertTrue(audioRepository.played.isEmpty())
         }
 
     @Test
@@ -317,6 +319,8 @@ internal class ListeningSegmentLoaderTest {
             assertEquals(listOf(1, 2, 3), store.session?.verses?.map { it.number })
             assertEquals(audio, playback.audio)
             assertEquals(Duration.ZERO, playback.position)
+            assertEquals(listOf(genesisOne), audioRepository.played)
+            assertTrue(audioRepository.givenBack.isEmpty())
         }
 
     @Test
