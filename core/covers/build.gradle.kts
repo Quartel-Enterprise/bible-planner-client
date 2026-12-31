@@ -34,6 +34,7 @@ kotlin {
             implementation(projects.core.episodes)
             implementation(projects.core.remoteConfig)
             implementation(projects.core.utils)
+            implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.appCheck)
             implementation(projects.core.provider.dataStore)
             implementation(projects.core.provider.room)

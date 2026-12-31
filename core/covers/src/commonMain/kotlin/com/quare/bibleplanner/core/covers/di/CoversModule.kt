@@ -13,6 +13,8 @@ import com.quare.bibleplanner.core.covers.data.mapper.createCoversJson
 import com.quare.bibleplanner.core.covers.data.repository.BookFinaleRepositoryImpl
 import com.quare.bibleplanner.core.covers.data.repository.CoverRepositoryImpl
 import com.quare.bibleplanner.core.covers.data.repository.CoverSettingsRepositoryImpl
+import com.quare.bibleplanner.core.covers.domain.finale.BookFinales
+import com.quare.bibleplanner.core.covers.domain.finale.BookFinalesImpl
 import com.quare.bibleplanner.core.covers.domain.repository.BookFinaleRepository
 import com.quare.bibleplanner.core.covers.domain.repository.CoverRepository
 import com.quare.bibleplanner.core.covers.domain.repository.CoverSettingsRepository
@@ -40,6 +42,7 @@ import com.quare.bibleplanner.core.covers.domain.usecase.impl.ObserveCoverUseCas
 import com.quare.bibleplanner.core.covers.domain.usecase.impl.ObserveCoversEnabledUseCase
 import com.quare.bibleplanner.core.covers.domain.usecase.impl.RefreshCoversUseCase
 import com.quare.bibleplanner.core.covers.domain.usecase.impl.SetCoverAnimationsEnabledUseCase
+import com.quare.bibleplanner.core.covers.presentation.finale.BookFinalePlayerFactory
 import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
@@ -108,7 +111,10 @@ val coversModule = module {
     factoryOf(::ObserveCoverAnimationsEnabledUseCase).bind<ObserveCoverAnimationsEnabled>()
     factoryOf(::SetCoverAnimationsEnabledUseCase).bind<SetCoverAnimationsEnabled>()
     factoryOf(::RefreshCoversUseCase).bind<RefreshCovers>()
+    factoryOf(::BookFinalePlayerFactory)
+    // Why: one for the whole app, so two books finished together show one sheet at a time.
+    singleOf(::BookFinalesImpl).bind<BookFinales>()
 }
 
-// Why: the CoverStore of each platform.
+// Why: the CoverStore of each platform, and whether its app draws the finale.
 internal expect val platformCoversModule: Module

@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.di
 
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
@@ -80,6 +81,13 @@ internal fun createScreenFactories(
                 koin = koin,
                 json = json,
                 route = routeRegistry.requireRouteOf<BookDetailsNavRoute>(route),
+            )
+        },
+        "bookFinale" to { route ->
+            createBookFinaleScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<BookFinaleNavRoute>(route),
             )
         },
         "episodes" to {

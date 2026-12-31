@@ -44,6 +44,7 @@ internal class BookDetailsMapperTest {
         cover = null,
         areCoverAnimationsEnabled = false,
         coverPassages = emptyList(),
+        isFinalePlaying = false,
     )
     private val jonahState = LoadedBookDetailsState(
         bookId = "JON",
@@ -69,6 +70,7 @@ internal class BookDetailsMapperTest {
         cover = null,
         areCoverAnimationsEnabled = false,
         coverPassages = emptyList(),
+        isFinalePlaying = false,
     )
 
     @Test
@@ -207,6 +209,8 @@ internal class BookDetailsMapperTest {
             BookDetailsEvent.DismissUnmarkAll,
             BookDetailsEvent.OpenChapter(chapterNumber = 3),
             BookDetailsEvent.OpenCoverPassage(reference = "1:4–5"),
+            BookDetailsEvent.EndFinale,
+            BookDetailsEvent.ReplayFinale,
             BookDetailsEvent.Back,
         )
 
@@ -223,6 +227,8 @@ internal class BookDetailsMapperTest {
                 BookDetailsUiEvent.OnUnmarkAllDismiss,
                 BookDetailsUiEvent.OnChapterClick(chapterNumber = 3),
                 BookDetailsUiEvent.OnCoverPassageClick(reference = "1:4–5"),
+                BookDetailsUiEvent.OnFinaleEnd,
+                BookDetailsUiEvent.OnCoverClick,
                 BookDetailsUiEvent.OnBackClick,
             ),
             events,

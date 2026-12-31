@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterListeningPlayerNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
@@ -93,6 +94,7 @@ private fun NavKey.toJsRoute(id: String): JsRoute = JsRoute(
         is DeleteHighlightColorNavRoute -> "delete_highlight_color"
         is AddNotesFreeWarningNavRoute -> "add_notes_free_warning"
         is BookDetailsNavRoute -> "book_details"
+        is BookFinaleNavRoute -> "book_finale"
         is EpisodeSeriesNavRoute -> "episode_series"
         is EpisodePlayerNavRoute -> "episode_player"
         is DayReadingCompleteNavRoute -> "day_reading_complete"
@@ -133,6 +135,7 @@ private fun NavKey.toJsRoute(id: String): JsRoute = JsRoute(
     deleteHighlightColor = (this as? DeleteHighlightColorNavRoute)?.let(::JsDeleteHighlightColorRoute),
     addNotesFreeWarning = (this as? AddNotesFreeWarningNavRoute)?.let(::JsAddNotesFreeWarningRoute),
     bookDetails = (this as? BookDetailsNavRoute)?.let(::JsBookDetailsRoute),
+    bookFinale = (this as? BookFinaleNavRoute)?.let(::JsBookFinaleRoute),
     dayReadingComplete = (this as? DayReadingCompleteNavRoute)?.let(::JsDayReadingCompleteRoute),
     deleteVersion = (this as? DeleteVersionNavRoute)?.let(::JsDeleteVersionRoute),
     chapterStudy = (this as? ChapterStudyNavRoute)?.let(::JsChapterStudyRoute),

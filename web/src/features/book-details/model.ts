@@ -36,6 +36,8 @@ export interface BookDetailsState {
   readonly areCoverAnimationsEnabled: boolean
   /** The passages of the line under the cover ("3:15–17"), the finale's only once it was seen. Empty hides the line. */
   readonly coverPassages: readonly string[]
+  /** Whether the page goes back to its top and plays the finale in the cover, until handleFinaleEnd(). */
+  readonly isFinalePlaying: boolean
 }
 
 /** The events the screen sends: BookDetailsPresenter's handle methods, or a test's fake. */
@@ -50,4 +52,8 @@ export interface BookDetailsEvents {
   handleChapterClick(chapterNumber: number): void
   /** Opens the reader at one of coverPassages, with its verses highlighted. */
   handleCoverPassageClick(reference: string): void
+  /** The finale's drawing ended, or had nothing to move: it counts as seen. */
+  handleFinaleEnd(): void
+  /** Plays the finale again, and does nothing before it was seen. */
+  handleCoverClick(): void
 }

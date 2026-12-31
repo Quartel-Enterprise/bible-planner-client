@@ -962,7 +962,7 @@ while it is on the stack, since a plain `object` route has no readable `toString
 `"login"`, `"login_warning"`, `"login_sync_nudge"`, `"paywall"`, `"paywall_teaser"`, `"congrats"`,
 `"subscription_details"`, `"account_details"`, `"rename_device"`, `"edit_profile"`, `"edit_name"`,
 `"edit_photo_source"`, `"expanded_photo"`, `"crop_photo"`, `"logout"`, `"delete_account"`, `"delete_all_progress"`,
-`"share_verse"`, `"share_verse_image"`, `"listening_player"`, or `"unsupported"` for a route the web doesn't draw yet) and the route's
+`"share_verse"`, `"share_verse_image"`, `"listening_player"`, `"book_finale"`, or `"unsupported"` for a route the web doesn't draw yet) and the route's
 arguments in the field named after its kind (`JsDayRoute`), which the screen's presenter takes back
 (`new DayPresenter(route.day)`), so TypeScript never builds a route itself. The presenters' ViewModels push and pop
 through the `Navigator` exactly as on the other

@@ -23,4 +23,5 @@ internal data class LoadedBookDetailsState(
     val cover: BookCoverState?,
     val areCoverAnimationsEnabled: Boolean,
     val coverPassages: List<String>,
+    val isFinalePlaying: Boolean,
 )

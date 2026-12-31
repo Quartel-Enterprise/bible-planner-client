@@ -147,6 +147,8 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
 | The line under the wide cover | `ObserveCoverPassages(bookId)` | `ScripturePassage`s, the finale's only once it was seen |
 | The same, of a book it already observes | `GetCoverPassages(book, verses, seenCompletedAt)` | The same, never behind the book the screen shows |
 | The switch of the animations | `ObserveCoverAnimationsEnabled()`, `SetCoverAnimationsEnabled(isEnabled)` | On by default, for this device alone |
+| The moment of a finale | `BookFinales` | Opens its sheet after a mark, and returns when it is over |
+| Playing a finale | `BookFinalePlayerFactory` | When it plays, ends and is seen, for the sheet and the page |
 | Whether covers are on at all | `ObserveCoversEnabled()` | The flag |
 
 - A cover's files take some 300 KB of text, so they never go in a list's `UiState`. Each cover near the screen observes
@@ -162,6 +164,14 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
 - Android draws a cover with `CoverImage` (`android/designsystem`), in any of the three shapes: it takes the files from
   `rememberCoverCompositions`, the share read and the `CoverSegment` to play, and does the coloring, the finale's order and
   the stills. `CoverCompositionStore` keeps the last covers parsed, so a list come back to doesn't blink.
+- **The finale** plays once, where the last chapter was marked. Whoever marks chapters wraps the mark in
+  `BookFinales.findFinishedBy { }` and calls `presentLastOf(books, onOver)`, which opens `BookFinaleNavRoute` and runs
+  `onOver` once it is closed, unless the person opened another screen meanwhile. So what a reading brings up comes one after the other: the finale, the day's sheet or banner, then the login
+  nudge (`ReadMarkFollowUp` in the reader). The store review is asked for on `BookFinales.settledBooks`.
+- With no cover within 3 seconds, or with another screen opened meanwhile, no sheet opens and the finale waits on the
+  book's page. There it plays in place (`BookDetailsUiState.Success.isFinalePlaying`), only with the page on top.
+- An app that doesn't draw the finale says so in its `platformCoversModule`: `BookFinaleSupport(isDrawn = false)`. Then
+  nothing opens the route and nothing waits. Turn it on in the pull request that draws the sheet and the page's finale.
 - The app's start (`RefreshCovers`) brings the index and the 66 upright covers, and looks for a new version once a day.
   The series' covers and a book's wide one come when something first observes them. Offline, or without an App Check
   token, there are no covers and no error: the next one observed tries again, a minute later at the soonest.

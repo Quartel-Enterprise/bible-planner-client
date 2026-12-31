@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.day.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import com.quare.bibleplanner.core.covers.domain.finale.BookFinales
 import com.quare.bibleplanner.core.daystudy.domain.coordinator.DayStudyGenerationCoordinator
 import com.quare.bibleplanner.core.loginnudge.domain.usecase.RequestLoginNudgeIfNeeded
 import com.quare.bibleplanner.core.model.Navigator
@@ -56,6 +57,7 @@ class DayViewModel internal constructor(
     private val dayUiStateFlowFactory: DayUiStateFlowFactory,
     private val deleteRouteNotesMapper: DeleteRouteNotesMapper,
     private val requestLoginNudgeIfNeeded: RequestLoginNudgeIfNeeded,
+    private val bookFinales: BookFinales,
     private val applicationScope: ApplicationScope,
     private val generationCoordinator: DayStudyGenerationCoordinator,
     private val navigator: Navigator,
@@ -261,13 +263,18 @@ class DayViewModel internal constructor(
         )
 
         viewModelScope.launch {
-            useCases.updateDayReadStatus(
-                weekNumber = weekNumber,
-                dayNumber = dayNumber,
-                isRead = newReadStatus,
-                readingPlanType = readingPlanType,
+            val finishedBooks = bookFinales.findFinishedBy {
+                useCases.updateDayReadStatus(
+                    weekNumber = weekNumber,
+                    dayNumber = dayNumber,
+                    isRead = newReadStatus,
+                    readingPlanType = readingPlanType,
+                )
+            }
+            bookFinales.presentLastOf(
+                finishedBooks = finishedBooks,
+                onOver = requestLoginNudgeIfNeeded::invoke,
             )
-            requestLoginNudgeIfNeeded()
         }
     }
 
@@ -276,22 +283,30 @@ class DayViewModel internal constructor(
         val passage = currentState.day.passages.getOrNull(event.strategy.passageIndex) ?: return
 
         viewModelScope.launch {
-            useCases
-                .toggleChapterReadStatus(
+            var toggle: Result<Boolean>? = null
+            val finishedBooks = bookFinales.findFinishedBy {
+                toggle = useCases.toggleChapterReadStatus(
                     weekNumber = weekNumber,
                     dayNumber = dayNumber,
                     strategy = event.strategy,
                     passage = passage,
                     readingPlanType = readingPlanType,
-                ).onSuccess { isRead ->
+                )
+            }
+            toggle
+                ?.onSuccess { isRead ->
                     trackChapterToggle(
                         strategy = event.strategy,
                         passage = passage,
                         isRead = isRead,
                     )
-                }.onFailure {
+                }?.onFailure {
                     uiAction.emit(DayUiAction.ShowSnackBar(DayMessage.FAILED_TO_TOGGLE_CHAPTER))
                 }
+            bookFinales.presentLastOf(
+                finishedBooks = finishedBooks,
+                onOver = {},
+            )
         }
     }
 

@@ -7,6 +7,8 @@ import com.quare.bibleplanner.core.books.domain.usecase.UpdateBookReadStatusUseC
 import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
+import com.quare.bibleplanner.core.covers.domain.finale.BookFinales
+import com.quare.bibleplanner.core.covers.presentation.finale.BookFinalePlayerFactory
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookDataModel
@@ -14,6 +16,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.room.db.AppDatabase
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel.BookDetailsCovers
 import com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel.BookDetailsViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +31,7 @@ internal class BookDetailsPage(
     books: List<BookDataModel>,
     savedStateHandle: SavedStateHandle,
     covers: BookDetailsCovers,
+    bookFinales: BookFinales,
 ) {
     private val navigator = Navigator()
     private val recordedCommands = mutableListOf<NavigationCommand>()
@@ -35,6 +39,7 @@ internal class BookDetailsPage(
     val commands: List<NavigationCommand> = recordedCommands
     val trackedEvents: List<Pair<String, Map<String, Any>>> = recordedEvents
     val loginNudgeRequests = MutableStateFlow(0)
+    val finalesMarkedSeen = mutableListOf<BookId>()
     val repository = FakeBooksRepository(books)
     val viewModel = BookDetailsViewModel(
         booksRepository = repository,
@@ -56,6 +61,12 @@ internal class BookDetailsPage(
         trackEvent = { name, params -> recordedEvents += name to params },
         getBookByIdFlow = GetBookByIdFlowUseCase(repository),
         covers = covers,
+        bookFinales = bookFinales,
+        finalePlayerFactory = BookFinalePlayerFactory(
+            markBookFinaleSeen = { book -> finalesMarkedSeen += book },
+            applicationScope = ApplicationScope(scope),
+            trackEvent = { name, params -> recordedEvents += name to params },
+        ),
     )
 
     init {
