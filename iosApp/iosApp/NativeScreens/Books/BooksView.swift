@@ -161,10 +161,13 @@ private struct BooksContent: View {
 
     /// Nothing is above the top, so centering it stops at the start. Anchored to `.top` it lands under the search field.
     private func scrollToTop(_ proxy: ScrollViewProxy, state: BooksUiStateSuccess) {
-        proxy.scrollTo(RowID.top, anchor: .center)
-        // With the picker in the bar a list has no row for the top, so its first book stands for it.
-        if isTestamentInBar, state.shouldShowTestamentToggle, let first = state.visibleGroups.first?.books.first {
+        // With the picker in the bar a list has no row for the top, so its first book stands for it. The grid and the
+        // two-column list have the top marker instead, which a tall first card centered would scroll past.
+        if isTestamentInBar, state.shouldShowTestamentToggle, BookLayoutKind(state.layoutFormat) == .list,
+           !usesTwoColumnList, let first = state.visibleGroups.first?.books.first {
             proxy.scrollTo(first.id, anchor: .center)
+        } else {
+            proxy.scrollTo(RowID.top, anchor: .center)
         }
     }
 
@@ -189,13 +192,17 @@ private struct BooksContent: View {
     private let wideMinWidth: CGFloat = 600
     private let accessibilityCardMinWidth: CGFloat = 220
 
+    /// An accessibility text size needs the whole width for a row.
+    private var usesTwoColumnList: Bool {
+        isWide && !dynamicTypeSize.isAccessibilitySize
+    }
+
     private func layout(state: BooksUiStateSuccess) -> some View {
         Group {
             let kind = BookLayoutKind(state.layoutFormat)
             switch kind {
             case .list:
-                // An accessibility text size needs the whole width for a row.
-                if isWide, !dynamicTypeSize.isAccessibilitySize {
+                if usesTwoColumnList {
                     twoColumnList(state: state)
                 } else {
                     list(state: state)
@@ -452,6 +459,8 @@ private struct BooksContent: View {
     private func contentID(_ state: BooksUiStateSuccess) -> [Bool] {
         [
             state.shouldShowTestamentToggle,
+            // Why: the top moves between the picker inside the stack and the marker outside it.
+            isTestamentInBar,
             state.searchCorrection != nil,
             state.referenceNotice != nil,
             !state.referencePassages.isEmpty,
