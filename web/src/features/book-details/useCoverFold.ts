@@ -5,6 +5,8 @@ import { CARD_MIN_WIDTH, cutFromAbove, ease, FOLD_MS, isFoldedAt, mix, mixBoxes 
 
 const CARD_RADIUS = 24
 const THUMBNAIL_RADIUS = 9
+/** How far the cover has folded when the bar's name starts to show. */
+const NAMED_FROM = 0.8
 
 /** The elements of the page the fold measures and moves. */
 interface Parts {
@@ -105,7 +107,8 @@ class CoverFold {
     const { progress } = this
     const nameBox = name.getBoundingClientRect()
     const gone = nameBox.height === 0 ? 0 : clamp((barBox.bottom - nameBox.top) / nameBox.height, 0, 1)
-    const named = String(Math.min(gone, progress))
+    // Why: the cover crosses the name's place on its way to the thumbnail, so the name waits for the end of it.
+    const named = String(Math.min(gone, clamp((progress - NAMED_FROM) / (1 - NAMED_FROM), 0, 1)))
     line.style.opacity = named
     barTitle.style.opacity = named
     backdrop.style.opacity = isCard ? '' : String(progress)

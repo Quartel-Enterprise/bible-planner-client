@@ -935,6 +935,17 @@ read, the `segment` to play, `canMove` (the person's switch, and a layout too de
 - `isOneOfMany` is for a list, too much for a slow phone otherwise: 30 pictures a second, and none while the page scrolls.
 - `CoverPlayer` moves both copies from one clock and makes only the ones that show, so a book not started has no
   colored copy and a finished one no grey copy. `lottie-web` loads with the first cover, in a file of its own.
+- `isHeld` keeps the frame of a cover shrunk to a thumbnail: its color still follows the share, and a finale waits.
+- `onFail` is for a page laid out differently without its cover. Such a page reads the files itself (`useCoverFiles`:
+  undefined until the device was looked at, null while there is none) and draws `CoverDrawing`.
+
+The top of a book's page (`features/book-details`) is its wide cover, from edge to edge in a page under 600 pixels and a card
+beside the name from there. The width that counts is the page's own (a container query), since beside the books it is a panel.
+Open, the cover scrolls with the page and nothing is computed: scrolling cuts it from above. `useCoverFold` only folds it into
+the bar's thumbnail and back, writing on the elements marked with `data-cover-part`, and works the same in the window and in the
+panel, since it measures the sticky bar against the page. The cover's layer sticks too, once nothing of it is left under the
+bar, so the thumbnail doesn't tremble. `useShownCover` decides whether the page has a cover: it waits with its skeleton for the device to
+be looked at, and files that arrive after the page was drawn without them wait for it to be at its top.
 
 User-facing strings live in `src/i18n/messages.ts`, typed so every locale (en, pt-BR, es) has each one, with the
 translations the other UIs already use. `useMessages()` reads them; the locale is the app language setting, and until

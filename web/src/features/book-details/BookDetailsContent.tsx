@@ -100,7 +100,7 @@ function CoverIntroduction({
         <h1
           id={BOOK_TITLE_ID}
           data-cover-part="name"
-          className="text-3xl leading-10 font-semibold tracking-tight wrap-anywhere"
+          className="text-3xl leading-10 font-semibold tracking-tight hyphens-auto wrap-anywhere"
         >
           {bookName}
         </h1>
@@ -302,6 +302,8 @@ function PageBar({
       'pointer-events-auto size-10 rounded-full',
       // Why: the art under a button may be of any color, so its icon stands on the page's own.
       !isFolded && '@max-[600px]:bg-background/85 @max-[600px]:shadow-sm @max-[600px]:hover:bg-background',
+      // Why: the cover still passes behind the button as it folds, so the surface goes after it.
+      isFolded && '@max-[600px]:not-hover:delay-200',
     )
   return (
     <header
@@ -325,7 +327,7 @@ function PageBar({
       </Button>
       {hasCover ? (
         <>
-          <span aria-hidden data-cover-part="thumbnail" className="h-9 w-16 shrink-0" />
+          <span aria-hidden data-cover-part="thumbnail" className="h-[36px] w-[64px] shrink-0" />
           {/* Why: the page's name again, for the eyes alone, once the big one is gone. */}
           <div aria-hidden data-cover-part="barTitle" className="min-w-0 flex-1 opacity-0">
             <p className="truncate leading-5 font-semibold">{bookName}</p>
