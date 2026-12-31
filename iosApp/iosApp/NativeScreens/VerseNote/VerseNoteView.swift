@@ -205,6 +205,7 @@ struct VerseNoteView: View {
                 .lineLimit(6...)
                 .frame(minHeight: editorMinHeight, alignment: .top)
                 .focused($isEditorFocused)
+                .multilineFieldReturn()
             } header: {
                 if isDrawingShown {
                     Text(strings.text("text_label"))

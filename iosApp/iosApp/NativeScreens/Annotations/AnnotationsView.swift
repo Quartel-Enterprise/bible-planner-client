@@ -206,7 +206,12 @@ private struct AnnotationsContent: View {
             }
             .accessibilityLabel(strings.text("back"))
         }
-        ToolbarItem(placement: .trailingBar) {
+        shownCountItem
+    }
+
+    @ToolbarContentBuilder
+    private var shownCountItem: some ToolbarContent {
+        let item = ToolbarItem(placement: .trailingBar) {
             if let shownCount = model.content?.shownCount, shownCount > 0 {
                 Text(strings.itemCount(shownCount))
                     .font(.subheadline)
@@ -214,6 +219,16 @@ private struct AnnotationsContent: View {
                     .contentTransition(.numericText())
             }
         }
+        #if os(macOS)
+        // Not a button: the glass of one is also too small for the text.
+        if #available(macOS 26.0, *) {
+            item.sharedBackgroundVisibility(.hidden)
+        } else {
+            item
+        }
+        #else
+        item
+        #endif
     }
 
     // MARK: Bindings

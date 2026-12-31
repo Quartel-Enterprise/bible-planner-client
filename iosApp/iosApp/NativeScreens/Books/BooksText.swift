@@ -89,7 +89,11 @@ struct BooksText: Equatable, LocalizedStringTable {
 
     /// What VoiceOver reads after the book's name: its progress, and whether it's completed or a favorite.
     func progressAccessibilityValue(_ book: BookPresentationModel) -> String {
-        var parts = [format("progress_accessibility", book.chapterProgressText, book.percentageText)]
+        // The text is "read / total": the total after the slash says whether the book has one chapter.
+        let total = book.chapterProgressText.split(separator: "/").last?.trimmingCharacters(in: .whitespaces)
+        let hasOneChapter = total == "1"
+        let progressKey = hasOneChapter ? "progress_accessibility_one_chapter" : "progress_accessibility"
+        var parts = [format(progressKey, book.chapterProgressText, book.percentageText)]
         if book.isCompleted {
             parts.append(text("completed"))
         }

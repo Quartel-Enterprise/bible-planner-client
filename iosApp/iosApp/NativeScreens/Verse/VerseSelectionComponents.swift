@@ -415,6 +415,8 @@ private struct SelectionActionTile: View {
     let action: () -> Void
 
     var body: some View {
+        // A lone word shrinks to its line: on two it would break in the middle.
+        let isLoneWord = !title.contains(" ")
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: systemImage)
@@ -422,7 +424,8 @@ private struct SelectionActionTile: View {
                     .accessibilityHidden(true)
                 Text(title)
                     .font(.caption2)
-                    .lineLimit(2)
+                    .lineLimit(isLoneWord ? 1 : 2)
+                    .minimumScaleFactor(isLoneWord ? 0.7 : 1)
                     .multilineTextAlignment(.center)
             }
             .foregroundStyle(isActive ? Color.accentColor : Color.primary)

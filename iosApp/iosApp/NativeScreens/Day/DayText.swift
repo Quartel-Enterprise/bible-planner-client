@@ -68,7 +68,7 @@ struct DayText: Equatable, LocalizedStringTable {
         components.minute = Int(readDate.minute) ?? 0
         guard let date = DayPickerDates.localCalendar.date(from: components) else { return text("no_date_set") }
         return date.formatted(
-            .dateTime.day().month(.abbreviated).year().hour().minute().locale(localization.locale)
+            .dateTime.day().month(.abbreviated).year().hour().minute().locale(UserClock.locale(localization.locale))
         )
     }
 }

@@ -115,6 +115,8 @@ private struct DayStudyTabsView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                // The Mac draws it beside the tabs.
+                .labelsHidden()
             }
             .padding(.horizontal, studyHorizontalPadding)
             .padding(.top, 4)
