@@ -254,8 +254,7 @@ private fun LazyListScope.episodesItems(
         onEvent = onEvent,
     )
     sortedBooks(
-        books = state.sortedBooks,
-        areCoverAnimationsEnabled = state.areCoverAnimationsEnabled,
+        state = state,
         openBookId = openBookId,
         foldColumns = foldColumns,
         onEvent = onEvent,
@@ -295,20 +294,19 @@ private fun LazyListScope.bookGroups(
 
 // Why: sorted by name, the series leave the Bible's groups for one list.
 private fun LazyListScope.sortedBooks(
-    books: List<EpisodeBookUiModel>,
-    areCoverAnimationsEnabled: Boolean,
+    state: EpisodesUiState.Loaded,
     openBookId: BookId?,
     foldColumns: FoldListColumns?,
     onEvent: (EpisodesUiEvent) -> Unit,
 ) {
-    if (books.isEmpty()) return
+    if (state.sortedBooks.isEmpty()) return
     item(key = "sorted_spacer") {
         Spacer(modifier = Modifier.height(sectionTopSpacing))
     }
     bookRows(
         keyPrefix = SORTED_ROW_KEY_PREFIX,
-        books = books,
-        areCoverAnimationsEnabled = areCoverAnimationsEnabled,
+        books = state.sortedBooks,
+        areCoverAnimationsEnabled = state.areCoverAnimationsEnabled,
         sectionIndex = 1,
         foldColumns = foldColumns,
         openBookId = openBookId,

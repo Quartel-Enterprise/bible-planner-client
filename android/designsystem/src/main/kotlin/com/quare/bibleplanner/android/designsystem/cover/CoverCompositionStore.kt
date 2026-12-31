@@ -24,18 +24,23 @@ class CoverCompositionStore(
      * Why: a parsed cover takes some 1.2 MB, so all 66 don't fit a small phone. An eighth of the app's memory holds what a
      * phone shows and a few screens more, and on a tablet, which shows more and has more, twice as many.
      */
-    private val parsedCovers = LruCache<Pair<BookId, CoverKind>, ParsedCover>(
-        (Runtime.getRuntime().maxMemory() / MEMORY_FRACTION / BYTES_PER_COVER)
-            .coerceIn(
-                minimumValue = MIN_PARSED_COVERS,
-                maximumValue = MAX_PARSED_COVERS,
-            ).toInt(),
-    )
+    private val maxParsedCovers = (Runtime.getRuntime().maxMemory() / MEMORY_FRACTION / BYTES_PER_COVER)
+        .coerceIn(
+            minimumValue = MIN_PARSED_COVERS,
+            maximumValue = MAX_PARSED_COVERS,
+        ).toInt()
+    private val parsedBookCovers = LruCache<Pair<BookId, CoverKind>, ParsedCover>(maxParsedCovers)
+
+    /*
+     * Why: apart, so the Episodes tab scrolled to its end doesn't leave the list of books to be parsed again. A series'
+     * cover has half the drawing and no grey copy, so as many of them add about a quarter of the memory.
+     */
+    private val parsedSeriesCovers = LruCache<Pair<BookId, CoverKind>, ParsedCover>(maxParsedCovers)
 
     internal fun getParsedOrNull(
         bookId: BookId,
         kind: CoverKind,
-    ): CoverCompositions? = parsedCovers[bookId to kind]?.compositions
+    ): CoverCompositions? = getParsedCovers(kind)[bookId to kind]?.compositions
 
     internal fun observe(
         bookId: BookId,
@@ -52,10 +57,14 @@ class CoverCompositionStore(
         }
     }.flowOn(dispatcher)
 
+    private fun getParsedCovers(kind: CoverKind): LruCache<Pair<BookId, CoverKind>, ParsedCover> =
+        if (kind == CoverKind.SERIES) parsedSeriesCovers else parsedBookCovers
+
     private fun getOrParse(
         key: Pair<BookId, CoverKind>,
         animation: CoverAnimation,
     ): CoverCompositions? {
+        val parsedCovers = getParsedCovers(key.second)
         val fingerprint = animation.toFingerprint()
         parsedCovers[key]?.takeIf { it.fingerprint == fingerprint }?.let { return it.compositions }
         // Why: a file that is no animation is remembered too, or every scroll back would parse it again for nothing.
