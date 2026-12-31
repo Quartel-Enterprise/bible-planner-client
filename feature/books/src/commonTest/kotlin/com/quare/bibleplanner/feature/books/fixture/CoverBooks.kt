@@ -25,19 +25,24 @@ internal fun coverBook(
     isFavorite = isFavorite,
 )
 
-// A stand-in for the real mapping, which core/covers has and tests.
+// A stand-in for the real mapping, which core/covers has and tests, with the same rules.
 internal fun getTestBookCoverState(
     book: BookDataModel,
     seenCompletedAt: Long?,
 ): BookCoverState {
-    val readAt = book.chapters.mapNotNull { chapter -> chapter.readUpdatedAt }
+    val chapters = book.chapters
+    val completedAt = if (chapters.isNotEmpty() && chapters.all { it.isRead }) {
+        chapters.maxOf { it.readUpdatedAt ?: 0L }
+    } else {
+        null
+    }
     return BookCoverState(
         bookId = book.id,
-        readShare = if (book.chapters.isEmpty()) 0f else readAt.size.toFloat() / book.chapters.size,
+        readShare = if (chapters.isEmpty()) 0f else chapters.count { it.isRead }.toFloat() / chapters.size,
         finale = when {
-            !book.isRead -> BookFinaleState.NOT_FINISHED
-            seenCompletedAt == readAt.max() -> BookFinaleState.SEEN
-            else -> BookFinaleState.WAITING_TO_BE_SEEN
+            completedAt == null -> BookFinaleState.NOT_FINISHED
+            seenCompletedAt == null || seenCompletedAt < completedAt -> BookFinaleState.WAITING_TO_BE_SEEN
+            else -> BookFinaleState.SEEN
         },
     )
 }
