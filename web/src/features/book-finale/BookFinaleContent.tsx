@@ -70,10 +70,9 @@ function FinaleCover({
  * tells that a finale is coming, nor what it brings: the line under the cover gains its passage only afterwards.
  */
 export function BookFinaleContent({ state, bookName, coverFiles, events }: Props) {
-  const { bookFinale: strings } = useMessages()
+  const { bookFinale: strings, loading } = useMessages()
   // Why: not tried again here once the network is back: the finale already waits for the book's page by then.
-  const [failed, setFailed] = useState<DrawableCover | null>(null)
-  const hasFailed = coverFiles != null && coverFiles === failed
+  const [hasFailed, setHasFailed] = useState(false)
   const hasCover = coverFiles !== null && !hasFailed
   useFinaleNotDrawn(state?.isFinalePlaying === true && hasFailed, events)
   const dismiss = () => {
@@ -102,7 +101,7 @@ export function BookFinaleContent({ state, bookName, coverFiles, events }: Props
                 files={coverFiles}
                 events={events}
                 onFail={() => {
-                  setFailed(coverFiles)
+                  setHasFailed(true)
                 }}
               />
             )}
@@ -113,7 +112,9 @@ export function BookFinaleContent({ state, bookName, coverFiles, events }: Props
           className="absolute top-2 right-2 rounded-full bg-background/85 hover:bg-background"
         />
         <div className="flex flex-col items-center gap-1.5 px-6 pt-5 pb-6 text-center short-wide:pt-12">
-          <DialogTitle className="text-2xl leading-8 text-balance wrap-anywhere">{bookName !== '' && strings.title(bookName)}</DialogTitle>
+          <DialogTitle className="min-h-8 text-2xl leading-8 text-balance wrap-anywhere">
+            {bookName === '' ? <span className="sr-only">{loading}</span> : strings.title(bookName)}
+          </DialogTitle>
           {/* Why: the room of the line is kept, so the button under it stays in its place. */}
           <div className="min-h-5 text-sm leading-5 text-balance text-muted-foreground">
             {hasCover && state && bookName !== '' && state.coverPassages.length > 0 && (

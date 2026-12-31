@@ -1,10 +1,11 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { loadLottie } from '@/components/cover/loadLottie'
 import type { DrawableCover } from '@/components/cover/model'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import type { Locale } from '@/i18n/messages'
+import { pass } from '@/test/pass'
 import { BookFinaleContent } from './BookFinaleContent'
 import type { BookFinaleEvents, BookFinaleState } from './model'
 
@@ -76,12 +77,6 @@ function renderSheet(state: BookFinaleState | null, options: Options = {}) {
       view.rerender(content(next))
     },
   }
-}
-
-async function pass(ms: number) {
-  // Why: act draws what changed only as it ends, so the player starts before the time that counts.
-  await act(() => vi.advanceTimersByTimeAsync(0))
-  await act(() => vi.advanceTimersByTimeAsync(ms))
 }
 
 describe('BookFinaleContent', () => {
@@ -179,6 +174,13 @@ describe('BookFinaleContent', () => {
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy()
     expect(events.handleCoverFail).toHaveBeenCalledOnce()
     expect(events.handleFinaleEnd).not.toHaveBeenCalled()
+  })
+
+  it('has a name before the one of the book loads', async () => {
+    renderSheet(playing, { bookName: '' })
+    await pass(100)
+
+    expect(screen.getByRole('dialog', { name: 'Loading' })).toBeTruthy()
   })
 
   it('closes with the X and with Escape', async () => {

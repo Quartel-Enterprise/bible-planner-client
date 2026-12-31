@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { pass } from '@/test/pass'
 import { CoverDrawing } from './CoverDrawing'
 import { loadLottie } from './loadLottie'
 
@@ -29,12 +30,6 @@ function stubMotion(isReduced: boolean) {
   vi.spyOn(window, 'matchMedia').mockImplementation(
     (query) => ({ matches: isReduced, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as never,
   )
-}
-
-async function pass(ms: number) {
-  // Why: act draws what changed only as it ends, so the player starts before the time that counts.
-  await act(() => vi.advanceTimersByTimeAsync(0))
-  await act(() => vi.advanceTimersByTimeAsync(ms))
 }
 
 describe('CoverDrawing', () => {

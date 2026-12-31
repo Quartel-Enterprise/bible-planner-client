@@ -5,6 +5,7 @@ import { loadLottie } from '@/components/cover/loadLottie'
 import type { DrawableCover } from '@/components/cover/model'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import type { Locale } from '@/i18n/messages'
+import { pass } from '@/test/pass'
 import { BookDetailsContent } from './BookDetailsContent'
 import { aState, fakeEvents } from './testData'
 import type { BookDetailsState } from './model'
@@ -249,12 +250,6 @@ describe('the cover of BookDetailsContent', () => {
     afterEach(() => {
       vi.useRealTimers()
     })
-
-    async function pass(ms: number) {
-      // Why: act draws what changed only as it ends, so the player starts before the time that counts.
-      await act(() => vi.advanceTimersByTimeAsync(0))
-      await act(() => vi.advanceTimersByTimeAsync(ms))
-    }
 
     it('takes the page back to its top, and tells its end only once it played', async () => {
       const { events, update } = renderBook(aCoveredState({ areCoverAnimationsEnabled: true }), { coverFiles: files })
