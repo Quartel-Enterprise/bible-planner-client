@@ -153,6 +153,15 @@ a pull request's diff collapses them. It takes about 40 minutes:
 ANDROID_SERIAL=<device> ./gradlew :androidApp:generateBaselineProfile -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
 ```
 
+Between two generations, a rule that names a class that no longer exists is skipped when the profile
+is compiled, without an error: a class that changes package stops being compiled ahead of time.
+[`BaselineProfileClassesTest`](../androidApp/src/test/kotlin/com/quare/bibleplanner/baselineprofile/BaselineProfileClassesTest.kt),
+one of `:androidApp`'s unit tests, fails when either file names an app class that is not on the
+classpath, so the change that moves a class also corrects the profile by hand, in both files: it
+rewrites the descriptor (`Lcom/quare/bibleplanner/<package>/<Class>;`) of a class that moved, and
+deletes the rules of one that is gone. That keeps the rules valid, not complete: code written after
+the last generation is in no rule until the next one.
+
 **Run the benchmarks**, about an hour for all of them:
 
 ```bash

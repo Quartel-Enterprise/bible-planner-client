@@ -636,7 +636,9 @@ reports.
 
 `:tools:baseline-profile` is in no workflow. Its tests sit in `src/main`, as a `com.android.test`
 module's do, so the script never finds it, and they are the macrobenchmarks: they run by hand on a
-physical device nothing else is using. See [Performance](performance.md).
+physical device nothing else is using. What a pull request does check is that the committed profile
+names no app class that moved or is gone: `BaselineProfileClassesTest`, one of the `:androidApp` unit
+tests the `build` job runs. See [Performance](performance.md).
 
 ## iOS app build
 
