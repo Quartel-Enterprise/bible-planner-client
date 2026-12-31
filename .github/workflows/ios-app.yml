@@ -47,6 +47,15 @@ on:
       - 'build-logic/**'
       - 'gradle/**'
       - '**/*.gradle.kts'
+      # But not the scripts of modules no Apple target is built from, which the script's not_apple leaves out too.
+      # A Mac still configures them, so one that fails there alone breaks the next run another change starts: a risk
+      # accepted to spare the Macs. See docs/ci.md, "What a change reaches".
+      - '!android/**/*.gradle.kts'
+      - '!androidApp/**/*.gradle.kts'
+      - '!wearApp/**/*.gradle.kts'
+      - '!tools/**/*.gradle.kts'
+      - '!windows/**/*.gradle.kts'
+      - '!webBridge/**/*.gradle.kts'
       - 'gradle.properties'
       - 'gradlew'
       # Config.xcconfig includes it.

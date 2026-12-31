@@ -1,3 +1,6 @@
+import com.bibleplanner.buildlogic.StoreScreenshotsSeedPart
+import com.bibleplanner.buildlogic.configureStoreScreenshotsSeed
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
 }
@@ -8,13 +11,7 @@ plugins {
  * It is a module of its own, as the Windows app's bridge is, so a change to it builds no Apple app. Its folder stands
  * beside shared/, not inside web/: the library's source maps reach the Kotlin files by that depth, and npm installs
  * nothing for a linked folder outside the project.
- *
- * Why the flag: the sample reading of the README's image (scripts/readme-hero) is compiled only into the library it
- * builds; every other build, the deployed site's included, gets the twin that refuses. The seed is the other apps' own
- * files, so every image shows one reading. See docs/store-listing-screenshots.md.
  */
-val includesStoreScreenshots = providers.gradleProperty("bibleplanner.storeScreenshots").orNull == "true"
-
 kotlin {
     js {
         // Why: the name the package's files keep from when :shared built it, which web/ and its source maps read.
@@ -27,26 +24,22 @@ kotlin {
     }
 
     sourceSets {
+        /*
+         * Why: the sample reading of the README's image (scripts/readme-hero) is compiled only into the library it
+         * builds; every other build, the deployed site's included, gets the twin that refuses. The seed is the other
+         * apps' own files, so every image shows one reading. See docs/store-listing-screenshots.md.
+         */
+        configureStoreScreenshotsSeed(
+            sourceSet = jsMain,
+            ownFolder = "storeScreenshots",
+            parts = listOf(
+                StoreScreenshotsSeedPart.SAMPLE,
+                StoreScreenshotsSeedPart.READING,
+            ),
+        )
+
         jsMain {
             languageSettings.optIn("kotlin.js.ExperimentalJsExport")
-            if (includesStoreScreenshots) {
-                kotlin.srcDir("src/storeScreenshots/kotlin")
-                kotlin.srcDir("../shared/src/storeScreenshots/kotlin")
-                kotlin.srcDir("../shared/src/storeScreenshotsReading/kotlin")
-                dependencies {
-                    // Why: the seed runs signed out, on a Supabase session kept in memory, against a fake Supabase
-                    // that serves the reader's verses and the study (StoreScreenshotsServer).
-                    implementation(project.dependencies.platform(libs.supabase.bom))
-                    implementation(libs.supabase.auth)
-                    implementation(libs.ktor.client.mock)
-                    implementation(projects.core.provider.supabase.testing)
-                    // Why: what the seed sets beyond the reading: the ads consent it skips and the callout it dismisses.
-                    implementation(projects.core.studyUnlock)
-                    implementation(projects.core.mobileApp)
-                }
-            } else {
-                kotlin.srcDir("src/storeScreenshotsOff/kotlin")
-            }
             dependencies {
                 // Why: the Koin graph, the app's start and the back stack's host, with every screen it wires.
                 implementation(projects.shared)

@@ -32,8 +32,9 @@ own='^\.github/workflows/ios-app\.yml$|^\.github/actions/(gradle|select-xcode)/|
 # the root's scripts and properties, and the app version the root script hands to every module.
 build='^(build-logic|gradle)/|^[^/]+\.gradle\.kts$|^gradle\.properties$|^gradlew$|^version\.xcconfig$'
 # The Kotlin modules, and the script of any module: one that fails to configure fails every build.
-# The Windows and the web bridges' are the exception, which not_apple takes out. A Mac configures them too, so one that
-# fails there alone, or that reaches into another project, first shows up on main: a risk taken to spare the Macs.
+# Those of the modules no Apple target is built from are the exception, which not_apple takes out. A Mac configures them
+# too, so one that fails there alone, or that reaches into another project, first shows up in a later run: a risk taken
+# to spare the Macs.
 modules='^(core|feature|shared)/|\.gradle\.kts$'
 # The Swift apps, their Xcode project and the Swift package between them and the framework.
 swift='^iosApp/'
@@ -46,12 +47,12 @@ embedded='^iosApp/(watchApp|watchWidgets)/Info\.plist$'
 watch_shared='^iosApp/(iosApp\.xcodeproj|Configuration)/|^iosApp/iosApp/(NativeScreens/(NativeLocalization|UserClock|Listening/ListeningSpeedNumber)\.swift|Services/(AppCheck/AppCheckConfiguration|Crashlytics/IosCrashReporter)\.swift|Fonts/lora\.ttf)$|^watchShared/|^shared/src/(storeScreenshotsReading|appleStoreScreenshotsStorage)/|^core/(watch|presentation|provider/(app_check|crashlytics))/'
 # Markdown, and the source sets it isn't built from: the ones below, but for its own, and the tests, which its job doesn't compile.
 not_watch='\.md$|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest|webMain|commonTest|appleTest|watchosTest)/'
-# Markdown, the Windows app and the web's bridge, which no Apple target depends on and whose build scripts Linux
-# configures (and Windows, its own), and the source sets neither macOS job compiles: the watch's own is compiled on Linux, by
+# Markdown, the folders of the modules no Apple target is built from, whose build scripts build-and-test configures on
+# Linux, and the source sets neither macOS job compiles: the watch's own is compiled on Linux, by
 # build-and-test's watchos job. Each is named, so one added later counts as compiled until someone
-# lists it here. `paths` in ios-app.yml doesn't leave them out: GitHub
+# lists it here. `paths` in ios-app.yml leaves out the same folders' build scripts, but not the source sets: GitHub
 # doesn't say whether its filter sees the path a file was moved from, and this script does.
-not_apple='\.md$|^windows/|^webBridge/|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest|webMain|watchosMain)/'
+not_apple='\.md$|^(android|androidApp|wearApp|tools|windows|webBridge)/|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest|webMain|watchosMain)/'
 
 # --no-renames lists both paths of a moved file, so one moved out of a module, or into one of the
 # source sets above, still counts as a change to where it was. Without core.quotePath a name with an

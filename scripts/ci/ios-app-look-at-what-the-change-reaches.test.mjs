@@ -35,6 +35,15 @@ const GIT_ENV = {
 };
 const SWIFT = "iosApp/iosApp/NativeScreens/Login/LoginView.swift";
 const NOT_APPLE = ["androidMain", "androidHostTest", "jvmMain", "jvmTest", "jsMain", "jsTest", "webMain", "watchosMain"];
+// The build scripts of the modules no Apple target is built from, one for each folder the workflow leaves out.
+const NOT_APPLE_SCRIPTS = [
+  "android/feature/read/build.gradle.kts",
+  "androidApp/build.gradle.kts",
+  "wearApp/build.gradle.kts",
+  "tools/agent-cli/build.gradle.kts",
+  "windows/bridge/build.gradle.kts",
+  "webBridge/build.gradle.kts",
+];
 const WATCH_SWIFT = "iosApp/watchApp/WatchApp.swift";
 const EVERYTHING = { apple: "true", kotlin: "true", tests: "true", watch: "true" };
 const NO_WATCH = { ...EVERYTHING, watch: "false" };
@@ -176,7 +185,6 @@ for (const path of [
   "feature/login/build.gradle.kts",
   "shared/src/appleMain/kotlin/NativeLogin.kt",
   "shared/src/storeScreenshots/kotlin/Seed.kt",
-  "android/feature/read/build.gradle.kts",
 ]) {
   test(`${path} reaches the Kotlin build, not the Apple-only tests`, () => {
     assert.deepEqual(reach([path]), NO_CORE);
@@ -227,24 +235,34 @@ for (const sourceSet of NOT_APPLE) {
   });
 }
 
+for (const path of NOT_APPLE_SCRIPTS) {
+  test(`${path}, of a module no Apple target is built from, asks for no Mac`, () => {
+    assert.deepEqual(reach([path]), NOTHING);
+  });
+
+  test(`${path} doesn't hide a change to the build script of a module the Apple apps are built from`, () => {
+    assert.deepEqual(reach([path, "feature/login/build.gradle.kts"]), NO_CORE);
+  });
+}
+
+test("the build scripts no Apple target is built from don't hide a change to core", () => {
+  assert.deepEqual(reach([...NOT_APPLE_SCRIPTS, "core/model/src/commonMain/kotlin/Verse.kt"]), NO_WATCH);
+});
+
+test("the watch framework's build script still reaches the watch app", () => {
+  assert.equal(reach(["watchShared/build.gradle.kts"]).watch, "true");
+});
+
 test("the Windows app and its bridge, build script included, ask for no Mac", () => {
   const changed = ["windows/bridge/build.gradle.kts", "windows/bridge/src/main/kotlin/Main.kt", "windows/app/App.xaml.cs"];
 
   assert.deepEqual(reach(changed), NOTHING);
 });
 
-test("a change to the Windows app doesn't hide one to a module's build script", () => {
-  assert.deepEqual(reach(["windows/bridge/build.gradle.kts", "feature/login/build.gradle.kts"]), NO_CORE);
-});
-
 test("the web app and its bridge, build script included, ask for no Mac", () => {
   const changed = ["webBridge/build.gradle.kts", "webBridge/src/jsMain/kotlin/MainPresenter.kt", "web/src/App.tsx"];
 
   assert.deepEqual(reach(changed), NOTHING);
-});
-
-test("a change to the web app's bridge doesn't hide one to a module's build script", () => {
-  assert.deepEqual(reach(["webBridge/build.gradle.kts", "feature/login/build.gradle.kts"]), NO_CORE);
 });
 
 test("a presenter moved from the web app's bridge into :shared reaches the Apple apps", () => {
@@ -331,7 +349,8 @@ test("a pull request starts the workflow whatever it changes, and main on the wa
   assert.deepEqual(pathsOf("pull_request"), []);
   assert.ok(PATHS.length > 0);
   assert.ok(pathsOf("push").includes("watchShared/**"));
-  assert.deepEqual(pathsOf("push").filter((pattern) => pattern.startsWith("!")), ["!**/*.md"]);
+  const scripts = NOT_APPLE_SCRIPTS.map((path) => `!${path.split("/")[0]}/**/*.gradle.kts`);
+  assert.deepEqual(new Set(pathsOf("push").filter((pattern) => pattern.startsWith("!"))), new Set([...scripts, "!**/*.md"]));
   assert.match(WORKFLOW, /\n {2}xcode-build:\n/);
 });
 
@@ -344,6 +363,8 @@ test("main starts the workflow on what the Apple apps are built from, and on not
     "core/image/src/appleMain/kotlin/PhotoSize.kt",
     "core/provider/billing/src/commonTest/kotlin/BillingTest.kt",
     "feature/login/build.gradle.kts",
+    "watchShared/build.gradle.kts",
+    "build.gradle.kts",
     "gradle/libs.versions.toml",
     "version.xcconfig",
     "scripts/ci/ios-app-look-at-what-the-change-reaches.sh",
@@ -355,6 +376,7 @@ test("main starts the workflow on what the Apple apps are built from, and on not
     "docs/ci.md",
     "web/src/App.tsx",
     "android/feature/read/src/main/kotlin/Read.kt",
+    ...NOT_APPLE_SCRIPTS,
     "scripts/heavy-check.sh",
     "scripts/ci/ios-app-look-at-what-the-change-reaches.test.mjs",
   ];

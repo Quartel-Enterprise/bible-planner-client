@@ -1,7 +1,9 @@
 import com.bibleplanner.buildlogic.CheckForbiddenDependenciesTask
+import com.bibleplanner.buildlogic.StoreScreenshotsSeedPart
 import com.bibleplanner.buildlogic.configureKotlinJvmTarget
 import com.bibleplanner.buildlogic.configurePlayArtTests
 import com.bibleplanner.buildlogic.getAndroidSdkVersions
+import com.bibleplanner.buildlogic.getStoreScreenshotsSeedFolder
 import com.bibleplanner.buildlogic.javaVersion
 import com.bibleplanner.buildlogic.loadAppCheckDebugToken
 import com.bibleplanner.buildlogic.loadDevSignInSecret
@@ -56,7 +58,10 @@ android {
         targetCompatibility = javaVersion
     }
     // Why: the store screenshots of both watches draw the same sample reading.
-    sourceSets.getByName("test").kotlin.srcDir("../core/watch/src/storeScreenshots/kotlin")
+    sourceSets
+        .getByName("test")
+        .kotlin
+        .srcDir(getStoreScreenshotsSeedFolder(StoreScreenshotsSeedPart.WATCH_SCREENS))
 
     testOptions {
         // Why: the screens' tests run under Robolectric, where the strings render empty without the module's resources.
