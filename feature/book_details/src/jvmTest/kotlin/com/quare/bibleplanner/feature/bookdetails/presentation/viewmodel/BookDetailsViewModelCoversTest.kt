@@ -384,6 +384,7 @@ internal class BookDetailsViewModelCoversTest {
             books = books,
             savedStateHandle = SavedStateHandle(),
             covers = sources.createCovers(),
+            bookFinales = sources.bookFinales,
         )
         runCurrent()
     }

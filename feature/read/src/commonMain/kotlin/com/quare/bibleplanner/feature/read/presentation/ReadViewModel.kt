@@ -3,7 +3,6 @@ package com.quare.bibleplanner.feature.read.presentation
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyTargetModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.PendingVerseFocusModel
-import com.quare.bibleplanner.core.loginnudge.domain.usecase.RequestLoginNudgeIfNeeded
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
@@ -29,6 +28,7 @@ import com.quare.bibleplanner.feature.read.domain.usecase.ObserveReaderSettings
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadChapterUseCases
 import com.quare.bibleplanner.feature.read.domain.usecase.ReadStudyUseCases
 import com.quare.bibleplanner.feature.read.presentation.daycompletion.ReadDayCompletionFactory
+import com.quare.bibleplanner.feature.read.presentation.daycompletion.ReadMarkFollowUps
 import com.quare.bibleplanner.feature.read.presentation.download.ReadVersionDownloader
 import com.quare.bibleplanner.feature.read.presentation.factory.ObserveReadData
 import com.quare.bibleplanner.feature.read.presentation.mapper.ReadUiStateMapper
@@ -70,7 +70,7 @@ class ReadViewModel internal constructor(
     private val studyUseCases: ReadStudyUseCases,
     private val chapterStudyOpener: ReadChapterStudyOpener,
     private val shortcutsHandler: ReadShortcutsHandler,
-    private val requestLoginNudgeIfNeeded: RequestLoginNudgeIfNeeded,
+    private val markFollowUps: ReadMarkFollowUps,
     private val versionDownloader: ReadVersionDownloader,
     private val observeReaderSettings: ObserveReaderSettings,
     private val navigator: Navigator,
@@ -232,6 +232,7 @@ class ReadViewModel internal constructor(
         prefetchStudyQuotaForDaysAboutToFinish()
         observeVerticalReading()
         showStudyOfVisibleChapter()
+        viewModelScope.launch { markFollowUps.prepare(visibleChapter.map { it?.bookId ?: bookId }) }
         viewModelScope.launch { versionDownloader.downloadForFirstReading(uiState.map { state -> state.content }) }
         /*
          * Why: pushing is driven by the store, not the tap, so any way a selection starts opens
@@ -491,29 +492,30 @@ class ReadViewModel internal constructor(
         val willBeRead = !isCurrentlyRead(key)
         pendingReadOverrides.update { it + (key to willBeRead) }
         val completedDay = dayCompletionCandidates.value[key]?.takeIf { willBeRead }
-        if (completedDay != null) dayCompletion.present(completedDay)
+        val followUp = markFollowUps.start(
+            chapter = key,
+            completedDay = completedDay,
+            dayCompletion = dayCompletion,
+        )
         return viewModelScope.launch {
-            val isRead = chapterUseCases.toggleWholeChapterReadStatus(
-                bookId = bookId,
-                chapterNumber = chapterNumber,
-            )
-            pendingReadOverrides.update { it + (key to isRead) }
+            followUp.mark {
+                chapterUseCases.toggleWholeChapterReadStatus(
+                    bookId = bookId,
+                    chapterNumber = chapterNumber,
+                )
+            }
+            pendingReadOverrides.update { it + (key to followUp.isRead) }
             trackEvent(
                 name = AnalyticsEventNames.CHAPTER_READ_TOGGLED,
                 params = mapOf(
                     AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
                     AnalyticsParams.CHAPTER_NUMBER to chapterNumber,
-                    AnalyticsParams.IS_READ to isRead,
+                    AnalyticsParams.IS_READ to followUp.isRead,
                     AnalyticsParams.SOURCE to source,
                 ),
             )
-            requestLoginNudgeIfNeeded()
-            if (isRead && completedDay == null) {
-                dayCompletion.checkChapter(
-                    bookId = bookId,
-                    chapterNumber = chapterNumber,
-                )
-            }
+            // Why: on its own, since whoever waits for the mark doesn't wait for what it brings up to close.
+            viewModelScope.launch { followUp.present() }
         }
     }
 

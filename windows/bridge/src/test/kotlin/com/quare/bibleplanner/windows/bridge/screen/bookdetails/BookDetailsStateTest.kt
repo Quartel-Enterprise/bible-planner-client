@@ -35,6 +35,7 @@ internal class BookDetailsStateTest {
                 ),
                 areCoverAnimationsEnabled = true,
                 coverPassages = listOf("1:10–14"),
+                isFinalePlaying = true,
             ),
         )
 

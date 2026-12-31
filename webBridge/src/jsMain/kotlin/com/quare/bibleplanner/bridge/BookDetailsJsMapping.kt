@@ -31,5 +31,6 @@ internal fun BookDetailsUiState.toJs(): JsBookDetailsState? = when (this) {
         cover = cover?.toJs(),
         areCoverAnimationsEnabled = areCoverAnimationsEnabled,
         coverPassages = coverPassages.map { it.reference }.toTypedArray(),
+        isFinalePlaying = isFinalePlaying,
     )
 }

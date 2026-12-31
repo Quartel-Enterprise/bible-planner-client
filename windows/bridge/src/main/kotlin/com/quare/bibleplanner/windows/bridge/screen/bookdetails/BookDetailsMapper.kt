@@ -37,6 +37,7 @@ internal class BookDetailsMapper(
                 cover = state.cover?.toState(),
                 areCoverAnimationsEnabled = state.areCoverAnimationsEnabled,
                 coverPassages = state.coverPassages.map { it.reference },
+                isFinalePlaying = state.isFinalePlaying,
             )
         },
     )
@@ -49,6 +50,8 @@ internal class BookDetailsMapper(
         BookDetailsEvent.DismissUnmarkAll -> BookDetailsUiEvent.OnUnmarkAllDismiss
         is BookDetailsEvent.OpenChapter -> BookDetailsUiEvent.OnChapterClick(event.chapterNumber)
         is BookDetailsEvent.OpenCoverPassage -> BookDetailsUiEvent.OnCoverPassageClick(event.reference)
+        BookDetailsEvent.EndFinale -> BookDetailsUiEvent.OnFinaleEnd
+        BookDetailsEvent.ReplayFinale -> BookDetailsUiEvent.OnCoverClick
         BookDetailsEvent.Back -> BookDetailsUiEvent.OnBackClick
     }
 }

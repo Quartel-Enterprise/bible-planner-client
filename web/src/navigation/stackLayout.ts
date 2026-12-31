@@ -19,6 +19,7 @@ const dialogKinds: ReadonlySet<string> = new Set([
   'delete_highlight_color',
   'add_notes_free_warning',
   'day_reading_complete',
+  'book_finale',
   'pending_bible_updates',
   'delete_version',
   'donation',

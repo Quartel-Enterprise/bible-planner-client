@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.review.domain.usecase.impl
 
 import androidx.navigation3.runtime.NavKey
+import com.quare.bibleplanner.core.covers.testing.FakeBookFinales
 import com.quare.bibleplanner.core.inappupdate.domain.UpdatePromptPreferences
 import com.quare.bibleplanner.core.inappupdate.domain.model.UpdateAvailability
 import com.quare.bibleplanner.core.inappupdate.domain.usecase.CheckForUpdate
@@ -9,6 +10,7 @@ import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
@@ -56,6 +58,7 @@ internal class IsReviewMomentCalmUseCaseTest {
     private lateinit var appForegroundStateHolder: AppForegroundStateHolder
     private lateinit var reviewSession: ReviewSession
     private lateinit var dayCelebration: DayCelebration
+    private lateinit var bookFinales: FakeBookFinales
     private lateinit var updatePromptPreferences: UpdatePromptPreferences
     private lateinit var isReviewMomentCalm: IsReviewMomentCalmUseCase
 
@@ -413,6 +416,61 @@ internal class IsReviewMomentCalmUseCaseTest {
         assertTrue(isCalm)
     }
 
+    @Test
+    fun `GIVEN the finale of a book is presenting WHEN deciding THEN it is not calm`() = runTest {
+        // Given
+        prepareScenario()
+        bookFinales.isPresenting = true
+
+        // When
+        val isCalm = isReviewMomentCalm(shownRoutes)
+
+        // Then
+        assertFalse(isCalm)
+    }
+
+    // Unlike the banner of the day, which only counts while its reader is on top.
+    @Test
+    fun `GIVEN a finale presenting away from the reader WHEN deciding THEN it is not calm`() = runTest {
+        // Given
+        val routesWithoutReader = listOf(MainNavRoute)
+        prepareScenario(currentRoutes = routesWithoutReader)
+        bookFinales.isPresenting = true
+
+        // When
+        val isCalm = isReviewMomentCalm(routesWithoutReader)
+
+        // Then
+        assertFalse(isCalm)
+    }
+
+    @Test
+    fun `GIVEN the wait has started WHEN the finale of a book starts THEN it is not calm`() = runTest {
+        // Given
+        prepareScenario()
+        val isCalm = async { isReviewMomentCalm(shownRoutes) }
+        advanceTimeBy(duringTheWait)
+
+        // When
+        bookFinales.isPresenting = true
+
+        // Then
+        assertFalse(isCalm.await())
+    }
+
+    @Test
+    fun `GIVEN the sheet of a finale is open WHEN deciding THEN it is not calm`() = runTest {
+        // Given
+        val routesWithFinale = shownRoutes + BookFinaleNavRoute(bookId = "GEN")
+        prepareScenario(currentRoutes = routesWithFinale)
+
+        // When
+        val isCalm = isReviewMomentCalm(routesWithFinale)
+
+        // Then
+        assertFalse(isCalm)
+    }
+
     private fun prepareScenario(
         currentRoutes: List<NavKey> = shownRoutes,
         lastPromptedAt: Long? = null,
@@ -423,11 +481,13 @@ internal class IsReviewMomentCalmUseCaseTest {
         reviewSession = ReviewSession { VISIT_STARTED_AT }
         updatePromptPreferences = FakeUpdatePromptPreferences(lastPromptedAt)
         dayCelebration = DayCelebration()
+        bookFinales = FakeBookFinales(areShown = true)
         isReviewMomentCalm = IsReviewMomentCalmUseCase(
             appBackStack = appBackStack,
             appForegroundStateHolder = appForegroundStateHolder,
             reviewSession = reviewSession,
             dayCelebration = dayCelebration,
+            bookFinales = bookFinales,
             updatePromptPreferences = updatePromptPreferences,
             checkForUpdate = checkForUpdate,
         )

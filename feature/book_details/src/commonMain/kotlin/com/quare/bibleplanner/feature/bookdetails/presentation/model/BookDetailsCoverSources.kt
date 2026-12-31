@@ -7,4 +7,5 @@ internal data class BookDetailsCoverSources(
     val seenCompletedAt: Long?,
     val verses: BookCoverVerses?,
     val areAnimationsEnabled: Boolean,
+    val canPlayFinale: Boolean,
 )

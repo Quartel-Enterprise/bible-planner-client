@@ -53,6 +53,7 @@ object AnalyticsParams {
     const val REMAINING_FREE = "remaining_free"
     const val REWARDED_REMAINING_TODAY = "rewarded_remaining_today"
     const val SURFACE = "surface"
+    const val IS_EARLY = "is_early"
     const val PANEL = "panel"
     const val SUBSCRIPTION_PLAN = "subscription_plan"
     const val PACKAGE_ID = "package_id"

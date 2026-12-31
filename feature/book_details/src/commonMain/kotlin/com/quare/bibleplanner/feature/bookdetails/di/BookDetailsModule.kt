@@ -22,6 +22,8 @@ val bookDetailsModule = module {
             trackEvent = get(),
             getBookByIdFlow = get(),
             covers = get(),
+            bookFinales = get(),
+            finalePlayerFactory = get(),
         )
     }
 }

@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterListeningPlayerNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatEntrySource
@@ -187,6 +188,7 @@ internal class RouteKindTest {
                 versionName = null,
                 source = "test",
             ),
+            BookFinaleNavRoute(bookId = "GEN"),
         )
 
         // When
@@ -248,6 +250,7 @@ internal class RouteKindTest {
                 RouteKind.EpisodePlayer,
                 RouteKind.ExpandedPhoto,
                 RouteKind.InAppUpdate,
+                RouteKind.BookFinale,
             ),
             kinds,
         )

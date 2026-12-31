@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterListeningPlayerNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
@@ -108,6 +109,11 @@ internal class NavRouteToDestinationMapperImpl : NavRouteToDestinationMapper {
 
         is BookDetailsNavRoute -> createScreenDestination(
             name = "book_details",
+            params = mapOf(AnalyticsParams.BOOK_ID to route.bookId),
+        )
+
+        is BookFinaleNavRoute -> createResponsiveDestination(
+            name = "book_finale",
             params = mapOf(AnalyticsParams.BOOK_ID to route.bookId),
         )
 

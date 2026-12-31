@@ -2,9 +2,13 @@ package com.quare.bibleplanner.nativeui
 
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.android.navigation.loadNativeEntryFactories
+import com.quare.bibleplanner.core.covers.di.coversModule
+import com.quare.bibleplanner.core.covers.domain.model.BookFinaleSupport
+import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.model.route.NavRoute
+import org.koin.dsl.koinApplication
 import java.io.File
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
@@ -33,7 +37,7 @@ internal class AndroidNativeEntryProviderTest {
 
         // Then
         assertTrue(routes.containsAll(listOf(MainNavRoute, MainNavRouteDestination.Books)))
-        assertEquals(emptyList(), missing)
+        assertEquals(findRoutesNeverOpened(), missing)
     }
 
     @Test
@@ -46,6 +50,17 @@ internal class AndroidNativeEntryProviderTest {
 
         // Then
         assertIs<IllegalStateException>(result.exceptionOrNull())
+    }
+
+    /*
+     * Why: nothing opens a finale's sheet while the app says that it doesn't draw it, so the screen and its switch have
+     * to come together: either one without the other fails here.
+     */
+    private fun findRoutesNeverOpened(): List<NavRoute> {
+        val application = koinApplication { modules(coversModule) }
+        val isFinaleDrawn = application.koin.get<BookFinaleSupport>().isDrawn
+        application.close()
+        return if (isFinaleDrawn) emptyList() else listOf(BookFinaleNavRoute(bookId = "sample"))
     }
 }
 

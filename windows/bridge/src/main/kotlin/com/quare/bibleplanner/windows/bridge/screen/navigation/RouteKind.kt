@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterListeningPlayerNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
@@ -110,12 +111,14 @@ internal enum class RouteKind {
     EpisodePlayer,
     ExpandedPhoto,
     InAppUpdate,
+    BookFinale,
 }
 
 internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is MainNavRoute -> RouteKind.Main
     is DayNavRoute -> RouteKind.Day
     is BookDetailsNavRoute -> RouteKind.BookDetails
+    is BookFinaleNavRoute -> RouteKind.BookFinale
     is ReadNavRoute -> RouteKind.Reader
     is BibleVersionSelectorRoute -> RouteKind.BibleVersions
     is AnnotationsNavRoute -> RouteKind.Annotations

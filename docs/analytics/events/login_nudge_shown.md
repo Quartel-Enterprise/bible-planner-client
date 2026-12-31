@@ -6,7 +6,7 @@ Captures an impression of the login-sync nudge — the dialog that suggests sign
 
 ## When it fires
 
-`RequestLoginNudgeIfNeeded` decides the nudge is due (`ShouldShowLoginNudge` passes: logged out, not snoozed, not permanently disabled) and navigates to `LoginSyncNudgeNavRoute`.
+`RequestLoginNudgeIfNeeded` decides the nudge is due (`ShouldShowLoginNudge` passes: logged out, not snoozed, not permanently disabled) and navigates to `LoginSyncNudgeNavRoute`. After a chapter marked in the reader it waits for the book's finale and for the day's sheet or banner to close, and doesn't come when the person went on to another screen from there. After a day or a book marked elsewhere it waits for the finale alone.
 
 ## Trigger source
 

@@ -60,6 +60,7 @@ kotlin {
             implementation(projects.feature.loginSyncNudge)
             implementation(projects.feature.logout)
             implementation(projects.feature.bookDetails)
+            implementation(projects.feature.bookFinale)
             implementation(projects.feature.episodes)
             implementation(projects.feature.addNotesFreeWarning)
             implementation(projects.feature.readingPlan)

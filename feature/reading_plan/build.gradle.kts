@@ -16,6 +16,7 @@ kotlin {
         commonMain.dependencies {
             // Core
             implementation(projects.core.books)
+            implementation(projects.core.covers)
             implementation(projects.core.date)
             implementation(projects.core.plan)
             implementation(projects.core.model)
@@ -49,6 +50,7 @@ kotlin {
 
             // Shared fakes
             implementation(projects.core.books.testing)
+            implementation(projects.core.covers.testing)
             implementation(projects.core.plan.testing)
         }
     }

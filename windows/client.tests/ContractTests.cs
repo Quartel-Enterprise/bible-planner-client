@@ -201,6 +201,17 @@ public sealed class ContractTests
         Assert.Equal((false, true), (book.IsSynopsisExpanded, book.IsConfirmingUnmarkAll));
         Assert.Equal((new BookCoverState(1, true, false), true), (book.Cover, book.AreCoverAnimationsEnabled));
         Assert.Equal(["1:10–14"], book.CoverPassages);
+        Assert.True(book.IsFinalePlaying);
+    }
+
+    [Fact]
+    public void Reads_the_finale_the_bridge_writes()
+    {
+        var finale = Read<BookFinaleState>("book-finale-state.json").Loaded!;
+
+        Assert.Equal(("OBA", new BookCoverState(1, true, false), 0.5), (finale.BookId, finale.Cover, finale.InitialReadShare));
+        Assert.Equal((true, true), (finale.IsFinalePlaying, finale.AreCoverAnimationsEnabled));
+        Assert.Equal(["1:10–14"], finale.CoverPassages);
     }
 
     [Fact]
@@ -231,7 +242,15 @@ public sealed class ContractTests
             BookDetailsEvents.DismissUnmarkAll,
             BookDetailsEvents.Back,
             BookDetailsEvents.OpenChapter(3),
-            BookDetailsEvents.OpenCoverPassage("1:10–14"));
+            BookDetailsEvents.OpenCoverPassage("1:10–14"),
+            BookDetailsEvents.EndFinale,
+            BookDetailsEvents.ReplayFinale);
+        AssertWrites(
+            "book-finale-events.jsonl",
+            BookFinaleEvents.EndFinale,
+            BookFinaleEvents.ReplayFinale,
+            BookFinaleEvents.Continue,
+            BookFinaleEvents.Close);
     }
 
     [Fact]

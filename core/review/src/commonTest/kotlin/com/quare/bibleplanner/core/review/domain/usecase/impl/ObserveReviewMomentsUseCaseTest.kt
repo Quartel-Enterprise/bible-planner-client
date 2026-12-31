@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.review.domain.usecase.impl
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
 import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
+import com.quare.bibleplanner.core.covers.testing.FakeBookFinales
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.book.BookId
@@ -45,6 +46,7 @@ internal class ObserveReviewMomentsUseCaseTest {
     private lateinit var appForegroundStateHolder: AppForegroundStateHolder
     private lateinit var trackedEventNames: TrackedEventNames
     private lateinit var bookCompletionNotifier: BookCompletionNotifier
+    private lateinit var bookFinales: FakeBookFinales
     private lateinit var reviewSession: ReviewSession
     private lateinit var observing: Job
 
@@ -252,6 +254,90 @@ internal class ObserveReviewMomentsUseCaseTest {
         assertEquals(listOf(ReviewTrigger.BOOK_COMPLETED), requests)
     }
 
+    @Test
+    fun `GIVEN finales are shown WHEN a book is completed THEN nothing is asked over its finale`() = runTest {
+        // Given
+        prepareScenario(areFinalesShown = true)
+
+        // When
+        bookCompletionNotifier.onBookCompleted(BookId.GEN)
+        advanceTimeBy(1.days)
+
+        // Then
+        assertEquals(emptyList(), requests)
+    }
+
+    @Test
+    fun `GIVEN a completed book with a finale WHEN the finale settles THEN asks once for the completed book`() =
+        runTest {
+            // Given
+            prepareScenario(areFinalesShown = true)
+            bookCompletionNotifier.onBookCompleted(BookId.GEN)
+            runCurrent()
+
+            // When
+            bookFinales.settledBooks.emit(BookId.GEN)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(ReviewTrigger.BOOK_COMPLETED), requests)
+        }
+
+    @Test
+    fun `GIVEN a finale already asked for WHEN the finale of another book settles THEN asks again`() = runTest {
+        // Given
+        prepareScenario(areFinalesShown = true)
+        bookFinales.settledBooks.emit(BookId.GEN)
+        runCurrent()
+
+        // When
+        bookFinales.settledBooks.emit(BookId.EXO)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf(
+                ReviewTrigger.BOOK_COMPLETED,
+                ReviewTrigger.BOOK_COMPLETED,
+            ),
+            actual = requests,
+        )
+    }
+
+    // The flag of the finales answers after the app opens, so it is read when each book is completed.
+    @Test
+    fun `GIVEN finales start to show after the app opened WHEN a book is completed THEN nothing is asked`() = runTest {
+        // Given
+        prepareScenario()
+        bookFinales.areShown.value = true
+
+        // When
+        bookCompletionNotifier.onBookCompleted(BookId.GEN)
+        runCurrent()
+
+        // Then
+        assertEquals(emptyList(), requests)
+    }
+
+    @Test
+    fun `GIVEN a request after a finale that failed WHEN another finale settles THEN still asks for it`() = runTest {
+        // Given
+        prepareScenario(
+            areFinalesShown = true,
+            onRequest = { error("the preferences can't be read") },
+        )
+        bookFinales.settledBooks.emit(BookId.GEN)
+        runCurrent()
+
+        // When
+        bookFinales.settledBooks.emit(BookId.EXO)
+        runCurrent()
+
+        // Then
+        assertEquals(2, requests.size)
+        assertTrue(observing.isActive)
+    }
+
     private fun TestScope.leaveFor(timeAway: Duration) {
         appForegroundStateHolder.onBackgrounded()
         runCurrent()
@@ -261,6 +347,7 @@ internal class ObserveReviewMomentsUseCaseTest {
     }
 
     private fun TestScope.prepareScenario(
+        areFinalesShown: Boolean = false,
         timeToDecide: Duration = Duration.ZERO,
         startReviewGracePeriod: StartReviewGracePeriod = StartReviewGracePeriod { gracePeriodStarts++ },
         onRequest: () -> Unit = {},
@@ -269,6 +356,7 @@ internal class ObserveReviewMomentsUseCaseTest {
         appForegroundStateHolder = AppForegroundStateHolder().apply { onForegrounded() }
         trackedEventNames = TrackedEventNames()
         bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks(hasMarked = true))
+        bookFinales = FakeBookFinales(areShown = areFinalesShown)
         reviewSession = ReviewSession { now }
         val observeReviewMoments = ObserveReviewMomentsUseCase(
             startReviewGracePeriod = startReviewGracePeriod,
@@ -283,6 +371,7 @@ internal class ObserveReviewMomentsUseCaseTest {
             appBackStack = appBackStack,
             trackedEventNames = trackedEventNames,
             bookCompletionNotifier = bookCompletionNotifier,
+            bookFinales = bookFinales,
         )
         observing = backgroundScope.launch { observeReviewMoments() }
         runCurrent()
