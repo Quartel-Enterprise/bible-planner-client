@@ -23,6 +23,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.quare.bibleplanner.AppViewModel
 import com.quare.bibleplanner.NativeAppRoot
+import com.quare.bibleplanner.android.designsystem.cover.CoverCompositionStore
+import com.quare.bibleplanner.android.designsystem.cover.LocalCoverCompositionStore
 import com.quare.bibleplanner.android.designsystem.layout.LocalMainBottomBarState
 import com.quare.bibleplanner.android.designsystem.layout.LocalMainFabVisibilityState
 import com.quare.bibleplanner.android.designsystem.layout.LocalRootMiniPlayerState
@@ -41,6 +43,7 @@ import com.quare.bibleplanner.android.navigation.RequiredNativeEntryProvider
 import com.quare.bibleplanner.android.navigation.root.AndroidRootNavDisplay
 import com.quare.bibleplanner.feature.daystudy.domain.model.DayStudyPanelRatio
 import com.quare.bibleplanner.feature.daystudy.presentation.viewmodel.DayStudyPanelViewModel
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /*
@@ -78,6 +81,7 @@ internal class AndroidAppRoot(
             LocalMainBottomBarState provides mainBottomBarState,
             LocalMainFabVisibilityState provides mainFabVisibilityState,
             LocalRootMiniPlayerState provides rootMiniPlayerState,
+            LocalCoverCompositionStore provides koinInject<CoverCompositionStore>(),
         ) {
             AppTheme(
                 theme = theme,

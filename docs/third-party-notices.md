@@ -33,6 +33,9 @@ Android draws handwritten notes with [androidx.ink](https://developer.android.co
 (`android/note_drawing/src/main/res/drawable`) are `ink_pen`, `ink_highlighter` and `ink_eraser` of
 [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0, with no `NOTICE` file).
 
+Android plays the books' covers with [Lottie](https://github.com/airbnb/lottie-android) (`lottie-compose`: Apache 2.0, with no
+`NOTICE` file in its artifacts). The covers themselves are the project's own drawings, downloaded by the app and never kept here.
+
 The Windows app draws the sparkle of the AI studies and the watch of its "Connect watch" row (`windows/app/Drawings.cs`) with the
 `auto_awesome` and `watch` icons of [Material Icons](https://github.com/google/material-design-icons) (Apache 2.0, with no `NOTICE`
 file), copied as one path each.

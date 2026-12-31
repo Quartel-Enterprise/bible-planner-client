@@ -41,6 +41,9 @@ import com.quare.bibleplanner.android.designsystem.transition.sharedElementOf
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
 
 private val favoriteButtonSize = 48.dp
+private val coverFavoriteSize = 28.dp
+private val coverFavoriteIconSize = 18.dp
+private const val COVER_FAVORITE_ALPHA = 0.8f
 
 @Composable
 internal fun BookCard(
@@ -242,24 +245,42 @@ internal fun BookFavoriteButton(
     transitionScopes: TransitionScopes?,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    isOverCover: Boolean = false,
 ) {
     IconToggleButton(
         checked = book.isFavorite,
         onCheckedChange = { onToggle() },
         modifier = modifier.size(favoriteButtonSize),
     ) {
-        Icon(
-            imageVector = if (book.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-            contentDescription = stringResource(R.string.books_favorite),
-            tint = if (book.isFavorite) {
-                MaterialTheme.colorScheme.primary
+        // Why: a cover can have any color behind the heart, so there it brings its own ground.
+        Box(
+            modifier = if (isOverCover) {
+                Modifier
+                    .size(coverFavoriteSize)
+                    .background(
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = COVER_FAVORITE_ALPHA),
+                        shape = CircleShape,
+                    )
             } else {
-                MaterialTheme.colorScheme.outline
+                Modifier
             },
-            modifier = Modifier.sharedElementOf(
-                transitionScopes = transitionScopes,
-                key = "favorite-${book.id.name}",
-            ),
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (book.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                contentDescription = stringResource(R.string.books_favorite),
+                tint = when {
+                    book.isFavorite -> MaterialTheme.colorScheme.primary
+                    isOverCover -> MaterialTheme.colorScheme.onSurface
+                    else -> MaterialTheme.colorScheme.outline
+                },
+                modifier = Modifier
+                    .then(if (isOverCover) Modifier.size(coverFavoriteIconSize) else Modifier)
+                    .sharedElementOf(
+                        transitionScopes = transitionScopes,
+                        key = "favorite-${book.id.name}",
+                    ),
+            )
+        }
     }
 }
