@@ -19,6 +19,24 @@
       }
     },
     {
+      "kind": "improved",
+      "platforms": ["ios"],
+      "text": {
+        "en": "On iPad, the series open beside the Episodes list is now marked in the list.",
+        "pt": "No iPad, a série aberta ao lado da lista de Episódios agora fica marcada na lista.",
+        "es": "En iPad, la serie abierta junto a la lista de Episodios ahora se marca en la lista."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["mac"],
+      "text": {
+        "en": "The series open beside the Episodes list is now marked in the list.",
+        "pt": "A série aberta ao lado da lista de Episódios agora fica marcada na lista.",
+        "es": "La serie abierta junto a la lista de Episodios ahora se marca en la lista."
+      }
+    },
+    {
       "kind": "fixed",
       "platforms": ["all"],
       "text": {
@@ -52,6 +70,15 @@
         "en": "In a narrow window, the menu with the player's hidden buttons now shows their names.",
         "pt": "Em uma janela estreita, o menu com os botões do player que não cabem agora mostra o nome de cada um.",
         "es": "En una ventana estrecha, el menú con los botones del reproductor que no caben ahora muestra el nombre de cada uno."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["mac"],
+      "text": {
+        "en": "Fixed a problem where the word \"Speed\" overlapped the slider when changing an episode's speed.",
+        "pt": "Corrigido um problema em que a palavra \"Velocidade\" ficava sobre o controle deslizante ao mudar a velocidade de um episódio.",
+        "es": "Se corrigió un problema por el que la palabra \"Velocidad\" quedaba sobre el control deslizante al cambiar la velocidad de un episodio."
       }
     }
   ]

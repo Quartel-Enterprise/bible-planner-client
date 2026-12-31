@@ -865,7 +865,7 @@ internal class EpisodesViewModelListOptionsTest {
                 observeEpisodeCatalog = { MutableStateFlow(catalogModel) },
                 localeObserver = EpisodeLocaleObserver(
                     getAppLanguageFlow = { appLanguage },
-                    loadEpisodeBookNames = { namesByLanguage.getValue(appLanguage.value) },
+                    loadEpisodeBookNames = { language -> namesByLanguage.getValue(language) },
                 ),
             )
         }

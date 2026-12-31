@@ -8,6 +8,8 @@ enum EpisodeStageColors {
     static let mutedText = Color.white.opacity(0.72)
     static let accent = Color(red: 1, green: 215 / 255, blue: 0)
     static let scrim = Color.black.opacity(0.62)
+    /// What darkens the picture under the scene's words on a large stage.
+    static let wordsScrim = Color.black.opacity(0.4)
     /// The circles behind play and the previous and next episodes over the stage.
     static let buttonSurface = Color(red: 17 / 255, green: 19 / 255, blue: 27 / 255)
     /// The played part of the stage's bar and the audio only mark: state is drawn in the tint, its dark value here since
@@ -36,7 +38,7 @@ struct EpisodeStageView: View {
                 .ignoresSafeArea(edges: isFullScreen ? .all : [])
             if isShowingElements, EpisodeStageScale.hasLargeStage {
                 // The words lie on whatever the picture has there, so it steps back while they show.
-                Color.black.opacity(0.4)
+                EpisodeStageColors.wordsScrim
                     .ignoresSafeArea(edges: isFullScreen ? .all : [])
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -94,10 +96,17 @@ private struct StageElementsArea<Content: View>: View {
     @Environment(\.episodeStageScale) private var scale
 
     var body: some View {
-        StageFit { content }
-            .shadow(color: .black.opacity(EpisodeStageScale.hasLargeStage ? 0.6 : 0), radius: 4 * scale)
-            .padding(.horizontal, 20 * scale)
-            .padding(.vertical, 20 + 60 * (scale - 1))
+        Group {
+            // An iPhone draws no shadow at all, rather than an invisible one on every frame.
+            if EpisodeStageScale.hasLargeStage {
+                StageFit { content }
+                    .shadow(color: .black.opacity(0.6), radius: 4 * scale)
+            } else {
+                StageFit { content }
+            }
+        }
+        .padding(.horizontal, 20 * scale)
+        .padding(.vertical, 20 + 60 * (scale - 1))
     }
 }
 

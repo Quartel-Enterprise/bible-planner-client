@@ -66,24 +66,32 @@ private struct EpisodeStageFont: ViewModifier {
 
     /// The system's size of `style` at the default text size.
     private static func basePointSize(_ style: Font.TextStyle) -> CGFloat {
+        // Every style named, so a style the stage starts using doesn't fall to a caption's size.
         #if os(macOS)
         switch style {
+        case .largeTitle: 26
         case .title: 22
         case .title2: 17
         case .title3: 15
-        case .headline: 13
+        case .headline, .body: 13
+        case .callout: 12
         case .subheadline: 11
-        default: 10
+        case .footnote, .caption, .caption2: 10
+        @unknown default: 13
         }
         #else
         switch style {
+        case .largeTitle: 34
         case .title: 28
         case .title2: 22
         case .title3: 20
-        case .headline: 17
+        case .headline, .body: 17
+        case .callout: 16
         case .subheadline: 15
+        case .footnote: 13
+        case .caption: 12
         case .caption2: 11
-        default: 12
+        @unknown default: 17
         }
         #endif
     }

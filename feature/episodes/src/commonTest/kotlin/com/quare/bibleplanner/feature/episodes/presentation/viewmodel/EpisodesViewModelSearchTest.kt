@@ -1128,7 +1128,7 @@ internal class EpisodesViewModelSearchTest {
                 observeEpisodeCatalog = { catalog },
                 localeObserver = EpisodeLocaleObserver(
                     getAppLanguageFlow = { appLanguage },
-                    loadEpisodeBookNames = { namesByLanguage.getValue(appLanguage.value) },
+                    loadEpisodeBookNames = { language -> namesByLanguage.getValue(language) },
                 ),
             )
         }
