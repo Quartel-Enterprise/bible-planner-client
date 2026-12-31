@@ -14,7 +14,7 @@ interface ChapterStudyGenerationCoordinator {
 
     fun acknowledge(target: ChapterStudyTargetModel)
 
-    fun getGeneratingCount(excluding: ChapterStudyTargetModel): Int
+    fun getGeneratingCount(excluding: ChapterStudyTargetModel?): Int
 
     fun hasUnservedReward(target: ChapterStudyTargetModel): Boolean
 }

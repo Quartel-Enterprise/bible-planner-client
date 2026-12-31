@@ -69,6 +69,9 @@ moduleGraphAssert {
         ":core:(?!provider:koin ).* -X> :feature:.*",
         ":feature:.* -X> :core:provider:koin",
         ":core:(?!provider:koin ).* -X> :core:provider:koin",
+        // :core:clear holds only the interfaces each domain implements for the wipe of a logout, so that implementing one
+        // costs a domain no dependency. What runs them needs books, plan and sync, and only the composition root binds it.
+        ":(?!core:provider:koin ).* -X> :core:clear:impl",
         // The :testing modules hold fakes for tests, so production code never depends on them.
         ":(?!\\S*:testing ).* -X> :.*:testing",
         // Native Android screens (step 2 of docs/architecture/native-ui-migration.md) sit on top of

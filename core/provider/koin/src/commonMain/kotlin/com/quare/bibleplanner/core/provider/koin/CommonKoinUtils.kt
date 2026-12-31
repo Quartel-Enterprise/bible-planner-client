@@ -4,7 +4,7 @@ import com.quare.bibleplanner.core.aicontentreport.di.aiContentReportModule
 import com.quare.bibleplanner.core.books.di.booksModule
 import com.quare.bibleplanner.core.chapterlistening.di.chapterListeningModule
 import com.quare.bibleplanner.core.chapterstudy.di.chapterStudyModule
-import com.quare.bibleplanner.core.clear.di.clearModule
+import com.quare.bibleplanner.core.clear.impl.di.clearModule
 import com.quare.bibleplanner.core.datastore.di.dataStoreProviderModule
 import com.quare.bibleplanner.core.date.di.dateModule
 import com.quare.bibleplanner.core.daystudy.di.dayStudyModule

@@ -25,6 +25,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Core
+            implementation(projects.core.backgroundWork)
             implementation(projects.core.books)
             implementation(projects.core.date)
             implementation(projects.core.episodes)

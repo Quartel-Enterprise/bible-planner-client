@@ -49,10 +49,8 @@ kotlin {
 
         commonMain.dependencies {
             // Core
-            implementation(projects.core.chapterListening)
-            implementation(projects.core.chapterStudy)
+            implementation(projects.core.backgroundWork)
             implementation(projects.core.date)
-            implementation(projects.core.dayStudy)
             implementation(projects.core.model)
             implementation(projects.core.network)
             implementation(projects.core.provider.platform)
@@ -85,8 +83,6 @@ kotlin {
             implementation(libs.ktor.serialization.kotlinxJson)
 
             // Shared fakes
-            implementation(projects.core.chapterStudy.testing)
-            implementation(projects.core.dayStudy.testing)
             implementation(projects.core.provider.dataStore.testing)
         }
         androidMain.dependencies {

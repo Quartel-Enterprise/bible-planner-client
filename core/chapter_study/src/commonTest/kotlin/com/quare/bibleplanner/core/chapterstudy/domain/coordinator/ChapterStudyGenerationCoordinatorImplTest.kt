@@ -481,6 +481,23 @@ internal class ChapterStudyGenerationCoordinatorImplTest {
     }
 
     @Test
+    fun `GIVEN two generating jobs WHEN counting with no chapter excluded THEN both are counted`() = runTest {
+        // Given
+        prepareScenario(neverCompletes = true)
+        coordinator.start(target, isRewarded = false)
+        coordinator.start(otherTarget, isRewarded = false)
+
+        // When
+        val count = coordinator.getGeneratingCount(excluding = null)
+
+        // Then
+        assertEquals(
+            expected = 2,
+            actual = count,
+        )
+    }
+
+    @Test
     fun `GIVEN a finished job WHEN counting THEN it is not counted as generating`() = runTest {
         // Given
         prepareScenario(events = listOf(ChapterStudyGenerationEventModel.Completed(study)))
