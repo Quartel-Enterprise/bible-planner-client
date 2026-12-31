@@ -57,6 +57,8 @@
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
   </ItemGroup>
 
+  <Import Project="Covers/Lottie.props" />
+
   <ItemGroup>
     <ProjectReference Include="../client/BiblePlanner.Client.csproj" />
     <Content Update="Assets/AppIcon.ico;Assets/TitleIcon.png" CopyToOutputDirectory="PreserveNewest" />
