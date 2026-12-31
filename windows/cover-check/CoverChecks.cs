@@ -1,0 +1,217 @@
+using System.Runtime.InteropServices;
+using BiblePlanner.App.Covers;
+using BiblePlanner.Client.Bridge;
+using Microsoft.UI;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
+using Windows.Graphics;
+using WinRT.Interop;
+
+namespace BiblePlanner.CoverCheck;
+
+/// <summary>Goes through what a cover has to show, and looks for it in the window.</summary>
+internal sealed partial class CoverChecks(string folder)
+{
+    private const uint SetAnimations = 0x1043;
+    private static readonly TimeSpan Longest = TimeSpan.FromSeconds(10);
+    private static readonly Rgb NoCover = new(255, 0, 255);
+
+    private readonly FakeBridge _process = new();
+    private readonly CoverPage _page = new() { Background = new SolidColorBrush(Colors.White) };
+    private readonly Window _window = new();
+    private int _step;
+    private bool _hasFailed;
+
+    public async Task<bool> RunAsync()
+    {
+        // A server comes with them off.
+        SetSystemAnimations(true);
+        var queue = _page.DispatcherQueue;
+        _page.Covers.Bridge = new BridgeClient(_process, action => queue.TryEnqueue(() => action()));
+        _ = _page.Covers.Bridge.StartAsync();
+        _window.Content = _page;
+        _window.AppWindow.ResizeClient(new SizeInt32(Drawing.Width, Drawing.Height));
+        _window.Activate();
+
+        await CheckOneAsync();
+        await CheckManyAsync();
+        return !_hasFailed;
+    }
+
+    private async Task CheckOneAsync()
+    {
+        var cover = new CoverView
+        {
+            Book = "RUT",
+            Rounding = 0,
+            VerticalAlignment = VerticalAlignment.Top,
+            Fallback = new Rectangle { Fill = new SolidColorBrush(Colors.Magenta) },
+        };
+        _page.Children.Add(cover);
+
+        await ExpectAsync("A book nobody started is grey", picture =>
+            GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground.Grey) && GroundAt(picture, Drawing.BottomRow).IsLike(Drawing.Ground.Grey));
+        cover.ReadShare = 0.5;
+        await ExpectAsync("Half read, its lower half has its colors", picture =>
+            GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground.Grey) && GroundAt(picture, Drawing.BottomRow).IsLike(Drawing.Ground));
+        cover.ReadShare = 1;
+        await ExpectAsync("All read, all of it has them and nothing of the finale", picture =>
+            GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground) && IsBeforeFinale(picture));
+        cover.IsFinaleVisible = true;
+        await ExpectAsync("After the finale, it shows what the finale brought", IsAfterFinale);
+
+        (cover.IsFinaleVisible, cover.ReadShare) = (false, 0.5);
+        await ExpectAsync("It goes back when a chapter is unmarked", picture =>
+            GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground.Grey) && IsBeforeFinale(picture));
+        await ExpectStillAsync("Nothing moves until the page allows it");
+        _page.Covers.CanMove = true;
+        await ExpectAsync("It moves", picture => BarAt(picture, Drawing.BottomRow) > 100);
+        var moving = WindowPicture.Take(Handle);
+        var (above, below) = (BarAt(moving, Drawing.TopRow), BarAt(moving, Drawing.BottomRow));
+        Tell("The grey and the colored copies show the same picture", Math.Abs(above - below) <= 2, moving, $"{above} and {below}");
+        SetSystemAnimations(false);
+        await Task.Delay(500);
+        await ExpectStillAsync("Nothing moves with Windows' animations off");
+        SetSystemAnimations(true);
+        await Task.Delay(500);
+        await ExpectMovingAsync("It moves again with them on");
+
+        // As marking the last chapter does.
+        cover.ReadShare = 1;
+        await Task.Delay(100);
+        var finale = cover.PlayFinaleAsync();
+        await Task.Delay(100);
+        var rising = WindowPicture.Take(Handle);
+        Tell("The grey copy stays under the colors while they rise", GroundAt(rising, 10).IsLike(Drawing.Ground.Grey), rising);
+        await ExpectAsync("The colors reach the top before the finale", picture =>
+            GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground) && !picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale));
+        await ExpectAsync("The finale plays", picture => picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale));
+        Tell("The finale goes on after it starts", !finale.IsCompleted, WindowPicture.Take(Handle));
+        await Task.WhenAny(finale, Task.Delay(Longest));
+        Tell("The finale ends", finale.IsCompleted, WindowPicture.Take(Handle));
+        await ExpectAsync("It stays as finished", IsAfterFinale);
+        await ExpectMovingAsync("And goes on moving");
+
+        cover.ReadShare = 0.5;
+        await ExpectAsync("Unmarking a chapter hides what the finale brought", picture =>
+            GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground.Grey) && IsBeforeFinale(picture));
+        cover.ReadShare = 1;
+        finale = cover.PlayFinaleAsync();
+        await ExpectAsync("Another finale plays", picture => picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale));
+        _page.Covers.CanMove = false;
+        await ExpectAsync("Turning the animations off ends it in its last picture", picture => finale.IsCompleted && IsAfterFinale(picture));
+        await ExpectStillAsync("And nothing moves");
+
+        cover.Book = FakeBridge.BookWithoutCover;
+        await ExpectAsync("Without a cover, it shows what the page has for it", picture => picture[200, 300].IsLike(NoCover));
+        _page.Children.Clear();
+        await ExpectScreensAsync("It lets its screen go as it leaves", count => count == 0);
+    }
+
+    private async Task CheckManyAsync()
+    {
+        const int count = 40;
+        // In cells that are used again, as the list of books has them.
+        var list = new ItemsRepeater
+        {
+            Width = 200,
+            ItemsSource = Enumerable.Range(0, count).ToArray(),
+            ItemTemplate = new CoverFactory(),
+            Layout = new UniformGridLayout { MinItemWidth = 200 },
+        };
+        var scroller = new ScrollViewer { Content = list };
+        _page.Children.Add(scroller);
+
+        await ExpectAsync("The first cover of a list is drawn", picture => picture[180, 280].IsLike(Drawing.Ground));
+        await ExpectScreensAsync("Only the covers near the screen have files", open => open is >= 2 and <= 5);
+        var closed = _process.ClosedScreens;
+        scroller.ChangeView(null, 300 * count, null, disableAnimation: true);
+        await ExpectAsync("The covers that come into view are drawn", picture => picture[180, 580].IsLike(Drawing.Ground));
+        await ExpectScreensAsync("The ones left behind let theirs go", open => open is >= 2 and <= 5 && _process.ClosedScreens > closed);
+        _page.Visibility = Visibility.Collapsed;
+        _page.Visibility = Visibility.Visible;
+        await ExpectAsync("They are there when the page is back", picture => picture[180, 580].IsLike(Drawing.Ground));
+    }
+
+    private nint Handle => WindowNative.GetWindowHandle(_window);
+
+    private static bool IsBeforeFinale(WindowPicture picture) =>
+        !picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale)
+        && picture[Drawing.FirstFormPlace.X, Drawing.FirstFormPlace.Y].IsLike(Drawing.FirstForm)
+        && !picture[Drawing.FinishedFormPlace.X, Drawing.FinishedFormPlace.Y].IsLike(Drawing.FinishedForm);
+
+    // The form is in its other place and its other color, which it only gets to through its keyframes.
+    private static bool IsAfterFinale(WindowPicture picture) =>
+        picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale)
+        && picture[Drawing.FinishedFormPlace.X, Drawing.FinishedFormPlace.Y].IsLike(Drawing.FinishedForm)
+        && !picture[Drawing.FirstFormPlace.X, Drawing.FirstFormPlace.Y].IsLike(Drawing.FirstForm);
+
+    // Left of where the bar goes.
+    private static Rgb GroundAt(WindowPicture picture, int row) => picture[20, row];
+
+    // Where the bar is in a row, or -1: the only thing in it that isn't the ground.
+    private static int BarAt(WindowPicture picture, int row)
+    {
+        for (var x = 0; x < Drawing.Width; x++)
+        {
+            if (picture[x, row].IsLike(Drawing.Bar)) return x;
+        }
+        return -1;
+    }
+
+    // Until it is somewhere else, since the bar also comes back to where it was.
+    private async Task ExpectMovingAsync(string what)
+    {
+        var from = BarAt(WindowPicture.Take(Handle), Drawing.BottomRow);
+        await ExpectAsync(what, picture => from >= 0 && BarAt(picture, Drawing.BottomRow) is >= 0 and var to && to != from);
+    }
+
+    private async Task ExpectStillAsync(string what)
+    {
+        var before = WindowPicture.Take(Handle);
+        await Task.Delay(1500);
+        var after = WindowPicture.Take(Handle);
+        var (from, to) = (BarAt(before, Drawing.BottomRow), BarAt(after, Drawing.BottomRow));
+        Tell(what, from >= 0 && from == to, after, $"{from}, then {to}");
+    }
+
+    private async Task ExpectAsync(string what, Func<WindowPicture, bool> isThere)
+    {
+        var end = DateTime.UtcNow + Longest;
+        while (true)
+        {
+            await Task.Delay(100);
+            var picture = WindowPicture.Take(Handle);
+            var isDone = isThere(picture);
+            if (!isDone && DateTime.UtcNow < end) continue;
+            Tell(what, isDone, picture);
+            return;
+        }
+    }
+
+    private async Task ExpectScreensAsync(string what, Func<int, bool> isRight)
+    {
+        var end = DateTime.UtcNow + Longest;
+        while (!isRight(_process.OpenScreens) && DateTime.UtcNow < end) await Task.Delay(100);
+        Tell(what, isRight(_process.OpenScreens), WindowPicture.Take(Handle), $"{_process.OpenScreens} open");
+    }
+
+    private void Tell(string what, bool isRight, WindowPicture picture, string details = "")
+    {
+        _hasFailed |= !isRight;
+        picture.Save(System.IO.Path.Combine(folder, $"{++_step:00}.bmp"));
+        Console.WriteLine($"{(isRight ? "ok    " : "FAILED")} {_step:00} {what}{(details == "" ? "" : $" ({details})")}");
+    }
+
+    private static void SetSystemAnimations(bool isOn)
+    {
+        // Kept for the person and told to every window, as Windows' own settings do.
+        if (!SystemParametersInfo(SetAnimations, 0, isOn ? 1 : 0, 3)) throw new InvalidOperationException("Windows kept its animations as they were");
+    }
+
+    [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SystemParametersInfo(uint action, uint parameter, nint value, uint flags);
+}

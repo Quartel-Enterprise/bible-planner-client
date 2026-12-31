@@ -1,5 +1,7 @@
+using BiblePlanner.App.Covers;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
+using BiblePlanner.Client.Bridge;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -8,7 +10,7 @@ using Microsoft.UI.Xaml.Input;
 namespace BiblePlanner.App.Books;
 
 /// <summary>The Books screen: the search and its options, above the books by group or the ones it found.</summary>
-public sealed partial class BooksPage : UserControl
+public sealed partial class BooksPage : UserControl, ICoverHost
 {
     private readonly MenuReporter _filterMenu;
     private readonly MenuReporter _viewMenu;
@@ -17,6 +19,7 @@ public sealed partial class BooksPage : UserControl
     public BooksPage()
     {
         Model = new BooksModel(screenEvent => _send(screenEvent));
+        Covers = new CoverStage(this);
         InitializeComponent();
         _filterMenu = new MenuReporter(FilterButton.Flyout, () => Model.OpenFiltersAsync(), () => Model.DismissFiltersAsync());
         _viewMenu = new MenuReporter(ViewButton.Flyout, () => Model.OpenSortAsync(), () => Model.DismissSortAsync());
@@ -36,10 +39,13 @@ public sealed partial class BooksPage : UserControl
 
     public BooksModel Model { get; }
 
+    public CoverStage Covers { get; }
+
     /// <summary>Points the page at an open screen of the shared code, again after a restart.</summary>
-    public BooksModel Connect(Func<object, Task> send)
+    public BooksModel Connect(BridgeClient bridge, Func<object, Task> send)
     {
         _send = send;
+        Covers.Bridge = bridge;
         Model.Reset();
         return Model;
     }
@@ -79,6 +85,7 @@ public sealed partial class BooksPage : UserControl
 
     private void ShowOptions()
     {
+        Covers.CanMove = Model.MovesCovers;
         foreach (var item in new[] { ReadItem, UnreadItem, FavoritesItem })
         {
             item.IsChecked = Model.Filters.Contains((BookFilter)item.Tag);

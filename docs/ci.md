@@ -1026,7 +1026,8 @@ never writes over it.
 texts and fonts, the app's version (`version.xcconfig`) and the store listing's languages
 (`scripts/store-screenshots/locales.tsv`). [The build scripts of other apps](#build-scripts-of-other-apps) don't start it. It
 tests the bridge and the modules whose JVM code depends on how Windows names files, collects the bridge's jars, tests the
-C# client library and builds the app. Then it builds the installer, signs it with a certificate made for the run, installs it and
+C# client library and builds the app. It draws a cover in a window and looks at its pixels (`windows/cover-check/run.ps1`),
+and keeps the pictures as `windows-cover-pictures` when one is wrong. Then it builds the installer, signs it with a certificate made for the run, installs it and
 waits for the reading plan to show (`windows/app/Package/check-install.ps1`). Last, it compiles the bridge
 with the sample reading of the README's image, which only the capture builds otherwise. See
 [The Windows app](architecture/windows-app.md).

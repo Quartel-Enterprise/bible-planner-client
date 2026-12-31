@@ -7,6 +7,9 @@
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|ARM64" Project="ARM64" />
   </Project>
+  <Project Path="cover-check/BiblePlanner.CoverCheck.csproj">
+    <Platform Project="x64" />
+  </Project>
   <Project Path="client/BiblePlanner.Client.csproj" />
   <Project Path="client.tests/BiblePlanner.Client.Tests.csproj" />
 </Solution>
