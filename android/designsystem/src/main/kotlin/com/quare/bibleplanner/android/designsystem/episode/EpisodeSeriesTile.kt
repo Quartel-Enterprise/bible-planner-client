@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.cover.CoverCompositions
 import com.quare.bibleplanner.android.designsystem.cover.CoverImage
 import com.quare.bibleplanner.android.designsystem.cover.CoverSegment
 import com.quare.bibleplanner.android.designsystem.cover.rememberAreCoversMoving
@@ -34,44 +35,36 @@ fun EpisodeSeriesTile(
 ) {
     // Why: asking for the animation downloads the pack of all the series, so only a cover that will move asks for it.
     val isMoving = rememberAreCoversMoving(areCoverAnimationsEnabled = movingBookId != null && imageUrl != null)
+    val movingCompositions = movingBookId
+        ?.takeIf { isMoving }
+        ?.let { bookId -> rememberLoadedSeriesCompositions(bookId) }
     Box(
         modifier = modifier.episodeArtFrame(),
         contentAlignment = Alignment.Center,
     ) {
-        if (isMoving && movingBookId != null) {
-            MovingSeriesArtImage(
-                imageUrl = imageUrl,
-                bookId = movingBookId,
-            )
-        } else {
+        // Why: the animation's first frame is the picture's own drawing, so the swap has nothing to blend.
+        if (movingCompositions == null) {
             SeriesArtImage(imageUrl = imageUrl)
+        } else {
+            CoverImage(
+                compositions = movingCompositions,
+                readShare = 1f,
+                segment = CoverSegment.LOOP,
+                isMoving = true,
+                modifier = Modifier.matchParentSize(),
+                isAtFileFrameRate = true,
+            )
         }
     }
 }
 
-// Why: the animation's first frame is the picture's own drawing, so one takes the other's place with nothing to blend.
 @Composable
-private fun BoxScope.MovingSeriesArtImage(
-    imageUrl: String?,
-    bookId: BookId,
-) {
+private fun rememberLoadedSeriesCompositions(bookId: BookId): CoverCompositions? {
     val compositions = rememberCoverCompositions(
         bookId = bookId,
         kind = CoverKind.SERIES,
     )
-    val loadedCompositions = (compositions as? Loadable.Loaded)?.value
-    if (loadedCompositions == null) {
-        SeriesArtImage(imageUrl = imageUrl)
-    } else {
-        CoverImage(
-            compositions = loadedCompositions,
-            readShare = 1f,
-            segment = CoverSegment.LOOP,
-            isMoving = true,
-            modifier = Modifier.matchParentSize(),
-            isAtFileFrameRate = true,
-        )
-    }
+    return (compositions as? Loadable.Loaded)?.value
 }
 
 @Composable
