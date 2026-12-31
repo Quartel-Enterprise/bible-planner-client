@@ -130,21 +130,22 @@ class CoverFold {
   private draw(barBox: DOMRect, isCard: boolean) {
     const { backdrop, line, barTitle, thumbnail, layer, rest, frame, drawing, name } = this.parts
     const { progress } = this
+    // Why: every box is read before anything is written, so the browser lays the page out once a frame and not twice.
     const nameBox = name.getBoundingClientRect()
+    const restBox = progress === 0 ? null : rest.getBoundingClientRect()
+    const thumbnailBox = progress === 0 ? null : thumbnail.getBoundingClientRect()
     const gone = nameBox.height === 0 ? 0 : clamp((barBox.bottom - nameBox.top) / nameBox.height, 0, 1)
     // Why: the cover crosses the name's place on its way to the thumbnail, so the name waits for the end of it.
     const named = String(Math.min(gone, clamp((progress - NAMED_FROM) / (1 - NAMED_FROM), 0, 1)))
     line.style.opacity = named
     barTitle.style.opacity = named
     backdrop.style.opacity = isCard ? '' : String(progress)
-    if (progress === 0) {
+    if (restBox === null || thumbnailBox === null) {
       layer.style.zIndex = ''
       frame.removeAttribute('style')
       drawing.style.height = ''
       return
     }
-    const restBox = rest.getBoundingClientRect()
-    const thumbnailBox = thumbnail.getBoundingClientRect()
     const edge = isCard ? barBox.bottom : barBox.top
     const box = mixBoxes(
       cutFromAbove(restBox, edge - restBox.top, thumbnailBox.height),

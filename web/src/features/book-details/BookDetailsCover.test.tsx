@@ -86,7 +86,7 @@ describe('the cover of BookDetailsContent', () => {
 
     expect(coverOf(container)).toBeTruthy()
     // Why: the main screen's own frame is around it already, and a second one would keep it from the edges.
-    expect(screen.getByRole('main').className).toBe('')
+    expect(screen.queryByRole('main')).toBeNull()
     expect(screen.getAllByRole('heading', { level: 1 }).map(({ textContent }) => textContent)).toEqual(['Ruth'])
     expect(screen.queryByRole('heading', { name: 'Reading Progress' })).toBeNull()
     const progress = screen.getByRole('region', { name: 'Reading Progress' })

@@ -192,13 +192,14 @@ export class CoverPlayer {
 
   private follow() {
     const shouldRun = this.isMoving && !this.isDestroyed && !this.isResting()
-    if (shouldRun && this.request === null) {
-      this.request = requestAnimationFrame(this.tick)
-    } else if (!shouldRun && this.request !== null) {
-      cancelAnimationFrame(this.request)
-      this.request = null
-      this.lastTime = null
+    if (shouldRun) {
+      this.request ??= requestAnimationFrame(this.tick)
+      return
     }
+    if (this.request !== null) cancelAnimationFrame(this.request)
+    this.request = null
+    // Why: a cover that comes to rest, held say, starts again from its picture, not from the time it stopped.
+    this.lastTime = null
   }
 
   private isResting(): boolean {

@@ -403,51 +403,57 @@ export function BookDetailsContent({
   const isFolded = useCoverFold(pageRef, hasCover)
   // Why: the page would open one way and turn into the other a moment later.
   const isLoading = state === null || cover === undefined
-  return (
-    // Why: in the main screen's frame the page still has one of its own, which a cover can't have around it.
-    <main className={cn(!(isPanel && hasCover) && 'mx-auto w-full max-w-6xl p-4 md:p-6 lg:px-8')}>
-      {/* Why: the cover reaches the frame's edges, so the page undoes the padding here and not in its bar. */}
-      <div className={cn(hasCover && '@container -mx-4 -mt-4 md:-mx-6 md:-mt-6 lg:me-0 lg:mt-0')}>
+  /*
+   * Why: in the main screen's frame the cover reaches the frame's edges, so the page undoes that padding here and not
+   * in its bar. On a page of its own there is no padding to undo.
+   */
+  const page = (
+    <div
+      className={cn(hasCover && '@container', hasCover && isPanel && '-mx-4 -mt-4 md:-mx-6 md:-mt-6 lg:me-0 lg:mt-0')}
+    >
+      <div
+        ref={pageRef}
+        className={cn(
+          hasCover &&
+            'relative isolate [--card-width:min(400px,calc((100cqw-4.5rem)/2))] [--cover-height:min(75cqw,65svh)] @min-[600px]:[--cover-height:calc(var(--card-width)*9/16)]',
+        )}
+      >
+        <PageBar state={state} bookName={bookName} hasCover={hasCover} isFolded={isFolded} events={events} />
+        {hasCover && (
+          <BookCoverLayer
+            files={cover}
+            cover={bookCover}
+            canMove={state?.areCoverAnimationsEnabled === true}
+            isFolded={isFolded}
+            onFail={onCoverFail}
+          />
+        )}
         <div
-          ref={pageRef}
           className={cn(
-            hasCover &&
-              'relative isolate [--card-width:min(400px,calc((100cqw-4.5rem)/2))] [--cover-height:min(75cqw,65svh)] @min-[600px]:[--cover-height:calc(var(--card-width)*9/16)]',
+            'mx-auto flex max-w-3xl flex-col gap-6',
+            hasCover && 'max-w-[51rem] px-4 pt-3 @min-[600px]:px-6 @min-[600px]:pt-0',
           )}
         >
-          <PageBar state={state} bookName={bookName} hasCover={hasCover} isFolded={isFolded} events={events} />
-          {hasCover && (
-            <BookCoverLayer
-              files={cover}
-              cover={bookCover}
-              canMove={state?.areCoverAnimationsEnabled === true}
-              isFolded={isFolded}
-              onFail={onCoverFail}
-            />
+          {isLoading ? (
+            <BookDetailsSkeleton />
+          ) : (
+            <>
+              {hasCover ? (
+                <CoverIntroduction state={state} bookName={bookName} events={events} />
+              ) : (
+                <ProgressSection state={state} />
+              )}
+              <SynopsisSection state={state} groupTitle={groupTitle} synopsis={synopsis} events={events} />
+              {episodes}
+              <ChaptersSection state={state} bookName={bookName} events={events} />
+            </>
           )}
-          <div
-            className={cn(
-              'mx-auto flex max-w-3xl flex-col gap-6',
-              hasCover && 'max-w-[51rem] px-4 pt-3 @min-[600px]:px-6 @min-[600px]:pt-0',
-            )}
-          >
-            {isLoading ? (
-              <BookDetailsSkeleton />
-            ) : (
-              <>
-                {hasCover ? (
-                  <CoverIntroduction state={state} bookName={bookName} events={events} />
-                ) : (
-                  <ProgressSection state={state} />
-                )}
-                <SynopsisSection state={state} groupTitle={groupTitle} synopsis={synopsis} events={events} />
-                {episodes}
-                <ChaptersSection state={state} bookName={bookName} events={events} />
-              </>
-            )}
-          </div>
         </div>
       </div>
-    </main>
+    </div>
   )
+  // Why: the main screen's frame is a <main> already, padded, and its bar and cover undo that padding.
+  if (isPanel) return page
+  // Why: a page of its own has the frame's padding for its bar to undo, and none around a cover from edge to edge.
+  return <main className={cn('mx-auto w-full max-w-6xl', !hasCover && 'p-4 md:p-6 lg:px-8')}>{page}</main>
 }
