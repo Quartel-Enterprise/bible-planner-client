@@ -57,7 +57,7 @@ struct CoverAwaiter: View {
     var body: some View {
         Color.clear
             .onAppear {
-                watch = CoverArtWatch(cover) { read in onRead(read) }
+                watch = CoverArtWatch(cover, onChange: onRead)
             }
             .onDisappear {
                 watch?.cancel()

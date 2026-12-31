@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.android.feature.bookdetails.cover
 
 import androidx.compose.runtime.Composable
+import com.quare.bibleplanner.android.designsystem.cover.DeviceCover
 import com.quare.bibleplanner.android.designsystem.cover.FinaleNotDrawnEffect
+import com.quare.bibleplanner.android.designsystem.cover.compositionsOrNull
 import com.quare.bibleplanner.android.designsystem.cover.rememberAreCoversMoving
 import com.quare.bibleplanner.android.designsystem.cover.rememberDeviceCover
 import com.quare.bibleplanner.core.covers.domain.model.CoverKind
@@ -26,12 +28,12 @@ internal fun rememberBookPageCover(
     )
     val deviceCover = (cover as? Loadable.Loaded)?.value
     FinaleNotDrawnEffect(
-        isNotDrawn = success.isFinalePlaying && deviceCover?.isUnreadable == true,
+        isNotDrawn = success.isFinalePlaying && deviceCover == DeviceCover.Unreadable,
         onCoverFail = onCoverFail,
     )
     return BookPageCover(
         model = model,
-        compositions = deviceCover?.compositions ?: return null,
+        compositions = deviceCover?.compositionsOrNull ?: return null,
         isMoving = rememberAreCoversMoving(success.areCoverAnimationsEnabled),
     )
 }

@@ -433,6 +433,7 @@ public sealed partial class CoverView : Panel
         if (files == _files) return;
         Clear();
         _files = files;
+        // Not once they are drawn: a finale asked for meanwhile waits for them, as they may be good.
         HasFailed = false;
         ShowMissing(files.Colored is null);
         _ = DrawAsync();
@@ -546,8 +547,9 @@ public sealed partial class CoverView : Panel
     private void Fail()
     {
         Clear();
-        HasFailed = true;
         ShowMissing(true);
+        // Last, so who hears it finds the cover gone already.
+        HasFailed = true;
     }
 
     private void Release()
@@ -556,6 +558,7 @@ public sealed partial class CoverView : Panel
         Clear();
         _ = _feed.CloseAsync();
         _feed = null;
+        // HasFailed stays as last read: a card far from the view has no files, and a finale asked for there would wait unseen.
     }
 
     private void Clear()

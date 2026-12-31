@@ -49,16 +49,14 @@ class CoverCompositionStore(
         bookId = bookId,
         kind = kind,
     ).map { animation ->
-        val compositions = animation?.let {
+        if (animation == null) {
+            DeviceCover.Missing
+        } else {
             getOrParse(
                 key = bookId to kind,
-                animation = it,
-            )
+                animation = animation,
+            )?.let(DeviceCover::Drawable) ?: DeviceCover.Unreadable
         }
-        DeviceCover(
-            compositions = compositions,
-            isUnreadable = animation != null && compositions == null,
-        )
     }.flowOn(dispatcher)
 
     private fun getParsedCovers(kind: CoverKind): LruCache<Pair<BookId, CoverKind>, ParsedCover> =

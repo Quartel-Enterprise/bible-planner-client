@@ -8,11 +8,6 @@ import com.quare.bibleplanner.core.covers.domain.model.CoverKind
 import com.quare.bibleplanner.core.model.book.BookId
 import software.quare.loadable.Loadable
 
-private val noCover = DeviceCover(
-    compositions = null,
-    isUnreadable = false,
-)
-
 /*
  * Why: null once loaded is a cover there is none of to draw, where the screen keeps its icon. While it loads the screen
  * leaves the place empty, or the icon would blink before every cover.
@@ -28,7 +23,7 @@ fun rememberCoverCompositions(
     )
     return when (cover) {
         Loadable.Loading -> Loadable.Loading
-        is Loadable.Loaded -> Loadable.Loaded(cover.value.compositions)
+        is Loadable.Loaded -> Loadable.Loaded(cover.value.compositionsOrNull)
     }
 }
 
@@ -41,7 +36,7 @@ fun rememberDeviceCover(
     bookId: BookId,
     kind: CoverKind,
 ): Loadable<DeviceCover> {
-    val store = LocalCoverCompositionStore.current ?: return Loadable.Loaded(noCover)
+    val store = LocalCoverCompositionStore.current ?: return Loadable.Loaded(DeviceCover.Missing)
     return key(bookId to kind) {
         val cover by produceState<Loadable<DeviceCover>>(
             initialValue = store
@@ -49,12 +44,7 @@ fun rememberDeviceCover(
                     bookId = bookId,
                     kind = kind,
                 )?.let { compositions ->
-                    Loadable.Loaded(
-                        DeviceCover(
-                            compositions = compositions,
-                            isUnreadable = false,
-                        ),
-                    )
+                    Loadable.Loaded(DeviceCover.Drawable(compositions))
                 } ?: Loadable.Loading,
         ) {
             store

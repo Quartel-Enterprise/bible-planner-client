@@ -13,12 +13,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.Test
-import kotlin.test.assertFalse
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
-import kotlin.test.assertNull
 import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(
@@ -71,8 +70,7 @@ internal class CoverCompositionStoreTest {
         val deviceCover = createStore().observeRuthOnDevice()
 
         // Then
-        assertNull(deviceCover.compositions)
-        assertFalse(deviceCover.isUnreadable)
+        assertEquals(DeviceCover.Missing, deviceCover)
     }
 
     @Test
@@ -92,10 +90,7 @@ internal class CoverCompositionStoreTest {
         }
 
         // Then
-        deviceCovers.forEach { deviceCover ->
-            assertNull(deviceCover.compositions)
-            assertTrue(deviceCover.isUnreadable)
-        }
+        assertEquals(brokenCovers.map { DeviceCover.Unreadable }, deviceCovers)
     }
 
     @Test
@@ -110,8 +105,7 @@ internal class CoverCompositionStoreTest {
         val deviceCover = store.observeRuthOnDevice()
 
         // Then
-        assertNotNull(deviceCover.compositions)
-        assertFalse(deviceCover.isUnreadable)
+        assertIs<DeviceCover.Drawable>(deviceCover)
     }
 
     @Test
@@ -143,7 +137,8 @@ internal class CoverCompositionStoreTest {
         dispatcher = StandardTestDispatcher(testScheduler),
     )
 
-    private suspend fun CoverCompositionStore.observeRuth(): CoverCompositions? = observeRuthOnDevice().compositions
+    private suspend fun CoverCompositionStore.observeRuth(): CoverCompositions? =
+        observeRuthOnDevice().compositionsOrNull
 
     private suspend fun CoverCompositionStore.observeRuthOnDevice(): DeviceCover = observe(
         bookId = BookId.RUT,

@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.quare.bibleplanner.android.designsystem.cover.DeviceCover
 import com.quare.bibleplanner.android.designsystem.cover.FinaleNotDrawnEffect
 import com.quare.bibleplanner.android.designsystem.cover.WideCoverImage
 import com.quare.bibleplanner.android.designsystem.cover.canReplayFinale
+import com.quare.bibleplanner.android.designsystem.cover.compositionsOrNull
 import com.quare.bibleplanner.android.designsystem.cover.rememberAreCoversMoving
 import com.quare.bibleplanner.android.designsystem.cover.rememberDeviceCover
 import com.quare.bibleplanner.android.designsystem.cover.replayFinaleOnClick
@@ -31,9 +33,9 @@ internal fun BookFinaleCoverImage(
         bookId = bookId,
         kind = CoverKind.BOOK_HEADER,
     ).valueOrNull()
-    val compositions = cover?.compositions
+    val compositions = cover?.compositionsOrNull
     FinaleNotDrawnEffect(
-        isNotDrawn = state?.isFinalePlaying == true && cover?.isUnreadable == true,
+        isNotDrawn = state?.isFinalePlaying == true && cover == DeviceCover.Unreadable,
         onCoverFail = { onEvent(BookFinaleUiEvent.OnCoverFail) },
     )
     Box(modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)) {

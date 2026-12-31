@@ -88,7 +88,7 @@ struct BookDetailsView: View {
             }
         }
         #endif
-        .tellsFinaleNotDrawn(isFinalePlaying && !hasCover && coverRead?.isUnreadable == true) {
+        .tellsFinaleNotDrawn(isFinalePlaying && coverRead?.isUnreadable == true) {
             model.send(BookDetailsUiEventOnCoverFail.shared)
         }
         .onChange(of: isCoverShown, initial: true) { _, isCoverShown in
