@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.feature.books.presentation.viewmodel
 
-import com.quare.bibleplanner.core.covers.testing.FakeBookFinaleRepository
 import com.quare.bibleplanner.core.covers.presentation.model.BookCoverPresentationModel
+import com.quare.bibleplanner.core.covers.testing.FakeBookFinaleRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.books.fixture.coverBook
 import com.quare.bibleplanner.feature.books.fixture.getTestBookCoverState

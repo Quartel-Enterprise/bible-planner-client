@@ -41,8 +41,9 @@ internal class BookDetailsCovers(
             if (areCoversEnabled) {
                 combine(
                     observeBookCoverState(bookId),
-                    observeCoverAnimationsEnabled(),
-                    observeCoverPassages(bookId),
+                    // Why: the cover shows, still and without its line, while the setting and the passages load.
+                    observeCoverAnimationsEnabled().onStart { emit(false) },
+                    observeCoverPassages(bookId).onStart { emit(emptyList()) },
                     ::createCover,
                 )
             } else {

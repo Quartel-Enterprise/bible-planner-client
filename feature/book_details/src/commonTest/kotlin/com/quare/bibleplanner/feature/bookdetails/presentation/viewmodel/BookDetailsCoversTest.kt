@@ -16,6 +16,8 @@ import com.quare.bibleplanner.feature.bookdetails.fixture.seenRuth
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsCoverModel
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.CoverPassageModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -74,26 +76,51 @@ internal class BookDetailsCoversTest {
 
             // Then
             assertEquals(
-                listOf(
-                    noCover,
-                    BookDetailsCoverModel(
-                        cover = BookCoverPresentationModel(
-                            readShare = 0.5f,
-                            isCheckVisible = false,
-                            isFinaleVisible = false,
-                        ),
-                        areAnimationsEnabled = true,
-                        passages = listOf(
-                            CoverPassageModel(
-                                reference = "3:15–17",
-                                passage = ruthScenePassage,
-                            ),
+                BookDetailsCoverModel(
+                    cover = BookCoverPresentationModel(
+                        readShare = 0.5f,
+                        isCheckVisible = false,
+                        isFinaleVisible = false,
+                    ),
+                    areAnimationsEnabled = true,
+                    passages = listOf(
+                        CoverPassageModel(
+                            reference = "3:15–17",
+                            passage = ruthScenePassage,
                         ),
                     ),
                 ),
-                models,
+                models.last(),
             )
         }
+
+    @Test
+    fun `GIVEN the animations setting and the passages loading WHEN observing THEN shows the cover still`() = runTest {
+        // Given
+        covers = BookDetailsCovers(
+            observeCoversEnabled = { flowOf(true) },
+            observeBookCoverState = { flowOf(halfReadRuth) },
+            observeCoverAnimationsEnabled = { MutableSharedFlow() },
+            observeCoverPassages = { MutableSharedFlow() },
+        )
+
+        // When
+        val models = observe(BookId.RUT)
+
+        // Then
+        assertEquals(
+            BookDetailsCoverModel(
+                cover = BookCoverPresentationModel(
+                    readShare = 0.5f,
+                    isCheckVisible = false,
+                    isFinaleVisible = false,
+                ),
+                areAnimationsEnabled = false,
+                passages = emptyList(),
+            ),
+            models.last(),
+        )
+    }
 
     @Test
     fun `GIVEN the flag on WHEN it turns off THEN goes back to no cover`() = runTest {
