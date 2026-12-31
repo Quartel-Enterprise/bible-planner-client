@@ -110,20 +110,35 @@ internal class PreferencesMapperTest {
 
         // When
         val mapped = events.map { event ->
-            mapper.mapThemeEvent(
+            mapper.mapThemeEventOrNull(
                 event = event,
-                state = themeState(isLoggedIn = false),
+                state = themeState(isCoverAnimationsToggleOn = false),
             )
         }
 
         // Then
         assertEquals(
-            listOf<ThemeSelectionUiEvent>(
+            listOf<ThemeSelectionUiEvent?>(
                 ThemeSelectionUiEvent.CoverAnimationsToggleClicked(isNewValueOn = true),
                 ThemeSelectionUiEvent.CoverAnimationsToggleClicked(isNewValueOn = false),
             ),
             mapped,
         )
+    }
+
+    @Test
+    fun `GIVEN the covers off WHEN mapping the event of their switch THEN ignores it`() {
+        // Given
+        val state = themeState(isCoverAnimationsToggleOn = null)
+
+        // When
+        val mapped = mapper.mapThemeEventOrNull(
+            event = ThemeEvent.SetCoverAnimations(isOn = true),
+            state = state,
+        )
+
+        // Then
+        assertNull(mapped)
     }
 
     @Test
@@ -157,7 +172,7 @@ internal class PreferencesMapperTest {
 
         // When
         val mapped = events.map { event ->
-            mapper.mapThemeEvent(
+            mapper.mapThemeEventOrNull(
                 event = event,
                 state = state,
             )
@@ -165,7 +180,7 @@ internal class PreferencesMapperTest {
 
         // Then
         assertEquals(
-            listOf<ThemeSelectionUiEvent>(
+            listOf<ThemeSelectionUiEvent?>(
                 ThemeSelectionUiEvent.OnThemeSelected(Theme.LIGHT),
                 ThemeSelectionUiEvent.OnContrastSelected(ContrastType.High),
                 ThemeSelectionUiEvent.SyncToggleClicked(isNewValueOn = true),
@@ -190,7 +205,7 @@ internal class PreferencesMapperTest {
 
         // When
         val mapped = events.map { event ->
-            mapper.mapThemeEvent(
+            mapper.mapThemeEventOrNull(
                 event = event,
                 state = state,
             )

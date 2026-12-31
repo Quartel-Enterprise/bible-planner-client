@@ -9,12 +9,12 @@ import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
 import com.quare.bibleplanner.core.books.presentation.search.BookSearch
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.core.covers.testing.FakeBookFinaleRepository
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.books.fixture.FakeBookFinaleRepository
 import com.quare.bibleplanner.feature.books.fixture.coverBook
 import com.quare.bibleplanner.feature.books.fixture.getTestBookCoverState
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizationMapper

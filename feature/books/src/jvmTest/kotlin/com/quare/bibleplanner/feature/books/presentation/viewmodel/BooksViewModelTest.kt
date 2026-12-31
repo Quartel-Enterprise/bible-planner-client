@@ -16,6 +16,7 @@ import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
 import com.quare.bibleplanner.core.books.presentation.search.BookSearch
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.books.util.getBookNames
+import com.quare.bibleplanner.core.covers.testing.FakeBookFinaleRepository
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookChapterModel
@@ -33,7 +34,6 @@ import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
 import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
 import com.quare.bibleplanner.core.utils.locale.Language
-import com.quare.bibleplanner.feature.books.fixture.FakeBookFinaleRepository
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizationMapper
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookPresentationMapper
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType

@@ -33,6 +33,7 @@ submodule instead of being copied into each test source set:
 | `:core:sync:testing` | `FakeSynchronizer`, `FakeSyncOnce` |
 | `:core:day_study:testing` | `FakeDayStudyRepository`, `FakeDayStudyGenerationCoordinator` |
 | `:core:chapter_study:testing` | `FakeChapterStudyRepository`, `FakeChapterStudyGenerationCoordinator` |
+| `:core:covers:testing` | `FakeBookFinaleRepository` |
 | `:core:preferences:theme_selection:testing` | `FakeThemeSelectionRepository` |
 | `:core:preferences:material_you:testing` | `FakeMaterialYouRepository` |
 | `:core:provider:data_store:testing` | `FakePreferencesDataStore` |

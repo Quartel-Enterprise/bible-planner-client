@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 /*
  * Why: kept apart from the books' own flow, since the flag may wait seconds for the first fetch of the remote config and
@@ -39,7 +40,8 @@ internal class BooksCovers(
             if (areCoversEnabled) {
                 combine(
                     finaleRepository.observeSeenCompletions(),
-                    observeCoverAnimationsEnabled(),
+                    // Why: the covers show, still, while the setting loads.
+                    observeCoverAnimationsEnabled().onStart { emit(false) },
                 ) { completions, areAnimationsOn -> completions to areAnimationsOn }
             } else {
                 flowOf(null to false)

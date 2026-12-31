@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.feature.books.presentation.viewmodel
 
+import com.quare.bibleplanner.core.covers.testing.FakeBookFinaleRepository
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.feature.books.fixture.FakeBookFinaleRepository
 import com.quare.bibleplanner.feature.books.fixture.coverBook
 import com.quare.bibleplanner.feature.books.fixture.getTestBookCoverState
 import com.quare.bibleplanner.feature.books.presentation.model.BookCoverPresentationModel
@@ -254,15 +254,28 @@ internal class BooksCoversTest {
         assertEquals(listOf(unseenCover to false, unseenCover to true), changes)
     }
 
+    @Test
+    fun `GIVEN the flag on WHEN the setting of the animations never answers THEN has still covers`() = runTest {
+        // Given
+        prepareScenario(areAnimationsEnabled = null)
+
+        // When
+        val cover = covers.getCoverOrNull(finishedBook)
+
+        // Then
+        assertEquals(unseenCover, cover)
+        assertFalse(covers.areAnimationsEnabled)
+    }
+
     private fun TestScope.prepareScenario(
         areCoversEnabled: Boolean? = true,
-        areAnimationsEnabled: Boolean = true,
+        areAnimationsEnabled: Boolean? = true,
         seenCompletions: Map<BookId, Long> = emptyMap(),
     ) {
         coversEnabled = MutableSharedFlow(replay = 1)
         areCoversEnabled?.let(coversEnabled::tryEmit)
         animationsEnabled = MutableSharedFlow(replay = 1)
-        animationsEnabled.tryEmit(areAnimationsEnabled)
+        areAnimationsEnabled?.let(animationsEnabled::tryEmit)
         finaleRepository = FakeBookFinaleRepository()
         finaleRepository.seenCompletions.value = seenCompletions
         covers = BooksCovers(
