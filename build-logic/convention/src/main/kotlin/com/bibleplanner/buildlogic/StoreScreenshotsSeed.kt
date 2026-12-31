@@ -2,6 +2,9 @@ package com.bibleplanner.buildlogic
 
 import org.gradle.api.NamedDomainObjectProvider
 import org.gradle.api.Project
+import org.gradle.api.artifacts.MinimalExternalModuleDependency
+import org.gradle.api.artifacts.VersionCatalog
+import org.gradle.api.provider.Provider
 import org.jetbrains.kotlin.gradle.plugin.KotlinDependencyHandler
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
 
@@ -55,8 +58,14 @@ private fun Project.addSeedParts(
     val libraries = parts.flatMap { part -> part.libraries }.distinct()
     val modules = parts.flatMap { part -> part.modules }.distinct()
     sourceSet.dependencies {
-        platforms.forEach { alias -> implementation(project.dependencies.platform(catalog.findLibrary(alias).get())) }
-        libraries.forEach { alias -> implementation(catalog.findLibrary(alias).get()) }
+        platforms.forEach { alias -> implementation(project.dependencies.platform(catalog.findSeedLibrary(alias))) }
+        libraries.forEach { alias -> implementation(catalog.findSeedLibrary(alias)) }
         modules.forEach { path -> implementation(project(path)) }
     }
 }
+
+// Why: an alias is a plain string here, so a renamed catalog entry would otherwise fail as "No value present".
+private fun VersionCatalog.findSeedLibrary(alias: String): Provider<MinimalExternalModuleDependency> =
+    findLibrary(alias).orElseThrow {
+        IllegalStateException("StoreScreenshotsSeedPart names $alias, which gradle/libs.versions.toml lacks")
+    }

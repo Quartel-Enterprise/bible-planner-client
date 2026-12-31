@@ -519,10 +519,11 @@ build/outputs/readme-hero docs/images` leaves out the devices it has no captures
 refuses to.
 
 The common seed lives in `shared/src/storeScreenshots` (compiled into `androidMain`, `appleMain`, `:webBridge` and
-`:windows:bridge` only with the flag), `StoreScreenshotsModule.kt` holding the Koin overrides every platform starts with; the Apple-only parts (the run's own
-Room and DataStore folder) stay in `shared/src/appleStoreScreenshots`. The plan and its days read are in
-`shared/src/storeScreenshotsReading` and the Apple devices' storage in `shared/src/appleStoreScreenshotsStorage`:
-`:watchShared` compiles both too, and `:windows:bridge` the first one, under the same flag.
+`:windows:bridge` only with the flag), `StoreScreenshotsModule.kt` holding the Koin overrides every platform starts with; the Apple-only
+start stays in `shared/src/appleStoreScreenshots`. The plan and its days read are in
+`shared/src/storeScreenshotsReading` and the Apple devices' storage (the run's own Room and DataStore folder) in
+`shared/src/appleStoreScreenshotsStorage`: `:watchShared` compiles both too, and `:webBridge` and `:windows:bridge` the
+first one, under the same flag.
 
 One function of `build-logic` wires the flag's side of it, `configureStoreScreenshotsSeed` (`StoreScreenshotsSeed.kt`): it alone
 reads `bibleplanner.storeScreenshots`, and gives a source set the module's own folder of the seed with the flag
