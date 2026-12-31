@@ -44,6 +44,12 @@ public sealed partial class CoverView : Panel
         typeof(CoverView),
         new PropertyMetadata(false, (sender, _) => ((CoverView)sender).Update()));
 
+    public static readonly DependencyProperty IsFinalePlayingProperty = DependencyProperty.Register(
+        nameof(IsFinalePlaying),
+        typeof(bool),
+        typeof(CoverView),
+        new PropertyMetadata(false, (sender, _) => ((CoverView)sender).FollowFinale()));
+
     public static readonly DependencyProperty RoundingProperty = DependencyProperty.Register(
         nameof(Rounding),
         typeof(double),
@@ -83,6 +89,8 @@ public sealed partial class CoverView : Panel
     private bool _isNear;
     private bool _isOnScreen;
     private bool _isMissing;
+    // Asked for and not at its end yet, which a cover that isn't drawn or is out of view keeps waiting.
+    private bool _isFinaleDue;
     private bool _isPlayingFinale;
     private bool _hasPlayedFinale;
     // What was waited for belongs to the cover before when this moved on.
@@ -111,6 +119,12 @@ public sealed partial class CoverView : Panel
 
     public event Action? AvailabilityChanged;
 
+    /// <summary>
+    /// The finale asked for with <see cref="IsFinalePlaying"/> was shown to its end, or its last picture was where nothing
+    /// moves. It never comes for a cover that isn't drawn or is out of view.
+    /// </summary>
+    public event Action? FinaleEnded;
+
     /// <summary>The id of its book in the shared code, like "GEN".</summary>
     public string Book { get => (string)GetValue(BookProperty); set => SetValue(BookProperty, value); }
 
@@ -121,6 +135,12 @@ public sealed partial class CoverView : Panel
 
     /// <summary>Whether the finale was seen: until then nothing of it shows.</summary>
     public bool IsFinaleVisible { get => (bool)GetValue(IsFinaleVisibleProperty); set => SetValue(IsFinaleVisibleProperty, value); }
+
+    /// <summary>
+    /// Asks for the finale, once each time it turns true: the whole cover takes its colors, the loop runs to its end and the
+    /// finale plays, after which it stays as finished. Back to false before that, it goes straight to its last picture.
+    /// </summary>
+    public bool IsFinalePlaying { get => (bool)GetValue(IsFinalePlayingProperty); set => SetValue(IsFinalePlayingProperty, value); }
 
     public double Rounding { get => (double)GetValue(RoundingProperty); set => SetValue(RoundingProperty, value); }
 
@@ -148,6 +168,7 @@ public sealed partial class CoverView : Panel
             if (field == value) return;
             field = value;
             PlayOrPause();
+            StartFinale();
         }
     }
 
@@ -195,54 +216,6 @@ public sealed partial class CoverView : Panel
         _size.InsertScalar(Shown, (float)ActualHeight);
     }
 
-    /// <summary>
-    /// Colors the whole cover, runs its loop to the end and plays the finale once, after which it stays as finished. A
-    /// finished one only plays the finale again. It ends at once where nothing moves or while there is no cover.
-    /// </summary>
-    public async Task PlayFinaleAsync()
-    {
-        if (_drawn is not { } before || Kind == CoverKind.SERIES || _stage is not { Moves: true } || _files is not { Colored: { } colored }) return;
-        var version = ++_version;
-        _isPlayingFinale = true;
-        try
-        {
-            if (!await _colored.LoadAsync(colored) || version != _version) return;
-            if (before.ColoredShare < 1)
-            {
-                // From the same picture as the grey one, which stays under it until it is covered.
-                if (!before.NeedsColors) _colored.Player.SetProgress(before.Segment.From);
-                Rise(1);
-            }
-            // Also one a chapter just marked had started.
-            await _rise;
-            if (version != _version) return;
-            _grey.Unload();
-            // All colored now, so ending the finale early doesn't read the grey copy again only to let it go.
-            _drawn = before with { ColoredShare = 1 };
-            var loop = CoverSegment.Loop(Kind);
-            if (before.Segment == loop)
-            {
-                var from = loop.At(_clock.Elapsed);
-                await PlayOnceAsync(from, loop.To, CoverPicture.RateToFinale(loop.Length * (loop.To - from) / (loop.To - loop.From)));
-                if (version != _version) return;
-            }
-            await PlayOnceAsync(CoverSegment.Finale.From, CoverSegment.Finale.To, rate: 1);
-            if (version != _version) return;
-            _hasPlayedFinale = true;
-            var finished = CoverPicture.Of(Kind, readShare: 1, isFinaleVisible: true, canMove: true);
-            (_drawn, _wanted) = (finished, finished);
-            Play(finished);
-        }
-        finally
-        {
-            if (version == _version)
-            {
-                _isPlayingFinale = false;
-                Update();
-            }
-        }
-    }
-
     protected override Size MeasureOverride(Size availableSize)
     {
         var width = double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width;
@@ -268,6 +241,83 @@ public sealed partial class CoverView : Panel
         return finalSize;
     }
 
+    private void FollowFinale()
+    {
+        _isFinaleDue = IsFinalePlaying;
+        if (!IsFinalePlaying && _isPlayingFinale) StopFinale(hasPlayed: true);
+        Update();
+    }
+
+    private void StartFinale()
+    {
+        if (!_isFinaleDue || _isPlayingFinale || !IsPlaying || Kind == CoverKind.SERIES) return;
+        if (_drawn is not { } drawn || _files is not { Colored: { } colored }) return;
+        if (_stage is { Moves: true })
+        {
+            _ = PlayFinaleAsync(drawn, colored);
+            return;
+        }
+        EndFinale();
+        _ = DrawAsync();
+    }
+
+    private void EndFinale()
+    {
+        (_isFinaleDue, _hasPlayedFinale) = (false, true);
+        FinaleEnded?.Invoke();
+    }
+
+    // A finished one only plays the finale again.
+    private async Task PlayFinaleAsync(CoverPicture before, string colored)
+    {
+        var version = ++_version;
+        _isPlayingFinale = true;
+        try
+        {
+            var isDrawable = await _colored.LoadAsync(colored);
+            if (version != _version) return;
+            if (!isDrawable)
+            {
+                Clear();
+                ShowMissing(true);
+                return;
+            }
+            if (before.ColoredShare < 1)
+            {
+                // From the same picture as the grey one, which stays under it until it is covered.
+                if (!before.NeedsColors) _colored.Player.SetProgress(before.Segment.From);
+                Rise(1);
+            }
+            // Also one a chapter just marked had started.
+            await _rise;
+            if (version != _version) return;
+            _grey.Unload();
+            // All colored now, so ending the finale early doesn't read the grey copy again only to let it go.
+            _drawn = before with { ColoredShare = 1 };
+            var loop = CoverSegment.Loop(Kind);
+            if (before.Segment == loop)
+            {
+                var from = loop.At(_clock.Elapsed);
+                await PlayOnceAsync(from, loop.To, CoverPicture.RateToFinale(loop.Length * (loop.To - from) / (loop.To - loop.From)));
+                if (version != _version) return;
+            }
+            await PlayOnceAsync(CoverSegment.Finale.From, CoverSegment.Finale.To, rate: 1);
+            if (version != _version) return;
+            var finished = CoverPicture.Of(Kind, readShare: 1, isFinaleVisible: true, canMove: true);
+            (_drawn, _wanted) = (finished, finished);
+            Play(finished);
+            EndFinale();
+        }
+        finally
+        {
+            if (version == _version)
+            {
+                _isPlayingFinale = false;
+                Update();
+            }
+        }
+    }
+
     // Out of view it waits, and the finale isn't lost.
     private Task PlayOnceAsync(double from, double to, double rate)
     {
@@ -288,7 +338,11 @@ public sealed partial class CoverView : Panel
     private void TakeShare()
     {
         // A chapter was unmarked, so the finale is to be earned again.
-        if (ReadShare < 1) StopFinale(hasPlayed: false);
+        if (ReadShare < 1)
+        {
+            _isFinaleDue = false;
+            StopFinale(hasPlayed: false);
+        }
         Update();
     }
 
@@ -350,6 +404,7 @@ public sealed partial class CoverView : Panel
         _feed ??= new CoverFeed(bridge, Take);
         _ = _feed.ShowAsync(Book, Kind);
         _ = DrawAsync();
+        StartFinale();
     }
 
     private void Take(CoverState files)
@@ -369,7 +424,9 @@ public sealed partial class CoverView : Panel
             PlayOrPause();
             return;
         }
-        var picture = CoverPicture.Of(Kind, ReadShare, IsFinaleVisible || _hasPlayedFinale, stage.Moves);
+        // Where nothing moves, a finale that is due is only its last picture.
+        var isFinished = IsFinaleVisible || _hasPlayedFinale || _isFinaleDue && !stage.Moves;
+        var picture = CoverPicture.Of(Kind, ReadShare, isFinished, stage.Moves);
         if (picture == _wanted)
         {
             PlayOrPause();
@@ -402,6 +459,7 @@ public sealed partial class CoverView : Panel
         else PlaceEdge(picture.ColoredShare);
         // Last, since a page may lay itself out again when it hears it.
         IsAvailable = true;
+        StartFinale();
         await _rise;
         // All covered: one drawing less to move.
         if (version == _version && !picture.NeedsGrey) _grey.Unload();

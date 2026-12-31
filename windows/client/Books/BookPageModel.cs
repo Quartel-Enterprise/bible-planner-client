@@ -25,6 +25,7 @@ public sealed class BookPageModel(Func<object, Task> send) : Observable
     private bool _movesCover;
     private string _coverCount = "";
     private IReadOnlyList<CoverPassagePart> _coverPassages = [];
+    private bool _isFinalePlaying;
 
     /// <summary>The question before the whole book goes back to unread opened, with its message, or closed (null).</summary>
     public event Action<string?>? UnmarkQuestionChanged;
@@ -67,6 +68,9 @@ public sealed class BookPageModel(Func<object, Task> send) : Observable
         }
     }
 
+    /// <summary>Whether the page goes to its top and plays the finale, until it says that it ended.</summary>
+    public bool IsFinalePlaying { get => _isFinalePlaying; private set => Set(ref _isFinalePlaying, value); }
+
     public void UpdateTexts(AppTexts texts)
     {
         _texts = texts;
@@ -96,28 +100,15 @@ public sealed class BookPageModel(Func<object, Task> send) : Observable
 
     public Task OpenCoverPassageAsync(string reference) => send(BookDetailsEvents.OpenCoverPassage(reference));
 
+    public Task EndFinaleAsync() => send(BookDetailsEvents.EndFinale);
+
+    public Task ReplayFinaleAsync() => IsFinalePlaying ? Task.CompletedTask : send(BookDetailsEvents.ReplayFinale);
+
     public Task GoBackAsync() => _leave.LeaveAsync();
 
     private string UnmarkQuestion() => _state is { } book && _texts is { } texts
         ? texts.Strings.GetPlural("book_details_unmark_all_message", book.Chapters.Count, texts.BookName(book.BookId))
         : "";
-
-    private static IReadOnlyList<CoverPassagePart> PassagesOf(LoadedBookDetailsState book, AppTexts texts)
-    {
-        // The texts go up to three, more than any cover has.
-        var references = book.CoverPassages.Take(3).ToArray();
-        if (references.Length == 0) return [];
-        var names = references.Select(reference => $"{texts.BookName(book.BookId)} {reference}").ToArray();
-        // Only the first one says the book.
-        return
-        [
-            .. texts.Strings
-                .GetPieces($"windows_cover_passages_{references.Length}", [names[0], .. references[1..]])
-                .Select(piece => piece.Argument is { } index
-                    ? new CoverPassagePart(piece.Text, references[index], names[index])
-                    : new CoverPassagePart(piece.Text)),
-        ];
-    }
 
     private void Draw()
     {
@@ -149,8 +140,10 @@ public sealed class BookPageModel(Func<object, Task> send) : Observable
                 book.Chapters.Count,
                 book.ReadChaptersCount,
                 book.Chapters.Count);
-            CoverPassages = PassagesOf(book, texts);
+            CoverPassages = CoverPassagePart.LineOf(book.BookId, book.CoverPassages, texts);
             for (var i = 0; i < book.Chapters.Count; i++) Chapters[i].Update(book.Chapters[i], texts);
+            // Last, for a cover that already has its share and knows whether it may move.
+            IsFinalePlaying = book.IsFinalePlaying;
         }
         IsLoaded = _state is not null && _texts is not null;
     }

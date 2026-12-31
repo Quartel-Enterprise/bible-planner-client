@@ -171,6 +171,32 @@ public sealed class BookPageModelTests
     }
 
     [Fact]
+    public void Asks_for_the_finale_once_the_cover_has_its_share_and_may_move()
+    {
+        (double? Share, bool Moves)? asked = null;
+        _model.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(_model.IsFinalePlaying)) asked = (_model.Cover?.ReadShare, _model.MovesCover);
+        };
+
+        Show(Covered() with { Cover = new BookCoverState(1, IsCheckVisible: true, IsFinaleVisible: false), IsFinalePlaying = true });
+
+        Assert.Equal((1, true), asked);
+    }
+
+    [Fact]
+    public async Task Plays_the_finale_again_only_when_it_is_over()
+    {
+        Show(Covered() with { IsFinalePlaying = true });
+        await _model.ReplayFinaleAsync();
+        Assert.Empty(_sent);
+
+        Show(Covered());
+        await _model.ReplayFinaleAsync();
+        Assert.Equal(["""{"type":"replayFinale"}"""], _sent);
+    }
+
+    [Fact]
     public async Task Goes_back_only_once()
     {
         await _model.GoBackAsync();

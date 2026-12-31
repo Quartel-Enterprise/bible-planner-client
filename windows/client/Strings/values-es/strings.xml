@@ -69,4 +69,7 @@
         <item quantity="one">%1$d de %2$d leído</item>
         <item quantity="other">%1$d de %2$d leídos</item>
     </plurals>
+    <string name="windows_cover_replay">Ver la animación de nuevo</string>
+    <string name="windows_book_finale_title">Terminaste %1$s</string>
+    <string name="windows_book_finale_continue">Continuar</string>
 </resources>
