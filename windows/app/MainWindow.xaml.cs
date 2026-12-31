@@ -103,7 +103,9 @@ public sealed partial class MainWindow : Window
         _routes.ReportTold += (report, step) =>
             _ = _navigationScreen?.SendAsync(NavigationEvents.ReportAiContent(report.Source, step));
         // Once the bar is gone, so nothing takes it from there.
-        MiniPlayer.FocusLost += () => DispatcherQueue.TryEnqueue(FocusView);
+        Action focusView = () => DispatcherQueue.TryEnqueue(FocusView);
+        MiniPlayer.FocusLost += focusView;
+        EpisodeBar.FocusLost += focusView;
         _noticeTimer.Tick += (_, _) => CloseNotice();
         _profileIcon = ProfileItem.Icon;
         ProfilePage.Model.PropertyChanged += (_, change) =>
@@ -401,7 +403,8 @@ public sealed partial class MainWindow : Window
         if (hasPage) return;
         // Back where the page was opened from, instead of at the top of the window.
         Navigation.UpdateLayout();
-        _focusedBeforePage?.Focus(FocusState.Programmatic);
+        // Unless it went away meanwhile, like a bar whose audio was stopped from the page.
+        if (_focusedBeforePage is { } before && !before.Focus(FocusState.Programmatic)) FocusView();
         _focusedBeforePage = null;
     }
 
