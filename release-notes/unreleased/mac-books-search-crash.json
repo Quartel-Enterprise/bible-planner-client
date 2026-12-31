@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["mac"],
+      "text": {
+        "en": "Fixed a problem that closed the app when you made the window narrower during a book search and then cleared it.",
+        "pt": "Corrigido um problema que fechava o app quando você estreitava a janela durante uma busca de livros e depois a limpava.",
+        "es": "Se corrigió un problema que cerraba la app cuando hacías la ventana más angosta durante una búsqueda de libros y luego la borrabas."
+      }
+    }
+  ]
+}
