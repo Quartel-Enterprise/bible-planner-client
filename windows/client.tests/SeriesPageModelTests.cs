@@ -11,6 +11,7 @@ public sealed class SeriesPageModelTests
         "GEN",
         "Genesis",
         ImageUrl: null,
+        AreCoverAnimationsEnabled: false,
         FinishedCount: 1,
         EpisodeCount: 4,
         Percent: 25,

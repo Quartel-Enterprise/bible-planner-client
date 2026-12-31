@@ -43,7 +43,7 @@ public sealed class BookSeriesModelTests
     [Fact]
     public async Task Opens_the_series_and_goes_on_with_it()
     {
-        _model.Update(new BookSeriesState(true, false, new(null, 1, 4, 25, false, new(2, ContinueEpisodeKind.CONTINUE), true)));
+        _model.Update(new BookSeriesState(true, false, new("GEN", null, false, 1, 4, 25, false, new(2, ContinueEpisodeKind.CONTINUE), true)));
         await _model.OpenAsync();
         await _model.ContinueAsync();
 
