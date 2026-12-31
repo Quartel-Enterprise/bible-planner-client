@@ -157,7 +157,7 @@ draw. The art is never in this repository.
 - The book's page has them in `BookDetailsUiState.Success`: `cover` and `areCoverAnimationsEnabled`, as the list, and
   `coverPassages`, the line under the wide cover. Its `reference` has no book name ("3:15–17"), and
   `BookDetailsUiEvent.OnCoverPassageClick(reference)` opens it. `BookDetailsCovers` puts them together.
-- The list of books has both in its state: `BookPresentationModel.cover` (null while there is no cover: keep the icon) and
+- The list of books has both in its state: `BookPresentationModel.cover` (null until the finales seen are read: keep the icon) and
   `BooksUiState.Success.areCoverAnimationsEnabled`, kept by `BooksCovers`. The switch is in the theme's sheet,
   `ThemeSelectionUiState.isCoverAnimationsToggleOn`, null until the setting is read.
 - The series' covers have one field on the three screens that show them, `areCoverAnimationsEnabled` in

@@ -50,7 +50,7 @@ public sealed class BookPageModel(Func<object, Task> send) : Observable
     /// <summary>Whose cover to read, empty while there is none to show.</summary>
     public string CoverBook { get => _coverBook; private set => Set(ref _coverBook, value); }
 
-    /// <summary>What the cover shows. Null while there is no cover, and the page looks as it does without them.</summary>
+    /// <summary>What the cover shows. Null until the finales seen are read, with no cover meanwhile.</summary>
     public BookCoverState? Cover { get => _cover; private set => Set(ref _cover, value); }
 
     public bool MovesCover { get => _movesCover; private set => Set(ref _movesCover, value); }

@@ -126,6 +126,19 @@ internal class BookFinalesImplPageTest {
     }
 
     @Test
+    fun `GIVEN an app that does not draw finales WHEN preparing a book THEN asks for no cover`() = runTest {
+        // Given
+        prepareScenario(isDrawn = false)
+
+        // When
+        val preparation = prepare()
+
+        // Then
+        assertTrue(preparation.isActive)
+        assertEquals(emptyList(), covers.observedCovers)
+    }
+
+    @Test
     fun `GIVEN a book being prepared WHEN its cover arrives THEN the preparation is over`() = runTest {
         // Given
         prepareScenario(cover = null)

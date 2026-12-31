@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 /*
  * Why: progress is the read share from 0 to 1, and the two texts are the ones every UI shows ("3 / 50", "6%"). cover is
- * null while there is no cover, and the book keeps its icon.
+ * null until the finales seen are read, and the book keeps its icon meanwhile.
  */
 @Serializable
 internal data class BookState(
