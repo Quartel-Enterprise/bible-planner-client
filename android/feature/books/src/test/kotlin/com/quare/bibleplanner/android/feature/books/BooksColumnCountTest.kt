@@ -118,6 +118,44 @@ class BooksColumnCountTest {
         )
     }
 
+    @Test
+    fun `GIVEN a wide screen with a large font WHEN counting columns THEN every grid has 3`() {
+        // Given
+        val fontScale = 1.5f
+
+        // When
+        val counts = columnCounts(
+            isWide = true,
+            foldHalfWidth = null,
+            fontScale = fontScale,
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf(2, 3, 3, 3),
+            actual = counts,
+        )
+    }
+
+    @Test
+    fun `GIVEN roomy halves across a hinge with a large font WHEN counting columns THEN each half has 2`() {
+        // Given
+        val fontScale = 1.5f
+
+        // When
+        val counts = columnCounts(
+            isWide = true,
+            foldHalfWidth = 400.dp,
+            fontScale = fontScale,
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf(2, 4, 4, 4),
+            actual = counts,
+        )
+    }
+
     private fun columnCounts(
         isWide: Boolean,
         foldHalfWidth: Dp?,

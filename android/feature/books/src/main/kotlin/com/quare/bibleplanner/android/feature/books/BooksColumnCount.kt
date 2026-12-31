@@ -54,5 +54,5 @@ private fun getCardsPerHalf(
     val spacing = maxOf(gridSpacing, foldColumns.gap)
     val contentWidth = foldColumns.columnWidth * 2 + foldColumns.gap
     val fitting = ((contentWidth + spacing) / ((minFoldCardWidth + spacing) * 2)).toInt()
-    return fitting.coerceIn(2, phoneGridColumns)
+    return fitting.coerceIn(FEWEST_PHONE_GRID_COLUMNS, phoneGridColumns)
 }
