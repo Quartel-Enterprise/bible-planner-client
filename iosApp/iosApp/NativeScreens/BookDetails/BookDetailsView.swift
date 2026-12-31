@@ -394,7 +394,8 @@ private struct BookDetailsList: View {
                 $finaleStart,
                 isPlaying: state.isFinalePlaying,
                 share: (state.cover?.readShare).map(Double.init),
-                isCoverOpen: picture != nil && coverScroll.isNearTop && !coverScroll.isFolded,
+                // The scroll is read only during a finale, so a fold doesn't draw the whole page again.
+                isCoverOpen: state.isFinalePlaying && picture != nil && coverScroll.isNearTop && !coverScroll.isFolded,
                 scrollToTop: { proxy.scrollTo(Self.topRow, anchor: .top) }
             )
             .alert(strings.text("unmark_all_title"), isPresented: unmarkAllAlertBinding) {
