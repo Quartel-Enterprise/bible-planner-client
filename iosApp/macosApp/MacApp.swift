@@ -87,7 +87,7 @@ struct MacApp: App {
         // may follow, so a second window (File > New Window) would apply every navigation command twice.
         Window(Text(verbatim: "Bible Planner"), id: "main") {
             NativeRootView(nativeScreenFactory: nativeScreenFactory)
-                .frame(minWidth: 420, minHeight: 560)
+                .modifier(WindowMinimumSize())
                 .followingAppLanguage($localization)
                 .sizingWindowForStoreScreenshots()
                 .reopeningForEpisodeShareLinks()
@@ -125,6 +125,16 @@ private struct FirebaseServices {
     let analyticsService: IosAnalyticsService
     let remoteConfigService: IosRemoteConfigService
     let appCheckTokenProvider: FirebaseAppCheckTokenProvider
+}
+
+/// The smallest window: a page as narrow as a large iPhone's screen, and beside it the tabs' sidebar while it shows.
+private struct WindowMinimumSize: ViewModifier {
+    private let pageWidth: CGFloat = 420
+    private let height: CGFloat = 560
+
+    func body(content: Content) -> some View {
+        content.frame(minWidth: pageWidth + RootSidebar.shared.width, minHeight: height)
+    }
 }
 
 private extension View {

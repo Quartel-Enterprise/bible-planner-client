@@ -168,9 +168,14 @@ extension View {
         #if os(iOS)
         self
         #else
-        padding(.horizontal, 8)
+        padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .listRowBackground(RoundedRectangle(cornerRadius: 10).fill(.fill.quaternary))
+            // The background fills the list from edge to edge; the card keeps the margin of the rows' content.
+            .listRowBackground(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(.fill.quaternary)
+                    .padding(.horizontal, 16)
+            )
             .listRowSeparator(.hidden)
         #endif
     }
@@ -470,6 +475,78 @@ private struct CoverableContent<Content: View>: View {
         content()
             .environment(\.isPageCovered, cover.isCovered)
             .environment(\.isPageBarSuppressed, cover.isBarSuppressed)
+            .environment(\.keepsWindowTitle, true)
+    }
+}
+
+extension EnvironmentValues {
+    /// Whether the screen's title is the window's while its bar is there: a page the root shows, or the selected tab.
+    /// The tab view may keep the tabs it hides, and each would claim the title.
+    @Entry var keepsWindowTitle = false
+}
+
+extension PageBarBase {
+    /// Stands in for SwiftUI's own on a page's bar, so the page keeps the window's title (`WindowTitleKeeper`).
+    func navigationTitle(_ title: String) -> some View {
+        modifier(PageTitle(title: title))
+    }
+}
+
+private struct PageTitle: ViewModifier {
+    let title: String
+    @Environment(\.keepsWindowTitle) private var keepsWindowTitle
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(title)
+            .background {
+                if keepsWindowTitle {
+                    WindowTitleKeeper(title: title)
+                }
+            }
+    }
+}
+
+/// Puts the page's title back when the window takes another one. SwiftUI remembers the title of a `.sheet` that closed
+/// through its own buttons, and gives it to the window over the title of every page that opens after it.
+private struct WindowTitleKeeper: NSViewRepresentable {
+    let title: String
+
+    func makeNSView(context _: Context) -> KeeperView {
+        KeeperView()
+    }
+
+    func updateNSView(_ view: KeeperView, context _: Context) {
+        view.title = title
+    }
+
+    final class KeeperView: NSView {
+        var title = "" {
+            didSet {
+                if title != oldValue {
+                    restoreTitleOnNextTurn()
+                }
+            }
+        }
+
+        private var observation: NSKeyValueObservation?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            observation = window?.observe(\.title) { [weak self] _, _ in self?.restoreTitleOnNextTurn() }
+            restoreTitleOnNextTurn()
+        }
+
+        /// Not at once: SwiftUI sets the title in a few steps, and only the last one counts.
+        private func restoreTitleOnNextTurn() {
+            DispatchQueue.main.async { [weak self] in
+                // A page on its way out is hidden first, and the title is already another page's.
+                guard let self, !self.isHiddenOrHasHiddenAncestor,
+                      let window = self.window, window.title != self.title
+                else { return }
+                window.title = self.title
+            }
+        }
     }
 }
 #endif

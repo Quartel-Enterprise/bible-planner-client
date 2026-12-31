@@ -389,6 +389,7 @@ private struct NativeTabScreenView: View {
         }
         // A Mac Form defaults to columns, centered in the page; grouped lays it out from the top as Settings does.
         .formStyle(.grouped)
+        .environment(\.keepsWindowTitle, model.selected == tab)
         .safeAreaPadding(.bottom, model.miniPlayerInset)
         // The sidebar takes the leading side, so the root keeps the pages beside it.
         .onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in

@@ -20,8 +20,11 @@ internal class WeekExpansion(
     ): Int? {
         val readDayCount = storedWeeks.sumOf { week -> week.days.count { it.isRead } }
         val isFirstLoad = lastPlan == null
-        // Why: the read days of two plans say nothing about a reset, so switching plans must not look like one.
-        val wasReset = lastPlan == plan && lastReadDayCount > 0 && readDayCount == 0
+        /*
+         * Why: the read days of two plans say nothing about a reset, so switching plans must not look like one. Neither
+         * must unmarking the only read day, which takes one day where a reset takes all of them at once.
+         */
+        val wasReset = lastPlan == plan && lastReadDayCount > 1 && readDayCount == 0
         lastPlan = plan
         lastReadDayCount = readDayCount
         if (!isFirstLoad && !wasReset) return null

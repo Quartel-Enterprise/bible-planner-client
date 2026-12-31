@@ -240,6 +240,7 @@ final class NativeRootController: PlatformViewController {
         isLayingOut = true
         defer { isLayingOut = wasLayingOut }
         width -= pagesSidebarInset
+        RootSidebar.shared.report(width: pagesSidebarInset)
         layoutPages()
         #endif
         let isSplitByVerticalHinge = view.verticalFoldFrame != nil
@@ -1575,6 +1576,29 @@ struct NativeRootView: UIViewControllerRepresentable {
     }
 }
 #else
+/// How much of the Mac's window the tabs' sidebar takes, which the window adds to its smallest width.
+@Observable
+final class RootSidebar {
+    static let shared = RootSidebar()
+
+    private(set) var width: CGFloat = 0
+    @ObservationIgnored private var reported: CGFloat = 0
+
+    private init() {}
+
+    /// Called from the root's layout, so the window hears of it on the next turn: a new smallest size can resize it.
+    fileprivate func report(width newWidth: CGFloat) {
+        let rounded = newWidth.rounded()
+        guard rounded != reported else { return }
+        reported = rounded
+        DispatchQueue.main.async { [self] in
+            if width != reported {
+                width = reported
+            }
+        }
+    }
+}
+
 /// The SwiftUI root of the Mac app, drawing the shared back stack with `NativeRootController`.
 struct NativeRootView: NSViewControllerRepresentable {
     let nativeScreenFactory: SwiftUINativeScreenFactory

@@ -23,6 +23,8 @@ final class SwiftUISheetScreen: NativeSheetScreen {
     var profilePaneKind: ProfilePaneKind?
     private let placement: SheetPlacement
     #if os(macOS)
+    /// Whether the root draws it beside the profile. `placement` still says so while the screen leaves the pane.
+    private var isShownInPane = false
     /// The presenter's own Escape handler, put back when the screen leaves the pane.
     private var sheetCancel: (() -> Void)?
     #endif
@@ -64,9 +66,17 @@ final class SwiftUISheetScreen: NativeSheetScreen {
     /// Escape, which the sheet's presenter only takes while it presents, closes the pane.
     /// The sheet it becomes when the window narrows is a new controller (`NativeSheetPresenter`), with its own toolbar.
     func setShownInPane(_ isInPane: Bool, popRoute: @escaping () -> Void) {
+        #if os(iOS)
         guard placement.isInPane != isInPane else { return }
         placement.isInPane = isInPane
-        #if os(macOS)
+        #else
+        guard isShownInPane != isInPane else { return }
+        isShownInPane = isInPane
+        // Why only on the way in: a screen that leaves is still in the main window, where a sheet's title and X would
+        // go to the window's toolbar and stay there. `present` tells it once it becomes a sheet.
+        if isInPane {
+            placement.isInPane = true
+        }
         guard let controller = viewController as? SheetHostingController else { return }
         if isInPane {
             controller.sceneBridgingOptions = []
@@ -91,6 +101,11 @@ final class SwiftUISheetScreen: NativeSheetScreen {
     }
 
     func present(host: PlatformViewController, popRoute: @escaping () -> Void) {
+        #if os(macOS)
+        if !isShownInPane {
+            placement.isInPane = false
+        }
+        #endif
         presenter.present(from: host, popRoute: popRoute)
     }
 
