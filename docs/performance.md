@@ -153,6 +153,10 @@ a pull request's diff collapses them. It takes about 40 minutes:
 ANDROID_SERIAL=<device> ./gradlew :androidApp:generateBaselineProfile -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
 ```
 
+The committed profile was last generated on 2026-12-31, on the Galaxy A56 of [Measured](#measured),
+by then on Android 17. The numbers of that section are older: they are from 2026-10-04, when the
+screens were still the shared Compose ones, and nothing has measured the native screens yet.
+
 Between two generations, a rule that names a class that no longer exists is skipped when the profile
 is compiled, without an error: a class that changes package stops being compiled ahead of time.
 [`BaselineProfileClassesTest`](../androidApp/src/test/kotlin/com/quare/bibleplanner/baselineprofile/BaselineProfileClassesTest.kt),
