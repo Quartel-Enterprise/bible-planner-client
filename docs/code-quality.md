@@ -160,7 +160,8 @@ instead.
 
 The height of the graph (its longest dependency chain) is not enforced, since part of it is the
 intentional composition root. Keep an eye on it instead, as a deeper graph compiles less in
-parallel:
+parallel. Splitting every `core` module into api and impl to flatten it was measured and not adopted: see
+[Measured and not adopted](architecture/module-structure.md#measured-and-not-adopted).
 
 ```bash
 ./gradlew generateModulesGraphStatistics     # module count, edge count, height, longest path
