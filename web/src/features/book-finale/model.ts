@@ -1,4 +1,4 @@
-import type { BookCover } from '@/components/covers/model'
+import type { BookCover } from '@/components/cover/model'
 
 /*
  * The shapes of the shared library's book finale types that the sheet reads (JsBookFinaleState and the rest of
