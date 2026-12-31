@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.provider.crashlytics.configure
 import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
 import com.quare.bibleplanner.core.provider.koin.commonKoinInitializer
 import com.quare.bibleplanner.core.provider.room.db.AppDatabase
+import com.quare.bibleplanner.domain.usecase.ContentRefreshUseCases
 import com.quare.bibleplanner.domain.usecase.InitializeAppContent
 import com.quare.bibleplanner.domain.usecase.PreferenceSyncUseCases
 import com.quare.bibleplanner.domain.usecase.impl.InitializeAppContentUseCase
@@ -28,6 +29,7 @@ import org.koin.mp.KoinPlatform
 private val appModule = module {
     factoryOf(::ObserveSelectedVersionUseCase)
     factoryOf(::PreferenceSyncUseCases)
+    factoryOf(::ContentRefreshUseCases)
     factoryOf(::InitializeAppContentUseCase).bind<InitializeAppContent>()
     viewModelOf(::AppViewModel)
 }

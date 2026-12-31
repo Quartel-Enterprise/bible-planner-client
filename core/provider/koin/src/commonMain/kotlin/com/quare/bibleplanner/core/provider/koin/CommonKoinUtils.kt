@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.books.di.booksModule
 import com.quare.bibleplanner.core.chapterlistening.di.chapterListeningModule
 import com.quare.bibleplanner.core.chapterstudy.di.chapterStudyModule
 import com.quare.bibleplanner.core.clear.impl.di.clearModule
+import com.quare.bibleplanner.core.covers.di.coversModule
 import com.quare.bibleplanner.core.datastore.di.dataStoreProviderModule
 import com.quare.bibleplanner.core.date.di.dateModule
 import com.quare.bibleplanner.core.daystudy.di.dayStudyModule
@@ -128,6 +129,7 @@ object CommonKoinUtils {
         chapterListeningModule,
         episodesModule,
         legalModule,
+        coversModule,
         featureChapterStudyModule,
         dayReadingCompleteModule,
         chatModule,

@@ -13,6 +13,10 @@ abstract class SyncedPreferenceDao {
     @Query("SELECT value FROM synced_preferences WHERE key = :key")
     abstract fun observeValue(key: String): Flow<String?>
 
+    // Why: not LIKE, which reads the "_" of a key as any character.
+    @Query("SELECT * FROM synced_preferences WHERE substr(key, 1, length(:prefix)) = :prefix")
+    abstract fun observeByPrefix(prefix: String): Flow<List<SyncedPreferenceEntity>>
+
     @Query("SELECT * FROM synced_preferences WHERE pendingSync = 1")
     abstract fun getPendingFlow(): Flow<List<SyncedPreferenceEntity>>
 

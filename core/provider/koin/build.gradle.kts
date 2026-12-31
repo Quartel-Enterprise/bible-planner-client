@@ -85,6 +85,7 @@ kotlin {
             implementation(projects.core.chapterListening)
             implementation(projects.core.episodes)
             implementation(projects.core.legal)
+            implementation(projects.core.covers)
             implementation(projects.feature.dayReadingComplete)
             implementation(projects.feature.chat)
             implementation(projects.feature.preferences.editPlanStartDate)

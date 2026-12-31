@@ -42,6 +42,7 @@ dependencies {
     implementation(projects.shared)
     implementation(projects.core.chapterListening)
     implementation(projects.core.chapterStudy)
+    implementation(projects.core.covers)
     implementation(projects.core.date)
     implementation(projects.core.dayStudy)
     implementation(projects.core.devSignIn)

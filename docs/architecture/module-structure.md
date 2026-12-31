@@ -31,6 +31,7 @@ core/
 ├── pro_status/      # Whether the person is Pro, asked without knowing who answers: the store on the phone, the server on the watch
 ├── clear/           # The interfaces each domain implements to wipe its local data on logout, and ClearLocalUserData. No dependencies
 │   └── impl/        # ClearLocalUserDataUseCase, which runs them: needs books, plan and sync, so only the composition root depends on it
+├── covers/          # The illustrated covers of the books and of the series: download, storage, and what to draw (see data-sources.md)
 ├── background_work/ # The interfaces a domain implements to say it has work an update's install would end (a study being generated, listening). No dependencies
 ├── utils/           # Kotlin extension utilities
 ├── day_study/       # A feature's domain and data, down here because another feature reads them (see the table below)
