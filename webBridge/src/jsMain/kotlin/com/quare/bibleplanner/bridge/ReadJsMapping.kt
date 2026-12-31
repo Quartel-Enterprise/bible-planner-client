@@ -131,7 +131,7 @@ private fun PhraseSelectionUiModel.toJs(): JsReadPhraseSelection = JsReadPhraseS
 private fun ReadChapterStudyBadgeUiModel.toJs(): JsReadStudyBadge {
     val (kind, freeLeft) = when (val badge = badge) {
         ChapterStudyBadgeModel.Generated -> "generated" to 0
-        ChapterStudyBadgeModel.Pro -> "pro" to 0
+        ChapterStudyBadgeModel.Pro, ChapterStudyBadgeModel.IncludedInPro -> "pro" to 0
         is ChapterStudyBadgeModel.Free -> "free" to badge.remaining
     }
     return JsReadStudyBadge(

@@ -77,9 +77,7 @@ extension View {
     @ViewBuilder
     func tintedGlassButtonStyle() -> some View {
         if #available(iOS 26.0, macOS 26.0, *) {
-            buttonStyle(.glass)
-                .tint(Color.accentColor.opacity(GlassTint.fallbackOpacity))
-                .foregroundStyle(Color.accentColor)
+            buttonStyle(TintedGlassButtonStyle())
         } else {
             buttonStyle(.bordered)
                 .tint(.accentColor)
@@ -99,6 +97,38 @@ extension View {
             background(Color.accentColor.opacity(GlassTint.fallbackOpacity), in: RoundedRectangle(cornerRadius: cornerRadius))
         }
     }
+}
+
+@available(iOS 26.0, macOS 26.0, *)
+private struct TintedGlassButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button(role: configuration.role, action: configuration.trigger) {
+            configuration.label.modifier(TintedGlassLabel())
+        }
+        .buttonStyle(.glass)
+        .tint(Color.accentColor.opacity(GlassTint.fallbackOpacity))
+        .foregroundStyle(Color.accentColor)
+    }
+}
+
+/// A Mac's toolbar draws the label of a tinted glass button in white whatever the button's own color, which only the
+/// dark wash keeps readable, so the light appearance asks for the accent on the label itself.
+private struct TintedGlassLabel: ViewModifier {
+    #if os(macOS)
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        if colorScheme == .light {
+            content.foregroundStyle(Color.accentColor)
+        } else {
+            content
+        }
+    }
+    #else
+    func body(content: Content) -> some View {
+        content
+    }
+    #endif
 }
 
 private enum GlassTint {

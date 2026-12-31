@@ -654,7 +654,8 @@ private struct ReadContent: View {
     private var visibleChapter: ReadChapterKey {
         switch scroll.place {
         case let .header(chapter), let .text(chapter):
-            return chapter
+            // Until the next scroll the place may be of a chapter no longer here, once vertical reading is off.
+            if isStillLoaded(chapter) { return chapter }
         case .loadingPrevious:
             // The loading row above the text belongs to its first chapter.
             if let first = (state.content as? ReadContentUiStateSuccess)?.chapters.first {
@@ -664,6 +665,11 @@ private struct ReadContent: View {
             break
         }
         return ReadChapterKey(bookId: state.header.bookId, chapterNumber: state.header.chapterNumber)
+    }
+
+    private func isStillLoaded(_ chapter: ReadChapterKey) -> Bool {
+        guard let success = state.content as? ReadContentUiStateSuccess else { return true }
+        return success.chapters.contains { ReadChapterKey($0) == chapter }
     }
 
     private var visibleChapterTitle: String {
@@ -885,11 +891,22 @@ private struct ReadContent: View {
                     font: .subheadline.weight(.semibold)
                 )
             }
-            .accessibilityLabel(strings.text("chapter_study"))
+            .accessibilityLabel(studyButtonName)
+            #if os(macOS)
+            .help(studyButtonName)
+            #endif
             // Above the neutral bar buttons, below the read button, the reader's one filled control.
             .tintedGlassButtonStyle()
             .animation(.default, value: showsStudyName)
         }
+    }
+
+    /// The study's name and, for who pays with one, how many free studies are left: a tap spends one right away.
+    private var studyButtonName: String {
+        let name = strings.text("chapter_study")
+        guard let free = state.chapterStudyBadge?.badge as? ChapterStudyBadgeModelFree,
+              let freeLeft = studyStrings.chapterBadge(free) else { return name }
+        return "\(name), \(freeLeft.text)"
     }
 
     /// The study's name shows while the bar has room: not beside the chapter's title in a compact width, nor at an
@@ -1012,16 +1029,22 @@ private struct ReaderSidePanelLink: View {
 /// ViewModel starts with none: the study's pane, while the verse selection panel doesn't take its place.
 private struct ReaderSidePanelAvailability: View {
     let model: ReadScreenModel
+    @Environment(\.isPageCovered) private var isPageCovered
 
     var body: some View {
         Color.clear
             .onChange(of: ReaderPaneCoordinator.shared.isShown && !hasVerseSelection, initial: true) { _, isAvailable in
                 model.sendListening(ReadListeningUiEventOnSidePanelAvailabilityChange(isAvailable: isAvailable))
             }
-            .onAppear {
-                // The reader on screen is the one beside the pane, again after a reader pushed over it leaves.
-                ReaderPaneCoordinator.shared.reader = model
-            }
+            // The reader on screen is the one beside the pane, again after a reader pushed over it leaves.
+            .onAppear(perform: takePane)
+            // Why: on the Mac a covered reader stays in the window, so it doesn't appear again when it is back.
+            .onChange(of: isPageCovered) { takePane() }
+    }
+
+    private func takePane() {
+        guard !isPageCovered else { return }
+        ReaderPaneCoordinator.shared.reader = model
     }
 
     private var hasVerseSelection: Bool {

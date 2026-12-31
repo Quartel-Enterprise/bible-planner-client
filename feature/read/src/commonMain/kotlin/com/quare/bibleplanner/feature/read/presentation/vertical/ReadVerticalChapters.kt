@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.feature.read.presentation.vertical
 
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.ChapterLocationModel
+import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.domain.usecase.GetNextChapter
 import com.quare.bibleplanner.feature.read.domain.usecase.GetPreviousChapter
@@ -10,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import software.quare.loadable.Loadable
@@ -24,6 +27,10 @@ internal class ReadVerticalChapters(
     private val getNextChapter: GetNextChapter,
     private val getPreviousChapter: GetPreviousChapter,
 ) {
+    val routeChapter = ChapterLocationModel(
+        bookId = bookId,
+        chapterNumber = chapterNumber,
+    )
     private val isAppendRequested = MutableStateFlow(false)
     private val isPrependRequested = MutableStateFlow(false)
     private val nextChapter = MutableStateFlow<Loadable<ReadNavigationSuggestionModel?>>(Loadable.Loading)
@@ -34,6 +41,13 @@ internal class ReadVerticalChapters(
 
     val prepended: StateFlow<List<ReadNavigationSuggestionModel>>
         field = MutableStateFlow<List<ReadNavigationSuggestionModel>>(emptyList())
+
+    // Why: top to bottom, since the study badges are watched for the chapters next to the visible one.
+    val shown: Flow<List<ChapterLocationModel>> = combine(
+        prepended,
+        appended,
+        transform = ::getShown,
+    ).distinctUntilChanged()
 
     val requestedCounts: Flow<VerticalChapterCounts> = combine(
         prepended,
@@ -46,6 +60,14 @@ internal class ReadVerticalChapters(
             appended = appended.size + if (isAppendPending) 1 else 0,
         )
     }
+
+    fun isShowing(chapter: ChapterRef): Boolean = ChapterLocationModel(
+        bookId = chapter.bookId,
+        chapterNumber = chapter.chapterNumber,
+    ) in getShown(
+        prepended = prepended.value,
+        appended = appended.value,
+    )
 
     suspend fun enable() {
         resolveNextChapter()
@@ -74,6 +96,12 @@ internal class ReadVerticalChapters(
         isPrependRequested.update { true }
         consumePreviousChapter()
     }
+
+    private fun getShown(
+        prepended: List<ReadNavigationSuggestionModel>,
+        appended: List<ReadNavigationSuggestionModel>,
+    ): List<ChapterLocationModel> = prepended.map(ReadNavigationSuggestionModel::toChapterLocation) +
+        routeChapter + appended.map(ReadNavigationSuggestionModel::toChapterLocation)
 
     private fun consumeNextChapter() {
         val resolvedNextChapter = nextChapter.value.loadedOrNull()

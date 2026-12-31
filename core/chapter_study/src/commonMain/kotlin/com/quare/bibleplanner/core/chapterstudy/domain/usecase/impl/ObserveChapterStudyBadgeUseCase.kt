@@ -57,7 +57,7 @@ internal class ObserveChapterStudyBadgeUseCase(
             null,
             -> null
 
-            ChapterStudyAccessCheck.ProUser -> ChapterStudyBadgeModel.Pro
+            ChapterStudyAccessCheck.ProUser -> ChapterStudyBadgeModel.IncludedInPro
 
             is ChapterStudyAccessCheck.NeedsStatus -> statusesByKey[check.key]?.let { status ->
                 getBadgeFromStatus(

@@ -105,10 +105,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -169,6 +171,7 @@ internal class ReadViewModelTest {
     private lateinit var selectionsAtCommands: List<VerseSelection?>
     private lateinit var selectionStore: FakeVerseSelectionStore
     private lateinit var trackedEvents: MutableList<String>
+    private lateinit var readerSettings: MutableStateFlow<ReaderSettingsModel>
     private lateinit var prefetchedDays: MutableList<PlanDayLocationModel>
     private lateinit var focusAidWrites: MutableList<ReaderFocusAid>
     private lateinit var rulerLinesWrites: MutableList<Int>
@@ -1282,6 +1285,151 @@ internal class ReadViewModelTest {
                 actual = trackedEventParams
                     .filter { (name, _) -> name == "reader_vertical_reading_toggled" }
                     .map { (_, params) -> params },
+            )
+        }
+
+    @Test
+    fun `GIVEN scrolled to a chapter below WHEN vertical reading goes off THEN opens it in the place of the reader`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isVerticalReadingEnabled = true,
+                getNextChapter = nextGenesisChapter,
+                content = genesisChapterFourRead,
+            )
+            scrollToNextChapter()
+            val readCount = observeReadData.readCount
+
+            // When
+            readerSettings.update { it.copy(isVerticalReadingEnabled = false) }
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf<NavigationCommand>(
+                    NavigationCommand.NavigateReplacing(
+                        current = genesisRoute(
+                            chapterNumber = 3,
+                            isChapterRead = false,
+                        ),
+                        route = genesisRoute(
+                            chapterNumber = 4,
+                            isChapterRead = true,
+                        ),
+                    ),
+                ),
+                actual = commands,
+            )
+            // The reader that leaves keeps its chapters: dropping them would read the text again.
+            assertEquals(
+                expected = readCount,
+                actual = observeReadData.readCount,
+            )
+        }
+
+    @Test
+    fun `GIVEN the chapter it opened with in view WHEN vertical reading goes off THEN stays in the same reader`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isVerticalReadingEnabled = true,
+                getNextChapter = nextGenesisChapter,
+            )
+            viewModel.onEvent(ReadUiEvent.OnReachedEnd)
+            viewModel.onEvent(
+                ReadUiEvent.OnVisibleChapterChanged(
+                    bookId = BookId.GEN,
+                    chapterNumber = 3,
+                ),
+            )
+            runCurrent()
+
+            // When
+            readerSettings.update { it.copy(isVerticalReadingEnabled = false) }
+            runCurrent()
+
+            // Then
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a verse selected below WHEN vertical reading goes off THEN ends the selection before the new reader`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isVerticalReadingEnabled = true,
+                getNextChapter = nextGenesisChapter,
+            )
+            scrollToNextChapter()
+            viewModel.onEvent(
+                ReadUiEvent.OnVerseClick(
+                    chapter = testChapter.copy(chapterNumber = 4),
+                    verseNumber = 1,
+                ),
+            )
+            runCurrent()
+
+            // When
+            readerSettings.update { it.copy(isVerticalReadingEnabled = false) }
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    NavigationCommand.Navigate(VerseSelectionNavRoute),
+                    NavigationCommand.Close(VerseSelectionNavRoute),
+                    openNextChapterCommand,
+                ),
+                actual = commands,
+            )
+            assertNull(selectionsAtCommands.last())
+        }
+
+    @Test
+    fun `GIVEN a page over the reader WHEN vertical reading goes off THEN waits to be back to open its chapter`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isVerticalReadingEnabled = true,
+                getNextChapter = nextGenesisChapter,
+            )
+            scrollToNextChapter()
+            viewModel.onEvent(ReadUiEvent.OnShownChange(isShown = false))
+
+            // When
+            readerSettings.update { it.copy(isVerticalReadingEnabled = false) }
+            runCurrent()
+            val commandsWhileCovered = commands.toList()
+            viewModel.onEvent(ReadUiEvent.OnShownChange(isShown = true))
+            runCurrent()
+
+            // Then
+            assertTrue(commandsWhileCovered.isEmpty())
+            assertEquals(
+                expected = listOf(openNextChapterCommand),
+                actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a chapter that was not opened in place WHEN the wait ends THEN goes on with its own chapter alone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isVerticalReadingEnabled = true,
+                getNextChapter = nextGenesisChapter,
+            )
+            scrollToNextChapter()
+            readerSettings.update { it.copy(isVerticalReadingEnabled = false) }
+            runCurrent()
+
+            // When
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                expected = emptyList(),
+                actual = observeReadData.appendedChapters,
             )
         }
 
@@ -3026,6 +3174,49 @@ internal class ReadViewModelTest {
             assertTrue(commands.isEmpty())
         }
 
+    private val genesisChapterFourRead = ReadContentUiState.Success(
+        chapters = listOf(
+            ReadChapterUiModel(
+                chapter = testChapter.copy(chapterNumber = 4),
+                isRead = true,
+                verses = emptyList(),
+            ),
+        ),
+    )
+
+    private val openNextChapterCommand: NavigationCommand = NavigationCommand.NavigateReplacing(
+        current = genesisRoute(
+            chapterNumber = 3,
+            isChapterRead = false,
+        ),
+        route = genesisRoute(
+            chapterNumber = 4,
+            isChapterRead = false,
+        ),
+    )
+
+    private fun TestScope.scrollToNextChapter() {
+        viewModel.onEvent(ReadUiEvent.OnReachedEnd)
+        viewModel.onEvent(
+            ReadUiEvent.OnVisibleChapterChanged(
+                bookId = BookId.GEN,
+                chapterNumber = 4,
+            ),
+        )
+        runCurrent()
+    }
+
+    private fun genesisRoute(
+        chapterNumber: Int,
+        isChapterRead: Boolean,
+    ): ReadNavRoute = ReadNavRoute(
+        bookId = BookId.GEN.name,
+        chapterNumber = chapterNumber,
+        isChapterRead = isChapterRead,
+        isFromBookDetails = false,
+        targetVerseNumbers = emptyList(),
+    )
+
     private fun TestScope.prepareScenario(
         toggleWholeChapterReadStatus: ToggleWholeChapterReadStatus = ToggleWholeChapterReadStatus {
             _,
@@ -3099,7 +3290,7 @@ internal class ReadViewModelTest {
             ),
         )
         observeReadData = FakeObserveReadData(data)
-        val settings = MutableStateFlow(
+        readerSettings = MutableStateFlow(
             ReaderSettingsModel(
                 fontSizeSp = ReaderFontSize.DEFAULT,
                 font = ReaderFont.LORA,
@@ -3197,10 +3388,10 @@ internal class ReadViewModelTest {
                             requestDownloadNotificationPermission = { notificationPermissionRequests++ },
                             trackEvent = trackEvent,
                         ),
-                        observeReaderSettings = { settings },
+                        observeReaderSettings = { readerSettings },
                         shortcutsHandler = ReadShortcutsHandler(
                             navigator = navigator,
-                            observeReaderSettings = { settings },
+                            observeReaderSettings = { readerSettings },
                             setReaderFocusAid = { focusAid -> focusAidWrites += focusAid },
                             setReaderRulerLines = { lines ->
                                 rulerLinesWrites += lines

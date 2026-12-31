@@ -3,7 +3,6 @@ package com.quare.bibleplanner.feature.read.domain.usecase.impl
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterDirectionModel
 import com.quare.bibleplanner.core.chapterlistening.domain.usecase.GetAdjacentListeningChapter
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
-import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
 import com.quare.bibleplanner.feature.read.domain.usecase.GetNextChapter
 import com.quare.bibleplanner.feature.read.domain.usecase.GetPreviousChapter
 
@@ -29,11 +28,6 @@ internal class GetAdjacentListeningChapterUseCase(
                 shouldForceCanonOrder = shouldForceCanonOrder,
             )
         }
-        return adjacent?.let(::toChapter)
+        return adjacent?.toChapterLocation()
     }
-
-    private fun toChapter(suggestion: ReadNavigationSuggestionModel): ChapterLocationModel = ChapterLocationModel(
-        bookId = suggestion.bookId,
-        chapterNumber = suggestion.chapterNumber,
-    )
 }

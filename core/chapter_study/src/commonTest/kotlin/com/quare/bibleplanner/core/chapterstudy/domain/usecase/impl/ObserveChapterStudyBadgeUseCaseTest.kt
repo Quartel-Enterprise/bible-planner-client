@@ -125,7 +125,7 @@ internal class ObserveChapterStudyBadgeUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a Pro user without a prefetched status WHEN observing the badge THEN it is Pro`() = runTest {
+    fun `GIVEN a Pro user without a prefetched status WHEN observing the badge THEN it is included in Pro`() = runTest {
         // Given
         prepareScenario(
             cachedStudy = null,
@@ -139,32 +139,33 @@ internal class ObserveChapterStudyBadgeUseCaseTest {
 
         // Then
         assertEquals(
-            expected = ChapterStudyBadgeModel.Pro,
+            expected = ChapterStudyBadgeModel.IncludedInPro,
             actual = badge,
         )
         assertTrue(repository.statusRequests.isEmpty())
     }
 
     @Test
-    fun `GIVEN a Pro user with free studies left in the status WHEN observing the badge THEN it is Pro`() = runTest {
-        // Given
-        prepareScenario(
-            cachedStudy = null,
-            userId = "user-1",
-            isPro = true,
-            storedStatuses = mapOf(statusKey to status),
-        )
+    fun `GIVEN a Pro user with free studies left in the status WHEN observing the badge THEN it is included in Pro`() =
+        runTest {
+            // Given
+            prepareScenario(
+                cachedStudy = null,
+                userId = "user-1",
+                isPro = true,
+                storedStatuses = mapOf(statusKey to status),
+            )
 
-        // When
-        val badge = useCase(target).first()
+            // When
+            val badge = useCase(target).first()
 
-        // Then
-        assertEquals(
-            expected = ChapterStudyBadgeModel.Pro,
-            actual = badge,
-        )
-        assertTrue(repository.statusRequests.isEmpty())
-    }
+            // Then
+            assertEquals(
+                expected = ChapterStudyBadgeModel.IncludedInPro,
+                actual = badge,
+            )
+            assertTrue(repository.statusRequests.isEmpty())
+        }
 
     @Test
     fun `GIVEN a free user without a prefetched status WHEN observing the badge THEN there is none`() = runTest {
@@ -496,32 +497,33 @@ internal class ObserveChapterStudyBadgeUseCaseTest {
         }
 
     @Test
-    fun `GIVEN a free user with free studies left WHEN they become Pro THEN the badge turns Pro`() = runTest {
-        // Given
-        prepareScenario(
-            cachedStudy = null,
-            userId = "user-1",
-            isPro = false,
-            storedStatuses = mapOf(statusKey to status),
-        )
-        val badges = mutableListOf<ChapterStudyBadgeModel?>()
-        val collection = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            useCase(target).toList(badges)
+    fun `GIVEN a free user with free studies left WHEN they become Pro THEN the badge turns included in Pro`() =
+        runTest {
+            // Given
+            prepareScenario(
+                cachedStudy = null,
+                userId = "user-1",
+                isPro = false,
+                storedStatuses = mapOf(statusKey to status),
+            )
+            val badges = mutableListOf<ChapterStudyBadgeModel?>()
+            val collection = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                useCase(target).toList(badges)
+            }
+
+            // When
+            isProFlow.value = true
+
+            // Then
+            assertEquals(
+                expected = listOf<ChapterStudyBadgeModel?>(
+                    ChapterStudyBadgeModel.Free(remaining = 2),
+                    ChapterStudyBadgeModel.IncludedInPro,
+                ),
+                actual = badges,
+            )
+            collection.cancel()
         }
-
-        // When
-        isProFlow.value = true
-
-        // Then
-        assertEquals(
-            expected = listOf<ChapterStudyBadgeModel?>(
-                ChapterStudyBadgeModel.Free(remaining = 2),
-                ChapterStudyBadgeModel.Pro,
-            ),
-            actual = badges,
-        )
-        collection.cancel()
-    }
 
     @Test
     fun `GIVEN a logged out user WHEN they log in with a prefetched status THEN the badge shows what is left`() =

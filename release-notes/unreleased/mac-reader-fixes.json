@@ -1,0 +1,49 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "Turning off Vertical Reading keeps the chapter you scrolled to, instead of going back to the one you opened.",
+        "pt": "Desativar a Leitura Vertical mantém o capítulo até onde você rolou, em vez de voltar ao que você abriu.",
+        "es": "Al desactivar la Lectura Vertical se queda el capítulo al que llegaste, en vez de volver al que abriste."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["ios", "mac"],
+      "text": {
+        "en": "With Pro, the studies no longer show a \"PRO\" label, as if they weren't part of your plan yet.",
+        "pt": "Com o Pro, os estudos não mostram mais a etiqueta \"PRO\", como se ainda não fizessem parte do seu plano.",
+        "es": "Con Pro, los estudios ya no muestran la etiqueta \"PRO\", como si aún no fueran parte de tu plan."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["mac"],
+      "text": {
+        "en": "The reader's Study button can be read in the light theme, and with free studies left, pointing at it says how many.",
+        "pt": "O botão Estudo do leitor pode ser lido no tema claro e, com estudos grátis restantes, passar o ponteiro sobre ele diz quantos.",
+        "es": "El botón Estudio del lector se lee en el tema claro y, si te quedan estudios gratis, al pasar el puntero dice cuántos."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["mac"],
+      "text": {
+        "en": "After opening a cross reference and going back, the side panel switches between Study and Listen again.",
+        "pt": "Depois de abrir uma referência cruzada e voltar, o painel lateral volta a alternar entre Estudo e Ouvir.",
+        "es": "Después de abrir una referencia cruzada y volver, el panel lateral vuelve a cambiar entre Estudio y Escuchar."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["mac"],
+      "text": {
+        "en": "Searching the books highlights what you typed in every name of the grid, and no longer leaves the testaments over the list's results.",
+        "pt": "A busca nos livros destaca o que você digitou em todos os nomes da grade e não deixa mais os testamentos sobre os resultados da lista.",
+        "es": "La búsqueda de libros resalta lo que escribiste en todos los nombres de la cuadrícula y ya no deja los testamentos sobre los resultados de la lista."
+      }
+    }
+  ]
+}
