@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterAudioPla
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningAudioSource
 import com.quare.bibleplanner.core.chapterlistening.domain.service.ChapterAudioPlayer
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.UnsafeNumber
 import kotlinx.cinterop.readValue
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -49,7 +50,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
 internal class AppleChapterAudioPlayer : ChapterAudioPlayer {
     // Why: only these mean the cached file itself is broken; a decoder or output failure must not delete it.
     private val unreadableFileErrorCodes = setOf(

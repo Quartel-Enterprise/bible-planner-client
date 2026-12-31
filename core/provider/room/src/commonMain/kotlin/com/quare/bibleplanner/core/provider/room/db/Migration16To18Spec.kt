@@ -2,7 +2,7 @@ package com.quare.bibleplanner.core.provider.room.db
 
 import androidx.room3.migration.AutoMigrationSpec
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.execSQL
+import androidx.sqlite.async.executeSQL
 
 /*
  * Why: bundled books_by_chapter verse counts were wrong (Genesis 34-45, tradition splits such as
@@ -27,19 +27,19 @@ class Migration16To18Spec(
          */
         val lacksRows = "(SELECT COUNT(*) FROM verses WHERE chapterId = $chapterId) < $count"
 
-        execSQL(
+        executeSQL(
             "UPDATE bible_versions SET status = 'IN_PROGRESS' WHERE status = 'DONE' AND $lacksRows AND id IN (" +
                 "SELECT DISTINCT bibleVersionId FROM verse_texts WHERE verseId IN $chapterVerseIds)",
         )
-        execSQL("DELETE FROM verse_texts WHERE $lacksRows AND verseId IN $chapterVerseIds")
+        executeSQL("DELETE FROM verse_texts WHERE $lacksRows AND verseId IN $chapterVerseIds")
 
-        execSQL(
+        executeSQL(
             "DELETE FROM verse_texts WHERE verseId IN " +
                 "(SELECT id FROM verses WHERE chapterId = $chapterId AND number > $count)",
         )
-        execSQL("DELETE FROM verses WHERE chapterId = $chapterId AND number > $count")
+        executeSQL("DELETE FROM verses WHERE chapterId = $chapterId AND number > $count")
 
-        execSQL(
+        executeSQL(
             "WITH RECURSIVE verse_numbers(number) AS " +
                 "(SELECT 1 UNION ALL SELECT number + 1 FROM verse_numbers WHERE number < $count) " +
                 "INSERT OR IGNORE INTO verses (number, chapterId, isRead) " +

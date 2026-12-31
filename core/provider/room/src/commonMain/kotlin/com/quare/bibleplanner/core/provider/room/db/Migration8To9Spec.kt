@@ -2,7 +2,7 @@ package com.quare.bibleplanner.core.provider.room.db
 
 import androidx.room3.migration.AutoMigrationSpec
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.execSQL
+import androidx.sqlite.async.executeSQL
 import com.quare.bibleplanner.core.model.book.BookId
 
 /*
@@ -11,7 +11,7 @@ import com.quare.bibleplanner.core.model.book.BookId
  */
 class Migration8To9Spec : AutoMigrationSpec {
     override suspend fun onPostMigrate(connection: SQLiteConnection) {
-        connection.execSQL(
+        connection.executeSQL(
             "UPDATE bible_versions SET status = 'IN_PROGRESS' " +
                 "WHERE status = 'DONE' AND id IN (" +
                 "SELECT DISTINCT vt.bibleVersionId FROM verse_texts vt " +
@@ -19,7 +19,7 @@ class Migration8To9Spec : AutoMigrationSpec {
                 "JOIN chapters c ON v.chapterId = c.id " +
                 "WHERE c.bookId = '${BookId.JHN.name}')",
         )
-        connection.execSQL(
+        connection.executeSQL(
             "DELETE FROM verse_texts WHERE verseId IN (" +
                 "SELECT v.id FROM verses v " +
                 "JOIN chapters c ON v.chapterId = c.id " +

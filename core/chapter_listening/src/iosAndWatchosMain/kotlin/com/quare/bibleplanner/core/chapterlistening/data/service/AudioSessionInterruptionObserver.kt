@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.chapterlistening.data.service
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterruptionModel
+import kotlinx.cinterop.UnsafeNumber
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionInterruptionNotification
 import platform.AVFAudio.AVAudioSessionInterruptionOptionKey
@@ -18,6 +19,7 @@ import platform.Foundation.NSOperationQueue
 import platform.darwin.NSObjectProtocol
 
 // Why: the iPhone and the watch report a call or lost headphones alike; only activating the session differs.
+@OptIn(UnsafeNumber::class)
 internal class AudioSessionInterruptionObserver(
     private val onInterruption: (AudioInterruptionModel) -> Unit,
 ) {

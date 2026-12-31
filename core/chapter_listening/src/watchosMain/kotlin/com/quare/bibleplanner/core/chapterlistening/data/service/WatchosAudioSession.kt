@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.chapterlistening.data.service
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterruptionModel
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.UnsafeNumber
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -32,7 +33,7 @@ import kotlin.coroutines.resume
  * player and the screens that wait for an output share this session, and it is given back once none of them needs it.
  * Main thread only.
  */
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
 class WatchosAudioSession {
     private val scope = MainScope()
     private val interruptionChannel = Channel<AudioInterruptionModel>(Channel.UNLIMITED)

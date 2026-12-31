@@ -4,8 +4,7 @@ import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.quare.bibleplanner.core.provider.room.utils.DatabaseUtils
-import com.quare.bibleplanner.core.utils.resolveUserDirectory
-import platform.Foundation.NSDocumentDirectory
+import com.quare.bibleplanner.core.utils.resolveUserDocumentsDirectory
 
 /*
  * Why: in Documents on every Apple device. The Mac app has the iOS app's bundle id, so on an Apple silicon Mac it takes
@@ -14,5 +13,5 @@ import platform.Foundation.NSDocumentDirectory
  */
 fun getDatabaseBuilder(): RoomDatabase.Builder<AppDatabase> = Room
     .databaseBuilder<AppDatabase>(
-        name = "${resolveUserDirectory(NSDocumentDirectory)}/${DatabaseUtils.PATH}",
+        name = "${resolveUserDocumentsDirectory()}/${DatabaseUtils.PATH}",
     ).setDriver(BundledSQLiteDriver())

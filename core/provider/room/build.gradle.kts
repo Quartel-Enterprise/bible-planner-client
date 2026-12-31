@@ -22,6 +22,9 @@ kotlin {
 
             // Room
             implementation(libs.androidx.room.runtime)
+            // Why: executeSQL, the one call that runs a statement on every target; the web's execSQL suspends and the
+            // others' doesn't, so neither is in common code.
+            implementation(libs.androidx.sqlite.async)
 
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))
