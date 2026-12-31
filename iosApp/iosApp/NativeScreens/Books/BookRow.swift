@@ -11,6 +11,7 @@ struct BookRow: View {
     let onEvent: (BooksUiEvent) -> Void
 
     @ScaledMetric(relativeTo: .title3) private var statusColumnWidth: CGFloat = 28
+    private let coverWidth: CGFloat = 44
 
     var body: some View {
         HStack(spacing: 12) {
@@ -18,9 +19,14 @@ struct BookRow: View {
                 onEvent(BooksUiEventOnBookClick(book: book))
             } label: {
                 HStack(spacing: 12) {
-                    BookStatusIcon(book: book, strings: strings)
-                        .font(.title3)
-                        .frame(width: statusColumnWidth)
+                    if let cover = book.cover {
+                        BookCover(book: book, cover: cover, place: .row, strings: strings)
+                            .frame(width: coverWidth)
+                    } else {
+                        BookStatusIcon(book: book, strings: strings)
+                            .font(.title3)
+                            .frame(width: statusColumnWidth)
+                    }
                     VStack(alignment: .leading, spacing: 6) {
                         strings.highlightedName(book.name, query: searchQuery)
                             .font(.headline)
@@ -138,8 +144,12 @@ struct BookCard: View {
             onEvent(BooksUiEventOnBookClick(book: book))
         } label: {
             VStack(alignment: .leading, spacing: isCompact ? 6 : 10) {
-                BookStatusIcon(book: book, strings: strings)
-                    .font(isCompact ? .body : .title2)
+                if let cover = book.cover {
+                    BookCover(book: book, cover: cover, place: .card(density), strings: strings)
+                } else {
+                    BookStatusIcon(book: book, strings: strings)
+                        .font(isCompact ? .body : .title2)
+                }
                 strings.highlightedName(book.name, query: searchQuery)
                     .font(nameFont)
                     .lineLimit(isCompact ? 1 : 2, reservesSpace: true)
@@ -170,7 +180,15 @@ struct BookCard: View {
         .overlay(alignment: .topTrailing) {
             BookFavoriteButton(book: book, strings: strings, onEvent: onEvent)
                 .font(isCompact ? .body : .title3)
-                .padding(min(contentPadding, 12))
+                .background {
+                    // The heart lies on the cover then, whose colors it can't be told from.
+                    if book.cover != nil {
+                        Circle()
+                            .fill(Color(uiColor: .systemBackground).opacity(0.85))
+                            .padding(-5)
+                    }
+                }
+                .padding(book.cover == nil ? min(contentPadding, 12) : contentPadding + 9)
         }
         .contextMenu {
             BookFavoriteMenuButton(book: book, strings: strings, onEvent: onEvent)
@@ -193,17 +211,6 @@ private struct BookFavoriteMenuButton: View {
                 systemImage: strings.favoriteActionSymbol(isFavorite: book.isFavorite)
             )
         }
-    }
-}
-
-private struct BookStatusIcon: View {
-    let book: BookPresentationModel
-    let strings: BooksText
-
-    var body: some View {
-        Image(systemName: strings.statusSymbol(isCompleted: book.isCompleted))
-            .foregroundStyle(Color.accentColor)
-            .accessibilityHidden(true)
     }
 }
 
