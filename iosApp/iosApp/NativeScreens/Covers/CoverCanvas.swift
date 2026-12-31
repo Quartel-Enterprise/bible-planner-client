@@ -47,11 +47,10 @@ final class CoverCanvas: PlatformView {
     private var wantedStill: CoverStills.Request?
     private var stillFingerprint: Int?
     private var stillDrawing: DispatchWorkItem?
-    /// The share drawn, which waits for the cover to be on screen before it follows the book's.
-    private var drawnShare: Double?
 
     private let greyLayer = CoverCopyLayer()
     private let coloredLayer = CoverCopyLayer()
+    /// Its share is the one drawn, which waits for the cover to be on screen before it follows the book's.
     private let colorClip = CoverColorClip()
 
     /// The segment playing or about to, whose players `playing` builds and starts.
@@ -262,11 +261,10 @@ final class CoverCanvas: PlatformView {
         stillDrawing = nil
         stillRequest = nil
         wantedStill = nil
-        drawnShare = nil
         // The rise of the cover this view drew before must not go on over the new one.
         greyDrop?.cancel()
         greyDrop = nil
-        colorClip.set(share: 0)
+        colorClip.set(share: nil)
         hasFinaleEnded = false
         greyLayer.still = nil
         coloredLayer.still = nil
@@ -365,19 +363,16 @@ final class CoverCanvas: PlatformView {
         guard let content, !bounds.isEmpty else { return }
         let isColored = isAlwaysColored || content.playback != .loop
         let share = isColored ? 1 : min(max(content.share, 0), 1)
-        if drawnShare == nil {
+        if colorClip.share == nil {
             // A cover that opens on its finale raises the color from the share it was given.
             let isRising = content.playback == .finale && content.isMoving && !isAlwaysColored
-            let first = isRising ? min(max(content.share, 0), 1) : share
-            drawnShare = first
-            colorClip.set(share: first)
+            colorClip.set(share: isRising ? min(max(content.share, 0), 1) : share)
         }
-        guard let previous = drawnShare, share != previous else { return }
+        guard share != colorClip.share else { return }
         // Off screen it waits, so a chapter read on another page raises the color on the way back.
         guard isOnScreen || !content.isMoving else { return }
         // Nothing drawn yet: a cover that opens on its finale would raise the color before anyone sees it.
         guard !content.isMoving || coloredLayer.still != nil || coloredLayer.player != nil else { return }
-        drawnShare = share
         greyDrop?.cancel()
         greyDrop = nil
         guard content.isMoving else {
@@ -395,7 +390,7 @@ final class CoverCanvas: PlatformView {
     private func dropCoveredGrey(after duration: TimeInterval) {
         greyDrop = Task { [weak self] in
             try? await Task.sleep(for: .seconds(duration))
-            guard !Task.isCancelled, let self, drawnShare == 1, segment == .loop else { return }
+            guard !Task.isCancelled, let self, colorClip.share == 1, segment == .loop else { return }
             greyLayer.removePlayer()
         }
     }
@@ -451,7 +446,7 @@ final class CoverCanvas: PlatformView {
     }
 
     private var needsGrey: Bool {
-        art?.hasGrey == true && !isGreyUnreadable && ((drawnShare ?? 0) < 1 || colorClip.riseEnd > CACurrentMediaTime())
+        art?.hasGrey == true && !isGreyUnreadable && ((colorClip.share ?? 0) < 1 || colorClip.riseEnd > CACurrentMediaTime())
     }
 
     /// Always both copies, shown together so they are at the same frame: from where the colored one is, if it plays.

@@ -11,7 +11,8 @@ final class CoverColorClip: CALayer {
         let duration: CFTimeInterval
     }
 
-    private var share: Double = 0
+    /// Where the color is, or is going to; nil until a cover says it.
+    private(set) var share: Double?
     private var size = CGSize.zero
     private var rise: Rise?
 
@@ -29,6 +30,11 @@ final class CoverColorClip: CALayer {
 
     /// Core Animation's own copies, which it draws from.
     override init(layer: Any) {
+        if let clip = layer as? CoverColorClip {
+            share = clip.share
+            size = clip.size
+            rise = clip.rise
+        }
         super.init(layer: layer)
     }
 
@@ -45,8 +51,8 @@ final class CoverColorClip: CALayer {
         place()
     }
 
-    /// Goes to `share` at once.
-    func set(share: Double) {
+    /// Goes to `share` at once. Nil for a cover that says it later.
+    func set(share: Double?) {
         self.share = share
         rise = nil
         place()
@@ -61,7 +67,9 @@ final class CoverColorClip: CALayer {
 
     /// The share on screen, in the middle of a movement too.
     var shownShare: Double {
-        guard rise != nil, let shown = presentation()?.bounds, shown.maxY > 0 else { return share }
+        guard let rise, riseEnd > CACurrentMediaTime() else { return share ?? 0 }
+        // Not drawn since the movement began.
+        guard let shown = presentation()?.bounds, shown.maxY > 0 else { return rise.from }
         return shown.height / shown.maxY
     }
 
@@ -73,7 +81,7 @@ final class CoverColorClip: CALayer {
     private func place() {
         CATransaction.withoutActions {
             position = CGPoint(x: size.width / 2, y: size.height)
-            bounds = bounds(at: share)
+            bounds = bounds(at: share ?? 0)
             guard let rise, riseEnd > CACurrentMediaTime() else {
                 removeAnimation(forKey: Self.riseKey)
                 return
