@@ -28,6 +28,9 @@ interface ChapterListeningUnlockRepository {
      */
     suspend fun giveBackFreeUnlock(chapter: ChapterLocationModel)
 
+    // Why: a chapter given back that is tried again counts again, so the server is told about it like any other.
+    suspend fun reclaimUnlock(chapter: ChapterLocationModel)
+
     // Why: null when the server can't say (offline, or a server from before the shared free chapter).
     suspend fun fetchAccountStatus(): ListeningDayStatusModel?
 }

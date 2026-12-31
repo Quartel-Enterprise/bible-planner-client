@@ -61,6 +61,11 @@ internal class FakeChapterListeningUnlockRepository(
         if (unlocks.any { unlock -> unlock.chapter == chapter }) playedChapters += chapter
     }
 
+    override suspend fun reclaimUnlock(chapter: ChapterLocationModel) {
+        checkWrite()
+        restoreGivenBackUnlock(chapter)
+    }
+
     override suspend fun giveBackFreeUnlock(chapter: ChapterLocationModel) {
         checkWrite()
         if (chapter in playedChapters) return

@@ -62,6 +62,8 @@ internal class ChapterAudioRepositoryImpl(
         chapter: ChapterLocationModel,
         isForPlayback: Boolean,
     ): ChapterAudioResultModel {
+        // Why: a retry plays without asking for the unlock again, so one given back is taken again before it is told.
+        if (isForPlayback) reclaimUnlock(chapter)
         val unlock = findUnlock(chapter)
         return try {
             loadUnlockedChapterAudio(
@@ -69,13 +71,10 @@ internal class ChapterAudioRepositoryImpl(
                 chapter = chapter,
                 isForPlayback = isForPlayback,
                 unlock = unlock,
-            ).also { result ->
-                val isPlayable = isForPlayback && result is ChapterAudioResultModel.Ready
-                if (isPlayable && unlock?.isKnownByAccount != true) markUnlockPlayed(chapter)
-            }
+            )
         } catch (cancellation: CancellationException) {
             // Why: whoever stops while the audio is still being prepared heard nothing.
-            if (isForPlayback) withContext(NonCancellable) { giveBackFreeUnlock(chapter) }
+            if (isForPlayback) withContext(NonCancellable) { giveBackFreeListening(chapter) }
             throw cancellation
         }
     }
@@ -136,6 +135,31 @@ internal class ChapterAudioRepositoryImpl(
             .onFailure { throwable -> Logger.e(throwable) { "Could not drop the cached audio $audioPath" } }
     }
 
+    override suspend fun markPlayed(chapter: ChapterLocationModel) {
+        suspendRunCatching { unlockRepository.markUnlockPlayed(chapter) }
+            .onFailure { throwable ->
+                Logger.e(throwable) { "Could not mark the listening unlock of $chapter as played" }
+            }
+    }
+
+    /*
+     * Why: a free listening is only spent by a chapter whose audio came. The server gives its own record back too when
+     * it has no audio to answer with, and it has the last word when one it couldn't answer in time still finishes.
+     */
+    override suspend fun giveBackFreeListening(chapter: ChapterLocationModel) {
+        suspendRunCatching { unlockRepository.giveBackFreeUnlock(chapter) }
+            .onFailure { throwable ->
+                Logger.e(throwable) { "Could not give the listening unlock of $chapter back" }
+            }
+    }
+
+    private suspend fun reclaimUnlock(chapter: ChapterLocationModel) {
+        suspendRunCatching { unlockRepository.reclaimUnlock(chapter) }
+            .onFailure { throwable ->
+                Logger.e(throwable) { "Could not take the listening unlock of $chapter again" }
+            }
+    }
+
     private suspend fun loadUnlockedChapterAudio(
         bibleVersionId: String,
         chapter: ChapterLocationModel,
@@ -169,7 +193,6 @@ internal class ChapterAudioRepositoryImpl(
             withChapterLock(chapterKey) {
                 findCached(chapterKey) ?: download(
                     request = request,
-                    chapter = chapter,
                     unlock = unlock,
                     chapterKey = chapterKey,
                 )
@@ -184,7 +207,7 @@ internal class ChapterAudioRepositoryImpl(
                     // Why: the chapter waits for the sign-in and plays right after it, which needs it still unlocked.
                     failure == ChapterAudioFailureModel.NOT_SIGNED_IN -> Unit
 
-                    isForPlayback -> giveBackFreeUnlock(chapter)
+                    isForPlayback -> giveBackFreeListening(chapter)
                 }
                 ChapterAudioResultModel.Failed(failure)
             },
@@ -248,35 +271,15 @@ internal class ChapterAudioRepositoryImpl(
     // Why: a Pro user's chapter has no unlock, and one the account knows needs no write on every download.
     private suspend fun confirmUnlock(unlock: ListeningUnlockModel?) {
         if (unlock == null || unlock.isKnownByAccount) return
-        confirmUnlock(unlock.chapter)
-    }
-
-    private suspend fun confirmUnlock(chapter: ChapterLocationModel) {
-        suspendRunCatching { unlockRepository.confirmUnlock(chapter) }
-            .onFailure { throwable -> Logger.e(throwable) { "Could not confirm the listening unlock of $chapter" } }
+        suspendRunCatching { unlockRepository.confirmUnlock(unlock.chapter) }
+            .onFailure { throwable ->
+                Logger.e(throwable) { "Could not confirm the listening unlock of ${unlock.chapter}" }
+            }
     }
 
     private suspend fun removeUnlock(chapter: ChapterLocationModel) {
         suspendRunCatching { unlockRepository.removeUnlock(chapter) }
             .onFailure { throwable -> Logger.e(throwable) { "Could not drop the listening unlock of $chapter" } }
-    }
-
-    /*
-     * Why: a free listening is only spent by a chapter whose audio came. The server gives its own record back too when
-     * it has no audio to answer with.
-     */
-    private suspend fun giveBackFreeUnlock(chapter: ChapterLocationModel) {
-        suspendRunCatching { unlockRepository.giveBackFreeUnlock(chapter) }
-            .onFailure { throwable ->
-                Logger.e(throwable) { "Could not give the listening unlock of $chapter back" }
-            }
-    }
-
-    private suspend fun markUnlockPlayed(chapter: ChapterLocationModel) {
-        suspendRunCatching { unlockRepository.markUnlockPlayed(chapter) }
-            .onFailure { throwable ->
-                Logger.e(throwable) { "Could not mark the listening unlock of $chapter as played" }
-            }
     }
 
     private fun toChapterKey(request: ChapterAudioRequestDto): String =
@@ -319,14 +322,11 @@ internal class ChapterAudioRepositoryImpl(
 
     private suspend fun download(
         request: ChapterAudioRequestDto,
-        chapter: ChapterLocationModel,
         unlock: ListeningUnlockModel?,
         chapterKey: String,
     ): ChapterAudioModel {
         val response = remoteDataSource.fetchChapterAudio(request)
-        // Why: a retry finds no unlock, since it was given back, but the request it just made spent it on the account.
-        val hasSpentUnlock = request.unlock != null && unlock?.isKnownByAccount != true
-        if (hasSpentUnlock) confirmUnlock(chapter)
+        confirmUnlock(unlock)
         stateMutex.withLock { checkedChapterKeys += chapterKey }
         return save(
             response = response,

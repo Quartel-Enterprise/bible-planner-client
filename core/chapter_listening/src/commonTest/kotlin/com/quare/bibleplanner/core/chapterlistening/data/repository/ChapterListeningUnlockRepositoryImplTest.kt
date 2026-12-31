@@ -402,21 +402,36 @@ internal class ChapterListeningUnlockRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN an unlock given back WHEN the account confirms it THEN it counts again`() = runTest {
+    fun `GIVEN a chapter that played WHEN taking its unlock again THEN it still cannot be given back`() = runTest {
+        // Given
+        prepareScenario()
+        prepareTwoUnlocks()
+        repository.markUnlockPlayed(genesisOne)
+
+        // When
+        repository.reclaimUnlock(genesisOne)
+        repository.giveBackFreeUnlock(genesisOne)
+
+        // Then
+        assertEquals(setOf(genesisOne, johnThree), findUnlockedChapters())
+    }
+
+    @Test
+    fun `GIVEN an unlock given back WHEN taking it again THEN it counts again untold`() = runTest {
         // Given
         prepareScenario()
         prepareTwoUnlocks()
         repository.giveBackFreeUnlock(genesisOne)
 
         // When
-        repository.confirmUnlock(genesisOne)
+        repository.reclaimUnlock(genesisOne)
 
         // Then
         assertEquals(
             createUnlock(
                 chapter = genesisOne,
                 source = ListeningUnlockSource.FREE,
-                isKnownByAccount = true,
+                isKnownByAccount = false,
             ),
             repository.loadTodayUnlocks().find { unlock -> unlock.chapter == genesisOne },
         )

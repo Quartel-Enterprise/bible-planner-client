@@ -52,18 +52,9 @@ internal class ChapterListeningUnlockRepositoryImpl(
     private val unlockedChaptersKey = stringSetPreferencesKey("listening_unlocked_chapters")
     private val unlimitedUserIdsKey = stringSetPreferencesKey("listening_unlimited_user_ids")
 
-    override suspend fun loadTodayUnlocks(): List<ListeningUnlockModel> {
-        val userId = getAuthenticatedUserId()
-        return loadToday(unlockedChaptersKey)
-            .filter { key ->
-                isOwnedBy(
-                    key = key,
-                    userId = userId,
-                )
-            }.mapNotNull(::toRecordOrNull)
-            .filterNot { record -> record.state == ListeningUnlockRecordState.GIVEN_BACK }
-            .map(::toUnlock)
-    }
+    override suspend fun loadTodayUnlocks(): List<ListeningUnlockModel> = loadTodayRecords()
+        .filterNot { record -> record.state == ListeningUnlockRecordState.GIVEN_BACK }
+        .map(::toUnlock)
 
     override suspend fun loadIsUnlimitedToday(): Boolean = getAuthenticatedUserId() in loadToday(unlimitedUserIdsKey)
 
@@ -80,7 +71,6 @@ internal class ChapterListeningUnlockRepositoryImpl(
         }
     }
 
-    // Why: a retry plays without asking for the unlock again, so one given back counts again once the account knows it.
     override suspend fun confirmUnlock(chapter: ChapterLocationModel) {
         updateRecord(chapter) { record -> record.copy(state = ListeningUnlockRecordState.KNOWN_BY_ACCOUNT) }
     }
@@ -100,6 +90,16 @@ internal class ChapterListeningUnlockRepositoryImpl(
             val isUnplayedFreeUnlock = record.source == ListeningUnlockSource.FREE &&
                 record.state == ListeningUnlockRecordState.UNLOCKED
             if (isUnplayedFreeUnlock) record.copy(state = ListeningUnlockRecordState.GIVEN_BACK) else record
+        }
+    }
+
+    override suspend fun reclaimUnlock(chapter: ChapterLocationModel) {
+        updateRecord(chapter) { record ->
+            if (record.state == ListeningUnlockRecordState.GIVEN_BACK) {
+                record.copy(state = ListeningUnlockRecordState.UNLOCKED)
+            } else {
+                record
+            }
         }
     }
 
@@ -141,6 +141,17 @@ internal class ChapterListeningUnlockRepositoryImpl(
         return accountStatusMapper.mapStatus(status)
     }
 
+    private suspend fun loadTodayRecords(): List<ListeningUnlockRecordModel> {
+        val userId = getAuthenticatedUserId()
+        return loadToday(unlockedChaptersKey)
+            .filter { key ->
+                isOwnedBy(
+                    key = key,
+                    userId = userId,
+                )
+            }.mapNotNull(::toRecordOrNull)
+    }
+
     private suspend fun loadToday(key: Preferences.Key<Set<String>>): Set<String> {
         val preferences = dataStore.data.first()
         return if (preferences[unlockDateKey] == dateProvider.today.toString()) {
@@ -173,6 +184,8 @@ internal class ChapterListeningUnlockRepositoryImpl(
         chapter: ChapterLocationModel,
         transform: (ListeningUnlockRecordModel) -> ListeningUnlockRecordModel,
     ) {
+        // Why: a Pro user's chapter has no record, so playing one costs a read and no write.
+        if (loadTodayRecords().none { record -> record.chapter == chapter }) return
         updateRecords { records ->
             records.map { record -> if (record.chapter == chapter) transform(record) else record }
         }

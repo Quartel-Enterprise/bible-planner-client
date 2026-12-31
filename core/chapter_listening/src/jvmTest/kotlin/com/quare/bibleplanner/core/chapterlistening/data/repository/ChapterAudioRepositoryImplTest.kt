@@ -1223,25 +1223,31 @@ internal class ChapterAudioRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN cached audio stopped before it played WHEN playing it again THEN it is spent on this device`() =
-        runTest {
-            // Given
-            cacheGenesisOne()
-            prepareScenario(
-                respond = { awaitCancellation() },
-                unlocks = listOf(freeUnlock),
-            )
-            val stopped = launch { playGenesisOne() }
-            while (requests.isEmpty()) yield()
-            stopped.cancelAndJoin()
+    fun `GIVEN cached audio stopped before it played WHEN playing it again THEN tells the account`() = runTest {
+        // Given
+        var isServerSilent = true
+        cacheGenesisOne()
+        prepareScenario(
+            respond = { request ->
+                if (isServerSilent) awaitCancellation()
+                respondOk()(request)
+            },
+            unlocks = listOf(freeUnlock),
+        )
+        val stopped = launch { playGenesisOne() }
+        while (requests.isEmpty()) yield()
+        stopped.cancelAndJoin()
+        isServerSilent = false
+        requests.clear()
 
-            // When
-            val result = playGenesisOne()
+        // When
+        val result = playGenesisOne()
 
-            // Then
-            assertTrue(result is ChapterAudioResultModel.Ready)
-            assertEquals(listOf(freeUnlock), unlockRepository.unlocks)
-        }
+        // Then
+        assertTrue(result is ChapterAudioResultModel.Ready)
+        assertEquals(listOf("free"), findRequestedUnlocks())
+        assertEquals(listOf(freeUnlock.copy(isKnownByAccount = true)), unlockRepository.unlocks)
+    }
 
     @Test
     fun `GIVEN an unlock given back WHEN a retry plays the chapter THEN it is spent on the account`() = runTest {
@@ -1319,6 +1325,7 @@ internal class ChapterAudioRepositoryImplTest {
                 unlocks = listOf(freeUnlock),
             )
             playGenesisOne()
+            repository.markPlayed(genesisOne)
 
             // When
             val result = repository.loadChapterAudio(
