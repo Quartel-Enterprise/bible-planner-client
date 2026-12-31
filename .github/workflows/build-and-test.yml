@@ -241,9 +241,10 @@ jobs:
         run: ./gradlew :androidApp:assembleRelease
 
       # They run in this job, the only one with the placeholder google-services.json, and check that every route has a
-      # native Android screen and that the download notifications follow the app's language. A step of its own, after
-      # R8, to keep the memory down: the notification tests run under Robolectric. They run on debug, the only variant
-      # AGP creates unit tests for by default (testBuildType).
+      # native Android screen, that the download notifications follow the app's language and that the baseline profile
+      # names no app class that moved or is gone (docs/performance.md). A step of its own, after R8, to keep the memory
+      # down: the notification tests run under Robolectric. They run on debug, the only variant AGP creates unit tests
+      # for by default (testBuildType).
       - name: Run the Android app's unit tests
         run: ./gradlew :androidApp:testDebugUnitTest
 

@@ -276,3 +276,12 @@ dependencies {
 tasks.withType<KotlinJvmCompile>().configureEach {
     compilerOptions.jvmTarget.set(JvmTarget.fromTarget(libs.versions.jvmTarget.get()))
 }
+
+// Why: BaselineProfileClassesTest reads the committed profile, which is no input of the unit tests by itself. Without
+// this, a change to the profile alone would leave them up to date, or bring their last result from the build cache.
+tasks.withType<Test>().configureEach {
+    inputs
+        .dir("src/main/generated/baselineProfiles")
+        .withPropertyName("baselineProfiles")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
