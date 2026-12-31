@@ -7,7 +7,7 @@ import androidx.compose.runtime.Immutable
  * there and are no animation. isUnreadable tells them apart, since only the second one will never draw its finale.
  */
 @Immutable
-class DeviceCover internal constructor(
+data class DeviceCover(
     val compositions: CoverCompositions?,
     val isUnreadable: Boolean,
 )
