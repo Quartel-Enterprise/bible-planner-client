@@ -71,6 +71,7 @@ internal class SubscriptionMapper {
         plan = state.planType,
         purchaseDate = state.purchaseDate?.date,
         expirationDate = state.expirationDate?.date,
+        isEndless = state.isEndless,
         willRenew = state.willRenew,
         store = state.store,
         management = state.management,

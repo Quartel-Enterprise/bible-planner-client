@@ -304,8 +304,8 @@ public sealed class ContractTests
             ReaderEvents.ReachStart,
             ReaderEvents.ReachEnd,
             ReaderEvents.FinishFocus,
-            ReaderEvents.ClickVerse("GEN", 2, 4),
-            ReaderEvents.ClickWord("GEN", 2, new WordPosition(4, 3)),
+            ReaderEvents.ClickVerse("GEN", 2, 4, VersePick.TOGGLE),
+            ReaderEvents.ClickWord("GEN", 2, new WordPosition(4, 3), pick: null),
             ReaderEvents.HoldWord("GEN", 2, new WordPosition(4, 3)),
             ReaderEvents.DragPhrase("GEN", 2, new WordPosition(4, 3), new WordPosition(5, 7)),
             ReaderEvents.OpenNote("GEN", 2, 4),
@@ -696,7 +696,7 @@ public sealed class ContractTests
     [Fact]
     public void Writes_the_study_events_the_bridge_reads()
     {
-        AssertWrites("day-study-card-events.jsonl", StudyEvents.Open);
+        AssertWrites("day-study-card-events.jsonl", StudyEvents.Open, StudyEvents.Seen);
         AssertWrites("day-study-events.jsonl", StudyEvents.Open, StudyEvents.Retry, StudyEvents.Back, StudyEvents.AskAi);
         AssertWrites(
             "chapter-study-events.jsonl",
@@ -868,6 +868,7 @@ public sealed class ContractTests
                 SubscriptionPlan.MONTHLY,
                 new DateOnly(2026, 12, 1),
                 new DateOnly(2027, 1, 1),
+                IsEndless: false,
                 WillRenew: true,
                 SubscriptionStore.WEB,
                 SubscriptionManagement.PORTAL,

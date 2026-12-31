@@ -2,16 +2,19 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using BiblePlanner.App.Verses;
 using BiblePlanner.Client.Reader;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
+using Windows.System;
 
 namespace BiblePlanner.App.Reader;
 
-// The selection: a click takes a verse, a double click a word, and a drag a phrase, which the shared code decides on.
+// The selection: a click takes a verse (with Ctrl one more, with Shift up to it), a double click a word, and a drag a
+// phrase, which the shared code decides on.
 public sealed partial class ReaderPage
 {
     private const double PanelBesideWidth = 900;
@@ -26,6 +29,23 @@ public sealed partial class ReaderPage
     private Press? _press;
     private Tap? _tap;
     private bool _hasDragged;
+    // What the page was last pressed with, for the click of a number, which doesn't say. Null for the keyboard.
+    private PointerDeviceType? _pressedWith;
+
+    private void WatchPresses()
+    {
+        AddHandler(
+            PointerPressedEvent,
+            new PointerEventHandler((_, e) => _pressedWith = e.Pointer.PointerDeviceType),
+            handledEventsToo: true);
+        PreviewKeyDown += (_, _) => _pressedWith = null;
+    }
+
+    private static VersePick? PickOf(PointerDeviceType? device) => ReaderPageModel.PickOf(
+        // A pen holds no keys either.
+        isTouch: device is PointerDeviceType.Touch or PointerDeviceType.Pen,
+        isControlHeld: TextFocus.IsHeld(VirtualKey.Control),
+        isShiftHeld: TextFocus.IsHeld(VirtualKey.Shift));
 
     /// <summary>What stands beside the text, or null for nothing.</summary>
     public void ShowPanel(FrameworkElement? panel)
@@ -85,7 +105,7 @@ public sealed partial class ReaderPage
         _tap = null;
         if (FindWord(block, e.GetPosition(block)) is not var (chapter, position)) return;
         _tap = new Tap(chapter, position, Stopwatch.GetTimestamp());
-        await Model.ClickWordAsync(chapter, position);
+        await Model.ClickWordAsync(chapter, position, PickOf(e.PointerDeviceType));
     }
 
     // On the word of the first click, wherever the text went meanwhile.
@@ -110,7 +130,13 @@ public sealed partial class ReaderPage
         {
             if (change.PropertyName == nameof(verse.Name)) ShowName();
         };
-        number.Click += async (_, _) => await Model.ClickVerseAsync(verse.Chapter, verse.Number);
+        number.Click += async (_, _) =>
+        {
+            var pick = PickOf(_pressedWith);
+            // Spent: a click no press came before (Narrator's, say) is no finger's.
+            _pressedWith = null;
+            await Model.ClickVerseAsync(verse.Chapter, verse.Number, pick);
+        };
     }
 
     private async void OnNoteClick(object sender, RoutedEventArgs e)
@@ -123,7 +149,7 @@ public sealed partial class ReaderPage
         _hasDragged = false;
         var block = (RichTextBlock)sender;
         // A finger scrolls the text instead.
-        if (e.Pointer.PointerDeviceType != Microsoft.UI.Input.PointerDeviceType.Mouse) return;
+        if (e.Pointer.PointerDeviceType != PointerDeviceType.Mouse) return;
         var point = e.GetCurrentPoint(block);
         if (!point.Properties.IsLeftButtonPressed) return;
         _press = FindWord(block, point.Position) is var (chapter, position)

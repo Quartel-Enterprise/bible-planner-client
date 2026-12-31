@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.accountdetails.presentation.viewmodel
 
+import com.quare.bibleplanner.core.date.RelativeTime
 import com.quare.bibleplanner.core.devices.domain.model.DeviceFormFactor
 import com.quare.bibleplanner.core.devices.domain.model.DeviceModel
 import com.quare.bibleplanner.core.model.NavigationCommand
@@ -100,6 +101,34 @@ internal class AccountDetailsViewModelTest {
             assertEquals(LoginMethod.APPLE, accountInfo?.loginMethod)
             val devices = assertIs<Loadable.Loaded<List<DeviceUiModel>>>(state.devices).value
             assertEquals(1, devices.size)
+        }
+
+    @Test
+    fun `GIVEN this device last seen days ago WHEN observing THEN only this one is active now`() =
+        runTest(testDispatcher) {
+            // Given
+            userFlow.value = user(provider = "apple")
+            devicesFlow.value = listOf(
+                device(
+                    id = "row-1",
+                    isCurrent = true,
+                ),
+                device(
+                    id = "row-2",
+                    isCurrent = false,
+                ),
+            )
+
+            // When
+            val states = collectStates()
+            runCurrent()
+
+            // Then
+            val devices = assertIs<Loadable.Loaded<List<DeviceUiModel>>>(states.last().devices).value
+            assertEquals(
+                expected = listOf(true, false),
+                actual = devices.map { device -> device.lastActive == RelativeTime.JustNow },
+            )
         }
 
     @Test

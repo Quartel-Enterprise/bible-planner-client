@@ -27,6 +27,24 @@ sealed interface ReadPhraseUiEvent : ReadUiEvent {
         )
     }
 
+    /*
+     * Why: OnVerseTextClick for a click that says what becomes of the selection (see OnVersePick). It leaves an open
+     * phrase for the verse, unless it asks for a range: then it takes the phrase up to the word.
+     */
+    data class OnVerseTextPick(
+        val chapter: ChapterRef,
+        val position: VersePosition,
+        val pick: VersePick,
+    ) : ReadPhraseUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            setOf(
+                AnalyticsEventNames.VERSE_SELECTION_TOGGLED,
+                AnalyticsEventNames.PHRASE_SELECTED,
+                AnalyticsEventNames.PHRASE_EXTENDED,
+            ),
+        )
+    }
+
     // Why: a tap around the verses (the chapter's header, a heading, the margins), which only ends an open phrase.
     data object OnOutsideTextClick : ReadPhraseUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(

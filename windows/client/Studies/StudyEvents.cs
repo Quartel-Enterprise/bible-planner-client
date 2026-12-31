@@ -6,6 +6,9 @@ public static class StudyEvents
     /// <summary>Opens the day's study that exists, or generates it.</summary>
     public static readonly object Open = new { type = "open" };
 
+    /// <summary>The day's page showed that its study is ready.</summary>
+    public static readonly object Seen = new { type = "seen" };
+
     /// <summary>Generates the chapter's study.</summary>
     public static readonly object Generate = new { type = "generate" };
 

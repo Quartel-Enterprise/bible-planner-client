@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.di
 
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.books.util.getReadingLabel
+import com.quare.bibleplanner.core.daystudy.domain.coordinator.DayStudyGenerationCoordinator
 import com.quare.bibleplanner.core.daystudy.domain.usecase.GetDayPassagesForDayStudyUseCase
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -26,6 +27,7 @@ import com.quare.bibleplanner.windows.bridge.screen.study.DayStudyEvent
 import com.quare.bibleplanner.windows.bridge.screen.study.DayStudyState
 import com.quare.bibleplanner.windows.bridge.screen.study.StudyMapper
 import com.quare.bibleplanner.windows.bridge.screen.study.StudyNotice
+import com.quare.bibleplanner.windows.bridge.screen.study.dismissReadyNotice
 import com.quare.bibleplanner.windows.bridge.screen.study.follow
 import com.quare.bibleplanner.windows.bridge.screen.study.toDayStudyStarts
 import kotlinx.coroutines.flow.launchIn
@@ -46,6 +48,7 @@ internal fun createDayStudyCardScreen(
     val viewModel = holder.viewModel
     val navigator = koin.get<Navigator>()
     val getDayPassages = koin.get<GetDayPassagesForDayStudyUseCase>()
+    val generationCoordinator = koin.get<DayStudyGenerationCoordinator>()
     getDayPassages(
         weekNumber = route.weekNumber,
         dayNumber = route.dayNumber,
@@ -69,8 +72,10 @@ internal fun createDayStudyCardScreen(
                 }
             }
         },
-        handleEvent = { event ->
-            viewModel.onEvent(mapper.mapCardEvent(json.decodeFromJsonElement(DayStudyCardEvent.serializer(), event)))
+        handleEvent = { payload ->
+            val event = json.decodeFromJsonElement(DayStudyCardEvent.serializer(), payload)
+            if (event == DayStudyCardEvent.Seen) generationCoordinator.dismissReadyNotice(route)
+            mapper.mapCardEventOrNull(event)?.let(viewModel::onEvent)
         },
         clear = holder::clear,
     )

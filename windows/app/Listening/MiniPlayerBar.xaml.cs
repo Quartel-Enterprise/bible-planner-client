@@ -11,11 +11,7 @@ public sealed partial class MiniPlayerBar : UserControl
 {
     public MiniPlayerBar()
     {
-        // Before the bar's own bindings hide it, or the focus would already be out of it.
-        Model.PropertyChanged += (_, change) =>
-        {
-            if (change.PropertyName == nameof(Model.IsShown) && !Model.IsShown && FocusWithin.Find(this) is not null) FocusLost?.Invoke();
-        };
+        FocusWithin.WatchHiding(this, Model, () => FocusLost?.Invoke());
         InitializeComponent();
     }
 

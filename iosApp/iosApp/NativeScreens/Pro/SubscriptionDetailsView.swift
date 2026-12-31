@@ -159,6 +159,9 @@ struct SubscriptionDetailsView: View {
                     .foregroundStyle(canceled ? Color.red : Color.accentColor)
                     .background(Capsule().fill((canceled ? Color.red : Color.accentColor).opacity(0.12)))
             }
+            if loaded.isEndless {
+                LabeledContent(strings.text("subscription_validity"), value: strings.text("subscription_no_end_date"))
+            }
             if let expiration = loaded.expirationDate {
                 LabeledContent(
                     strings.text(

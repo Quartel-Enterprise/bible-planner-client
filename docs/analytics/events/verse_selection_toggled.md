@@ -8,15 +8,17 @@ Counts taps on a verse in the reader, which is how the selection that drives eve
 
 The user taps a verse row. Selecting a verse in a different chapter (vertical reading keeps two on screen) replaces the selection rather than extending it.
 
+On Windows a click replaces the selection with the clicked verse, Ctrl and a click adds to it, and Shift and a click takes it up to that verse; each fires it once.
+
 ## Trigger source
 
-`feature/read/.../presentation/selection/ReadSelectionHandler.kt` — `ReadUiEvent.OnVerseClick`, and `ReadPhraseUiEvent.OnVerseTextClick` when no phrase is open and the tapped word has no highlight to select again
+`feature/read/.../presentation/selection/ReadSelectionHandler.kt` — `ReadUiEvent.OnVerseClick`, and `ReadPhraseUiEvent.OnVerseTextClick` when no phrase is open and the tapped word has no highlight to select again. On Windows, `ReadUiEvent.OnVersePick` and `ReadPhraseUiEvent.OnVerseTextPick`, when they select verses
 
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `is_selected` | string | `"true"` | Whether the tap added the verse to the selection or removed it |
+| `is_selected` | string | `"true"` | Whether the tap left the verse in the selection or removed it |
 | `verse_count` | integer | 3 | How many verses the selection covered |
 
 ## Notes

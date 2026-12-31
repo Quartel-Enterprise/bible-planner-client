@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class ChapterDataDto(
+internal data class ChapterDataDto(
     @SerialName("number") val number: Int,
     @SerialName("verses") val verses: Int,
 )

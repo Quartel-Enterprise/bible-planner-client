@@ -15,7 +15,16 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <FontIcon FontSize="18" Glyph="{x:Bind local:AccountDetailsPage.DeviceGlyph(FormFactor), Mode=OneWay}" />
+                <FontIcon
+                    FontSize="18"
+                    Glyph="{x:Bind local:AccountDetailsPage.DeviceGlyph(FormFactor), Mode=OneWay}"
+                    Visibility="{x:Bind local:AccountDetailsPage.WhenGlyph(FormFactor), Mode=OneWay}" />
+                <app:DrawnIcon
+                    x:Name="WatchPicture"
+                    Width="18"
+                    Height="18"
+                    x:Load="{x:Bind local:AccountDetailsPage.IsDrawn(FormFactor), Mode=OneWay}"
+                    Drawing="Watch" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextWrapping="Wrap" />
                     <TextBlock

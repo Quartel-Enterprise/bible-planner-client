@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { AddressHistory } from '@/features/episode-link/link'
+import type { AddressHistory } from '@/lib/addressHistory'
 import { takeTestAccount } from './testAccount'
 
 class FakeHistory implements AddressHistory {

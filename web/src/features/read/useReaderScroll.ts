@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 
+import { readerWideQuery } from '@/lib/readerFonts'
 import { verseElementId } from './format'
 import type { ReadVerseFocus } from './model'
-import { readerWideQuery } from './readerFonts'
 
 /*
  * The reader's scrolling: which chapter is at the top of the text, the ends of vertical reading, and the verses a link

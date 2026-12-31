@@ -7,7 +7,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "shared": "cd .. && ./gradlew :shared:jsBrowserProductionLibraryDistribution",
+    "shared": "cd .. && ./gradlew :webBridge:jsBrowserProductionLibraryDistribution",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
@@ -18,7 +18,7 @@
   "dependencies": {
     "@js-joda/core": "6.3.2",
     "@sqlite.org/sqlite-wasm": "3.55.0-build1",
-    "bibleplanner-shared": "file:../shared/build/dist/js/productionLibrary",
+    "bibleplanner-shared": "file:../webBridge/build/dist/js/productionLibrary",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "firebase": "^13.5.1",

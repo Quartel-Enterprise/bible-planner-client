@@ -101,7 +101,7 @@ public sealed class StudyModelTests
         Assert.Equal("You have used your 3 free analyses", _card.Study.Subtitle);
 
         _card.Update(new DayStudyCardState(Free with { IsPro = true, RemainingFree = null }, null, false));
-        Assert.Equal(("PRO", "Generate"), (_card.Study.Badge, _card.Button));
+        Assert.Equal(("", "Generate"), (_card.Study.Badge, _card.Button));
         Assert.Equal("Generate an overview of this day's passages", _card.Study.Subtitle);
 
         _card.Update(new DayStudyCardState(new StudyOfferState(StudyOfferKind.Unknown, true, null, null), null, false));
@@ -122,6 +122,45 @@ public sealed class StudyModelTests
             ("Generating your study…", "Summarizing each chapter", "View"),
             (_card.Study.Title, _card.Study.Subtitle, _card.Button));
         Assert.Equal(["""{"type":"open"}"""], _shared.Sent);
+    }
+
+    [Fact]
+    public void Tells_once_that_the_person_saw_the_study_of_the_day_ready()
+    {
+        _card.ShowInView(true);
+        _card.Update(new DayStudyCardState(Free, 3, false));
+        Assert.Empty(_shared.Sent);
+
+        _card.Update(new DayStudyCardState(Existing, null, false));
+        _card.Update(new DayStudyCardState(Existing, null, true));
+        _card.ShowInView(false);
+        _card.ShowInView(true);
+
+        Assert.Equal(["""{"type":"seen"}"""], _shared.Sent);
+    }
+
+    [Fact]
+    public void Waits_for_the_day_to_be_in_view_to_tell_that_its_study_was_seen()
+    {
+        _card.Update(new DayStudyCardState(Existing, null, false));
+        _card.ShowInView(false);
+        Assert.Empty(_shared.Sent);
+
+        _card.ShowInView(true);
+
+        Assert.Equal(["""{"type":"seen"}"""], _shared.Sent);
+    }
+
+    [Fact]
+    public void Tells_again_of_a_study_generated_once_more()
+    {
+        _card.ShowInView(true);
+        _card.Update(new DayStudyCardState(Existing, null, false));
+
+        _card.Update(new DayStudyCardState(Existing, 0, false));
+        _card.Update(new DayStudyCardState(Existing, null, false));
+
+        Assert.Equal(["""{"type":"seen"}""", """{"type":"seen"}"""], _shared.Sent);
     }
 
     [Fact]

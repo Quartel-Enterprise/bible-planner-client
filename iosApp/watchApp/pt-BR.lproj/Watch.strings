@@ -27,6 +27,8 @@
 "face_caught_up" = "Você está em dia";
 "face_ahead" = "Você está adiantado";
 "connect" = "Conectar";
+"test_account_free" = "Teste: Free";
+"test_account_pro" = "Teste: Pro";
 "connect_note" = "O relógio usa a conta do Bible Planner do iPhone.";
 "connecting" = "Pegando a conta no iPhone…";
 "getting_code" = "Gerando um código…";
@@ -142,7 +144,7 @@
 "chapter_title" = "%1$@ %2$ld";
 "bible_version" = "Versão da Bíblia";
 "versions_sync_title" = "Sincronizar entre dispositivos";
-"versions_sync_on" = "Em todos os aparelhos";
+"versions_sync_on" = "Em todos os dispositivos";
 "versions_sync_off" = "Só neste relógio";
 "versions_no_connection_note" = "Conecte-se à internet para ver as versões da Bíblia.";
 "versions_failed_title" = "Não foi possível carregar as versões";

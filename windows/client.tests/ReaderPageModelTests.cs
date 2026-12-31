@@ -95,6 +95,16 @@ public sealed class ReaderPageModelTests
         Assert.Equal("Study this chapter, 1 free", _model.StudyName);
     }
 
+    [Theory]
+    [InlineData(false, false, false, VersePick.ONLY)]
+    [InlineData(false, true, false, VersePick.TOGGLE)]
+    [InlineData(false, false, true, VersePick.RANGE)]
+    [InlineData(false, true, true, VersePick.RANGE)]
+    [InlineData(true, false, false, null)]
+    [InlineData(true, true, true, null)]
+    public void Picks_verses_by_the_keys_held_except_with_a_finger(bool isTouch, bool isControlHeld, bool isShiftHeld, VersePick? pick) =>
+        Assert.Equal(pick, ReaderPageModel.PickOf(isTouch, isControlHeld, isShiftHeld));
+
     [Fact]
     public void Ends_with_no_chapter_past_the_last_one()
     {

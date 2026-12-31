@@ -33,6 +33,7 @@ import com.quare.bibleplanner.feature.read.presentation.daycompletion.ReadDayCom
 import com.quare.bibleplanner.feature.read.presentation.download.ReadVersionDownloader
 import com.quare.bibleplanner.feature.read.presentation.factory.ObserveReadData
 import com.quare.bibleplanner.feature.read.presentation.mapper.ReadUiStateMapper
+import com.quare.bibleplanner.feature.read.presentation.model.ReadChapterUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadPhraseUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
@@ -260,11 +261,8 @@ class ReadViewModel internal constructor(
         }
     }
 
-    private fun isShowingChapter(pending: PendingVerseFocusModel): Boolean =
-        (uiState.value.content as? ReadContentUiState.Success)
-            ?.chapters
-            .orEmpty()
-            .any { it.chapter.bookId == pending.bookId && it.chapter.chapterNumber == pending.chapterNumber }
+    private fun isShowingChapter(pending: PendingVerseFocusModel): Boolean = getLoadedChapters()
+        .any { it.chapter.bookId == pending.bookId && it.chapter.chapterNumber == pending.chapterNumber }
 
     private fun openChapterStudy(event: ReadUiEvent.OnChapterStudyClick) {
         if (isOpeningChapterStudy.value) return
@@ -364,9 +362,16 @@ class ReadViewModel internal constructor(
                 verseNumber = event.verseNumber,
             )
 
+            is ReadUiEvent.OnVersePick -> selectionHandler.pickVerse(
+                chapter = event.chapter,
+                verseNumber = event.verseNumber,
+                pick = event.pick,
+                chapters = getLoadedChapters(),
+            )
+
             is ReadPhraseUiEvent -> selectionHandler.onEvent(
                 event = event,
-                chapters = (uiState.value.content as? ReadContentUiState.Success)?.chapters.orEmpty(),
+                chapters = getLoadedChapters(),
             )
 
             is ReadUiEvent.OnNoteIconClick -> openNote(event)
@@ -405,6 +410,9 @@ class ReadViewModel internal constructor(
             }
         }
     }
+
+    private fun getLoadedChapters(): List<ReadChapterUiModel> =
+        (uiState.value.content as? ReadContentUiState.Success)?.chapters.orEmpty()
 
     private fun showStudyOfVisibleChapter() {
         observe(studyPane.observeChapterToShow(visibleChapter)) { chapter ->

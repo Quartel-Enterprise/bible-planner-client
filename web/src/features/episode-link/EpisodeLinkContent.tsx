@@ -1,8 +1,8 @@
 import { Lock, Unlink } from 'lucide-react'
 
 import { LoadingState } from '@/components/LoadingState'
+import { EpisodesFailed } from '@/components/EpisodesMessage'
 import { Button } from '@/components/ui/button'
-import { EpisodesFailed } from '@/features/episodes/EpisodesStatus'
 import { useMessages } from '@/i18n/I18nProvider'
 
 /** What a share link shows before its player opens: the shapes of JsEpisodeLinkState React draws. */

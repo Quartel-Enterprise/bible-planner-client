@@ -131,6 +131,14 @@ private class StatusRow(
 @Composable
 private fun statusRows(state: SubscriptionDetailsUiState.Loaded): List<StatusRow> = buildList {
     val isGranted = state.management == SubscriptionManagement.GRANTED
+    if (state.isEndless) {
+        add(
+            StatusRow(
+                label = stringResource(R.string.subscription_details_validity),
+                value = stringResource(R.string.subscription_details_no_end_date),
+            ),
+        )
+    }
     state.expirationDate?.let { date ->
         val label = when {
             isGranted -> R.string.subscription_details_valid_until

@@ -121,6 +121,8 @@
 "subscription_granted_banner" = "El equipo de Bible Planner te dio este acceso Pro. Como no hay cargo, no hay plan que cambiar ni suscripción que cancelar.";
 "subscription_since" = "Desde";
 "subscription_valid_until" = "Válido hasta";
+"subscription_validity" = "Vigencia";
+"subscription_no_end_date" = "Sin fecha de finalización";
 "subscription_website_banner" = "Te suscribiste en el sitio web. Cambiar de plan y cancelar se hacen en el portal del suscriptor.";
 "subscription_manage_on_website" = "Gestionar en el sitio web";
 "subscription_google_play_banner" = "Te suscribiste en Google Play. Para cambiar de plan o cancelar, usa Google Play, que también se abre en la web.";

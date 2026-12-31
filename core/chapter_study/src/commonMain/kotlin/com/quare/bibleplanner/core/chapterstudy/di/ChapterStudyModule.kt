@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.chapterstudy.di
 
+import com.quare.bibleplanner.core.backgroundwork.domain.IsChapterStudyGenerating
 import com.quare.bibleplanner.core.chapterstudy.data.datasource.ChapterStudyLocalDataSource
 import com.quare.bibleplanner.core.chapterstudy.data.datasource.ChapterStudyRemoteDataSource
 import com.quare.bibleplanner.core.chapterstudy.data.datasource.ChapterStudyRemoteDataSourceImpl
@@ -33,6 +34,7 @@ import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.FindCachedCh
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.GenerateChapterStudyUseCase
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.GetChapterStudyAccessUseCase
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.GetChapterStudyQuotaUseCase
+import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.IsChapterStudyGeneratingUseCase
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.ObserveChapterStudyBadgeUseCase
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.ObserveStudyPaneOpenUseCase
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.PrefetchChapterStudyStatusUseCase
@@ -72,4 +74,5 @@ val chapterStudyModule = module {
     factoryOf(::ObserveStudyPaneOpenUseCase).bind<ObserveStudyPaneOpen>()
     factoryOf(::SetStudyPaneOpenUseCase).bind<SetStudyPaneOpen>()
     factoryOf(::ClearChapterStudyLocalDataUseCase).bind<ClearChapterStudyLocalData>()
+    factoryOf(::IsChapterStudyGeneratingUseCase).bind<IsChapterStudyGenerating>()
 }

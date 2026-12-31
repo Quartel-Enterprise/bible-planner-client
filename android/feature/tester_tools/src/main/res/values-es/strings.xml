@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tester_tools_title">Depuración</string>
+    <string name="tester_tools_description">Solo en compilaciones de depuración. Lo que hagas aquí cambia los datos reales de la cuenta de prueba en el servidor.</string>
+    <string name="tester_tools_account_free">Cuenta de prueba: Gratis</string>
+    <string name="tester_tools_account_pro">Cuenta de prueba: Pro</string>
+    <string name="tester_tools_account_switch_note">Para cambiar de cuenta, cierra sesión y elige la otra cuenta de prueba en la pantalla de inicio de sesión.</string>
+    <string name="tester_tools_account_pro_note">Las cuotas gratis no se aplican a una cuenta Pro. Entra en la cuenta de prueba Gratis para probarlas.</string>
+    <string name="tester_tools_quota_day_study">Estudio del día</string>
+    <string name="tester_tools_quota_chapter_study">Estudio de capítulo</string>
+    <string name="tester_tools_quota_chapter_listening">Escuchar capítulo</string>
+    <string name="tester_tools_quota_chat">Chat con IA</string>
+    <string name="tester_tools_quota_rewarded_study">Estudios por anuncio</string>
+    <string name="tester_tools_usage">%1$d de %2$d usados</string>
+    <string name="tester_tools_usage_spent">%1$d de %2$d usados, agotada</string>
+    <string name="tester_tools_unlimited_on_pro">Ilimitado en Pro</string>
+    <string name="tester_tools_reset">Restablecer</string>
+    <string name="tester_tools_exhaust">Agotar</string>
+    <string name="tester_tools_reset_description">Restablecer %1$s</string>
+    <string name="tester_tools_exhaust_description">Agotar %1$s</string>
+    <string name="tester_tools_reset_all">Restablecer todas las cuotas</string>
+    <string name="tester_tools_loading">Cargando cuotas</string>
+    <string name="tester_tools_retry">Reintentar</string>
+    <string name="tester_tools_not_a_test_account">Esta cuenta no es una cuenta de prueba. Cierra sesión y entra en una de ellas en la pantalla de inicio de sesión.</string>
+    <string name="tester_tools_failed">No se pudieron cargar las cuotas.</string>
+    <string name="tester_tools_offline">Sin conexión. Estas acciones necesitan internet.</string>
+    <string name="tester_tools_no_quotas">No hay cuotas que mostrar.</string>
+    <string name="tester_tools_message_reset">Cuota restablecida</string>
+    <string name="tester_tools_message_exhausted">Cuota agotada</string>
+    <string name="tester_tools_message_all_reset">Todas las cuotas restablecidas</string>
+    <string name="tester_tools_message_failed">No funcionó. Inténtalo de nuevo.</string>
+</resources>

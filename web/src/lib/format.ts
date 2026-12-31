@@ -1,4 +1,4 @@
-import type { Locale } from '@/i18n/messages'
+import { isLocale, type Locale } from '@/i18n/messages'
 
 /** Book names by BookId name ("GEN"), from the shared resources. */
 export type BookNames = ReadonlyMap<string, string>
@@ -11,6 +11,22 @@ export function bookName(bookId: string, bookNames: BookNames): string {
   return bookNames.get(bookId) ?? bookId
 }
 
+/** A stretch of a day's reading: a book and, unless it is the whole book, its chapters ("1-3"). */
+export interface Passage {
+  readonly bookId: string
+  readonly chapterRanges: string | null | undefined
+}
+
+/** The passages of a day, such as "Genesis 1-3, Psalms 1", as every UI writes them. */
+export function readingLabel(passages: readonly Passage[], bookNames: BookNames): string {
+  return passages
+    .map((passage) => {
+      const name = bookName(passage.bookId, bookNames)
+      return passage.chapterRanges ? `${name} ${passage.chapterRanges}` : name
+    })
+    .join(', ')
+}
+
 /** A passage's reference as the other UIs write it ("John 3:16-17"), or its chapter's ("John 3") without verses. */
 export function verseReference(
   bookId: string,
@@ -20,6 +36,14 @@ export function verseReference(
 ): string {
   const reference = `${bookName(bookId, bookNames)} ${String(chapterNumber)}`
   return verses ? `${reference}:${verses}` : reference
+}
+
+/**
+ * A language's name by the locale tag a presenter gives, as the app language sheet names it; an unknown tag (a language
+ * Kotlin adds later) shows as itself.
+ */
+export function languageName(language: string, languageNames: Readonly<Record<Locale, string>>): string {
+  return isLocale(language) ? languageNames[language] : language
 }
 
 /** The text of a key a presenter gives, or the key itself for one this app doesn't know yet. */

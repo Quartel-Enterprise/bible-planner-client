@@ -2,7 +2,7 @@ package com.quare.bibleplanner.windows.bridge.di
 
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
-import com.quare.bibleplanner.navigation.hostJvmBackStack
+import com.quare.bibleplanner.navigation.hostBridgeBackStack
 import com.quare.bibleplanner.windows.bridge.screen.BridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.ViewModelBridgeScreen
 import com.quare.bibleplanner.windows.bridge.screen.navigation.HandleNavigationEvent
@@ -22,7 +22,7 @@ internal fun createNavigationScreen(
 ): BridgeScreen {
     val backStack = koin.get<AppBackStack>()
     val scope = MainScope()
-    scope.hostJvmBackStack(
+    scope.hostBridgeBackStack(
         backStack = backStack,
         navigator = koin.get(),
         trackDestination = koin.get(),

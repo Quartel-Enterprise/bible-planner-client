@@ -237,6 +237,22 @@ test("a change to the Windows app doesn't hide one to a module's build script", 
   assert.deepEqual(reach(["windows/bridge/build.gradle.kts", "feature/login/build.gradle.kts"]), NO_CORE);
 });
 
+test("the web app and its bridge, build script included, ask for no Mac", () => {
+  const changed = ["webBridge/build.gradle.kts", "webBridge/src/jsMain/kotlin/MainPresenter.kt", "web/src/App.tsx"];
+
+  assert.deepEqual(reach(changed), NOTHING);
+});
+
+test("a change to the web app's bridge doesn't hide one to a module's build script", () => {
+  assert.deepEqual(reach(["webBridge/build.gradle.kts", "feature/login/build.gradle.kts"]), NO_CORE);
+});
+
+test("a presenter moved from the web app's bridge into :shared reaches the Apple apps", () => {
+  const moved = reachByMoving("webBridge/src/jsMain/kotlin/Host.kt", "shared/src/commonMain/kotlin/Host.kt");
+
+  assert.deepEqual(moved, NO_CORE);
+});
+
 test("Markdown inside a module asks for no Mac", () => {
   assert.deepEqual(reach(["core/image/README.md"]), NOTHING);
 });

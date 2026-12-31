@@ -1,6 +1,8 @@
 /* Strings of the SwiftUI login sheet, the login warning and the login sync nudge. */
 
 "continue_with_google" = "Continue with Google";
+"test_account_free" = "Test account: Free";
+"test_account_pro" = "Test account: Pro";
 "not_now" = "Not now";
 "error_try_again_later" = "Something went wrong. Please try again later.";
 "error_connection" = "Connection timed out. Check your internet and try again.";

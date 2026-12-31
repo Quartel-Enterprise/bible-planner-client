@@ -78,6 +78,17 @@ sealed interface ReadUiEvent : UiEvent {
         )
     }
 
+    // Why: a click that says what becomes of the verses already selected, which OnVerseClick, a tap, always adds to.
+    data class OnVersePick(
+        val chapter: ChapterRef,
+        val verseNumber: Int,
+        val pick: VersePick,
+    ) : ReadUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.VERSE_SELECTION_TOGGLED,
+        )
+    }
+
     data class OnNoteIconClick(
         val chapter: ChapterRef,
         val noteMark: VerseNoteMarkUiModel,

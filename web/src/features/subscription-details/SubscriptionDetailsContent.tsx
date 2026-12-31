@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { LoadingState } from '@/components/LoadingState'
 import { SheetDialog } from '@/components/SheetDialog'
 import { Button } from '@/components/ui/button'
-import { AccountAlertDialog } from '@/features/account/AccountAlertDialog'
+import { AccountAlertDialog } from '@/components/account/AccountAlertDialog'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import type { SubscriptionDetailsMessages } from '@/i18n/messages'
 import { formatLocalDateTime } from '@/lib/format'
@@ -44,6 +44,7 @@ function StatusCard({ state, strings }: Omit<SectionProps, 'events'>) {
   const store = keyedLookup(strings.stores, state.store, null)
   const expirationLabel = isGranted ? strings.validUntil : isCanceled(state) ? strings.proUntil : strings.renews
   const rows: [string, string][] = []
+  if (state.isEndless) rows.push([strings.validity, strings.noEndDate])
   if (expiration) rows.push([expirationLabel, expiration])
   if (state.pendingTargetPlan) {
     rows.push([strings.pendingRowLabel(pendingDate), planName(strings, state.pendingTargetPlan)])

@@ -1,6 +1,7 @@
 package com.quare.bibleplanner
 
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
+import com.quare.bibleplanner.core.devsignin.di.appleDevSignInModule
 import com.quare.bibleplanner.core.provider.analytics.SilentAnalyticsService
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
 import com.quare.bibleplanner.core.provider.appcheck.domain.service.AppCheckTokenProvider
@@ -55,6 +56,7 @@ fun initializeKoinForMacos(
             appleAppLanguageModule,
             appleLanguageProviderModule,
             appleLoginModule,
+            appleDevSignInModule,
             languageProviderModule,
             createAppleReviewModule(reviewRequester),
             module {

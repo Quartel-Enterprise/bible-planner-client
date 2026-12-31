@@ -21,4 +21,5 @@ The user taps Connect, Connect again, Use a code, New code or Try again on the w
 ## Notes
 
 - Every attempt logs one, so a user who retries logs several.
+- Try again after a failed test sign-in (a debug build's test accounts on Connect) repeats that sign-in and logs none.
 - Related: [watch_link_finished](watch_link_finished.md), [watch_link_dismissed](watch_link_dismissed.md). The phone's side of it is [watch_connected](watch_connected.md).

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { AddressHistory } from '@/lib/addressHistory'
 import {
   clearPendingLink,
   parseAddress,
@@ -7,7 +8,6 @@ import {
   readPendingLink,
   sessionLinkStorage,
   takeAddressLink,
-  type AddressHistory,
   type LinkStorage,
 } from './link'
 

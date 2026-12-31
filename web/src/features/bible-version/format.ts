@@ -1,4 +1,4 @@
-import { isLocale, type BibleVersionMessages, type Locale } from '@/i18n/messages'
+import type { BibleVersionMessages } from '@/i18n/messages'
 import type { BibleVersion } from './model'
 
 const BYTES_IN_MEGABYTE = 1_000_000
@@ -34,14 +34,6 @@ export function statusText(version: BibleVersion, strings: BibleVersionMessages)
     default:
       return version.sizeInBytes == null ? strings.tapToDownload : megabytesText(version.sizeInBytes, strings)
   }
-}
-
-/**
- * A language group's title, by the locale tag BibleVersionPresenter gives, as the app language sheet names it; an
- * unknown tag (a language Kotlin adds later) shows as itself.
- */
-export function languageName(language: string, languageNames: Readonly<Record<Locale, string>>): string {
-  return isLocale(language) ? languageNames[language] : language
 }
 
 /** The chip's letters, the first three of the version's id, as the apps show them. */

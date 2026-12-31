@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "In Connected devices, the device you are using now always says \"Active now\".",
+        "pt": "Em Dispositivos conectados, o dispositivo que você está usando agora sempre diz \"Ativo agora\".",
+        "es": "En Dispositivos conectados, el dispositivo que estás usando ahora siempre dice \"Activo ahora\"."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "A Pro access granted for life now says that it has no end date, instead of a date centuries from now.",
+        "pt": "Um acesso Pro concedido para sempre agora diz que não tem data para acabar, em vez de mostrar uma data daqui a séculos.",
+        "es": "Un acceso Pro otorgado de por vida ahora dice que no tiene fecha de finalización, en lugar de mostrar una fecha dentro de siglos."
+      }
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.feature.releasenotes.domain.repository.ReleaseNotesRepository
 import com.quare.bibleplanner.feature.releasenotes.domain.usecase.RefreshReleaseNotes
 
-class RefreshReleaseNotesUseCase(
+internal class RefreshReleaseNotesUseCase(
     private val releaseNotesRepository: ReleaseNotesRepository,
 ) : RefreshReleaseNotes {
     override suspend fun invoke(): Result<Unit> = releaseNotesRepository

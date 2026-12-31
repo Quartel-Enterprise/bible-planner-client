@@ -88,9 +88,11 @@ if wanted web; then
     echo "Capturing the web"
     # Why: only a library built with the flag has the seed (startStoreScreenshots); the deployed one refuses it. Its
     # bundle goes to a folder of its own, so web/dist never holds a seeded build.
-    "$ROOT/gradlew" -p "$ROOT" :shared:jsBrowserProductionLibraryDistribution -Pbibleplanner.storeScreenshots=true -q
-    # Why: package.json takes the library from its folder, so a fresh checkout installs after building it.
-    [ -d "$ROOT/web/node_modules" ] || npm --prefix "$ROOT/web" ci
+    "$ROOT/gradlew" -p "$ROOT" :webBridge:jsBrowserProductionLibraryDistribution -Pbibleplanner.storeScreenshots=true -q
+    # Why: package.json takes the library from its folder, so a fresh checkout installs after building it, and so does
+    # one whose link still points at the folder :shared built it in.
+    [ "$(cd -P "$ROOT/web/node_modules/bibleplanner-shared" 2> /dev/null && pwd -P)" = "$(cd -P "$ROOT/webBridge/build/dist/js/productionLibrary" && pwd -P)" ] \
+        || npm --prefix "$ROOT/web" ci
     (cd "$ROOT/web" && npx vite build --outDir "$WEB_DIST" --emptyOutDir --logLevel warn)
     port="$(node -e 'const s = require("net").createServer().listen(0, () => { console.log(s.address().port); s.close() })')"
     log="$CAPTURES/vite.log"
@@ -116,7 +118,7 @@ if wanted web; then
     # Why: web/package.json links the library from that build folder, so a later `npm run build` or `npm run dev`
     # would otherwise bundle the seeded one.
     echo "Building the shared library again without the seed"
-    "$ROOT/gradlew" -p "$ROOT" :shared:jsBrowserProductionLibraryDistribution -q
+    "$ROOT/gradlew" -p "$ROOT" :webBridge:jsBrowserProductionLibraryDistribution -q
 fi
 
 for theme in dark light; do

@@ -1,7 +1,7 @@
 import { ArrowUpRight, Clock, Hourglass, LoaderCircle, RefreshCw, WifiOff } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { displayFont, readerFontFamily } from '@/features/read/readerFonts'
+import { displayFont, readerFontFamily } from '@/lib/readerFonts'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
 import type { ChatQuote } from './model'

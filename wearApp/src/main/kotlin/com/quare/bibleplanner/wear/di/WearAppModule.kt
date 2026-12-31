@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.wear.di
 
 import com.quare.bibleplanner.core.chapterlistening.data.service.ListeningServiceExtension
+import com.quare.bibleplanner.core.devsignin.domain.provider.DevSignInSecretProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.room.db.getDatabaseBuilder
@@ -10,6 +11,7 @@ import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watch.domain.usecase.RequestPhoneApproval
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleStaleWatchSync
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
+import com.quare.bibleplanner.wear.R
 import com.quare.bibleplanner.wear.audio.KeepWearAwake
 import com.quare.bibleplanner.wear.audio.WearAudioOutput
 import com.quare.bibleplanner.wear.connect.WearConnectViewModel
@@ -42,6 +44,14 @@ internal val wearAppModule: Module = module {
     single<OpenOnPhone> { OpenOnWearPhone(androidContext()) }
     single<WatchAudioOutput> { WearAudioOutput(androidContext()) }
     single<KeepWatchAwake> { KeepWearAwake(androidContext()) }
+    /*
+     * Why: the secret is a string resource only the debug build type fills, so a shipped build offers no test account.
+     * Over devSignInModule's provider, which gives none: this module comes after it in wearModules.
+     */
+    factory<DevSignInSecretProvider> {
+        val context = androidContext()
+        DevSignInSecretProvider { context.getString(R.string.dev_sign_in_secret) }
+    }
     viewModel { WearConnectViewModel { scope -> get { parametersOf(scope) } } }
     single<ListeningServiceExtension> { WearListeningServiceExtension(androidContext()) }
     viewModel { WearNowPlayingViewModel { scope -> get { parametersOf(scope) } } }

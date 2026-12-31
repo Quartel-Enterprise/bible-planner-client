@@ -2,7 +2,7 @@ import { ArrowRight, CircleCheck } from 'lucide-react'
 import { useId } from 'react'
 
 import { useMessages } from '@/i18n/I18nProvider'
-import { ReferenceNoticeCard } from '@/features/search/ReferenceNotice'
+import { ReferenceNoticeCard } from '@/components/search/ReferenceNotice'
 import { cn } from '@/lib/utils'
 import type { BookPassage, BookReferenceNotice } from './model'
 

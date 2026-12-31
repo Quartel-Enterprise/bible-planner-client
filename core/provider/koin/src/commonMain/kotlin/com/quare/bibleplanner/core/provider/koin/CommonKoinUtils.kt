@@ -4,7 +4,7 @@ import com.quare.bibleplanner.core.aicontentreport.di.aiContentReportModule
 import com.quare.bibleplanner.core.books.di.booksModule
 import com.quare.bibleplanner.core.chapterlistening.di.chapterListeningModule
 import com.quare.bibleplanner.core.chapterstudy.di.chapterStudyModule
-import com.quare.bibleplanner.core.clear.di.clearModule
+import com.quare.bibleplanner.core.clear.impl.di.clearModule
 import com.quare.bibleplanner.core.datastore.di.dataStoreProviderModule
 import com.quare.bibleplanner.core.date.di.dateModule
 import com.quare.bibleplanner.core.daystudy.di.dayStudyModule
@@ -87,6 +87,7 @@ import com.quare.bibleplanner.feature.studysuggestion.di.featureStudySuggestionM
 import com.quare.bibleplanner.feature.studyunlock.di.featureStudyUnlockModule
 import com.quare.bibleplanner.feature.subscriptiondetails.di.subscriptionDetailsModule
 import com.quare.bibleplanner.feature.syncstatus.di.syncStatusModule
+import com.quare.bibleplanner.feature.testertools.di.testerToolsModule
 import com.quare.bibleplanner.feature.themeselection.di.featureThemeSelectionModule
 import com.quare.bibleplanner.feature.verse.addnote.di.verseNoteModule
 import com.quare.bibleplanner.feature.verse.annotations.di.annotationsModule
@@ -133,6 +134,7 @@ object CommonKoinUtils {
         deleteProgressModule,
         deleteAccountModule,
         connectWatchModule,
+        testerToolsModule,
         deleteVersionModule,
         deleteNotesModule,
         addNotesFreeWarningModule,

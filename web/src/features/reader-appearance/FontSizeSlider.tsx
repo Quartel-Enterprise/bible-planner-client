@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
 
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
-import { displayFont, readerFontFamily } from '@/features/read/readerFonts'
+import { displayFont, readerFontFamily } from '@/lib/readerFonts'
 import { useRangeCommit } from '@/lib/useRangeCommit'
 import type { ReaderAppearance, ReaderAppearanceEvents } from './model'
 

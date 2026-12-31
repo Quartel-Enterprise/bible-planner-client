@@ -21,6 +21,7 @@ internal class SubscriptionStateTest {
                 plan = ProPlanType.MONTHLY,
                 purchaseDate = LocalDate.parse("2026-12-01"),
                 expirationDate = LocalDate.parse("2027-01-01"),
+                isEndless = false,
                 willRenew = true,
                 store = PurchaseStore.WEB,
                 management = SubscriptionManagement.PORTAL,

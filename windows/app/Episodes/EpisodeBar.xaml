@@ -41,6 +41,8 @@
             </Button>
             <Button
                 Grid.Column="1"
+                MinWidth="40"
+                MinHeight="{StaticResource ClickableSize}"
                 VerticalAlignment="Center"
                 AutomationProperties.Name="{x:Bind Model.PlayText, Mode=OneWay}"
                 Click="OnPlayClick"

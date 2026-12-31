@@ -14,6 +14,12 @@ interface VerseSelectionRepository {
         verseNumber: Int,
     ): VerseSelection?
 
+    // Why: replaces whatever was selected; the verses are never empty.
+    fun selectVerses(
+        chapter: ChapterRef,
+        verseNumbers: List<Int>,
+    )
+
     // Why: replaces whatever was selected; the fragments are never empty and all belong to one chapter.
     fun selectPhrase(phrase: List<PhraseFragment>)
 

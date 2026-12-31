@@ -1,4 +1,4 @@
-import type { RelativeDate } from '@/features/release-notes/model'
+import type { RelativeDate } from '@/lib/relativeDate'
 
 /*
  * The shapes of the shared library's account details types that the sheet reads (JsAccountDetailsState and the rest of
