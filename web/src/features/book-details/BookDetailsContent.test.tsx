@@ -4,52 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import { BookDetailsContent } from './BookDetailsContent'
-import type { BookDetailsEvents, BookDetailsState } from './model'
+import type { BookDetailsState } from './model'
+import { aState, fakeEvents } from './testData'
 
 afterEach(() => {
   vi.restoreAllMocks()
 })
-
-function fakeEvents() {
-  return {
-    handleBack: vi.fn<() => void>(),
-    handleToggleFavorite: vi.fn<() => void>(),
-    handleToggleSynopsis: vi.fn<() => void>(),
-    handleToggleAllChapters: vi.fn<() => void>(),
-    handleUnmarkAllConfirm: vi.fn<() => void>(),
-    handleUnmarkAllDismiss: vi.fn<() => void>(),
-    handleChapterClick: vi.fn<(chapterNumber: number) => void>(),
-    handleCoverPassageClick: vi.fn<(reference: string) => void>(),
-    handleFinaleEnd: vi.fn<() => void>(),
-    handleCoverClick: vi.fn<() => void>(),
-  } satisfies BookDetailsEvents
-}
-
-function aState(overrides: Partial<BookDetailsState> = {}): BookDetailsState {
-  return {
-    bookId: 'RUT',
-    groupKey: 'history',
-    chapters: [
-      { number: 1, isRead: true },
-      { number: 2, isRead: false },
-      { number: 3, isRead: false },
-      { number: 4, isRead: false },
-    ],
-    progress: 0.25,
-    readPercentage: 25,
-    readChaptersCount: 1,
-    totalChaptersCount: 4,
-    areAllChaptersRead: false,
-    isFavorite: false,
-    isSynopsisExpanded: false,
-    isConfirmingUnmarkAll: false,
-    cover: null,
-    areCoverAnimationsEnabled: false,
-    coverPassages: [],
-    isFinalePlaying: false,
-    ...overrides,
-  }
-}
 
 function renderContent(state: BookDetailsState | null, events = fakeEvents()) {
   render(
@@ -58,6 +18,7 @@ function renderContent(state: BookDetailsState | null, events = fakeEvents()) {
       bookName="Ruth"
       groupTitle="History"
       synopsis="Ruth stays with Naomi."
+      coverFiles={null}
       events={events}
     />,
   )
@@ -93,6 +54,7 @@ describe('BookDetailsContent', () => {
         bookName="Ruth"
         groupTitle="History"
         synopsis="Ruth stays with Naomi."
+        coverFiles={null}
         events={fakeEvents()}
         episodes={<p>Series card</p>}
       />,
@@ -246,7 +208,7 @@ describe('BookDetailsContent', () => {
     it('stops asking once the ViewModel does', () => {
       const events = fakeEvents()
       const content = (state: BookDetailsState) => (
-        <BookDetailsContent state={state} bookName="Ruth" groupTitle="History" synopsis="" events={events} />
+        <BookDetailsContent state={state} bookName="Ruth" groupTitle="History" synopsis="" coverFiles={null} events={events} />
       )
       const { rerender } = render(content(aState(asking)))
 
@@ -265,6 +227,7 @@ describe('BookDetailsContent', () => {
             bookName="Ruth"
             groupTitle="History"
             synopsis=""
+            coverFiles={null}
             events={events}
           />
         </ScreenVisibilityContext>,
@@ -289,6 +252,7 @@ describe('BookDetailsContent', () => {
             bookName="Rute"
             groupTitle="Históricos"
             synopsis=""
+            coverFiles={null}
             events={fakeEvents()}
           />
         </I18nProvider>,
@@ -311,7 +275,7 @@ describe('BookDetailsContent', () => {
   it('shows its strings in the provider locale', () => {
     render(
       <I18nProvider locale="pt-BR">
-        <BookDetailsContent state={aState()} bookName="Rute" groupTitle="" synopsis={null} events={fakeEvents()} />
+        <BookDetailsContent state={aState()} bookName="Rute" groupTitle="" synopsis={null} coverFiles={null} events={fakeEvents()} />
       </I18nProvider>,
     )
 
