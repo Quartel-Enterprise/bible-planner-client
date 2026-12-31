@@ -20,7 +20,7 @@ public sealed partial class SeriesPage : UserControl, IRoutePage, ICoverHost
     {
         (_own, _showNotice, _texts) = (new PageDialogs(dialogs), showNotice, texts);
         Model = new SeriesPageModel(send);
-        Covers = new CoverStage(this) { CanMove = true };
+        Covers = new CoverStage(this);
         InitializeComponent();
         ApplyTexts(texts);
         Failure.RetryClicked += async () => await Model.RetryAsync();
@@ -28,6 +28,8 @@ public sealed partial class SeriesPage : UserControl, IRoutePage, ICoverHost
         {
             if (change.PropertyName == nameof(Model.CelebratedCount)) Celebrate();
             if (change.PropertyName == nameof(Model.Downloads)) _downloads?.Update();
+            // Behind a failure it would keep its files, and go on moving.
+            if (change.PropertyName == nameof(Model.IsLoaded)) Covers.CanMove = Model.IsLoaded;
         };
         // Finished while another page was over it, it waits for this one to be back in view.
         RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => Celebrate());
@@ -35,7 +37,7 @@ public sealed partial class SeriesPage : UserControl, IRoutePage, ICoverHost
 
     public SeriesPageModel Model { get; }
 
-    /// <summary>The model already leaves out the covers that may not move.</summary>
+    /// <summary>They may move while the page shows its content: the model already leaves out the ones that may not.</summary>
     public CoverStage Covers { get; }
 
     public void ApplyTexts(AppTexts texts)

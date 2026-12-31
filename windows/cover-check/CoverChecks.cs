@@ -84,7 +84,7 @@ internal sealed partial class CoverChecks(string folder)
         // As marking the last chapter does.
         var ends = 0;
         cover.FinaleEnded += () => ends++;
-        bool HasFinale(WindowPicture picture) => picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale);
+        bool HasFinale(WindowPicture picture) => IsLike(picture, Drawing.FinalePlace, Drawing.Finale);
         cover.ReadShare = 1;
         await Task.Delay(100);
         cover.IsFinalePlaying = true;
@@ -323,15 +323,15 @@ internal sealed partial class CoverChecks(string folder)
     private nint Handle => WindowNative.GetWindowHandle(_window);
 
     private static bool IsBeforeFinale(WindowPicture picture) =>
-        !picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale)
-        && picture[Drawing.FirstFormPlace.X, Drawing.FirstFormPlace.Y].IsLike(Drawing.FirstForm)
-        && !picture[Drawing.FinishedFormPlace.X, Drawing.FinishedFormPlace.Y].IsLike(Drawing.FinishedForm);
+        !IsLike(picture, Drawing.FinalePlace, Drawing.Finale)
+        && IsLike(picture, Drawing.FirstFormPlace, Drawing.FirstForm)
+        && !IsLike(picture, Drawing.FinishedFormPlace, Drawing.FinishedForm);
 
     // The form is in its other place and its other color, which it only gets to through its keyframes.
     private static bool IsAfterFinale(WindowPicture picture) =>
-        picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale)
-        && picture[Drawing.FinishedFormPlace.X, Drawing.FinishedFormPlace.Y].IsLike(Drawing.FinishedForm)
-        && !picture[Drawing.FirstFormPlace.X, Drawing.FirstFormPlace.Y].IsLike(Drawing.FirstForm);
+        IsLike(picture, Drawing.FinalePlace, Drawing.Finale)
+        && IsLike(picture, Drawing.FinishedFormPlace, Drawing.FinishedForm)
+        && !IsLike(picture, Drawing.FirstFormPlace, Drawing.FirstForm);
 
     // Left of where the bar goes.
     private static Rgb GroundAt(WindowPicture picture, int row) => picture[20, row];

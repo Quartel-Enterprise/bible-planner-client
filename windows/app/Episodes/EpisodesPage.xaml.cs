@@ -21,7 +21,7 @@ public sealed partial class EpisodesPage : UserControl, ICoverHost
     public EpisodesPage()
     {
         Model = new EpisodesModel(screenEvent => _send(screenEvent));
-        Covers = new CoverStage(this) { CanMove = true };
+        Covers = new CoverStage(this);
         InitializeComponent();
         _filterMenu = new MenuReporter(FilterButton.Flyout, () => Model.OpenFiltersAsync(), () => Model.DismissFiltersAsync());
         _sortMenu = new MenuReporter(SortButton.Flyout, () => Model.OpenSortAsync(), () => Model.DismissSortAsync());
@@ -39,6 +39,8 @@ public sealed partial class EpisodesPage : UserControl, ICoverHost
         {
             // Not while the box has the same text, which setting it again would move the cursor of.
             if (change.PropertyName == nameof(Model.Search) && SearchBox.Text != Model.Search) SearchBox.Text = Model.Search;
+            // Behind a failure they would keep their files, and go on moving.
+            if (change.PropertyName == nameof(Model.IsLoaded)) Covers.CanMove = Model.IsLoaded;
         };
     }
 
@@ -47,7 +49,7 @@ public sealed partial class EpisodesPage : UserControl, ICoverHost
 
     public EpisodesModel Model { get; }
 
-    /// <summary>The model already leaves out the covers that may not move.</summary>
+    /// <summary>They may move while the page shows its content: the model already leaves out the ones that may not.</summary>
     public CoverStage Covers { get; }
 
     private AppTexts? Texts { get; set; }
