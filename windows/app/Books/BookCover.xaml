@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiblePlanner.App.Books.BookCover"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:BiblePlanner.App"
+    xmlns:covers="using:BiblePlanner.App.Covers"
+    xmlns:local="using:BiblePlanner.App.Books"
+    AutomationProperties.AccessibilityView="Raw"
+    IsTabStop="False">
+    <Grid>
+        <covers:CoverView
+            Book="{x:Bind local:BookItem.CoverOf(Book.Id, Book.HasCover), Mode=OneWay, FallbackValue=''}"
+            IsFinaleVisible="{x:Bind Book.IsFinaleVisible, Mode=OneWay}"
+            ReadShare="{x:Bind Book.CoverShare, Mode=OneWay}">
+            <covers:CoverView.Fallback>
+                <Border Background="{ThemeResource ControlAltFillColorTertiaryBrush}">
+                    <FontIcon
+                        FontSize="16"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                        Glyph="&#xE82D;" />
+                </Border>
+            </covers:CoverView.Fallback>
+        </covers:CoverView>
+        <Border
+            Width="20"
+            Height="20"
+            Margin="4"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Bottom"
+            Background="{ThemeResource AccentFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+            BorderThickness="1.5"
+            CornerRadius="10"
+            Visibility="{x:Bind app:Visible.When(Book.IsCoverChecked), Mode=OneWay}">
+            <FontIcon
+                FontSize="10"
+                Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                Glyph="&#xE73E;" />
+        </Border>
+    </Grid>
+</UserControl>

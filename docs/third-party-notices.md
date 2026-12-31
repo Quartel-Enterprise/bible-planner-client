@@ -1,7 +1,8 @@
 # Third-party notices
 
 Some licenses require the app to ship a notice and the license text with every copy (LGPL, MPL, an
-Apache `NOTICE` file, BSD). Of the apps the project ships, only the Apple Watch one carries such a library: `libwebp`, below.
+Apache `NOTICE` file, BSD, MIT). Of the apps the project ships, two carry such a library: the Apple Watch one, `libwebp`, and the
+iPhone, iPad and Mac one, `lottie-ios`, both below.
 
 [JLayer](http://www.javazoom.net/javalayer/javalayer.html) (`javazoom:jlayer`, LGPL 2.1) decodes
 chapter listening MP3s on the JVM target, which runs the tests and `agent-cli`. Neither is distributed, so it needs no notice.
@@ -36,6 +37,10 @@ The Windows app draws the sparkle of the AI studies and the watch of its "Connec
 `auto_awesome` and `watch` icons of [Material Icons](https://github.com/google/material-design-icons) (Apache 2.0, with no `NOTICE`
 file), copied as one path each.
 
+The Windows app plays the animated covers with [Lottie-Windows](https://github.com/CommunityToolkit/Lottie-Windows)
+(`CommunityToolkit.WinUI.Lottie`, MIT license, copyright .NET Foundation and Contributors), unmodified, which draws with Microsoft's
+[Win2D](https://github.com/microsoft/Win2D) (`Microsoft.Graphics.Win2D`, MIT license, copyright Microsoft Corporation).
+
 The store buttons of the web's download page (`web/public/download/index.html`) draw the App Store's mark with
 the `apple` icon of [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0 1.0) and Google Play's with the
 `logo-google-playstore` icon of [Ionicons](https://github.com/ionic-team/ionicons) (MIT license, copyright Ionic),
@@ -50,3 +55,13 @@ link to the license in its own metadata.
 The Apple Watch app opens the server's WebP pictures with [libwebp](https://chromium.googlesource.com/webm/libwebp) (BSD 3-Clause,
 copyright 2010 Google Inc.), unmodified, from the [libwebp-Xcode](https://github.com/SDWebImage/libwebp-Xcode) Swift package. Its license text is in
 the app's bundle, `iosApp/watchApp/Licenses/libwebp.txt`.
+
+The iPhone, iPad and Mac app plays the book covers with [lottie-ios](https://github.com/airbnb/lottie-ios) (Apache 2.0, by Airbnb,
+with no `NOTICE` file), unmodified, as the framework of the [lottie-spm](https://github.com/airbnb/lottie-spm) Swift package. It has
+the code of [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) and [LRUCache](https://github.com/nicklockwood/LRUCache) inside (MIT
+license, which asks for its notice in every copy), and of Airbnb's EpoxyCore (Apache 2.0). The license texts are in the app's bundle,
+`iosApp/iosApp/Licenses/lottie.txt`: bring them up to date with the package.
+
+The web app plays the covers of the books with [lottie-web](https://github.com/airbnb/lottie-web) (MIT license, copyright 2015
+Bodymovin), its light build, unmodified, as a file of its own that the page downloads when the first cover shows. The license text is
+served with the site, `web/public/licenses/lottie-web.txt`.

@@ -921,6 +921,21 @@ const tabs = useWatch(presenter, (p, onChange: (tabs: JsMainTab[]) => void) => p
 reuses a cleared ViewModel; `useWatch` mirrors a flow into React state (`null` until the first value) and cancels
 its watch on unmount. The hooks are tested with a fake presenter; the Kotlin side is exercised by the app.
 
+A book's illustrated cover (see [Book covers](data-sources.md#book-covers)) is drawn by `src/components/cover`. `LoadedCover`
+takes a `bookId` and a `kind` (`BOOK`, `BOOK_HEADER` or `SERIES`) and fills the box its `className` sizes: it reads the
+files through `CoverPresenter` once the box is within a window's height of the screen, lets go of them when it is
+farther, and draws its `fallback` where there are none. `CoverDrawing` draws files already at hand. Both take the `share`
+read, the `segment` to play, `canMove` (the person's switch, and a layout too dense to move) and `onFinaleEnd`:
+
+- A new `share` rises or falls on the way, and a cover first drawn shows its share at once. To show a rise, draw the
+  old share first.
+- `segment="finale"` waits for the color to reach the top and the loop to end, plays the finale once, calls
+  `onFinaleEnd` and repeats `finished`. Going back to `"finished"` and to `"finale"` again replays it.
+- It never moves out of the window or under `prefers-reduced-motion`, where the finale counts as played at once.
+- `isOneOfMany` is for a list, too much for a slow phone otherwise: 30 pictures a second, and none while the page scrolls.
+- `CoverPlayer` moves both copies from one clock and makes only the ones that show, so a book not started has no
+  colored copy and a finished one no grey copy. `lottie-web` loads with the first cover, in a file of its own.
+
 User-facing strings live in `src/i18n/messages.ts`, typed so every locale (en, pt-BR, es) has each one, with the
 translations the other UIs already use. `useMessages()` reads them; the locale is the app language setting, and until
 it loads the first of the browser's languages the app has, and sets `<html lang>`. The theme and language sheets only
@@ -1520,6 +1535,17 @@ annotations screen or the reader's selection panel. The editor keeps the saved n
 only what they type, as `VerseNoteViewModel` does for a note that loads late. A swipe down closes it without saving,
 like the shared sheet's close button, and the delete confirmation is a system alert. The free notes limit stays where
 it is: the screen that opens the editor sends the Compose warning route instead when the limit is reached.
+
+Book covers (`NativeScreens/Covers`): `CoverView` draws the cover of a `CoverKey` (the book and its shape: upright, wide or its
+series'), cut anchored to the bottom, and gets the share read, a `CoverPlayback` and the app's switch; it follows Reduce Motion
+itself. `CoverAvailability` says whether a cover has art, and `CoverAwaiter` waits for it beside what stands in its place. `.finale` lets the color reach the top, runs the loop to its end, plays
+the finale once, calls `onFinaleEnd` and repeats `finished`; with nothing moving it goes straight to that still. Under it,
+`CoverCanvas` owns the layers, and three things keep them off the main thread: `CoverArtWatch` reads a file, `CoverStills` draws the
+still a cover shows until it plays, and `CoverPlayers` builds the Lottie layers of one segment, which Core Animation then moves
+alone. Never call Lottie's `play` from the main thread: it sets the keyframes of some 70 layers and drops frames. Changing segment
+is swapping one prepared layer for the next. Handing a layer over still takes the main thread about a frame, so a scroll view with
+covers takes `scrollsCovers()`: the covers it brings start to move when it stops. A new shape goes in the art's
+contract (`docs/cover-format.md` in bible-planner-media) and in `CoverKind`.
 
 Handwriting (`NativeScreens/NoteDrawing`): `NoteDrawingView` draws the shared strokes read-only on every Apple platform,
 with no PencilKit, and `NoteDrawingPreview` adds what to show while a drawing is on its way or comes from a newer app.

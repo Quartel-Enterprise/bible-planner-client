@@ -2,9 +2,11 @@ import { BooksPresenter, loadBookTitles, type JsBooksState } from 'bibleplanner-
 import { use } from 'react'
 
 import { useBookTitles } from '@/bridge/useBookTitles'
+import { LoadedCover } from '@/components/cover/LoadedCover'
 import { useVoiceSearchActions } from '@/components/search/useVoiceSearchActions'
 import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
 import { scrollBehavior } from '@/lib/utils'
+import type { RenderBookCover } from './BookItem'
 import { BooksContent, BooksSkeleton } from './BooksContent'
 import { OpenBookContext } from './openBook'
 
@@ -25,5 +27,18 @@ export function BooksScreen() {
   const openBook = use(OpenBookContext)
   // Why: until the presenter exists there is nothing to send events to, and no state to draw anyway.
   if (!presenter) return <BooksSkeleton />
-  return <BooksContent state={state} titles={titles} events={presenter} openBook={openBook} />
+  const areAnimationsEnabled = state?.areCoverAnimationsEnabled === true
+  const renderCover: RenderBookCover = (bookId, cover, { canMove, fallback }) => (
+    <LoadedCover
+      bookId={bookId}
+      kind="BOOK"
+      share={cover.readShare}
+      segment={cover.isFinaleVisible ? 'finished' : 'loop'}
+      canMove={canMove && areAnimationsEnabled}
+      isOneOfMany
+      fallback={fallback}
+      className="size-full"
+    />
+  )
+  return <BooksContent state={state} titles={titles} events={presenter} openBook={openBook} renderCover={renderCover} />
 }

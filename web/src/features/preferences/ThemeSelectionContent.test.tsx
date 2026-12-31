@@ -57,6 +57,22 @@ describe('ThemeSelectionContent', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Contrast' })).toBeNull()
   })
 
+  it('has no switch for the covers while they are off', () => {
+    renderContent(aThemeSelection({ isCoverAnimationsOn: null }))
+
+    expect(screen.queryByRole('switch', { name: 'Cover animations' })).toBeNull()
+  })
+
+  it.each([true, false])('turns the cover animations from %s to the other', (isOn) => {
+    const events = renderContent(aThemeSelection({ isCoverAnimationsOn: isOn }))
+
+    const toggle = screen.getByRole('switch', { name: 'Cover animations' })
+    expect(toggle.getAttribute('aria-checked')).toBe(String(isOn))
+    fireEvent.click(toggle)
+
+    expect(events.handleCoverAnimationsToggle).toHaveBeenCalledWith(!isOn)
+  })
+
   it('turns syncing on when signed in', () => {
     const events = renderContent(aThemeSelection({ isLoggedIn: true, isSyncEnabled: false }))
 

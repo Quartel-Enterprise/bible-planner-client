@@ -10,7 +10,7 @@ import { VoiceSearchDialog } from '@/components/search/VoiceSearchDialog'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { BookGridLayoutKey } from '@/i18n/messages'
 import { cn } from '@/lib/utils'
-import { BookCard, BookRow } from './BookItem'
+import { BookCard, BookRow, type RenderBookCover } from './BookItem'
 import { BooksReferenceSection } from './BooksReferenceSection'
 import { BooksToolbar } from './BooksToolbar'
 import { gridClassNames, isGridLayout } from './gridLayout'
@@ -37,6 +37,7 @@ interface BookItemActions {
   openBookId: string | null
   onFavoriteToggle: (bookId: string) => void
   onBookClick: (bookId: string) => void
+  renderCover: RenderBookCover
 }
 
 /*
@@ -61,6 +62,7 @@ function BookList({ books, actions }: { books: readonly Book[]; actions: BookIte
           searchQuery={actions.searchQuery}
           onFavoriteToggle={actions.onFavoriteToggle}
           onBookClick={actions.onBookClick}
+          renderCover={actions.renderCover}
           // Why: the list's own ends come from first: and last: in the row; only the column split needs the index.
           className={cn(
             isSplit && index === rows - 1 && '@books:rounded-b-xl',
@@ -93,6 +95,7 @@ function BookGrid({
           searchQuery={actions.searchQuery}
           onFavoriteToggle={actions.onFavoriteToggle}
           onBookClick={actions.onBookClick}
+          renderCover={actions.renderCover}
         />
       ))}
     </ul>
@@ -105,6 +108,7 @@ interface SectionProps {
   openBookId: string | null
   onBookClick: (bookId: string) => void
   events: BooksEvents
+  renderCover: RenderBookCover
 }
 
 /** A titled part of the books: a book group, or the count of the books a search or filter found. */
@@ -115,6 +119,7 @@ function BookSection({
   openBookId,
   onBookClick,
   events,
+  renderCover,
 }: SectionProps & { title: string; books: readonly Book[] }) {
   const titleId = useId()
   const actions: BookItemActions = {
@@ -124,6 +129,7 @@ function BookSection({
       events.handleFavoriteToggle(bookId)
     },
     onBookClick,
+    renderCover,
   }
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-2">
@@ -211,6 +217,8 @@ interface Props {
   events: BooksEvents
   /** The book the main screen shows beside the books, and how to close it; null while none is open. */
   openBook: OpenBook | null
+  /** Draws the cover of a book that has one in its state. */
+  renderCover: RenderBookCover
 }
 
 /**
@@ -218,7 +226,7 @@ interface Props {
  * A book opens its details through the shared back stack, and has a favorite toggle. It only draws the state and sends
  * events; BooksScreen connects it to the shared ViewModel.
  */
-export function BooksContent({ state, titles, events, openBook }: Props) {
+export function BooksContent({ state, titles, events, openBook, renderCover }: Props) {
   const { replacement: searchReplacement, replace: replaceSearch } = useSearchFieldReplacement(state)
   const [containerRef, isWide] = useIsWideBooks()
   const strings = useMessages().books
@@ -258,6 +266,7 @@ export function BooksContent({ state, titles, events, openBook }: Props) {
         onBookClick={onBookClick}
         onSuggestionClick={onSuggestionClick}
         events={events}
+        renderCover={renderCover}
       />
       <VoiceSearchDialog state={state} events={events} hint={strings.voiceHint} />
     </div>
