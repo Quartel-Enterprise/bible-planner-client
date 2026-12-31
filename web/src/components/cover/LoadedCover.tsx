@@ -24,7 +24,7 @@ function useValueAtRest(value: boolean, isEnabled: boolean): boolean {
   const isScrolling = useIsScrolling(isEnabled)
   const [valueAtRest, setValueAtRest] = useState(false)
   const current = isScrolling ? valueAtRest : value
-  if (current !== valueAtRest) setValueAtRest(current)
+  if (isEnabled && current !== valueAtRest) setValueAtRest(current)
   return current
 }
 
