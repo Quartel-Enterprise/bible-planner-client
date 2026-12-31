@@ -167,10 +167,10 @@ describe('CoverDrawing', () => {
   })
 
   it('is first drawn once the page stops scrolling, when its files come meanwhile', async () => {
-    render(<CoverDrawing cover={{ ...cover, coloredJson: file('there') }} share={1} canMove isOneOfMany isDrawnAtRest />)
+    render(<CoverDrawing cover={{ ...cover, coloredJson: file('there') }} share={1} canMove isOneOfMany isLoadedAtRest />)
     await pass(100)
     fireEvent.scroll(document)
-    render(<CoverDrawing cover={cover} share={1} canMove isOneOfMany isDrawnAtRest />)
+    render(<CoverDrawing cover={cover} share={1} canMove isOneOfMany isLoadedAtRest />)
     await pass(100)
     expect([...copies.keys()]).toEqual(['there'])
     await pass(100)
@@ -179,7 +179,7 @@ describe('CoverDrawing', () => {
   })
 
   it('is never drawn when it leaves before the scroll ends', async () => {
-    const { unmount } = render(<CoverDrawing cover={cover} share={1} canMove isOneOfMany isDrawnAtRest />)
+    const { unmount } = render(<CoverDrawing cover={cover} share={1} canMove isOneOfMany isLoadedAtRest />)
     fireEvent.scroll(document)
     await pass(50)
     unmount()

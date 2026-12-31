@@ -934,8 +934,8 @@ read, the `segment` to play, `canMove` (the person's switch, and a layout too de
   `onFinaleEnd` and repeats `finished`. Going back to `"finished"` and to `"finale"` again replays it.
 - It never moves out of the window or under `prefers-reduced-motion`, where the finale counts as played at once.
 - `isOneOfMany` is for a list, too much for a slow phone otherwise: 30 pictures a second, and none while the page scrolls.
-- `isLoadedAtRest` (`LoadedCover`) is for a list with a picture under each cover: one that comes near is only read and drawn
-  once the scroll ends.
+- `isLoadedAtRest` (`LoadedCover`) is for a list with a picture under each cover: one that comes on screen is
+  only read and drawn once the scroll ends.
 - `CoverPlayer` moves both copies from one clock and makes only the ones that show, so a book not started has no
   colored copy and a finished one no grey copy. `lottie-web` loads with the first cover, in a file of its own.
 - `isHeld` keeps the frame of a cover shrunk to a thumbnail: its color still follows the share, and a finale waits.

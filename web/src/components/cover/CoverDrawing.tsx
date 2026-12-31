@@ -30,14 +30,17 @@ export interface CoverAppearance {
    * follows the share, and a finale asked for meanwhile waits.
    */
   isHeld?: boolean
+  /**
+   * For a list whose covers have a picture under them: reading and drawing a cover is too much for a slow phone while
+   * the page scrolls, so one that comes near waits for the scroll to end. Without a picture its box would stay empty.
+   */
+  isLoadedAtRest?: boolean
   /** The finale was played, or skipped because the cover can't move. */
   onFinaleEnd?: () => void
 }
 
 interface Props extends CoverAppearance {
   cover: DrawableCover
-  /** Waits for the page to stop scrolling before it is first drawn, for one with a picture under it. */
-  isDrawnAtRest?: boolean
   /** Drawn instead when the cover can't be: its player didn't download, or its file can't be read. */
   fallback?: ReactNode
   /** The cover can't be drawn, for a page that looks different without it. */
@@ -57,7 +60,7 @@ export function CoverDrawing({
   canMove,
   isOneOfMany = false,
   isHeld = false,
-  isDrawnAtRest = false,
+  isLoadedAtRest = false,
   onFinaleEnd,
   fallback,
   onFail,
@@ -99,7 +102,8 @@ export function CoverDrawing({
     let isGone = false
     loadLottie()
       .then(async (lottie) => {
-        if (isDrawnAtRest) await waitForScrollEnd()
+        // Why: the files or the player may come in the middle of a later scroll.
+        if (isLoadedAtRest) await waitForScrollEnd()
         if (isGone) return
         created = createPlayer(lottie)
         setPlayer(created)
@@ -113,7 +117,7 @@ export function CoverDrawing({
       created?.destroy()
       setPlayer(null)
     }
-  }, [coloredJson, greyJson, attempt, isDrawnAtRest])
+  }, [coloredJson, greyJson, attempt, isLoadedAtRest])
 
   // Why: a page opened offline may have the files and not their player, which comes with the network.
   useEffect(() => {

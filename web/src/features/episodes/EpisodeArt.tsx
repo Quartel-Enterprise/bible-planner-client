@@ -49,7 +49,10 @@ export type RenderSeriesCover = (bookId: string) => ReactNode
 
 interface EpisodeSeriesTileProps {
   imageUrl?: string | null
-  /** What moves over the picture, if anything. Without a picture there is no cover, so it isn't drawn. */
+  /**
+   * What moves over the picture, if anything. A series without imageUrl has no cover, so it isn't drawn. Where the picture
+   * fails to load, offline say, it still is: it covers the whole tile, and the device may have it.
+   */
   movingCover?: ReactNode
   className?: string
 }

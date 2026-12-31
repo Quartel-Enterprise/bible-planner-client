@@ -6,10 +6,9 @@ import { loadLottie } from '@/components/cover/loadLottie'
 import type { DrawableCover } from '@/components/cover/model'
 import { useCoverFiles } from '@/components/cover/useCoverFiles'
 import { BookEpisodesCard } from './BookEpisodesCard'
-import type { RenderSeriesCover } from './EpisodeArt'
 import { EpisodesContent } from './EpisodesContent'
 import { EpisodeSeriesContent } from './EpisodeSeriesContent'
-import { EpisodeSeriesCover } from './EpisodeSeriesCover'
+import { renderSeriesCover } from './renderSeriesCover'
 import {
   aBook,
   anEpisodesState,
@@ -29,7 +28,6 @@ const coverUrl = 'https://media.example/podcasts/genesis/v1/cover.webp'
 /** An invented file: the player is a fake, and only its shape is read. */
 const files: DrawableCover = { coloredJson: JSON.stringify({ ip: 0, op: 240, layers: [] }), greyJson: null }
 const drawing = 'cover-drawing'
-const renderCover: RenderSeriesCover = (bookId) => <EpisodeSeriesCover bookId={bookId} />
 
 interface CoverOptions {
   areCoverAnimationsEnabled: boolean
@@ -46,7 +44,7 @@ const tabWith = ({ areCoverAnimationsEnabled, ...book }: CoverOptions) => (
     titles={titles}
     events={fakeEpisodesEvents()}
     openSeries={null}
-    renderCover={renderCover}
+    renderCover={renderSeriesCover}
   />
 )
 
@@ -66,7 +64,7 @@ const places: [string, (options: CoverOptions) => ReactElement][] = [
         titles={titles}
         events={fakeEpisodesEvents()}
         openSeries={null}
-        renderCover={renderCover}
+        renderCover={renderSeriesCover}
       />
     ),
   ],
@@ -78,14 +76,14 @@ const places: [string, (options: CoverOptions) => ReactElement][] = [
         bookName="Genesis"
         isPanel
         events={fakeSeriesEvents()}
-        renderCover={renderCover}
+        renderCover={renderSeriesCover}
       />
     ),
   ],
   [
     "the card on the book's page",
     (options) => (
-      <BookEpisodesCard state={aSectionState(options)} events={fakeSectionEvents()} renderCover={renderCover} />
+      <BookEpisodesCard state={aSectionState(options)} events={fakeSectionEvents()} renderCover={renderSeriesCover} />
     ),
   ],
 ]
@@ -191,6 +189,14 @@ describe("a series' cover", () => {
     expect(picture?.classList).not.toContain('invisible')
   })
 
+  it('moves where its picture does not load', async () => {
+    const { container } = await show(movingTab)
+    const picture = pictureOf(container)
+    if (picture) fireEvent.error(picture)
+
+    expect(drawingOf(container)).not.toBeNull()
+  })
+
   it('goes back to the picture when the covers are told to stop', async () => {
     const { container, rerender } = await show(movingTab)
     rerender(tabWith({ areCoverAnimationsEnabled: false, coverUrl }))
@@ -210,7 +216,7 @@ describe("a series' cover", () => {
         titles={titles}
         events={fakeEpisodesEvents()}
         openSeries={null}
-        renderCover={renderCover}
+        renderCover={renderSeriesCover}
       />,
     )
 
