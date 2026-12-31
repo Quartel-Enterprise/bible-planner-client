@@ -144,7 +144,11 @@ public sealed class BookPageModel(Func<object, Task> send) : Observable
             Cover = book.Cover;
             CoverBook = book.Cover is null ? "" : book.BookId;
             MovesCover = book.AreCoverAnimationsEnabled;
-            CoverCount = strings.Get("windows_cover_read_count", book.ReadChaptersCount, book.Chapters.Count);
+            CoverCount = strings.GetPluralOf(
+                "windows_cover_read_count",
+                book.Chapters.Count,
+                book.ReadChaptersCount,
+                book.Chapters.Count);
             CoverPassages = PassagesOf(book, texts);
             for (var i = 0; i < book.Chapters.Count; i++) Chapters[i].Update(book.Chapters[i], texts);
         }

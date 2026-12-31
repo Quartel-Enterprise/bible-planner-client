@@ -7,7 +7,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Hosting;
-using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 
 namespace BiblePlanner.App.Books;
@@ -27,8 +27,6 @@ public sealed partial class BookPage
     private readonly ScalarTransition _nameTransition = new();
     private bool _hasCover;
     private bool _isNameInBar;
-    // Where the wheel over the bar is taking the page, while it is on its way.
-    private double? _wheelTarget;
 
     public CoverStage Covers { get; }
 
@@ -39,6 +37,7 @@ public sealed partial class BookPage
         // It is moved past the top of the page, over what is above it.
         var overlay = ElementCompositionPreview.GetElementVisual(Overlay);
         overlay.Clip = overlay.Compositor.CreateInsetClip();
+        Scroller.Loaded += (_, _) => PutOverContent();
         WideCover.AvailabilityChanged += ShowCover;
         SizeChanged += (_, _) => PlaceCover();
         foreach (var measured in new FrameworkElement[] { Bar, LongestWord, CardFavorite }) measured.SizeChanged += (_, _) => PlaceCover();
@@ -60,6 +59,20 @@ public sealed partial class BookPage
                     break;
             }
         };
+    }
+
+    // Inside the scroller the bar takes the wheel and the keys for it, and nothing hides its scroll bar.
+    private void PutOverContent()
+    {
+        if (Overlay.Parent != Scroller.Parent) return;
+        Scroller.ApplyTemplate();
+        DependencyObject content = Scroller;
+        while (content is not ScrollContentPresenter) content = VisualTreeHelper.GetChild(content, 0);
+        var parts = (Grid)VisualTreeHelper.GetParent(content);
+        ((Panel)Overlay.Parent).Children.Remove(Overlay);
+        Grid.SetRowSpan(Overlay, Grid.GetRowSpan((FrameworkElement)content));
+        Grid.SetColumnSpan(Overlay, Grid.GetColumnSpan((FrameworkElement)content));
+        parts.Children.Insert(parts.Children.IndexOf((UIElement)content) + 1, Overlay);
     }
 
     private void ShowCover()
@@ -130,8 +143,8 @@ public sealed partial class BookPage
     {
         var offset = Scroller.VerticalOffset;
         _fold.Follow(offset, Covers.Moves);
-        // Only what is on screen moves, and a thumbnail doesn't.
-        WideCover.IsPaused = _fold.IsFolded || IsWide && offset > CoverHeader.Margin + CoverPlace.Height;
+        WideCover.IsPaused = _fold.IsFolded;
+        WideCover.DistanceFromView = IsWide ? offset - CoverHeader.Margin - CoverPlace.Height : 0;
         BarGround.IsHitTestVisible = _fold.IsFolded;
         var isNameInBar = _hasCover && !IsWide && CoverTitle.TransformToVisual(this).TransformPoint(new Point(0, CoverTitle.ActualHeight)).Y < Bar.ActualHeight;
         if (isNameInBar == _isNameInBar) return;
@@ -160,11 +173,7 @@ public sealed partial class BookPage
         return link;
     }
 
-    private void OnScrolled(object sender, ScrollViewerViewChangedEventArgs e)
-    {
-        if (!e.IsIntermediate) _wheelTarget = null;
-        FollowScroll();
-    }
+    private void OnScrolled(object sender, ScrollViewerViewChangedEventArgs e) => FollowScroll();
 
     // What gets the focus would stop under the bar.
     private void OnBringIntoView(UIElement sender, BringIntoViewRequestedEventArgs args)
@@ -174,17 +183,8 @@ public sealed partial class BookPage
         if (Bar.Visibility == Visibility.Visible) args.TargetRect = new Rect(target.X, target.Y - bar, target.Width, target.Height + bar);
     }
 
-    // The bar is over the page and not in it, so the wheel does nothing there by itself.
-    private void OnOverlayWheel(object sender, PointerRoutedEventArgs e)
-    {
-        var wheel = e.GetCurrentPoint(Overlay).Properties;
-        if (wheel.IsHorizontalMouseWheel) return;
-        // From where the turn before is going, or a fast spin would lose most of its way.
-        _wheelTarget = Math.Clamp((_wheelTarget ?? Scroller.VerticalOffset) - wheel.MouseWheelDelta, 0, Scroller.ScrollableHeight);
-        e.Handled = Scroller.ChangeView(null, _wheelTarget, null);
-        // Already there, and nothing will say it arrived.
-        if (!e.Handled) _wheelTarget = null;
-    }
+    // Always in view, and the page would scroll to show what is at its top.
+    private void OnBringOverlayIntoView(UIElement sender, BringIntoViewRequestedEventArgs args) => args.Handled = true;
 
     private async void OnBackClick(object sender, RoutedEventArgs e) => await GoBackAsync();
 }

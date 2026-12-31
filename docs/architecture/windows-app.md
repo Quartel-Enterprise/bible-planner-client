@@ -291,10 +291,12 @@ covers use on all the Windows versions the app runs on, path keyframes included.
 libraries the app leaves out, so `Covers/Lottie.props` takes only its library.
 
 At the top of a book's page (`BookPage.Cover.cs`) the wide cover goes from edge to edge, or is a card from 600 wide, with the
-numbers in `CoverHeader`, in the client. It lies over the page, in both, and `CoverFold` moves it with the scroll: the expressions run in the
-compositor, on the same frame as the page, since a cover moved on `ViewChanged` comes apart from the text under it. The page only
-says when it folds. Everything of the cover, its line of passages included, waits for the first drawing, so a page without one is
-the plain one (`PlainHead`). Nothing over the page scrolls it, so the bar passes the wheel on.
+numbers in `CoverHeader`, in the client. It lies over the page, in both, and `CoverFold` moves it with the scroll: the
+expressions run in the compositor, on the same frame as the page, since a cover moved on `ViewChanged` comes apart from the
+text under it. The page only says when it folds, and how far a card is from the view (`DistanceFromView`), which the layout
+can't tell. It puts the cover and its bar inside the `ScrollViewer`'s own parts, under its scroll bar: beside the
+`ScrollViewer` they would hide the scroll bar and swallow the wheel and the keys. Everything of the cover, its line of
+passages included, waits for the first drawing, so a page without one is the plain one (`PlainHead`).
 
 `windows/cover-check` puts the control in a window and looks at the pixels: the grey and the colors, both copies on the same
 picture, the finale and what it hides before, Windows' animations off, the wide one as it folds, and the files let go far from the screen. It draws an

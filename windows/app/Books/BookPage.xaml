@@ -61,13 +61,10 @@
             VerticalAlignment="Center"
             IsActive="{x:Bind app:Visible.Not(Model.IsLoaded), Mode=OneWay}" />
         <!--
-          The cover and its bar, over the page and moved with it by CoverFold. First, for the keyboard to get to its buttons
-          before the page.
+          The cover and its bar, over the page and moved with it by CoverFold. It is put inside the Scroller, over its content
+          and under its scroll bar (PutOverContent), and its buttons get the keyboard before the page.
         -->
-        <Grid
-            x:Name="Overlay"
-            Canvas.ZIndex="1"
-            PointerWheelChanged="OnOverlayWheel">
+        <Grid x:Name="Overlay" BringIntoViewRequested="OnBringOverlayIntoView">
             <Border
                 x:Name="BarGround"
                 VerticalAlignment="Top"
@@ -97,7 +94,7 @@
                     HorizontalAlignment="Right"
                     VerticalAlignment="Bottom"
                     Visibility="{x:Bind app:Visible.When(Model.Cover.IsCheckVisible), Mode=OneWay, FallbackValue=Collapsed}">
-                    <local:CoverCheck />
+                    <ContentControl Style="{StaticResource CoverCheckStyle}" />
                 </Viewbox>
             </Grid>
             <Grid
@@ -121,7 +118,8 @@
                         VerticalAlignment="Stretch"
                         Click="OnBackClick"
                         CornerRadius="19"
-                        Style="{StaticResource RowButtonStyle}">
+                        Style="{StaticResource RowButtonStyle}"
+                        TabIndex="0">
                         <FontIcon FontSize="16" Glyph="&#xE72B;" />
                     </Button>
                 </Border>
@@ -152,7 +150,8 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Click="OnFavoriteClick"
-                        IsFavorite="{x:Bind Model.IsFavorite, Mode=OneWay}" />
+                        IsFavorite="{x:Bind Model.IsFavorite, Mode=OneWay}"
+                        TabIndex="1" />
                 </Border>
             </Grid>
         </Grid>

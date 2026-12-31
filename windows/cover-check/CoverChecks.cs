@@ -219,6 +219,11 @@ internal sealed partial class CoverChecks(string folder)
         await ExpectAsync("It goes up with the page, as large", picture =>
             picture[40, 10].IsLike(Drawing.Ground.Grey) && picture[40, 100].IsLike(Drawing.Ground) && !picture[40, 108].IsLike(Drawing.Ground));
 
+        cover.DistanceFromView = 1000;
+        await ExpectScreensAsync("Far from the view it lets its files go", open => open == 0);
+        cover.DistanceFromView = 0;
+        await ExpectAsync("They are there when it is back", picture => picture[40, 100].IsLike(Drawing.Ground));
+
         cover.Book = FakeBridge.BookWithoutCover;
         await ExpectAsync("It says when there is no such cover", _ => cover.IsAvailable == false);
     }

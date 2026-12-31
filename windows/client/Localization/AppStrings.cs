@@ -35,7 +35,20 @@ public sealed partial class AppStrings
             : throw new KeyNotFoundException($"There is no text {name}");
 
     /// <summary>The same text in pieces, for one whose arguments are drawn apart from its words, as links are.</summary>
-    public IReadOnlyList<TextPiece> GetPieces(string name, params object[] arguments) => PiecesOf(Get(name), arguments);
+    public IReadOnlyList<TextPiece> GetPieces(string name, params object[] arguments)
+    {
+        var text = Get(name);
+        var pieces = new List<TextPiece>();
+        var (end, next) = (0, 0);
+        foreach (Match match in Placeholder().Matches(text))
+        {
+            if (match.Index > end) pieces.Add(new TextPiece(text[end..match.Index], null));
+            pieces.Add(Fill(match, arguments, ref next));
+            end = match.Index + match.Length;
+        }
+        if (end < text.Length) pieces.Add(new TextPiece(text[end..], null));
+        return pieces;
+    }
 
     public string? GetOrNull(string name) => _texts.GetValueOrDefault(name);
 
@@ -52,30 +65,20 @@ public sealed partial class AppStrings
         return Format(isOne && forms.TryGetValue("one", out var one) ? one : forms["other"], arguments);
     }
 
-    private string Format(string text, object[] arguments) =>
-        arguments.Length == 0 ? text : string.Concat(PiecesOf(text, arguments).Select(piece => piece.Text));
-
-    private List<TextPiece> PiecesOf(string text, object[] arguments)
+    private string Format(string text, object[] arguments)
     {
-        var pieces = new List<TextPiece>();
-        var end = 0;
-        // One without a number takes the argument after the one the last such took.
+        if (arguments.Length == 0) return text;
         var next = 0;
-        foreach (Match match in Placeholder().Matches(text))
-        {
-            if (match.Index > end) pieces.Add(new TextPiece(text[end..match.Index], null));
-            end = match.Index + match.Length;
-            if (match.Value == "%%")
-            {
-                pieces.Add(new TextPiece("%", null));
-                continue;
-            }
-            var number = match.Groups[1];
-            var index = number.Success ? int.Parse(number.Value, CultureInfo.InvariantCulture) - 1 : next++;
-            pieces.Add(new TextPiece(Convert.ToString(arguments[index], Culture) ?? "", index));
-        }
-        if (end < text.Length) pieces.Add(new TextPiece(text[end..], null));
-        return pieces;
+        return Placeholder().Replace(text, match => Fill(match, arguments, ref next).Text);
+    }
+
+    /// <param name="next">For a place without a number, which takes the argument after the one the last such took.</param>
+    private TextPiece Fill(Match place, object[] arguments, ref int next)
+    {
+        if (place.Value == "%%") return new TextPiece("%", null);
+        var number = place.Groups[1];
+        var index = number.Success ? int.Parse(number.Value, CultureInfo.InvariantCulture) - 1 : next++;
+        return new TextPiece(Convert.ToString(arguments[index], Culture) ?? "", index);
     }
 
     private void Load(string folder)

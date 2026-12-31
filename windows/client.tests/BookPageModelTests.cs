@@ -110,6 +110,27 @@ public sealed class BookPageModelTests
         Assert.Empty(_model.CoverPassages);
     }
 
+    [Theory]
+    [InlineData(1, "0 de 1 lido")]
+    [InlineData(4, "0 de 4 lidos")]
+    public void Counts_the_chapters_in_the_number_the_language_asks_for(int chapters, string count)
+    {
+        _model.UpdateTexts(new AppTexts(
+            new AppStrings("pt-BR"),
+            new Dictionary<string, string>(),
+            new Dictionary<string, string>(),
+            new Dictionary<string, string>(),
+            "support@example.com"));
+
+        Show(Covered() with
+        {
+            Chapters = [.. Enumerable.Range(1, chapters).Select(number => new ChapterState(number, false))],
+            ReadChaptersCount = 0,
+        });
+
+        Assert.Equal(count, _model.CoverCount);
+    }
+
     // Invented passages: the real ones give the finales away.
     [Theory]
     [InlineData("Inspired by Ruth 1:1", "1:1")]

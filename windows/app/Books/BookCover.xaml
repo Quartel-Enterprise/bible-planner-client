@@ -22,10 +22,11 @@
                 </Border>
             </covers:CoverView.Fallback>
         </covers:CoverView>
-        <local:CoverCheck
+        <ContentControl
             Margin="4"
             HorizontalAlignment="Right"
             VerticalAlignment="Bottom"
+            Style="{StaticResource CoverCheckStyle}"
             Visibility="{x:Bind app:Visible.When(Book.IsCoverChecked), Mode=OneWay}" />
     </Grid>
 </UserControl>

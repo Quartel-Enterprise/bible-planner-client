@@ -65,5 +65,8 @@
     <string name="windows_cover_passages_1">Inspirada en %1$s</string>
     <string name="windows_cover_passages_2">Inspirada en %1$s y %2$s</string>
     <string name="windows_cover_passages_3">Inspirada en %1$s, %2$s y %3$s</string>
-    <string name="windows_cover_read_count">%1$d de %2$d leídos</string>
+    <plurals name="windows_cover_read_count">
+        <item quantity="one">%1$d de %2$d leído</item>
+        <item quantity="other">%1$d de %2$d leídos</item>
+    </plurals>
 </resources>

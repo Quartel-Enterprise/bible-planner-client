@@ -17,7 +17,7 @@ public sealed class AppStringsTests
     public void Gives_the_words_after_the_last_argument_too()
     {
         Assert.Equal(
-            [new TextPiece("3", 0), new(" of ", null), new("7", 1), new(" read", null)],
-            new AppStrings("en").GetPieces("windows_cover_read_count", 3, 7));
+            [new TextPiece("Chapter ", null), new("3", 0), new(" of ", null), new("7", 1)],
+            new AppStrings("en").GetPieces("books_search_passage_chapter", 3, 7));
     }
 }

@@ -151,7 +151,24 @@ public sealed partial class CoverView : Panel
         }
     }
 
-    private bool IsInView => _isOnScreen && _stage is { IsShown: true };
+    /// <summary>
+    /// How far past the edge of the view it was moved by a host that moves only its drawing, which the layout doesn't tell.
+    /// Zero or less while it is in view.
+    /// </summary>
+    public double DistanceFromView
+    {
+        get;
+        set
+        {
+            var before = (IsNear, IsInView);
+            field = value;
+            if (before != (IsNear, IsInView)) Update();
+        }
+    }
+
+    private bool IsNear => _isNear && DistanceFromView < Nearness;
+
+    private bool IsInView => _isOnScreen && DistanceFromView <= 0 && _stage is { IsShown: true };
 
     private bool IsPlaying => IsInView && !IsPaused;
 
@@ -323,7 +340,7 @@ public sealed partial class CoverView : Panel
 
     private void Update()
     {
-        if (!_isNear || Book == "" || _stage is not { Bridge: { } bridge })
+        if (!IsNear || Book == "" || _stage is not { Bridge: { } bridge })
         {
             Release();
             return;
@@ -377,13 +394,14 @@ public sealed partial class CoverView : Panel
         }
         var before = _drawn;
         _drawn = picture;
-        IsAvailable = true;
         // Both from the start whenever one joins the other, so they always show the same picture.
         var hasNewLayer = isGreyNew && _grey.IsLoaded || isColoredNew && _colored.IsLoaded;
         if (hasNewLayer || before?.Segment != picture.Segment || before?.IsMoving != picture.IsMoving) Play(picture);
         PlayOrPause();
         if (before is not null && stage.Moves) Rise(picture.ColoredShare);
         else PlaceEdge(picture.ColoredShare);
+        // Last, since a page may lay itself out again when it hears it.
+        IsAvailable = true;
         await _rise;
         // All covered: one drawing less to move.
         if (version == _version && !picture.NeedsGrey) _grey.Unload();
