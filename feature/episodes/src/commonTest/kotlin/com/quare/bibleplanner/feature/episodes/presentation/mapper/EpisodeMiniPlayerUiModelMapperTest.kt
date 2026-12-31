@@ -90,27 +90,35 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
     }
 
     @Test
-    fun `GIVEN an episode with a thumbnail WHEN mapping THEN gives its URL whether audio only is on or not`() {
+    fun `GIVEN an episode with a thumbnail and audio only on WHEN mapping THEN gives its URL`() {
         // Given
-        val session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING)
-        val thumbnail = EpisodeImageModel(
-            url = "https://example.test/drawing.webp",
-            cacheKey = "episodes/drawing.webp",
-        )
-        val sessionWithThumbnail = session.copy(media = session.media?.copy(thumbnail = thumbnail))
+        val session = sessionWithThumbnail()
 
         // When
-        val thumbnailUrls = listOf(true, false).map { isAudioOnly ->
-            mapper
-                .map(
-                    session = sessionWithThumbnail,
-                    position = 150.seconds,
-                    isAudioOnly = isAudioOnly,
-                ).thumbnailUrl
-        }
+        val uiModel = mapper.map(
+            session = session,
+            position = 150.seconds,
+            isAudioOnly = true,
+        )
 
         // Then
-        assertEquals(listOf(thumbnail.url, thumbnail.url), thumbnailUrls)
+        assertEquals(THUMBNAIL_URL, uiModel.thumbnailUrl)
+    }
+
+    @Test
+    fun `GIVEN an episode with a thumbnail and audio only off WHEN mapping THEN gives its URL`() {
+        // Given
+        val session = sessionWithThumbnail()
+
+        // When
+        val uiModel = mapper.map(
+            session = session,
+            position = 150.seconds,
+            isAudioOnly = false,
+        )
+
+        // Then
+        assertEquals(THUMBNAIL_URL, uiModel.thumbnailUrl)
     }
 
     @Test
@@ -271,4 +279,17 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         status = status,
         media = media(timeline(lines = emptyList()).copy(scenes = listOf(firstScene, secondScene))),
     )
+
+    private fun sessionWithThumbnail(): EpisodePlaybackSessionModel {
+        val session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING)
+        val thumbnail = EpisodeImageModel(
+            url = THUMBNAIL_URL,
+            cacheKey = "episodes/drawing.webp",
+        )
+        return session.copy(media = session.media?.copy(thumbnail = thumbnail))
+    }
+
+    private companion object {
+        const val THUMBNAIL_URL = "https://example.test/drawing.webp"
+    }
 }
