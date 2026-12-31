@@ -39,7 +39,7 @@ interface Props {
   /** The book's synopsis, null until it loads. */
   synopsis: string | null
   /** The files of the book's wide cover: undefined until the device was looked at, null while there are none. */
-  coverFiles?: DrawableCover | null
+  coverFiles: DrawableCover | null | undefined
   events: BookDetailsEvents
   /** The card of the book's series of episodes, with a presenter of its own; it draws nothing while there is none. */
   episodes?: ReactNode

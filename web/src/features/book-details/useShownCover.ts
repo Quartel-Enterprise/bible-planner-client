@@ -20,11 +20,15 @@ function useIsAtTop(ref: RefObject<Element | null>, isEnabled: boolean): boolean
       // Why: it captures, since the scroll of a panel doesn't bubble.
       const options = { capture: true, passive: true }
       document.addEventListener('scroll', onChange, options)
+      // Why: a page that comes back from under another screen, at its top, tells no scroll, but it has a size again.
+      const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onChange)
+      if (ref.current) observer?.observe(ref.current)
       return () => {
+        observer?.disconnect()
         document.removeEventListener('scroll', onChange, options)
       }
     },
-    [isEnabled],
+    [ref, isEnabled],
   )
   return useSyncExternalStore(subscribe, () => isEnabled && ref.current !== null && !isScrolled(ref.current))
 }

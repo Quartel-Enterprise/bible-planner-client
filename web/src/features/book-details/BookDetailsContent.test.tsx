@@ -18,6 +18,7 @@ function renderContent(state: BookDetailsState | null, events = fakeEvents()) {
       bookName="Ruth"
       groupTitle="History"
       synopsis="Ruth stays with Naomi."
+      coverFiles={null}
       events={events}
     />,
   )
@@ -53,6 +54,7 @@ describe('BookDetailsContent', () => {
         bookName="Ruth"
         groupTitle="History"
         synopsis="Ruth stays with Naomi."
+        coverFiles={null}
         events={fakeEvents()}
         episodes={<p>Series card</p>}
       />,
@@ -206,7 +208,7 @@ describe('BookDetailsContent', () => {
     it('stops asking once the ViewModel does', () => {
       const events = fakeEvents()
       const content = (state: BookDetailsState) => (
-        <BookDetailsContent state={state} bookName="Ruth" groupTitle="History" synopsis="" events={events} />
+        <BookDetailsContent state={state} bookName="Ruth" groupTitle="History" synopsis="" coverFiles={null} events={events} />
       )
       const { rerender } = render(content(aState(asking)))
 
@@ -225,6 +227,7 @@ describe('BookDetailsContent', () => {
             bookName="Ruth"
             groupTitle="History"
             synopsis=""
+            coverFiles={null}
             events={events}
           />
         </ScreenVisibilityContext>,
@@ -249,6 +252,7 @@ describe('BookDetailsContent', () => {
             bookName="Rute"
             groupTitle="Históricos"
             synopsis=""
+            coverFiles={null}
             events={fakeEvents()}
           />
         </I18nProvider>,
@@ -271,7 +275,7 @@ describe('BookDetailsContent', () => {
   it('shows its strings in the provider locale', () => {
     render(
       <I18nProvider locale="pt-BR">
-        <BookDetailsContent state={aState()} bookName="Rute" groupTitle="" synopsis={null} events={fakeEvents()} />
+        <BookDetailsContent state={aState()} bookName="Rute" groupTitle="" synopsis={null} coverFiles={null} events={fakeEvents()} />
       </I18nProvider>,
     )
 

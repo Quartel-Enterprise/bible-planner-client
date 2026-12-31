@@ -76,6 +76,7 @@ describe('the cover of BookDetailsContent', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   it('takes the place of the progress card, which moves under the name', async () => {
@@ -159,6 +160,32 @@ describe('the cover of BookDetailsContent', () => {
     expect(coverOf(container)).toBeNull()
 
     scrollWindowTo(0)
+    await settle()
+
+    expect(coverOf(container)).toBeTruthy()
+  })
+
+  it('comes in when the page shows again at its top, after its files came under another screen', async () => {
+    const observers = new Set<() => void>()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn()
+        disconnect = vi.fn()
+        constructor(onResize: () => void) {
+          observers.add(onResize)
+        }
+      },
+    )
+    const { container, update } = renderBook(aCoveredState(), { coverFiles: null })
+    container.hidden = true
+    update(aCoveredState(), { coverFiles: files })
+    expect(coverOf(container)).toBeNull()
+
+    container.hidden = false
+    act(() => {
+      for (const onResize of observers) onResize()
+    })
     await settle()
 
     expect(coverOf(container)).toBeTruthy()
