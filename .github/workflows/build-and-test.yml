@@ -172,7 +172,6 @@ jobs:
   # The Kotlin of the Apple Watch app (docs/architecture/watchos-app.md). Kotlin compiles a klib for an Apple target on
   # Linux, so a watch actual that is missing or no longer compiles fails here without one of the few macOS runners.
   # Only the link needs a Mac. The three slices: NSInteger is 32 bits on the older watches, and a library may miss one.
-  # It also compiles every module's shared source sets, the watch's or not: see the step below.
   watchos:
     needs: review-gate
     if: ${{ !cancelled() && needs.review-gate.outputs.proceed != 'false' }}
@@ -193,13 +192,14 @@ jobs:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
       # compileSharedSourceSets (the root build.gradle.kts) compiles each source set several targets share (commonMain,
-      # appleMain, watchosMain) as that shared source set, in every module. A target compiles it with its own libraries,
-      # so a number whose width differs between the watch's slices and the other Apple targets, or a function a library
-      # has per platform and not in common code, passes every target and fails only there. Until this step only
-      # `assemble` and the IDE compiled them that way, and six modules no longer did. In the same Gradle run as
-      # the slices, which configures the build once: a run of its own took 4 to 5 minutes (docs/ci.md, "Gradle cache").
-      - name: Compile the watch framework's Kotlin and every shared source set
-        run: ./gradlew :watchShared:compileKotlinWatchosSimulatorArm64 :watchShared:compileKotlinWatchosArm64 :watchShared:compileKotlinWatchosDeviceArm64 compileSharedSourceSets
+      # appleMain, watchosMain) as that shared source set. A target compiles it with its own libraries, so a number whose
+      # width differs between the watch's slices and the other Apple targets, or a function a library has per platform
+      # and not in common code, passes every target and fails only there. Until this step only `assemble` compiled them
+      # that way, and six modules no longer did. For :watchShared it also compiles the shared source sets of the modules
+      # the framework is made of, which are the ones with Apple targets of both widths: about a minute more in the Gradle
+      # run of the slices, where every module's takes four (docs/code-quality.md, "Shared source sets").
+      - name: Compile the watch framework's Kotlin and its modules' shared source sets
+        run: ./gradlew :watchShared:compileKotlinWatchosSimulatorArm64 :watchShared:compileKotlinWatchosArm64 :watchShared:compileKotlinWatchosDeviceArm64 :watchShared:compileSharedSourceSets
 
       # Gradle skips a target its host can't compile and still succeeds (kotlin.native.ignoreDisabledTargets), so
       # this fails when a slice left no klib, or when the source sets the Apple targets share were left out.

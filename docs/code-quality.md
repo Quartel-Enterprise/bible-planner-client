@@ -180,6 +180,50 @@ The `module-graph` workflow runs `assertModuleGraph` on every pull request — a
 that can change the module graph. It is a separate workflow so that Kotlin-only changes skip the
 full Gradle configuration it needs.
 
+## Shared source sets
+
+A target compiles the source sets it is made of (`commonMain`, `appleMain`, `watchosMain` and its own) together, against
+its own libraries. Code that holds for each target on its own therefore passes every target's compilation, and still
+doesn't compile as the source set those targets share. It has happened in two ways:
+
+- **A number of two widths.** `NSInteger` and `NSUInteger` are 32 bits on `watchosArm64` and 64 on every other Apple
+  target (see [the three slices](architecture/watchos-app.md#the-three-slices)). In a source set shared by both, the
+  declaration that names one (a status code, a search path directory, a dispatch time) needs
+  `@OptIn(UnsafeNumber::class)`, on the smallest declaration that does. Keep such a type out of a public signature,
+  or every caller needs the opt-in too: `resolveUserDocumentsDirectory()` and its siblings in `:core:utils` take no
+  `NSSearchPathDirectory` for that reason.
+- **A function a library declares per platform.** androidx.sqlite's `execSQL` suspends on the web and doesn't
+  elsewhere, so common code has none; `androidx.sqlite.async.executeSQL` is the one it can call.
+
+Every app still builds from such code. What fails is `./gradlew assemble`, the only task that also compiled the shared
+source sets. `compileSharedSourceSets`, registered in the root `build.gradle.kts` for every Kotlin Multiplatform module,
+compiles them and nothing else:
+
+```bash
+./gradlew compileSharedSourceSets                # every module
+./gradlew :core:utils:compileSharedSourceSets    # one module, and the modules it depends on
+```
+
+A module's shared source sets are compiled against those of the modules it depends on, so its task compiles theirs
+too. The `watchos` job of `build-and-test` relies on that: it runs `:watchShared:compileSharedSourceSets`, which covers
+the 32 modules the watch framework is made of. Those are the modules with Apple targets of both widths (the `:testing`
+modules aside, which have `commonMain` alone), so a number of two widths can't break anywhere else; a function declared
+per platform can, in the other 89 modules, and only the task for every module tells. It isn't in CI for its cost,
+measured on `ubuntu-latest` in December 2026, starting from nothing as that job does:
+
+| | Time it adds to the `watchos` job |
+|---|---|
+| The watch framework's modules, in the Gradle run that compiles the slices | 1 min (58, 61 and 173 s over a step of 3.5 min) |
+| The same, as a Gradle run of its own | 2 min 20 s |
+| Every module, in the Gradle run that compiles the slices | 3 min 50 s |
+| Every module, as a Gradle run of its own | 4 min, and 4 min 40 s in a job of its own |
+
+Most of it is not compiling: Gradle takes 75 s to work out the task graph of every module's shared source sets, and
+the Kotlin/Native commonizer, which builds the Apple libraries those source sets are compiled against, half a minute.
+Neither is kept between runs, since the job saves no cache (see [Gradle cache](ci.md#gradle-cache)). The job still
+ends before `build`, the one pull requests wait for. Run the task for every module after a change to a library's
+version or to a module's targets.
+
 ## String resources
 
 Two scripts guard the `strings.xml` files, and the `translations` workflow runs them on every push to

@@ -207,7 +207,8 @@ plugins {
 - A module that writes its own `dependsOn` edges turns off the default source set hierarchy. It then calls
   `dependWatchosMainOn(...)` (`build-logic`) with the source sets the watch builds on.
 - `NSInteger` and `NSUInteger` are 32 bits on `watchosArm64` and 64 on every other Apple target. Shared Apple code converts
-  them (`convert()`, `toLong()`) instead of assuming a width.
+  them (`convert()`, `toLong()`) instead of assuming a width, and the declaration that names one opts in to `UnsafeNumber`:
+  see [Shared source sets](../code-quality.md#shared-source-sets), and run `./gradlew :<module>:compileSharedSourceSets`.
 
 ## The three slices
 
@@ -246,4 +247,5 @@ It builds without a watchOS simulator installed. Running it needs one: Xcode ›
 
 `ios-app`'s `watch-app` job runs that build on a pull request labeled `run-apple-builds` that reaches the watch app
 (see [CI](../ci.md#what-a-change-reaches)); on `main`, `xcode-build` builds the watch app inside the iPhone's. For the Kotlin alone, only the link needs a Mac. The `watchos` job of `build-and-test` compiles the Kotlin of the three slices on Linux, so a
-missing or broken watch actual fails the pull request without waiting for a macOS runner.
+missing or broken watch actual fails the pull request without waiting for a macOS runner. The same Gradle run compiles the
+[shared source sets](../code-quality.md#shared-source-sets) of the modules the framework is made of.
