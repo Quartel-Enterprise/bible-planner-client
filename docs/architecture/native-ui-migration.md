@@ -1559,7 +1559,9 @@ leaves the toolbar as it is and only adds the thumbnail to it. On an iPhone on i
 doesn't fold. Under the status bar the drawing fades into the page's color, because the system draws the bar's text for the
 appearance, not for the drawing. Don't pad a list by its own content height: on the Mac the padding counts as content, and the
 page never stops laying itself out. The room for the cover is a row outside the sections, since the Mac gives a section without a header an
-empty one that stays under the bar, and a wide page's passages are the next row: a row there keeps its first height.
+empty one that stays under the bar, and a wide page's passages are the next row: a row there keeps its first height. The Mac also
+keeps the height of a row that is off screen, so the list letting go of the cover's row folds it too (`tellsWhenGone`). The page
+waits with its skeleton until the cover's files were looked for, so it doesn't open one way and turn into the other.
 
 Handwriting (`NativeScreens/NoteDrawing`): `NoteDrawingView` draws the shared strokes read-only on every Apple platform,
 with no PencilKit, and `NoteDrawingPreview` adds what to show while a drawing is on its way or comes from a newer app.

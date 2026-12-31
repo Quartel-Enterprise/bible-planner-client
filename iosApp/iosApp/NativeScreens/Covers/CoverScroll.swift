@@ -28,14 +28,20 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// On a list or a scroll view with covers, so they never slow it down.
-    func scrollsCovers() -> some View {
-        modifier(ScrollsCovers())
+    /// On a list or a scroll view with covers, so they never slow it down. `shared` is for one that has a cover over it
+    /// too, which then gets the same from `coverScroll`.
+    func scrollsCovers(_ shared: CoverScroll? = nil) -> some View {
+        modifier(ScrollsCovers(shared: shared))
     }
 }
 
 private struct ScrollsCovers: ViewModifier {
-    @State private var scroll = CoverScroll()
+    let shared: CoverScroll?
+    @State private var own = CoverScroll()
+
+    private var scroll: CoverScroll {
+        shared ?? own
+    }
 
     func body(content: Content) -> some View {
         content

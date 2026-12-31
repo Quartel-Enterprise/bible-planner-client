@@ -44,13 +44,15 @@ struct CoverView: View {
 /// Draws nothing: stands beside what a screen shows without a cover, and lets `CoverAvailability` know when its files come.
 struct CoverAwaiter: View {
     let cover: CoverKey
+    /// Told of each read of the files: whether there is a cover to draw.
+    var onRead: (Bool) -> Void = { _ in }
 
     @State private var watch: CoverArtWatch?
 
     var body: some View {
         Color.clear
             .onAppear {
-                watch = CoverArtWatch(cover) { _ in }
+                watch = CoverArtWatch(cover) { art in onRead(art != nil) }
             }
             .onDisappear {
                 watch?.cancel()

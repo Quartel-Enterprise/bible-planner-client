@@ -72,16 +72,18 @@ private struct FoldingCover: View, Animatable {
             if geometry.bar != .window {
                 barBackground
             }
-            art(in: box)
-                .overlay {
-                    if geometry.isUnderNavigationBar, geometry.card == nil {
-                        statusBarShade
+            // In a window the toolbar shows the thumbnail, with a cover of its own.
+            if geometry.bar != .window || fold < 1 {
+                art(in: box)
+                    .overlay {
+                        if geometry.isUnderNavigationBar, geometry.card == nil {
+                            statusBarShade
+                        }
                     }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: mix(geometry.cornerRadius, 9), style: .continuous))
-                .offset(x: box.minX, y: box.minY)
-                // The window's toolbar shows the thumbnail.
-                .opacity(geometry.bar == .window ? 1 - fold : 1)
+                    .clipShape(RoundedRectangle(cornerRadius: mix(geometry.cornerRadius, 9), style: .continuous))
+                    .offset(x: box.minX, y: box.minY)
+                    .opacity(geometry.bar == .window ? 1 - fold : 1)
+            }
             if geometry.bar != .window {
                 barText(beside: thumbnail)
             }

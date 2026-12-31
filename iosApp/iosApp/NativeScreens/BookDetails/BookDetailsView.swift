@@ -14,6 +14,10 @@ struct BookDetailsView: View {
     /// Whether the page has its cover at the top. Its files may come while the person already reads further down, where
     /// a cover pushing everything would lose their place: it waits for them to be back at the top.
     @State private var showsCover = false
+    /// Whether the cover has files on the device, nil until they were looked for. The page waits for that moment with its
+    /// skeleton, unless it is already on screen: it would open one way and turn into the other.
+    @State private var hasArt: Bool?
+    @State private var isPageShown = false
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
@@ -40,14 +44,14 @@ struct BookDetailsView: View {
         let strings = BookDetailsText(localization: localization, bookName: bookName, groupTitle: groupTitle)
         let success = model.state as? BookDetailsUiStateSuccess
         let picture = success.flatMap(coverPicture)
-        let hasCover = picture.map { !CoverAvailability.shared.isMissing($0.key) } ?? false
-        let showsCover = hasCover && (showsCover || coverScroll.isAtTop)
-        let shownPicture = showsCover ? picture : nil
+        let hasCover = picture.map { hasArt == true && !CoverAvailability.shared.isMissing($0.key) } ?? false
+        let isCoverShown = hasCover && (showsCover || coverScroll.isAtTop)
+        let shownPicture = isCoverShown ? picture : nil
         // An iPhone on its side has no height for a cover over its bar: it is a row of the page there. A Mac window's
         // toolbar never has it under.
         let isCoverOverBar = shownPicture != nil && !isShort && coverBar != .window
         Group {
-            if let success {
+            if let success, picture == nil || hasArt != nil || isPageShown {
                 BookDetailsList(
                     state: success,
                     synopsis: synopsis,
@@ -59,13 +63,14 @@ struct BookDetailsView: View {
                     isShort: isShort,
                     onEvent: model.send
                 )
-                .background {
-                    if let picture, !hasCover {
-                        CoverAwaiter(cover: picture.key)
-                    }
-                }
+                .onAppear { isPageShown = true }
             } else {
                 BookDetailsSkeleton(label: strings.text("loading"))
+            }
+        }
+        .background {
+            if let picture, !hasCover {
+                CoverAwaiter(cover: picture.key) { hasArt = $0 }
             }
         }
         #if os(macOS)
@@ -81,8 +86,8 @@ struct BookDetailsView: View {
             }
         }
         #endif
-        .onChange(of: showsCover, initial: true) { _, showsCover in
-            self.showsCover = showsCover
+        .onChange(of: isCoverShown, initial: true) { _, isCoverShown in
+            showsCover = isCoverShown
         }
         .pageBar { bar in
             bar
@@ -114,7 +119,7 @@ struct BookDetailsView: View {
                             }
                         }
                         #if os(macOS)
-                        if let shownPicture, coverScroll.isFolded {
+                        if let shownPicture, coverScroll.isFoldedInToolbar {
                             BookCoverToolbarItem(picture: shownPicture)
                         }
                         #endif
@@ -256,20 +261,14 @@ private struct BookCoverToolbarItem: ToolbarContent {
     let picture: BookCoverPicture
 
     var body: some ToolbarContent {
-        if #available(macOS 26.0, *) {
-            ToolbarItem(placement: .navigation) { thumbnail }
-                .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(placement: .navigation) { thumbnail }
+        ToolbarItem(placement: .navigation) {
+            let size = BookCoverGeometry.thumbnailSize
+            picture.cover(isPaused: true)
+                .frame(width: size.width, height: size.height)
+                .overlay(alignment: .bottomTrailing) { picture.check(size: 13, padding: 2) }
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
-    }
-
-    private var thumbnail: some View {
-        let size = BookCoverGeometry.thumbnailSize
-        return picture.cover(isPaused: true)
-            .frame(width: size.width, height: size.height)
-            .overlay(alignment: .bottomTrailing) { picture.check(size: 13, padding: 2) }
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .withoutToolbarGlass()
     }
 }
 #endif
@@ -298,7 +297,9 @@ private struct BookDetailsList: View {
 
     @State private var isSynopsisTruncated = false
     @State private var page = BookCoverPage()
-    @State private var cardPlace: ClosedRange<CGFloat>?
+    @State private var cardPlace: BookCoverCardPlace?
+    /// Holds back the covers' players while the page scrolls, the one over the list too.
+    @State private var playersScroll = CoverScroll()
     /// The margin a list keeps over its first row, which each system sets on its own.
     @State private var rowOffset: CGFloat = 0
 
@@ -339,6 +340,7 @@ private struct BookDetailsList: View {
                     episodes
                     chaptersSection
                 }
+                .scrollsCovers(playersScroll)
                 .foldsCover(coverScroll, isEnabled: picture != nil, drawsBar: coverBar != .window)
             }
         }
@@ -358,6 +360,7 @@ private struct BookDetailsList: View {
                     readCount: strings.coverReadCount(read: state.readChaptersCount, total: state.totalChaptersCount),
                     scroll: coverScroll
                 )
+                .environment(\.coverScroll, playersScroll)
                 .ignoresSafeArea(edges: .top)
             }
         }
@@ -405,13 +408,13 @@ private struct BookDetailsList: View {
         )
     }
 
-    /// The card's place across the page. Its row says it, unless the page was widened with that row scrolled away: then
+    /// The card's place across the page. Its row says it, unless the page changed its width with that row scrolled away: then
     /// a card in the list's column stands for it, since the bar still needs its thumbnail and its name.
     private var card: ClosedRange<CGFloat>? {
-        if let cardPlace, cardPlace.lowerBound < cardPlace.upperBound {
-            return (cardPlace.lowerBound - page.left) ... (cardPlace.upperBound - page.left)
+        if let cardPlace, cardPlace.pageWidth == page.width {
+            return cardPlace.range
         }
-        guard !coverScroll.isAtTop else { return nil }
+        guard cardPlace != nil || !coverScroll.isAtTop else { return nil }
         let left = max((page.width - bookDetailsMaxWidth) / 2, 0) + Self.columnMargin
         let width = min((page.width - 2 * left - Self.cardSpacing) / 2, BookCoverGeometry.cardMaxWidth)
         return left ... (left + width)
@@ -435,9 +438,9 @@ private struct BookDetailsList: View {
                     .aspectRatio(BookCoverGeometry.cardRatio, contentMode: .fit)
                     .frame(maxWidth: BookCoverGeometry.cardMaxWidth)
                     .measuresRowOffset($rowOffset, page: page, scroll: coverScroll)
-                    .onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in
-                        let frame = proxy.frame(in: .global)
-                        return frame.minX ... frame.maxX
+                    .tellsWhenGone(coverScroll)
+                    .onGeometryChange(for: BookCoverCardPlace.self) { [page] proxy in
+                        BookCoverCardPlace(frame: proxy.frame(in: .global), page: page)
                     } action: { place in
                         cardPlace = place
                     }
@@ -459,6 +462,7 @@ private struct BookDetailsList: View {
                 Color.clear
                     .frame(height: max((geometry?.range ?? 0) - rowOffset, 0))
                     .measuresRowOffset($rowOffset, page: page, scroll: coverScroll)
+                    .tellsWhenGone(coverScroll)
                 VStack(alignment: .leading, spacing: 4) {
                     coverPassages
                     coverTitle

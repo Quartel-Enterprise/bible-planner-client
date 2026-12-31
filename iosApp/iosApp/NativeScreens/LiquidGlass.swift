@@ -109,14 +109,14 @@ extension View {
             self
         } else if isOverCover {
             frame(width: 36, height: 36)
-                .background(.regularMaterial, in: Circle())
+                .floatingBarBackground(in: Circle())
         } else {
             self
         }
         #else
         if isOverCover {
             frame(width: 28, height: 28)
-                .background(.regularMaterial, in: Circle())
+                .floatingBarBackground(in: Circle())
                 .contentShape(Circle())
         } else {
             self
@@ -252,6 +252,22 @@ enum GroupedCard {
         }
         #else
         10
+        #endif
+    }
+}
+
+extension ToolbarContent {
+    /// Leaves out the glass a Mac's toolbar puts behind each item, for one that isn't a button.
+    @ToolbarContentBuilder
+    func withoutToolbarGlass() -> some ToolbarContent {
+        #if os(macOS)
+        if #available(macOS 26.0, *) {
+            sharedBackgroundVisibility(.hidden)
+        } else {
+            self
+        }
+        #else
+        self
         #endif
     }
 }

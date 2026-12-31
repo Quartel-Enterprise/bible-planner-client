@@ -19,6 +19,18 @@ struct BookCoverPage: Equatable {
     }
 }
 
+/// Where the card stands across a page, and the width that page had: a row scrolled away doesn't follow a resize.
+struct BookCoverCardPlace: Equatable {
+    let range: ClosedRange<CGFloat>
+    /// Nil when it was measured before the page, or before the card had a width.
+    let pageWidth: CGFloat?
+
+    init(frame: CGRect, page: BookCoverPage) {
+        range = (frame.minX - page.left) ... (frame.maxX - page.left)
+        pageWidth = page.width > 0 && frame.width > 0 ? page.width : nil
+    }
+}
+
 extension View {
     /// Follows the list's scroll for the cover over its top. `drawsBar` when the cover's header is the list's bar too.
     func foldsCover(_ scroll: BookCoverScroll, isEnabled: Bool, drawsBar: Bool) -> some View {
@@ -42,6 +54,17 @@ extension View {
             guard let measured, scroll.isAtRest else { return }
             offset.wrappedValue = max(measured.rounded(), 0)
         }
+    }
+
+    /// Tells the scroll when the list lets go of the row this view starts. Only on the Mac, whose covered pages keep their
+    /// rows: on iOS a row also goes with its page, under the reader.
+    func tellsWhenGone(_ scroll: BookCoverScroll) -> some View {
+        #if os(macOS)
+        onAppear { scroll.isRowGone = false }
+            .onDisappear { scroll.isRowGone = true }
+        #else
+        self
+        #endif
     }
 
     /// The list's row under the cover: it stands on the page, not on a card.
