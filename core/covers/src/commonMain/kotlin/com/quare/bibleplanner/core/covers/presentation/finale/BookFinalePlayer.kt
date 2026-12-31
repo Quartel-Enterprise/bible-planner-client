@@ -53,15 +53,23 @@ class BookFinalePlayer internal constructor(
         finale: BookFinaleState?,
         canPlay: Boolean,
     ) {
+        val wasSeen = this.finale == BookFinaleState.SEEN
         this.finale = finale
         when (finale) {
             null, BookFinaleState.NOT_FINISHED -> reset()
 
-            // Why: a page another screen covers draws nothing, so its finale would never tell that it ended.
-            BookFinaleState.WAITING_TO_BE_SEEN, BookFinaleState.SEEN -> if (!canPlay) {
-                onLeave()
-            } else if (finale == BookFinaleState.WAITING_TO_BE_SEEN && step.value == BookFinaleStep.NOT_STARTED) {
-                start()
+            BookFinaleState.WAITING_TO_BE_SEEN, BookFinaleState.SEEN -> {
+                /*
+                 * Why: a seen finale waits again only when the book was finished anew, and the unfinished state
+                 * between may never reach here (a sync, two quick writes): without a reset it would never play.
+                 */
+                if (wasSeen && finale == BookFinaleState.WAITING_TO_BE_SEEN) reset()
+                // Why: a page another screen covers draws nothing, so its finale would never tell that it ended.
+                if (!canPlay) {
+                    onLeave()
+                } else if (finale == BookFinaleState.WAITING_TO_BE_SEEN && step.value == BookFinaleStep.NOT_STARTED) {
+                    start()
+                }
             }
         }
     }

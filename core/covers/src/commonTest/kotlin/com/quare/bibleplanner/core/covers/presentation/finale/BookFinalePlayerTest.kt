@@ -499,6 +499,23 @@ internal class BookFinalePlayerTest {
         )
     }
 
+    // The unfinished state between the two finishes never reaches the player, as when a sync writes both at once.
+    @Test
+    fun `GIVEN a finale that ended and was seen WHEN the book is finished anew THEN the new finale plays`() {
+        // Given
+        prepareScenario(BookFinaleSurface.PAGE)
+        updateFinale(BookFinaleState.WAITING_TO_BE_SEEN)
+        player.onEnd()
+        updateFinale(BookFinaleState.SEEN)
+
+        // When
+        updateFinale(BookFinaleState.WAITING_TO_BE_SEEN)
+
+        // Then
+        assertEquals(BookFinaleStep.PLAYING, player.step.value)
+        assertEquals(3, trackedEvents.size)
+    }
+
     private fun updateFinale(
         finale: BookFinaleState?,
         canPlay: Boolean = true,

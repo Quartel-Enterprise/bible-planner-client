@@ -122,9 +122,9 @@ internal class BookFinalesImpl(
         .flatMapLatest { areShown ->
             if (areShown) {
                 combine(
-                    appBackStack.entries,
-                    observeWideCover(BookId.valueOf(page.bookId)),
-                ) { routes, cover -> routes.last() == page && cover != null }
+                    flow = appBackStack.entries,
+                    flow2 = observeWideCover(BookId.valueOf(page.bookId)),
+                ) { routes, cover -> routes.lastOrNull() == page && cover != null }
             } else {
                 flowOf(false)
             }
