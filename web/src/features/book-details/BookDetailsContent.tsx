@@ -41,6 +41,8 @@ interface Props {
   /** The files of the book's wide cover: undefined until the device was looked at, null while there are none. */
   coverFiles: DrawableCover | null | undefined
   events: BookDetailsEvents
+  /** Whether the main screen draws it inside its own padded frame. */
+  isPanel?: boolean
   /** The card of the book's series of episodes, with a presenter of its own; it draws nothing while there is none. */
   episodes?: ReactNode
 }
@@ -383,7 +385,16 @@ function PageBar({
  * With a cover, the page starts with it, from edge to edge or as a card in a page from 600 wide, and the progress moves
  * under the name. Without one, the covers off or their files not there, nothing of it shows.
  */
-export function BookDetailsContent({ state, bookName, groupTitle, synopsis, coverFiles, events, episodes }: Props) {
+export function BookDetailsContent({
+  state,
+  bookName,
+  groupTitle,
+  synopsis,
+  coverFiles,
+  events,
+  isPanel = false,
+  episodes,
+}: Props) {
   const pageRef = useRef<HTMLDivElement>(null)
   // Why: the state alone says whether there are covers, so a page without them never waits for their files.
   const { cover, onCoverFail } = useShownCover(state === null ? undefined : state.cover ? coverFiles : null, pageRef)
@@ -393,47 +404,50 @@ export function BookDetailsContent({ state, bookName, groupTitle, synopsis, cove
   // Why: the page would open one way and turn into the other a moment later.
   const isLoading = state === null || cover === undefined
   return (
-    // Why: the cover reaches the frame's edges, so the page undoes the main screen's padding here and not in its bar.
-    <div className={cn(hasCover && '@container -mx-4 -mt-4 md:-mx-6 md:-mt-6 lg:me-0 lg:mt-0')}>
-      <div
-        ref={pageRef}
-        className={cn(
-          hasCover &&
-            'relative isolate [--card-width:min(400px,calc((100cqw-4.5rem)/2))] [--cover-height:min(75cqw,65svh)] @min-[600px]:[--cover-height:calc(var(--card-width)*9/16)]',
-        )}
-      >
-        <PageBar state={state} bookName={bookName} hasCover={hasCover} isFolded={isFolded} events={events} />
-        {hasCover && (
-          <BookCoverLayer
-            files={cover}
-            cover={bookCover}
-            canMove={state?.areCoverAnimationsEnabled === true}
-            isFolded={isFolded}
-            onFail={onCoverFail}
-          />
-        )}
+    // Why: in the main screen's frame the page still has one of its own, which a cover can't have around it.
+    <main className={cn(!(isPanel && hasCover) && 'mx-auto w-full max-w-6xl p-4 md:p-6 lg:px-8')}>
+      {/* Why: the cover reaches the frame's edges, so the page undoes the padding here and not in its bar. */}
+      <div className={cn(hasCover && '@container -mx-4 -mt-4 md:-mx-6 md:-mt-6 lg:me-0 lg:mt-0')}>
         <div
+          ref={pageRef}
           className={cn(
-            'mx-auto flex max-w-3xl flex-col gap-6',
-            hasCover && 'max-w-[51rem] px-4 pt-3 @min-[600px]:px-6 @min-[600px]:pt-0',
+            hasCover &&
+              'relative isolate [--card-width:min(400px,calc((100cqw-4.5rem)/2))] [--cover-height:min(75cqw,65svh)] @min-[600px]:[--cover-height:calc(var(--card-width)*9/16)]',
           )}
         >
-          {isLoading ? (
-            <BookDetailsSkeleton />
-          ) : (
-            <>
-              {hasCover ? (
-                <CoverIntroduction state={state} bookName={bookName} events={events} />
-              ) : (
-                <ProgressSection state={state} />
-              )}
-              <SynopsisSection state={state} groupTitle={groupTitle} synopsis={synopsis} events={events} />
-              {episodes}
-              <ChaptersSection state={state} bookName={bookName} events={events} />
-            </>
+          <PageBar state={state} bookName={bookName} hasCover={hasCover} isFolded={isFolded} events={events} />
+          {hasCover && (
+            <BookCoverLayer
+              files={cover}
+              cover={bookCover}
+              canMove={state?.areCoverAnimationsEnabled === true}
+              isFolded={isFolded}
+              onFail={onCoverFail}
+            />
           )}
+          <div
+            className={cn(
+              'mx-auto flex max-w-3xl flex-col gap-6',
+              hasCover && 'max-w-[51rem] px-4 pt-3 @min-[600px]:px-6 @min-[600px]:pt-0',
+            )}
+          >
+            {isLoading ? (
+              <BookDetailsSkeleton />
+            ) : (
+              <>
+                {hasCover ? (
+                  <CoverIntroduction state={state} bookName={bookName} events={events} />
+                ) : (
+                  <ProgressSection state={state} />
+                )}
+                <SynopsisSection state={state} groupTitle={groupTitle} synopsis={synopsis} events={events} />
+                {episodes}
+                <ChaptersSection state={state} bookName={bookName} events={events} />
+              </>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </main>
   )
 }

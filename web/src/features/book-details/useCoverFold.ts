@@ -45,6 +45,7 @@ class CoverFold {
   /** How far the fold went, from 0 (open) to 1 (the thumbnail). */
   private progress = 0
   private request: number | null = null
+  private reservation: number | null = null
 
   constructor(parts: Parts, onFoldChange: (isFolded: boolean) => void) {
     this.parts = parts
@@ -52,13 +53,13 @@ class CoverFold {
   }
 
   readonly place = () => {
-    const { page, bar, layer, name } = this.parts
+    const { page, bar } = this.parts
     const pageBox = page.getBoundingClientRect()
     // Why: a screen over the book hides it, and it comes back as it was left.
     if (pageBox.width === 0) return
     const barBox = bar.getBoundingClientRect()
     const isCard = pageBox.width >= CARD_MIN_WIDTH
-    const range = Math.max(1, layer.offsetHeight - (isCard ? 0 : barBox.height))
+    const range = this.rangeOf(barBox, isCard)
     const isFolded = isFoldedAt((barBox.top - pageBox.top) / range, this.isFolded ?? false)
     if (isFolded !== this.isFolded) {
       const isFirst = this.isFolded === null
@@ -67,19 +68,43 @@ class CoverFold {
       this.moveTo(isFolded ? 1 : 0, isFirst)
     }
     this.draw(barBox, isCard)
-    // Why: a short book has to scroll far enough to fold its cover and take its name to the bar too.
+  }
+
+  /** Makes a short book tall enough to scroll until its cover folds and its name goes to the bar. */
+  readonly reserveHeight = () => {
+    const { page, bar, name } = this.parts
+    const pageBox = page.getBoundingClientRect()
+    if (pageBox.width === 0) return
+    const barBox = bar.getBoundingClientRect()
+    const range = this.rangeOf(barBox, pageBox.width >= CARD_MIN_WIDTH)
     const nameBottom = name.getBoundingClientRect().bottom - pageBox.top - barBox.height
     page.style.minHeight = `calc(100lvh + ${String(Math.ceil(Math.max(nameBottom, range)))}px)`
   }
 
-  stop() {
+  readonly followResize = () => {
+    this.place()
+    // Why: the page is one of the elements observed, and a size changed while they are told of theirs is an error.
+    this.reservation ??= requestAnimationFrame(() => {
+      this.reservation = null
+      this.reserveHeight()
+    })
+  }
+
+  private stop() {
     if (this.request !== null) cancelAnimationFrame(this.request)
     this.request = null
+  }
+
+  /** How far the page scrolls until nothing of the cover is left under the bar. */
+  private rangeOf(barBox: DOMRect, isCard: boolean): number {
+    return Math.max(1, this.parts.layer.offsetHeight - (isCard ? 0 : barBox.height))
   }
 
   /** Leaves the page as its classes draw it. */
   clear() {
     this.stop()
+    if (this.reservation !== null) cancelAnimationFrame(this.reservation)
+    this.reservation = null
     const { page, backdrop, line, barTitle, layer, frame, drawing } = this.parts
     for (const element of [page, backdrop, line, barTitle, layer, frame, drawing]) element.removeAttribute('style')
   }
@@ -178,7 +203,8 @@ export function useCoverFold(pageRef: RefObject<HTMLElement | null>, isEnabled: 
     const parts = partsOf(page)
     const fold = new CoverFold(parts, setIsFolded)
     fold.place()
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fold.place)
+    fold.reserveHeight()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fold.followResize)
     for (const element of [parts.page, parts.bar, parts.layer, parts.name]) observer?.observe(element)
     // Why: it captures, since the scroll of a panel doesn't bubble.
     const options = { capture: true, passive: true }

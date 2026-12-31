@@ -16,7 +16,9 @@ interface Props {
 /** The line under a book's cover, "Inspired by Ruth 3:15–17", where each passage opens the reader at its verses. */
 export function CoverPassages({ bookName, references, onPassageClick, className }: Props) {
   const { bookDetails: strings } = useMessages()
-  const [start, ...rest] = strings.coverPassages(references.map(() => MARK)).split(MARK)
+  const [start, ...rest] = strings
+    .coverPassages(MARK, references.length > 1 ? MARK : undefined, references.length > 2 ? MARK : undefined)
+    .split(MARK)
   return (
     <p className={className}>
       {start}

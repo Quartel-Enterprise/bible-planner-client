@@ -40,6 +40,7 @@ function renderBook(state: BookDetailsState | null, options: Options = {}) {
         synopsis="Ruth stays with Naomi."
         coverFiles={coverFiles}
         events={events}
+        isPanel
       />
     </I18nProvider>
   )
@@ -84,6 +85,8 @@ describe('the cover of BookDetailsContent', () => {
     await settle()
 
     expect(coverOf(container)).toBeTruthy()
+    // Why: the main screen's own frame is around it already, and a second one would keep it from the edges.
+    expect(screen.getByRole('main').className).toBe('')
     expect(screen.getAllByRole('heading', { level: 1 }).map(({ textContent }) => textContent)).toEqual(['Ruth'])
     expect(screen.queryByRole('heading', { name: 'Reading Progress' })).toBeNull()
     const progress = screen.getByRole('region', { name: 'Reading Progress' })

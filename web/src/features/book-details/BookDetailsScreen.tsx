@@ -18,12 +18,14 @@ import { BookDetailsContent } from './BookDetailsContent'
 
 interface Props {
   route: JsBookDetailsRoute
+  /** Whether the main screen draws it inside its own frame. */
+  isPanel: boolean
   /** The card of the book's series of episodes, which the app draws: it belongs to the episodes. */
   episodes: ReactNode
 }
 
 /** A book over the shared BookDetailsViewModel, through its presenter; the route is its back stack entry's. */
-export function BookDetailsScreen({ route, episodes }: Props) {
+export function BookDetailsScreen({ route, isPanel, episodes }: Props) {
   const presenter = usePresenter(() => new BookDetailsPresenter(route))
   const state = useWatch(presenter, (p, onChange: (state: JsBookDetailsState | null | undefined) => void) =>
     p.observeState(onChange),
@@ -49,6 +51,7 @@ export function BookDetailsScreen({ route, episodes }: Props) {
       synopsis={synopsis}
       coverFiles={coverFiles}
       events={presenter}
+      isPanel={isPanel}
       episodes={episodes}
     />
   )

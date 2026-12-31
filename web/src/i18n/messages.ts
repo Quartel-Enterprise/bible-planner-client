@@ -1950,7 +1950,7 @@ export const messages: Record<Locale, Messages> = {
       readingProgress: 'Reading Progress',
       readCount: (read, total) => `${String(read)} / ${String(total)} read`,
       coverReadCount: (read, total) => `${String(read)} of ${String(total)} read`,
-      coverPassages: ([first = '', second, third]) => {
+      coverPassages: (first, second, third) => {
         if (second === undefined) return `Inspired by ${first}`
         if (third === undefined) return `Inspired by ${first} and ${second}`
         return `Inspired by ${first}, ${second} and ${third}`
@@ -3621,7 +3621,7 @@ export const messages: Record<Locale, Messages> = {
           (n) => `${String(n)} de ${String(total)} lido`,
           (n) => `${String(n)} de ${String(total)} lidos`,
         )(read),
-      coverPassages: ([first = '', second, third]) => {
+      coverPassages: (first, second, third) => {
         if (second === undefined) return `Inspirada em ${first}`
         if (third === undefined) return `Inspirada em ${first} e ${second}`
         return `Inspirada em ${first}, ${second} e ${third}`
@@ -5296,7 +5296,7 @@ export const messages: Record<Locale, Messages> = {
           (n) => `${String(n)} de ${String(total)} leído`,
           (n) => `${String(n)} de ${String(total)} leídos`,
         )(read),
-      coverPassages: ([first = '', second, third]) => {
+      coverPassages: (first, second, third) => {
         if (second === undefined) return `Inspirada en ${first}`
         if (third === undefined) return `Inspirada en ${first} y ${second}`
         return `Inspirada en ${first}, ${second} y ${third}`
@@ -5889,7 +5889,7 @@ export interface BookDetailsMessages {
   /** The chapters read under the book's cover: "2 of 4 read". */
   coverReadCount: (read: number, total: number) => string
   /** The line under the cover, with the passages that inspired it: one to three, the first with the book's name. */
-  coverPassages: (passages: readonly string[]) => string
+  coverPassages: (first: string, second?: string, third?: string) => string
   synopsis: string
   showMore: string
   showLess: string
