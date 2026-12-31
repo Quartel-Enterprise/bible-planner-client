@@ -3,7 +3,7 @@
  * BookDetailsPresenter.kt), so the components take plain objects in tests and the real classes in the app.
  */
 
-import type { BookCover } from '@/components/covers/model'
+import type { BookCover } from '@/components/cover/model'
 
 /** The id of the open book's title, which names the panel the main screen draws it in. One book shows at a time. */
 export const BOOK_TITLE_ID = 'open-book-title'

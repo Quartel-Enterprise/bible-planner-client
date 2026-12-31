@@ -3,7 +3,7 @@
  * BooksPresenter.kt), so the components take plain objects in tests and the real classes in the app.
  */
 
-import type { BookCover } from '@/components/covers/model'
+import type { BookCover } from '@/components/cover/model'
 import type {
   ReferenceNotice,
   SearchCorrection,
