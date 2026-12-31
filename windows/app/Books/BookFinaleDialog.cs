@@ -52,7 +52,14 @@ public sealed partial class BookFinaleDialog : RouteDialog
         Labels.Set(_replay, texts.Strings.Get("windows_cover_replay"));
         // Its last passage only joins at the end.
         AutomationProperties.SetLiveSetting(_passages, AutomationLiveSetting.Polite);
-        _frame = new CoverFrame { MaxWidth = WidestCover, Children = { _cover, _check, _replay }, Covers = { Bridge = bridge } };
+        _frame = new CoverFrame
+        {
+            MaxWidth = WidestCover,
+            // Cut as the page's card is, or the smallest window would leave the passages under what there is to scroll.
+            MaxHeight = CoverHeader.CardHeight(WidestCover),
+            Children = { _cover, _check, _replay },
+            Covers = { Bridge = bridge },
+        };
         Content = new ScrollViewer { Content = new StackPanel { Spacing = 12, Children = { _frame, _passages } } };
         // It is there from the start where nothing moves, and Continue is what the dialog is for.
         PassFirstFocusOver(_replay);
