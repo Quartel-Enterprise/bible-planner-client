@@ -283,24 +283,26 @@ class DayViewModel internal constructor(
         val passage = currentState.day.passages.getOrNull(event.strategy.passageIndex) ?: return
 
         viewModelScope.launch {
+            var toggle: Result<Boolean>? = null
             val finishedBooks = bookFinales.findFinishedBy {
-                useCases
-                    .toggleChapterReadStatus(
-                        weekNumber = weekNumber,
-                        dayNumber = dayNumber,
+                toggle = useCases.toggleChapterReadStatus(
+                    weekNumber = weekNumber,
+                    dayNumber = dayNumber,
+                    strategy = event.strategy,
+                    passage = passage,
+                    readingPlanType = readingPlanType,
+                )
+            }
+            toggle
+                ?.onSuccess { isRead ->
+                    trackChapterToggle(
                         strategy = event.strategy,
                         passage = passage,
-                        readingPlanType = readingPlanType,
-                    ).onSuccess { isRead ->
-                        trackChapterToggle(
-                            strategy = event.strategy,
-                            passage = passage,
-                            isRead = isRead,
-                        )
-                    }.onFailure {
-                        uiAction.emit(DayUiAction.ShowSnackBar(DayMessage.FAILED_TO_TOGGLE_CHAPTER))
-                    }
-            }
+                        isRead = isRead,
+                    )
+                }?.onFailure {
+                    uiAction.emit(DayUiAction.ShowSnackBar(DayMessage.FAILED_TO_TOGGLE_CHAPTER))
+                }
             bookFinales.presentLastOf(
                 finishedBooks = finishedBooks,
                 onOver = {},

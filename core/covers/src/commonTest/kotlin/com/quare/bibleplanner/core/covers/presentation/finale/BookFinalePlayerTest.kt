@@ -499,6 +499,23 @@ internal class BookFinalePlayerTest {
         )
     }
 
+    @Test
+    fun `GIVEN a seen finale with nothing to draw it WHEN replaying THEN does nothing`() {
+        // Given
+        prepareScenario(BookFinaleSurface.PAGE)
+        updateFinale(
+            finale = BookFinaleState.SEEN,
+            canPlay = false,
+        )
+
+        // When
+        player.replay()
+
+        // Then
+        assertFalse(player.canReplay)
+        assertFalse(player.isPlaying)
+    }
+
     // The unfinished state between the two finishes never reaches the player, as when a sync writes both at once.
     @Test
     fun `GIVEN a finale that ended and was seen WHEN the book is finished anew THEN the new finale plays`() {

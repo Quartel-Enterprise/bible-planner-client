@@ -28,6 +28,7 @@ class BookFinalePlayer internal constructor(
         field = MutableStateFlow(BookFinaleStep.NOT_STARTED)
 
     private var finale: BookFinaleState? = null
+    private var canPlay = false
     private var isReplay = false
     private var isJustFinished = surface == BookFinaleSurface.SHEET
 
@@ -39,9 +40,9 @@ class BookFinalePlayer internal constructor(
         get() = step.value == BookFinaleStep.PLAYING ||
             (step.value == BookFinaleStep.OVER && finale == BookFinaleState.WAITING_TO_BE_SEEN)
 
-    // Why: a finale not seen yet must not be given away by a tap.
+    // Why: a finale not seen yet must not be given away by a tap, nor one played where nothing draws it.
     val canReplay: Boolean
-        get() = finale == BookFinaleState.SEEN && step.value != BookFinaleStep.PLAYING
+        get() = canPlay && finale == BookFinaleState.SEEN && step.value != BookFinaleStep.PLAYING
 
     // Why: called before the mark, since the book may be told finished before the mark returns.
     fun onFinishing() {
@@ -55,6 +56,7 @@ class BookFinalePlayer internal constructor(
     ) {
         val wasSeen = this.finale == BookFinaleState.SEEN
         this.finale = finale
+        this.canPlay = canPlay
         when (finale) {
             null, BookFinaleState.NOT_FINISHED -> reset()
 

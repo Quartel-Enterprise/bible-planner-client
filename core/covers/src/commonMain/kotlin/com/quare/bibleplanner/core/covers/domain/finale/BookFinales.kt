@@ -42,7 +42,10 @@ interface BookFinales {
         onOver: suspend () -> Unit,
     )
 
-    // Why: brings the wide cover ahead of the last chapter, so the sheet doesn't wait for a download.
+    /*
+     * Why: brings the wide cover ahead of the last chapter, so the sheet doesn't wait for a download. It waits for the
+     * book to be near its end, or every book opened would download one.
+     */
     suspend fun prepare(bookId: BookId)
 
     // Why: a page under another screen, or without its cover yet, keeps the finale for when it can be seen.

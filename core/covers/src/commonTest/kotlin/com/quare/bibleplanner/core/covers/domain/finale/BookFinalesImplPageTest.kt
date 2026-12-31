@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.core.covers.domain.finale
 
 import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
+import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
+import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.covers.domain.model.BookFinaleSupport
 import com.quare.bibleplanner.core.covers.domain.model.CoverAnimation
@@ -8,6 +10,8 @@ import com.quare.bibleplanner.core.covers.domain.model.CoverKind
 import com.quare.bibleplanner.core.covers.testing.FakeCoverRepository
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.book.BookChapterModel
+import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
@@ -35,6 +39,7 @@ internal class BookFinalesImplPageTest {
     private lateinit var finales: BookFinalesImpl
     private lateinit var coversEnabled: MutableStateFlow<Boolean>
     private lateinit var covers: FakeCoverRepository
+    private lateinit var books: FakeBooksRepository
     private lateinit var appBackStack: AppBackStack
 
     // What observeCanPlayOn gave for the page of Ruth, in order.
@@ -192,6 +197,48 @@ internal class BookFinalesImplPageTest {
         assertTrue(preparation.isCompleted)
     }
 
+    @Test
+    fun `GIVEN a book far from its end WHEN preparing it THEN its cover waits for the last chapters`() = runTest {
+        // Given
+        prepareScenario(unreadChapters = 4)
+        prepare()
+        val coversFarFromTheEnd = covers.observedCovers.toList()
+
+        // When
+        books.books.value = listOf(createRuth(unreadChapters = 2))
+        runCurrent()
+
+        // Then
+        assertEquals(emptyList(), coversFarFromTheEnd)
+        assertEquals(listOf(BookId.RUT to CoverKind.BOOK_HEADER), covers.observedCovers)
+    }
+
+    @Test
+    fun `GIVEN a finished book WHEN preparing it THEN asks for no cover`() = runTest {
+        // Given
+        prepareScenario(unreadChapters = 0)
+
+        // When
+        prepare()
+
+        // Then
+        assertEquals(emptyList(), covers.observedCovers)
+    }
+
+    private fun createRuth(unreadChapters: Int): BookDataModel = BookDataModel(
+        id = BookId.RUT,
+        chapters = (1..4).map { number ->
+            BookChapterModel(
+                number = number,
+                verses = emptyList(),
+                isRead = number > unreadChapters,
+                readUpdatedAt = null,
+            )
+        },
+        isRead = unreadChapters == 0,
+        isFavorite = false,
+    )
+
     private fun TestScope.observeCanPlay() {
         backgroundScope.launch { finales.observeCanPlayOn(ruthPage).collect { canPlay += it } }
         runCurrent()
@@ -205,7 +252,9 @@ internal class BookFinalesImplPageTest {
         areCoversEnabled: Boolean = true,
         isDrawn: Boolean = true,
         cover: CoverAnimation? = wideCover,
+        unreadChapters: Int = 1,
     ) {
+        books = FakeBooksRepository(listOf(createRuth(unreadChapters)))
         canPlay = mutableListOf()
         coversEnabled = MutableStateFlow(areCoversEnabled)
         covers = FakeCoverRepository().also { it.cover.value = cover }
@@ -215,6 +264,7 @@ internal class BookFinalesImplPageTest {
             bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks()),
             observeBookCoverState = { emptyFlow() },
             observeCover = covers::observeCover,
+            getBookById = GetBookByIdFlowUseCase(books),
             appBackStack = appBackStack,
             navigator = Navigator(),
             support = BookFinaleSupport(isDrawn = isDrawn),

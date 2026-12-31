@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.core.covers.domain.finale
 
 import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
+import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
+import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.covers.domain.model.BookCoverState
 import com.quare.bibleplanner.core.covers.domain.model.BookFinaleState
@@ -395,6 +397,23 @@ internal class BookFinalesImplTest {
     }
 
     @Test
+    fun `GIVEN a finale getting ready WHEN the person goes back THEN no sheet opens over where they went`() = runTest {
+        // Given
+        prepareScenario(cover = null)
+        appBackStack.execute(NavigationCommand.Navigate(ruthPage))
+        present(BookId.RUT)
+        appBackStack.navigateBack()
+
+        // When
+        covers.cover.value = wideCover
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(MainNavRoute), appBackStack.entries.value)
+        assertEquals(0, overCount)
+    }
+
+    @Test
     fun `GIVEN the sheet open WHEN it closes THEN what comes after runs once`() = runTest {
         // Given
         prepareScenario()
@@ -448,7 +467,7 @@ internal class BookFinalesImplTest {
     }
 
     @Test
-    fun `GIVEN a sheet open WHEN the caller is cancelled THEN it is not presenting and settles nothing`() = runTest {
+    fun `GIVEN a sheet open WHEN the caller is cancelled THEN it is not presenting and settles the book`() = runTest {
         // Given
         prepareScenario()
         val presentation = present(BookId.RUT)
@@ -459,7 +478,8 @@ internal class BookFinalesImplTest {
 
         // Then
         assertFalse(finales.isPresenting)
-        assertEquals(emptyList(), settledBooks)
+        assertEquals(listOf(BookId.RUT to false), settledBooks)
+        assertEquals(0, overCount)
     }
 
     @Test
@@ -624,6 +644,7 @@ internal class BookFinalesImplTest {
                 }
             },
             observeCover = covers::observeCover,
+            getBookById = GetBookByIdFlowUseCase(FakeBooksRepository(emptyList())),
             appBackStack = appBackStack,
             navigator = navigator,
             support = BookFinaleSupport(isDrawn = isDrawn),

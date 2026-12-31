@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.covers.domain.finale
 
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
+import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
 import com.quare.bibleplanner.core.covers.domain.model.BookFinaleState
 import com.quare.bibleplanner.core.covers.domain.model.BookFinaleStep
 import com.quare.bibleplanner.core.covers.domain.model.BookFinaleSupport
@@ -17,6 +18,7 @@ import com.quare.bibleplanner.core.model.navigation.awaitClosed
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
+import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -45,6 +47,7 @@ internal class BookFinalesImpl(
     private val bookCompletionNotifier: BookCompletionNotifier,
     private val observeBookCoverState: ObserveBookCoverState,
     private val observeCover: ObserveCover,
+    private val getBookById: GetBookByIdFlowUseCase,
     private val appBackStack: AppBackStack,
     private val navigator: Navigator,
     support: BookFinaleSupport,
@@ -114,6 +117,9 @@ internal class BookFinalesImpl(
 
     override suspend fun prepare(bookId: BookId) {
         areShown.first { it }
+        getBookById(bookId).filterNotNull().first { book ->
+            book.chapters.count { chapter -> !chapter.isRead } in 1..CHAPTERS_LEFT_TO_PREPARE
+        }
         awaitCover(bookId)
     }
 
@@ -147,8 +153,9 @@ internal class BookFinalesImpl(
             show(bookId, routesAtMark)
         } finally {
             presentations.update { it - 1 }
+            // Why: a screen that closes in the middle cancels this, and the book still has its review to ask for.
+            settledBooks.tryEmit(bookId)
         }
-        settledBooks.tryEmit(bookId)
         if (!hasMovedOn(routesAtMark)) onOver()
     }
 
@@ -156,9 +163,14 @@ internal class BookFinalesImpl(
      * Why: someone who opened another screen meanwhile is doing something else. The study beside the reader comes and
      * goes by itself, and a verse selection that closed leaves the person where they were.
      */
-    private fun hasMovedOn(routesAtMark: List<NavKey>): Boolean = appBackStack.entries.value.any { route ->
-        route !in routesAtMark && !(route is ChapterStudyNavRoute && route.isCompanion)
+    private fun hasMovedOn(routesAtMark: List<NavKey>): Boolean {
+        val screensAtMark = routesAtMark.filterNot { it.isBesideScreen }
+        val screens = appBackStack.entries.value.filterNot { it.isBesideScreen }
+        return screens.lastOrNull() != screensAtMark.lastOrNull()
     }
+
+    private val NavKey.isBesideScreen: Boolean
+        get() = this is VerseSelectionNavRoute || (this is ChapterStudyNavRoute && isCompanion)
 
     private suspend fun isReady(bookId: BookId): Boolean = withTimeoutOrNull(timeToGetReady) {
         val finale = observeBookCoverState(bookId)
@@ -180,5 +192,6 @@ internal class BookFinalesImpl(
 
     private companion object {
         const val PENDING_BOOKS = 8
+        const val CHAPTERS_LEFT_TO_PREPARE = 2
     }
 }

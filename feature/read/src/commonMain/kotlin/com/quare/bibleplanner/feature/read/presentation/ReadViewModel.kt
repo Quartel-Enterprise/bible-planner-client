@@ -232,7 +232,7 @@ class ReadViewModel internal constructor(
         prefetchStudyQuotaForDaysAboutToFinish()
         observeVerticalReading()
         showStudyOfVisibleChapter()
-        viewModelScope.launch { markFollowUps.prepare(bookId) }
+        viewModelScope.launch { markFollowUps.prepare(visibleChapter.map { it?.bookId ?: bookId }) }
         viewModelScope.launch { versionDownloader.downloadForFirstReading(uiState.map { state -> state.content }) }
         /*
          * Why: pushing is driven by the store, not the tap, so any way a selection starts opens
