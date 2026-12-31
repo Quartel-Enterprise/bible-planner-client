@@ -185,14 +185,16 @@ only because no workflow here checks out a fork's pull request code on those tri
 ### 5. Build every platform
 
 A bump touches the build, so run what CI runs, each through `scripts/heavy-check.sh`, in the
-background, one after the other. Not `./gradlew build`: it also compiles the intermediate metadata
-source sets (`compileCommonMainKotlinMetadata`), which CI never runs and which already fail on main.
+background, one after the other. `compileSharedSourceSets` compiles every module's shared source sets
+(`commonMain`, `appleMain`), which CI only does for the watch's modules: see
+[Shared source sets](../../../docs/code-quality.md#shared-source-sets).
 
 ```bash
 ./scripts/ktlint.sh
 ./scripts/heavy-check.sh ./gradlew jvmTest :koverVerifyCi :verifyNewFilesCoverage -Pcoverage.baseRef=origin/main \
   :androidApp:assembleRelease :androidApp:testDebugUnitTest nativeAndroidUnitTests \
   assertModuleGraph --continue
+./scripts/heavy-check.sh ./gradlew compileSharedSourceSets
 ./scripts/heavy-check.sh ./gradlew :webBridge:jsBrowserProductionLibraryDistribution
 npm --prefix web install && npm --prefix web run build && npm --prefix web run lint && npm --prefix web test
 ./scripts/heavy-check.sh xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp \

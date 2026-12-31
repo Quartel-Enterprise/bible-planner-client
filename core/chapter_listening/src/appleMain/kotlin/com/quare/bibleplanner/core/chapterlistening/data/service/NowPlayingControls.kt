@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.chapterlistening.data.service
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningRemoteCommand
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingNavigationModel
+import kotlinx.cinterop.UnsafeNumber
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -120,6 +121,7 @@ internal class NowPlayingControls(
 
     private fun NowPlayingModel.isSystemTimeMoving(): Boolean = isPlaying && isAudioLoaded
 
+    @OptIn(UnsafeNumber::class)
     private fun addTarget(
         command: MPRemoteCommand,
         createCommand: () -> ListeningRemoteCommand,

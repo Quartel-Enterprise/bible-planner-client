@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.watch.phone
 
 import co.touchlab.kermit.Logger
+import kotlinx.cinterop.UnsafeNumber
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -57,6 +58,7 @@ internal class PairedIphone {
         return answer.await()
     }
 
+    @OptIn(UnsafeNumber::class)
     private fun NSError?.toAnswer(): PairedIphoneAnswer {
         Logger.w { "The iPhone didn't answer: ${this?.localizedDescription}" }
         return when (this?.code) {

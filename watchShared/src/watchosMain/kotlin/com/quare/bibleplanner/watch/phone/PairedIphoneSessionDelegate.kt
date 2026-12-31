@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.watch.phone
 
+import kotlinx.cinterop.UnsafeNumber
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import platform.Foundation.NSError
@@ -17,6 +18,7 @@ internal class PairedIphoneSessionDelegate :
     val isReachable: StateFlow<Boolean>
         field = MutableStateFlow(false)
 
+    @OptIn(UnsafeNumber::class)
     override fun session(
         session: WCSession,
         activationDidCompleteWithState: WCSessionActivationState,

@@ -213,15 +213,26 @@ jobs:
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
-      - name: Compile the watch framework's Kotlin
-        run: ./gradlew :watchShared:compileKotlinWatchosSimulatorArm64 :watchShared:compileKotlinWatchosArm64 :watchShared:compileKotlinWatchosDeviceArm64
+      # compileSharedSourceSets (the root build.gradle.kts) compiles each source set several targets share (commonMain,
+      # appleMain, watchosMain) as that shared source set. A target compiles it with its own libraries, so a number whose
+      # width differs between the watch's slices and the other Apple targets, or a function a library has per platform
+      # and not in common code, passes every target and fails only there. Until this step only `assemble` compiled them
+      # that way, and six modules no longer did. For :watchShared it also compiles the shared source sets of the modules
+      # the framework is made of, which are the ones with Apple targets of both widths: about a minute more in the Gradle
+      # run of the slices, where every module's takes four (docs/code-quality.md, "Shared source sets").
+      - name: Compile the watch framework's Kotlin and its modules' shared source sets
+        run: ./gradlew :watchShared:compileKotlinWatchosSimulatorArm64 :watchShared:compileKotlinWatchosArm64 :watchShared:compileKotlinWatchosDeviceArm64 :watchShared:compileSharedSourceSets
 
       # Gradle skips a target its host can't compile and still succeeds (kotlin.native.ignoreDisabledTargets), so
-      # this fails when a slice left no klib.
-      - name: Check the three slices were compiled
+      # this fails when a slice left no klib, or when the host compiled no source set the Apple targets share. It looks
+      # at :core:utils alone, which has one of each kind: a host leaves them all out or none.
+      - name: Check the three slices and the shared Apple source sets were compiled
         run: |
           for slice in watchosSimulatorArm64 watchosArm64 watchosDeviceArm64; do
             ls -d "watchShared/build/classes/kotlin/$slice/main/klib/"*
+          done
+          for sourceSet in appleMain watchosMain; do
+            ls -d "core/utils/build/classes/kotlin/metadata/$sourceSet/klib/"*
           done
 
       # Only a Debug Xcode build compiles this one, and watch-app doesn't run for every change that can break it.

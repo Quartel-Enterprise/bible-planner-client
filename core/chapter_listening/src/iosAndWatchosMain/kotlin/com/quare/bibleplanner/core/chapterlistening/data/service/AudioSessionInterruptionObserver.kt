@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.chapterlistening.data.service
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterruptionModel
+import kotlinx.cinterop.UnsafeNumber
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionInterruptionNotification
 import platform.AVFAudio.AVAudioSessionInterruptionOptionKey
@@ -52,6 +53,7 @@ internal class AudioSessionInterruptionObserver(
         )
     }
 
+    @OptIn(UnsafeNumber::class)
     private fun onInterruptionNotification(notification: NSNotification?) {
         val type = notification.readNumber(AVAudioSessionInterruptionTypeKey)
         val options = notification.readNumber(AVAudioSessionInterruptionOptionKey) ?: 0uL
@@ -65,6 +67,7 @@ internal class AudioSessionInterruptionObserver(
     }
 
     // Why: unplugging headphones or losing Bluetooth must pause instead of reading out loud.
+    @OptIn(UnsafeNumber::class)
     private fun onRouteChange(notification: NSNotification?) {
         val reason = notification.readNumber(AVAudioSessionRouteChangeReasonKey)
         if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable.toULong()) {

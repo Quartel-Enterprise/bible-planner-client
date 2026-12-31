@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.chapterlistening.data.service
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.chapterlistening.domain.model.AudioInterruptionModel
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.UnsafeNumber
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -80,6 +81,7 @@ class WatchosAudioSession {
         releaseIfUnused()
     }
 
+    @OptIn(UnsafeNumber::class)
     private suspend fun requestLongFormActivation(): Boolean {
         val audioSession = AVAudioSession.sharedInstance()
         audioSession.setCategory(
@@ -122,6 +124,7 @@ class WatchosAudioSession {
         interruptionChannel.trySend(interruption)
     }
 
+    @OptIn(UnsafeNumber::class)
     private fun releaseIfUnused() {
         if (isHeldByPlayer || outputObserverCount > 0) return
         hasOutput.value = null

@@ -3,8 +3,7 @@ package com.quare.bibleplanner.core.datastore
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.quare.bibleplanner.core.utils.resolveAppCacheDirectory
-import com.quare.bibleplanner.core.utils.resolveUserDirectory
-import platform.Foundation.NSDocumentDirectory
+import com.quare.bibleplanner.core.utils.resolveUserDocumentsDirectory
 
 actual fun createDataStore(
     name: String,
@@ -13,7 +12,7 @@ actual fun createDataStore(
     name = name,
     producePath = { dataStoreFileName ->
         // Why: Documents is where the iPhone and iPad app left its preferences, for the reason getDatabaseBuilder gives.
-        val directory = if (isRefetchable) resolveAppCacheDirectory() else resolveUserDirectory(NSDocumentDirectory)
+        val directory = if (isRefetchable) resolveAppCacheDirectory() else resolveUserDocumentsDirectory()
         "$directory/$dataStoreFileName"
     },
 )

@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.chapterlistening.data.service
 
 import com.quare.bibleplanner.core.chapterlistening.domain.model.NowPlayingArtworkModel
+import kotlinx.cinterop.UnsafeNumber
 import platform.Foundation.NSData
 import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSURL
@@ -45,6 +46,7 @@ internal class NowPlayingArtworkLoader(
         loadedArtwork = null
     }
 
+    @OptIn(UnsafeNumber::class)
     private fun load(requested: NowPlayingArtworkModel) {
         reset()
         requestedUrl = requested.url

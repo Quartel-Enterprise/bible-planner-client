@@ -1,12 +1,9 @@
 package com.quare.bibleplanner.core.utils
 
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSBundle
-import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSFileManager
-import platform.Foundation.NSSearchPathDirectory
-import platform.Foundation.NSUserDomainMask
+import platform.Foundation.NSURL
 
 private const val FALLBACK_DIRECTORY_NAME = "com.quare.bibleplanner.BiblePlanner"
 
@@ -14,24 +11,20 @@ private const val FALLBACK_DIRECTORY_NAME = "com.quare.bibleplanner.BiblePlanner
  * Why: the sandbox already gives the app Application Support and Caches of its own, but a build signed without the
  * entitlements shares them with every other app, so its files go in a folder named after its bundle.
  */
-fun resolveAppDataDirectory(): String = resolveAppDirectory(NSApplicationSupportDirectory)
+fun resolveAppDataDirectory(): String = resolveAppDirectory(resolveUserApplicationSupportDirectory())
 
-fun resolveAppCacheDirectory(): String = resolveAppDirectory(NSCachesDirectory)
+fun resolveAppCacheDirectory(): String = resolveAppDirectory(resolveUserCachesDirectory())
 
 @OptIn(ExperimentalForeignApi::class)
-private fun resolveAppDirectory(directory: NSSearchPathDirectory): String {
-    val fileManager = NSFileManager.defaultManager
-    val root = fileManager.URLForDirectory(
-        directory = directory,
-        inDomain = NSUserDomainMask,
-        appropriateForURL = null,
-        create = true,
-        error = null,
-    )
+private fun resolveAppDirectory(userDirectory: String): String {
     val appDirectory = requireNotNull(
-        root?.URLByAppendingPathComponent(NSBundle.mainBundle.bundleIdentifier ?: FALLBACK_DIRECTORY_NAME),
+        NSURL
+            .fileURLWithPath(
+                path = userDirectory,
+                isDirectory = true,
+            ).URLByAppendingPathComponent(NSBundle.mainBundle.bundleIdentifier ?: FALLBACK_DIRECTORY_NAME),
     )
-    fileManager.createDirectoryAtURL(
+    NSFileManager.defaultManager.createDirectoryAtURL(
         url = appDirectory,
         withIntermediateDirectories = true,
         attributes = null,

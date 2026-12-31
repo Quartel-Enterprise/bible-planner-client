@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
@@ -241,6 +242,23 @@ subprojects {
     tasks.withType<KotlinCompile>().configureEach {
         compilerOptions {
             freeCompilerArgs.add("-Xexpect-actual-classes")
+        }
+    }
+
+    /*
+     * Why: a target compiles a shared source set (commonMain, appleMain, watchosMain) with its own libraries, so code that
+     * only holds for each target on its own passes every target's compilation: an NSUInteger, 32 bits on one watch slice
+     * and 64 on the other Apple targets, or a function a library declares per platform and not in common code. Compiling
+     * the source set as the one its targets share is what tells them apart, and only `assemble` did it.
+     * allMetadataJar is no substitute: it compiles a module's commonMain alone. A module's task also compiles the shared
+     * source sets of the modules it depends on, which its own are compiled against (docs/code-quality.md).
+     */
+    pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
+        val metadataCompilations = extensions.getByType<KotlinMultiplatformExtension>().metadata().compilations
+        tasks.register("compileSharedSourceSets") {
+            group = "verification"
+            description = "Compiles every source set several targets share as that shared source set."
+            dependsOn(provider { metadataCompilations.map { compilation -> compilation.compileTaskProvider } })
         }
     }
 }

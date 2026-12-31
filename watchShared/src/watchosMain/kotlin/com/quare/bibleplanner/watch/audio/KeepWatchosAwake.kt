@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.watch.audio
 
 import com.quare.bibleplanner.core.watch.domain.audio.KeepWatchAwake
+import kotlinx.cinterop.UnsafeNumber
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.performExpiringActivityWithReason
 import platform.darwin.DISPATCH_TIME_NOW
@@ -17,6 +18,7 @@ import kotlin.time.Duration.Companion.seconds
 internal class KeepWatchosAwake : KeepWatchAwake {
     private val awakeTime = 30.seconds
 
+    @OptIn(UnsafeNumber::class)
     override fun invoke() {
         val expiration = dispatch_semaphore_create(0)
         NSProcessInfo.processInfo.performExpiringActivityWithReason("next episode") { isExpired ->
