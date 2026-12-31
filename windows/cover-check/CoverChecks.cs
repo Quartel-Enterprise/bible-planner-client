@@ -312,8 +312,8 @@ internal sealed partial class CoverChecks(string folder)
         SetSystemAnimations(true);
         await ExpectAsync("With them on again it is back", IsWhole);
         cover.Book = FakeBridge.BookWithoutCover;
-        await ExpectAsync("Without a cover its picture stays", picture => picture[20, 10].IsLike(still) && picture[380, 215].IsLike(still));
-        Tell("Which it says", cover.IsAvailable == false, WindowPicture.Take(Handle));
+        await ExpectAsync("Without a cover its picture stays, once it says there is none", picture =>
+            cover.IsAvailable == false && picture[20, 10].IsLike(still) && picture[380, 215].IsLike(still));
     }
 
     private static bool IsLike(WindowPicture picture, (int X, int Y) place, Rgb color) => picture[place.X, place.Y].IsLike(color);
