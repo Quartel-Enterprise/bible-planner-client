@@ -12,6 +12,6 @@
     <string name="theme_selection_contrast_medium">Medium</string>
     <string name="theme_selection_contrast_high">High</string>
     <string name="theme_selection_cover_animations">Cover animations</string>
-    <string name="theme_selection_cover_animations_description">Turn off to keep the book covers still</string>
+    <string name="theme_selection_cover_animations_description">Turn off to keep the covers still</string>
     <string name="theme_selection_sync_description">Saves your theme to your account and applies it to all your devices</string>
 </resources>

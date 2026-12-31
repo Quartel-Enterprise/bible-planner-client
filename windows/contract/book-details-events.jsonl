@@ -7,4 +7,5 @@
 {"type":"openChapter","chapterNumber":3}
 {"type":"openCoverPassage","reference":"1:10\u201314"}
 {"type":"endFinale"}
+{"type":"failCover"}
 {"type":"replayFinale"}

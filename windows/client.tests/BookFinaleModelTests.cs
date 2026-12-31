@@ -96,6 +96,19 @@ public sealed class BookFinaleModelTests
             _sent);
     }
 
+    [Fact]
+    public async Task Tells_once_that_the_finale_cannot_be_drawn_and_only_when_the_cover_failed()
+    {
+        Show(Playing);
+        await _model.FollowCoverAsync(hasFailed: false);
+        Assert.Empty(_sent);
+
+        await _model.FollowCoverAsync(hasFailed: true);
+        await _model.FollowCoverAsync(hasFailed: true);
+
+        Assert.Equal(["""{"type":"failCover"}"""], _sent);
+    }
+
     private static AppTexts TextsIn(string language) => new(
         new AppStrings(language),
         new Dictionary<string, string> { ["RUT"] = "Ruth" },

@@ -75,6 +75,7 @@ private struct BookFinaleContent: View {
     let coverStrings: BookDetailsText
     let onEvent: (any BookFinaleUiEvent) -> Void
 
+    @State private var isCoverUnreadable = false
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
@@ -115,6 +116,9 @@ private struct BookFinaleContent: View {
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 20)
         .padding(.bottom, 20)
+        .tellsFinaleNotDrawn(state?.isFinalePlaying == true && isCoverUnreadable) {
+            onEvent(BookFinaleUiEventOnCoverFail.shared)
+        }
     }
 
     @ViewBuilder
@@ -156,7 +160,8 @@ private struct BookFinaleContent: View {
                 share: Double(state.initialReadShare),
                 isStarted: state.isFinalePlaying,
                 onEnd: { onEvent(BookFinaleUiEventOnFinaleEnd.shared) }
-            )
+            ),
+            onUnreadableChange: { isCoverUnreadable = $0 }
         )
     }
 }

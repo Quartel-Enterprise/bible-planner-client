@@ -59,6 +59,7 @@ internal class BookFinaleMapperTest {
         assertEquals(
             listOf(
                 BookFinaleUiEvent.OnFinaleEnd,
+                BookFinaleUiEvent.OnCoverFail,
                 BookFinaleUiEvent.OnCoverClick,
                 BookFinaleUiEvent.OnContinueClick,
                 BookFinaleUiEvent.OnDismiss,

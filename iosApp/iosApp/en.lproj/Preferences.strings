@@ -12,7 +12,7 @@
 "contrast_medium" = "Medium";
 "contrast_high" = "High";
 "cover_animations" = "Cover animations";
-"cover_animations_description" = "Turn off to keep the book covers still";
+"cover_animations_description" = "Turn off to keep the covers still";
 "theme_sync_description" = "Saves your theme to your account and applies it to all your devices";
 "language_title" = "App Language";
 "language_sync_description" = "Keep your language the same on all your devices";

@@ -22,6 +22,7 @@ internal class BookFinaleMapper {
 
     fun mapEvent(event: BookFinaleEvent): BookFinaleUiEvent = when (event) {
         BookFinaleEvent.EndFinale -> BookFinaleUiEvent.OnFinaleEnd
+        BookFinaleEvent.FailCover -> BookFinaleUiEvent.OnCoverFail
         BookFinaleEvent.ReplayFinale -> BookFinaleUiEvent.OnCoverClick
         BookFinaleEvent.Continue -> BookFinaleUiEvent.OnContinueClick
         BookFinaleEvent.Close -> BookFinaleUiEvent.OnDismiss

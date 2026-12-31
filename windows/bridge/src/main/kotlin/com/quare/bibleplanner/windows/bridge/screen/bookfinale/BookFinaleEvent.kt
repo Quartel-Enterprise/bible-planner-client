@@ -10,6 +10,10 @@ internal sealed interface BookFinaleEvent {
     data object EndFinale : BookFinaleEvent
 
     @Serializable
+    @SerialName("failCover")
+    data object FailCover : BookFinaleEvent
+
+    @Serializable
     @SerialName("replayFinale")
     data object ReplayFinale : BookFinaleEvent
 

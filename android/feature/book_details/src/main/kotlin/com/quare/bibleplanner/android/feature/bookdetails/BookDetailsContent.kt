@@ -83,7 +83,10 @@ internal fun BookDetailsContent(
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
     }
     val tabletopFold = rememberTabletopFold(minWindowWidth = twoColumnsMinWidth).takeIf { !isInSidePanel }
-    val downloadedCover = rememberBookPageCover(state)
+    val downloadedCover = rememberBookPageCover(
+        state = state,
+        onCoverFail = { onEvent(BookDetailsUiEvent.OnCoverFail) },
+    )
     // Why: the folded layout draws none of this list, so a place kept in it from before the fold holds nothing back.
     val cover = downloadedCover?.takeIf { isAtTop || tabletopFold != null }
     // Why: the cover a finale waits for only takes the page's top once the page is there.

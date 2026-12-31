@@ -95,5 +95,8 @@ public sealed partial class BookFinaleDialog : RouteDialog
         // Last, and where something moves only once it is drawn: it colors the whole cover, from the share it has.
         _cover.IsFinalePlaying = _model.IsFinalePlaying && (isDrawn || !_frame.Covers.Moves);
         _frame.Visibility = Visible.WhenNot(_cover.IsAvailable == false);
+        FollowCover();
     }
+
+    private async void FollowCover() => await _model.FollowCoverAsync(_cover.HasFailed);
 }

@@ -13,10 +13,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(
@@ -61,27 +63,55 @@ internal class CoverCompositionStoreTest {
     }
 
     @Test
-    fun `GIVEN no cover on the device WHEN observing it THEN there is none`() = runTest {
+    fun `GIVEN no cover on the device WHEN observing it THEN there is none and nothing failed`() = runTest {
         // Given
         cover.value = null
 
         // When
-        val compositions = createStore().observeRuth()
+        val deviceCover = createStore().observeRuthOnDevice()
 
         // Then
-        assertNull(compositions)
+        assertNull(deviceCover.compositions)
+        assertFalse(deviceCover.isUnreadable)
     }
 
     @Test
-    fun `GIVEN a file that is no animation WHEN observing its cover THEN there is none`() = runTest {
+    fun `GIVEN files that are no animation WHEN observing their cover THEN it cannot be read`() = runTest {
         // Given
-        cover.value = sampleCoverAnimation.copy(greyJson = "not an animation")
+        val store = createStore()
+        val brokenCovers = listOf(
+            sampleCoverAnimation.copy(greyJson = "not an animation"),
+            sampleCoverAnimation.copy(coloredJson = sampleCoverAnimation.coloredJson.dropLast(CUT_CHARACTERS)),
+            sampleCoverAnimation.copy(coloredJson = "{}"),
+        )
 
         // When
-        val compositions = createStore().observeRuth()
+        val deviceCovers = brokenCovers.map { brokenCover ->
+            cover.value = brokenCover
+            store.observeRuthOnDevice()
+        }
 
         // Then
-        assertNull(compositions)
+        deviceCovers.forEach { deviceCover ->
+            assertNull(deviceCover.compositions)
+            assertTrue(deviceCover.isUnreadable)
+        }
+    }
+
+    @Test
+    fun `GIVEN a cover that cannot be read WHEN a good version of it comes THEN it is drawn`() = runTest {
+        // Given
+        val store = createStore()
+        cover.value = sampleCoverAnimation.copy(coloredJson = "not an animation")
+        store.observeRuthOnDevice()
+
+        // When
+        cover.value = sampleCoverAnimation
+        val deviceCover = store.observeRuthOnDevice()
+
+        // Then
+        assertNotNull(deviceCover.compositions)
+        assertFalse(deviceCover.isUnreadable)
     }
 
     @Test
@@ -113,8 +143,14 @@ internal class CoverCompositionStoreTest {
         dispatcher = StandardTestDispatcher(testScheduler),
     )
 
-    private suspend fun CoverCompositionStore.observeRuth(): CoverCompositions? = observe(
+    private suspend fun CoverCompositionStore.observeRuth(): CoverCompositions? = observeRuthOnDevice().compositions
+
+    private suspend fun CoverCompositionStore.observeRuthOnDevice(): DeviceCover = observe(
         bookId = BookId.RUT,
         kind = CoverKind.BOOK,
     ).first()
+
+    private companion object {
+        const val CUT_CHARACTERS = 40
+    }
 }

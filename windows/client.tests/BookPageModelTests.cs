@@ -194,6 +194,23 @@ public sealed class BookPageModelTests
     }
 
     [Fact]
+    public async Task Tells_that_the_finale_cannot_be_drawn_each_time_one_is_asked_for()
+    {
+        Show(Covered());
+        // It failed long before.
+        await _model.FollowCoverAsync(hasFailed: true);
+        Assert.Empty(_sent);
+
+        foreach (var isPlaying in new[] { true, false, true })
+        {
+            Show(Covered() with { IsFinalePlaying = isPlaying });
+            await _model.FollowCoverAsync(hasFailed: true);
+        }
+
+        Assert.Equal(["""{"type":"failCover"}""", """{"type":"failCover"}"""], _sent);
+    }
+
+    [Fact]
     public async Task Goes_back_only_once()
     {
         await _model.GoBackAsync();

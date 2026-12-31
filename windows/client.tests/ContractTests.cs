@@ -244,10 +244,12 @@ public sealed class ContractTests
             BookDetailsEvents.OpenChapter(3),
             BookDetailsEvents.OpenCoverPassage("1:10–14"),
             BookDetailsEvents.EndFinale,
+            BookDetailsEvents.FailCover,
             BookDetailsEvents.ReplayFinale);
         AssertWrites(
             "book-finale-events.jsonl",
             BookFinaleEvents.EndFinale,
+            BookFinaleEvents.FailCover,
             BookFinaleEvents.ReplayFinale,
             BookFinaleEvents.Continue,
             BookFinaleEvents.Close);

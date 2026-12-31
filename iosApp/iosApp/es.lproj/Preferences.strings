@@ -12,7 +12,7 @@
 "contrast_medium" = "Medio";
 "contrast_high" = "Alto";
 "cover_animations" = "Animaciones de las portadas";
-"cover_animations_description" = "Desactívalas para dejar quietas las portadas de los libros";
+"cover_animations_description" = "Desactívalas para dejar quietas las portadas";
 "theme_sync_description" = "Guarda tu tema en tu cuenta y lo aplica en todos tus dispositivos";
 "language_title" = "Idioma de la Aplicación";
 "language_sync_description" = "Mantén tu idioma igual en todos tus dispositivos";
