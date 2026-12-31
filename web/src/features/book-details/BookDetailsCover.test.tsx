@@ -296,6 +296,20 @@ describe('the cover of BookDetailsContent', () => {
       expect(events.handleFinaleEnd).not.toHaveBeenCalled()
     })
 
+    it('tells that it is not drawn when the cover had failed before', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      vi.mocked(loadLottie).mockRejectedValue(new Error('offline'))
+      const { events, update } = renderBook(aCoveredState(), { coverFiles: files })
+      await pass(100)
+      expect(events.handleCoverFail).not.toHaveBeenCalled()
+
+      update(aCoveredState({ cover: finished, isFinalePlaying: true }), { coverFiles: files })
+      await pass(100)
+
+      expect(events.handleCoverFail).toHaveBeenCalledOnce()
+      expect(scrollWindow).not.toHaveBeenCalled()
+    })
+
     it('plays again from the cover, which is no button before it was seen', async () => {
       const state = aCoveredState({ cover: finished, isFinalePlaying: true, areCoverAnimationsEnabled: true })
       const { events, update } = renderBook(state, { coverFiles: files })

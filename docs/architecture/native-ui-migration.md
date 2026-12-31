@@ -951,7 +951,8 @@ A book's finale plays in that cover (`useFinaleAtTop` takes the page back to its
 finale until it unfolds) or in `features/book-finale`, the dialog of the `"book_finale"` route. Both take `segmentOf` for
 what the cover plays and `ReplayFinaleButton` for the click that plays it again, which isn't there before the finale was
 seen: nothing on the screen, nor for a screen reader, may tell that there is one. `handleFinaleEnd` means "seen", so it is
-sent only from `onFinaleEnd`, which a cover without files never calls. The line under the cover is `CoverPassages`, with
+sent only from `onFinaleEnd`, which a cover without files never calls. One that can't be drawn sends `handleCoverFail`, or
+closing it would count as seen. The line under the cover is `CoverPassages`, with
 links on the page and plain text in the dialog.
 
 User-facing strings live in `src/i18n/messages.ts`, typed so every locale (en, pt-BR, es) has each one, with the

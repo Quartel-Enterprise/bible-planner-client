@@ -102,6 +102,11 @@ class BookDetailsPresenter(
         send(BookDetailsUiEvent.OnFinaleEnd)
     }
 
+    // Why: the cover couldn't be drawn, so the finale stays unseen for the next visit.
+    fun handleCoverFail() {
+        send(BookDetailsUiEvent.OnCoverFail)
+    }
+
     // Why: plays the finale again, and does nothing before it was seen.
     fun handleCoverClick() {
         send(BookDetailsUiEvent.OnCoverClick)

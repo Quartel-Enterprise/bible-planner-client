@@ -54,6 +54,7 @@ interface Options {
 function renderSheet(state: BookFinaleState | null, options: Options = {}) {
   const events = {
     handleFinaleEnd: vi.fn<() => void>(),
+    handleCoverFail: vi.fn<() => void>(),
     handleCoverClick: vi.fn<() => void>(),
     handleContinue: vi.fn<() => void>(),
     handleDismiss: vi.fn<() => void>(),
@@ -168,7 +169,7 @@ describe('BookFinaleContent', () => {
     expect(events.handleFinaleEnd).not.toHaveBeenCalled()
   })
 
-  it('goes without the cover and its line when it cannot be drawn', async () => {
+  it('goes without the cover and its line when it cannot be drawn, and tells it', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     vi.mocked(loadLottie).mockRejectedValue(new Error('offline'))
     const { events } = renderSheet(playing)
@@ -176,6 +177,7 @@ describe('BookFinaleContent', () => {
 
     expect(screen.queryByText(/Inspired by/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy()
+    expect(events.handleCoverFail).toHaveBeenCalledOnce()
     expect(events.handleFinaleEnd).not.toHaveBeenCalled()
   })
 

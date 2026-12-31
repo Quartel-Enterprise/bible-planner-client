@@ -10,6 +10,11 @@ sealed interface BookFinaleUiEvent : UiEvent {
         override val analytics: EventAnalytics = EventAnalytics.NotTracked
     }
 
+    // Why: the cover couldn't be drawn, so closing the sheet must not count the finale as seen.
+    data object OnCoverFail : BookFinaleUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
     // Why: plays the finale again, and does nothing before it was seen.
     data object OnCoverClick : BookFinaleUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(

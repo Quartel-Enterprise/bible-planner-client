@@ -533,6 +533,56 @@ internal class BookFinalePlayerTest {
         assertEquals(3, trackedEvents.size)
     }
 
+    @Test
+    fun `GIVEN a cover that could not be drawn WHEN leaving THEN the finale is neither seen nor tracked as ended`() {
+        // Given
+        prepareScenario(BookFinaleSurface.SHEET)
+        updateFinale(BookFinaleState.WAITING_TO_BE_SEEN)
+        player.onCoverFail()
+
+        // When
+        player.onLeave()
+
+        // Then
+        assertFalse(player.isPlaying)
+        assertEquals(BookFinaleStep.NOT_DRAWN, player.step.value)
+        assertEquals(emptyList(), booksMarkedSeen)
+        assertEquals(1, trackedEvents.size)
+    }
+
+    @Test
+    fun `GIVEN a cover that could not be drawn WHEN coming back to the page THEN the finale starts again`() {
+        // Given
+        prepareScenario(BookFinaleSurface.PAGE)
+        updateFinale(BookFinaleState.WAITING_TO_BE_SEEN)
+        player.onCoverFail()
+        updateFinale(BookFinaleState.WAITING_TO_BE_SEEN)
+        assertFalse(player.isPlaying)
+
+        // When
+        updateFinale(
+            finale = BookFinaleState.WAITING_TO_BE_SEEN,
+            canPlay = false,
+        )
+        updateFinale(BookFinaleState.WAITING_TO_BE_SEEN)
+
+        // Then
+        assertTrue(player.isPlaying)
+        assertEquals(emptyList(), booksMarkedSeen)
+    }
+
+    @Test
+    fun `GIVEN no finale playing WHEN the cover can not be drawn THEN nothing changes`() {
+        // Given
+        prepareScenario(BookFinaleSurface.PAGE)
+
+        // When
+        player.onCoverFail()
+
+        // Then
+        assertNothingPlayed()
+    }
+
     private fun updateFinale(
         finale: BookFinaleState?,
         canPlay: Boolean = true,

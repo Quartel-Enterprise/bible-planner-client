@@ -6,6 +6,7 @@ import { CoverPassages } from '@/components/cover/CoverPassages'
 import type { DrawableCover } from '@/components/cover/model'
 import { ReplayFinaleButton } from '@/components/cover/ReplayFinaleButton'
 import { segmentOf } from '@/components/cover/segment'
+import { useFinaleNotDrawn } from '@/components/cover/useFinaleNotDrawn'
 import { DialogCloseButton } from '@/components/DialogCloseButton'
 import { RouteDialog } from '@/components/RouteDialog'
 import { Button } from '@/components/ui/button'
@@ -71,7 +72,9 @@ function FinaleCover({
 export function BookFinaleContent({ state, bookName, coverFiles, events }: Props) {
   const { bookFinale: strings } = useMessages()
   const [failed, setFailed] = useState<DrawableCover | null>(null)
-  const hasCover = coverFiles !== null && (coverFiles === undefined || coverFiles !== failed)
+  const hasFailed = coverFiles != null && coverFiles === failed
+  const hasCover = coverFiles !== null && !hasFailed
+  useFinaleNotDrawn(state?.isFinalePlaying === true && hasFailed, events)
   const dismiss = () => {
     events.handleDismiss()
   }

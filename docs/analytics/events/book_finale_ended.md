@@ -25,3 +25,4 @@ The finale plays to its end (`is_early = false`), or the person closes the sheet
 - With the animations off there is nothing to wait for, so it follows [book_finale_shown](book_finale_shown.md) at once with `is_early = false`.
 - An app killed in the middle sends nothing, and the finale plays again.
 - A finale played again with a tap doesn't send it.
+- A cover that couldn't be drawn doesn't either: the finale stays unseen, for the next visit.
