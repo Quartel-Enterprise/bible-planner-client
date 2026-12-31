@@ -26,6 +26,7 @@ import coil3.intercept.Interceptor
 import coil3.request.SuccessResult
 import com.quare.bibleplanner.android.designsystem.cover.CoverCompositionStore
 import com.quare.bibleplanner.android.designsystem.cover.LocalCoverCompositionStore
+import com.quare.bibleplanner.android.designsystem.cover.assertSimilarColor
 import com.quare.bibleplanner.android.designsystem.cover.sampleCoverAnimation
 import com.quare.bibleplanner.core.covers.domain.model.CoverAnimation
 import com.quare.bibleplanner.core.covers.domain.model.CoverKind
@@ -40,10 +41,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @OptIn(DelicateCoilApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -106,10 +105,21 @@ internal class EpisodeSeriesTileTest {
     }
 
     @Test
-    fun `GIVEN an animation still to come WHEN it arrives THEN the picture shows until then`() {
+    fun `GIVEN an animation still to come WHEN showing a series THEN its picture shows`() {
+        // Given
+        animation.value = null
+
+        // When
+        showTile()
+
+        // Then
+        assertColor(pictureColor)
+    }
+
+    @Test
+    fun `GIVEN a series showing its picture WHEN its animation arrives THEN it replaces the picture`() {
         // Given
         showTile()
-        assertColor(pictureColor)
 
         // When
         animation.value = seriesAnimation
@@ -152,7 +162,6 @@ internal class EpisodeSeriesTileTest {
         // Given
         animation.value = seriesAnimation
         showTile()
-        assertColor(animationColor)
 
         // When
         movingBookId = null
@@ -201,16 +210,9 @@ internal class EpisodeSeriesTileTest {
     }
 
     private fun assertColor(expected: Color) {
-        val actual = compose.onRoot().captureToImage().toPixelMap()[80, 45]
-        assertTrue(
-            abs(expected.red - actual.red) < COLOR_TOLERANCE &&
-                abs(expected.green - actual.green) < COLOR_TOLERANCE &&
-                abs(expected.blue - actual.blue) < COLOR_TOLERANCE,
-            "expected $expected, drew $actual",
+        assertSimilarColor(
+            expected = expected,
+            actual = compose.onRoot().captureToImage().toPixelMap()[80, 45],
         )
-    }
-
-    private companion object {
-        const val COLOR_TOLERANCE = 0.02f
     }
 }
