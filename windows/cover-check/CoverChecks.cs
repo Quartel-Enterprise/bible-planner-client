@@ -177,8 +177,8 @@ internal sealed partial class CoverChecks(string folder)
 
     private static void SetSystemAnimations(bool isOn)
     {
-        // With the change told to every window.
-        if (!SystemParametersInfo(SetAnimations, 0, isOn ? 1 : 0, 2)) throw new InvalidOperationException("Windows kept its animations as they were");
+        // Kept for the person and told to every window, as Windows' own settings do.
+        if (!SystemParametersInfo(SetAnimations, 0, isOn ? 1 : 0, 3)) throw new InvalidOperationException("Windows kept its animations as they were");
     }
 
     [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
