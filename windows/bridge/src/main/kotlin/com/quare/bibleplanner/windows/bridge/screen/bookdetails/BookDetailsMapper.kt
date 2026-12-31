@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiState
+import com.quare.bibleplanner.windows.bridge.screen.cover.toState
 
 internal class BookDetailsMapper(
     private val getSynopsis: (BookId, Language) -> String,
@@ -33,6 +34,9 @@ internal class BookDetailsMapper(
                 isFavorite = state.isFavorite,
                 isSynopsisExpanded = state.isSynopsisExpanded,
                 isConfirmingUnmarkAll = state.isConfirmingUnmarkAll,
+                cover = state.cover?.toState(),
+                areCoverAnimationsEnabled = state.areCoverAnimationsEnabled,
+                coverPassages = state.coverPassages.map { it.reference },
             )
         },
     )
@@ -44,6 +48,7 @@ internal class BookDetailsMapper(
         BookDetailsEvent.ConfirmUnmarkAll -> BookDetailsUiEvent.OnUnmarkAllConfirm
         BookDetailsEvent.DismissUnmarkAll -> BookDetailsUiEvent.OnUnmarkAllDismiss
         is BookDetailsEvent.OpenChapter -> BookDetailsUiEvent.OnChapterClick(event.chapterNumber)
+        is BookDetailsEvent.OpenCoverPassage -> BookDetailsUiEvent.OnCoverPassageClick(event.reference)
         BookDetailsEvent.Back -> BookDetailsUiEvent.OnBackClick
     }
 }

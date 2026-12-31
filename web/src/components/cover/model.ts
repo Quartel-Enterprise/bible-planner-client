@@ -14,3 +14,11 @@ export type CoverKind = 'BOOK' | 'BOOK_HEADER' | 'SERIES'
  * "finished" repeats after it.
  */
 export type CoverSegment = 'loop' | 'finale' | 'finished'
+
+/** A book's cover. The finale stays out of it until it was seen. */
+export interface BookCover {
+  /** How much of it is colored, from the bottom: 0 to 1. */
+  readonly readShare: number
+  readonly isCheckVisible: boolean
+  readonly isFinaleVisible: boolean
+}

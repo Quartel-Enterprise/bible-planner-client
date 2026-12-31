@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.bookdetails.presentation.model
 
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
+import com.quare.bibleplanner.core.covers.presentation.model.BookCoverPresentationModel
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.presentation.UiEvent
@@ -28,6 +29,15 @@ sealed interface BookDetailsUiState {
          * Android, the web, iOS and macOS draw it from here; desktop does not ask.
          */
         val isConfirmingUnmarkAll: Boolean,
+        // Why: null while the covers are off, and then the page keeps its icon.
+        val cover: BookCoverPresentationModel?,
+        // Why: the person's switch alone; each UI adds the system's own request for less motion.
+        val areCoverAnimationsEnabled: Boolean,
+        /*
+         * Why: the line "Inspired by Ruth 3:15–17 and 4:17–22", each reference a link of its own. The finale's passages
+         * would give it away, so they are only here once it was seen. Empty hides the line.
+         */
+        val coverPassages: List<CoverPassageModel>,
     ) : BookDetailsUiState
 }
 
@@ -75,6 +85,15 @@ sealed interface BookDetailsUiEvent : UiEvent {
     data object OnUnmarkAllDismiss : BookDetailsUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
             AnalyticsEventNames.BOOK_UNMARK_ALL_CONFIRMATION_DISMISSED,
+        )
+    }
+
+    // Why: named by its CoverPassageModel.reference, which every UI has at hand in the link it drew.
+    data class OnCoverPassageClick(
+        val reference: String,
+    ) : BookDetailsUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.COVER_PASSAGE_OPENED,
         )
     }
 

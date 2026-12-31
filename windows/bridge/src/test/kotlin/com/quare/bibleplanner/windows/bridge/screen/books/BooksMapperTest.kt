@@ -3,12 +3,12 @@ package com.quare.bibleplanner.windows.bridge.screen.books
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.core.covers.presentation.model.BookCoverPresentationModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
 import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
-import com.quare.bibleplanner.feature.books.presentation.model.BookCoverPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookGroupPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
@@ -19,6 +19,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilt
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
+import com.quare.bibleplanner.windows.bridge.screen.cover.BookCoverState
 import com.quare.bibleplanner.windows.bridge.screen.search.SearchCorrectionState
 import com.quare.bibleplanner.windows.bridge.screen.search.SearchSuggestionState
 import kotlin.test.Test

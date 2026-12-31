@@ -37,6 +37,7 @@ object AnalyticsParams {
     const val IS_DEFAULT = "is_default"
     const val IS_REFERENCE = "is_reference"
     const val HAS_VERSE = "has_verse"
+    const val REFERENCE = "reference"
     const val SERVER_SESSION_STATE = "server_session_state"
     const val CAN_ASK_AGAIN = "can_ask_again"
     const val VERSION_ID = "version_id"

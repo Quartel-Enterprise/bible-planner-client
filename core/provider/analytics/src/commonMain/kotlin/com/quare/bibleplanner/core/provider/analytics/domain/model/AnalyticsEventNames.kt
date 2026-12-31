@@ -292,6 +292,7 @@ object AnalyticsEventNames {
     const val BOOKS_LAYOUT_CHANGED = "books_layout_changed"
     const val TESTAMENT_SWITCHED = "testament_switched"
     const val SYNOPSIS_TOGGLED = "synopsis_toggled"
+    const val COVER_PASSAGE_OPENED = "cover_passage_opened"
     const val PLAN_WEEK_TOGGLED = "plan_week_toggled"
     const val PLAN_GROUP_TOGGLED = "plan_group_toggled"
     const val PLAN_SHORTCUT_USED = "plan_shortcut_used"

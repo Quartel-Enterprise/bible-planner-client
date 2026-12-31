@@ -1,35 +1,27 @@
 package com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.room3.Room
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
-import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
-import com.quare.bibleplanner.core.books.domain.usecase.UpdateBookReadStatusUseCase
-import com.quare.bibleplanner.core.books.presentation.mapper.BookGroupMapper
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
-import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.model.NavigationCommand
-import com.quare.bibleplanner.core.model.Navigator
-import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
-import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.room.db.AppDatabase
 import com.quare.bibleplanner.core.provider.room.entity.BookEntity
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
+import com.quare.bibleplanner.feature.bookdetails.fixture.BookDetailsPage
+import com.quare.bibleplanner.feature.bookdetails.fixture.FakeCoverSources
+import com.quare.bibleplanner.feature.bookdetails.fixture.chapter
+import com.quare.bibleplanner.feature.bookdetails.fixture.createInMemoryDatabase
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -78,10 +70,7 @@ internal class BookDetailsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         Locale.setDefault(Locale.US)
-        database = Room
-            .inMemoryDatabaseBuilder<AppDatabase>()
-            .setDriver(BundledSQLiteDriver())
-            .build()
+        database = createInMemoryDatabase()
     }
 
     @AfterTest
@@ -113,6 +102,9 @@ internal class BookDetailsViewModelTest {
                 bookGroup = BookGroup.Pentateuch,
                 isSynopsisExpanded = false,
                 isConfirmingUnmarkAll = false,
+                cover = null,
+                areCoverAnimationsEnabled = false,
+                coverPassages = emptyList(),
             ),
             state,
         )
@@ -695,16 +687,6 @@ internal class BookDetailsViewModelTest {
     private fun successState(): BookDetailsUiState.Success =
         assertIs<BookDetailsUiState.Success>(viewModel.uiState.value)
 
-    private fun chapter(
-        number: Int,
-        isRead: Boolean,
-    ): BookChapterModel = BookChapterModel(
-        number = number,
-        verses = emptyList(),
-        isRead = isRead,
-        readUpdatedAt = null,
-    )
-
     private suspend fun seedGenesisChapters() {
         database.bookDao().insertBook(
             BookEntity(
@@ -814,41 +796,27 @@ internal class BookDetailsViewModelTest {
         book: BookDataModel? = genesis,
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
     ) {
-        val navigator = Navigator()
-        val recordedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
-        trackedEvents = recordedEvents
-        loginNudgeRequests = MutableStateFlow(0)
-        repository = FakeBooksRepository(listOfNotNull(book))
-        commands = mutableListOf<NavigationCommand>().also { collected ->
-            backgroundScope.launch { navigator.commands.collect { collected += it } }
-        }
-        viewModel = BookDetailsViewModel(
-            booksRepository = repository,
-            markBookRead = UpdateBookReadStatusUseCase(
-                bookDao = database.bookDao(),
-                chapterDao = database.chapterDao(),
-                verseDao = database.verseDao(),
-                currentTimestampProvider = { TIMESTAMP },
-                trackEvent = { _, _ -> },
-                ownReadingMarks = FakeOwnReadingMarks(),
-                bookCompletionNotifier = BookCompletionNotifier(FakeOwnReadingMarks()),
-            ),
-            requestLoginNudgeIfNeeded = { loginNudgeRequests.value++ },
-            navigator = navigator,
+        val page = BookDetailsPage(
+            scope = backgroundScope,
+            database = database,
+            bookId = BookId.GEN,
+            books = listOfNotNull(book),
             savedStateHandle = savedStateHandle,
-            platform = Platform.Android,
-            route = BookDetailsNavRoute(BookId.GEN.name),
-            bookGroupMapper = BookGroupMapper(),
-            trackEvent = { name, params -> recordedEvents += name to params },
-            getBookByIdFlow = GetBookByIdFlowUseCase(repository),
+            covers = FakeCoverSources(
+                areCoversEnabled = false,
+                areAnimationsEnabled = false,
+                seenCompletions = emptyMap(),
+                verses = null,
+            ).createCovers(),
         )
+        viewModel = page.viewModel
+        repository = page.repository
+        commands = page.commands
+        trackedEvents = page.trackedEvents
+        loginNudgeRequests = page.loginNudgeRequests
         runCurrent()
         if (book != null) {
             viewModel.uiState.first { it is BookDetailsUiState.Success }
         }
-    }
-
-    private companion object {
-        const val TIMESTAMP = 1_000L
     }
 }

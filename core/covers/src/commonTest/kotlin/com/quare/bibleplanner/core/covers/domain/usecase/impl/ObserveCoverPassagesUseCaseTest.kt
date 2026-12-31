@@ -5,11 +5,11 @@ import com.quare.bibleplanner.core.books.domain.model.reference.toTitle
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.covers.domain.model.BookCoverVerses
 import com.quare.bibleplanner.core.covers.domain.model.CoverVerses
-import com.quare.bibleplanner.core.covers.fixture.FakeCoverRepository
 import com.quare.bibleplanner.core.covers.fixture.bookModel
 import com.quare.bibleplanner.core.covers.fixture.readChapter
 import com.quare.bibleplanner.core.covers.fixture.unreadChapter
 import com.quare.bibleplanner.core.covers.testing.FakeBookFinaleRepository
+import com.quare.bibleplanner.core.covers.testing.FakeCoverRepository
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -166,6 +166,22 @@ internal class ObserveCoverPassagesUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a book not stored yet WHEN observing its passages THEN gives none`() = runTest {
+        // Given
+        prepareScenario(
+            bookId = BookId.AMO,
+            verses = ruth,
+            isFinaleSeen = false,
+        )
+
+        // When
+        val passages = observePassages(BookId.RUT).first()
+
+        // Then
+        assertEquals(emptyList(), passages)
+    }
+
+    @Test
     fun `GIVEN the covers turned off WHEN observing the passages THEN gives none`() = runTest {
         // Given
         prepareScenario(
@@ -226,8 +242,10 @@ internal class ObserveCoverPassagesUseCaseTest {
                 ),
             ),
             finaleRepository = finaleRepository,
-            stateMapper = BookCoverStateMapper(),
-            versesJoiner = CoverVersesJoiner(),
+            getCoverPassages = GetCoverPassagesUseCase(
+                getBookCoverState = GetBookCoverStateUseCase(BookCoverStateMapper()),
+                versesJoiner = CoverVersesJoiner(),
+            ),
         )
     }
 

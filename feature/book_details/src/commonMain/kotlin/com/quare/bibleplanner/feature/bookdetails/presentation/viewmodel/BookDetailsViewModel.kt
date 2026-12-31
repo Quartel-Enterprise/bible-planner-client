@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.quare.bibleplanner.core.books.domain.model.reference.toReadNavRoute
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.GetBookByIdFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.UpdateBookReadStatusUseCase
@@ -20,8 +21,10 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiState
+import com.quare.bibleplanner.feature.bookdetails.presentation.model.CoverPassageModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -36,6 +39,7 @@ class BookDetailsViewModel internal constructor(
     bookGroupMapper: BookGroupMapper,
     trackEvent: TrackEvent,
     getBookByIdFlow: GetBookByIdFlowUseCase,
+    covers: BookDetailsCovers,
 ) : TrackedViewModel<BookDetailsUiEvent>(trackEvent) {
     private val bookId = BookId.valueOf(route.bookId)
 
@@ -55,7 +59,13 @@ class BookDetailsViewModel internal constructor(
         }
 
     init {
-        observe(getBookByIdFlow(bookId)) { fetchedBook ->
+        observe(
+            combine(
+                flow = getBookByIdFlow(bookId),
+                flow2 = covers.observeSources(bookId),
+                transform = ::Pair,
+            ),
+        ) { (fetchedBook, coverSources) ->
             val book = fetchedBook ?: return@observe
             val totalChapters = book.chapters.size
             val readChapters = book.chapters.count { it.isRead }
@@ -64,6 +74,10 @@ class BookDetailsViewModel internal constructor(
             val areAllChaptersRead = totalChapters > 0 && readChapters == totalChapters
 
             val bookGroup = bookGroupMapper.fromBookId(book.id)
+            val coverModel = covers.createCover(
+                book = book,
+                sources = coverSources,
+            )
 
             uiState.update { currentState ->
                 val previous = currentState as? BookDetailsUiState.Success
@@ -83,6 +97,9 @@ class BookDetailsViewModel internal constructor(
                     isSynopsisExpanded = isSynopsisExpanded,
                     // Why: a sync can unmark a chapter while the question stands, and there is no finished book left.
                     isConfirmingUnmarkAll = areAllChaptersRead && wasConfirmingUnmarkAll,
+                    cover = coverModel.cover,
+                    areCoverAnimationsEnabled = coverModel.areAnimationsEnabled,
+                    coverPassages = coverModel.passages,
                 )
             }
             isConfirmingUnmarkAllSaved = successState?.isConfirmingUnmarkAll == true
@@ -175,6 +192,13 @@ class BookDetailsViewModel internal constructor(
                 }
             }
 
+            // Why: a passage of the finale leaves the state when a chapter is unmarked, and then it opens nothing.
+            is BookDetailsUiEvent.OnCoverPassageClick ->
+                successState
+                    ?.coverPassages
+                    ?.find { it.reference == event.reference }
+                    ?.let(::openCoverPassage)
+
             is BookDetailsUiEvent.OnChapterClick -> {
                 successState?.let {
                     viewModelScope.launch {
@@ -194,6 +218,18 @@ class BookDetailsViewModel internal constructor(
                 }
             }
         }
+    }
+
+    private fun openCoverPassage(coverPassage: CoverPassageModel) {
+        trackEvent(
+            name = AnalyticsEventNames.COVER_PASSAGE_OPENED,
+            params = mapOf(
+                AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
+                AnalyticsParams.REFERENCE to coverPassage.reference,
+            ),
+        )
+        // Why: as a chapter opened from this page, so the reader goes on through the book and not through the plan.
+        navigator.navigate(coverPassage.passage.toReadNavRoute(isFromBookDetails = true))
     }
 
     private fun setConfirmingUnmarkAll(isConfirming: Boolean) {

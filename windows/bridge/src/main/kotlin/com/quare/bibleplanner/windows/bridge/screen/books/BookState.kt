@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.books
 
+import com.quare.bibleplanner.windows.bridge.screen.cover.BookCoverState
 import kotlinx.serialization.Serializable
 
 /*

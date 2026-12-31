@@ -20,7 +20,10 @@ public sealed class BookPageModelTests
         AreAllChaptersRead: false,
         IsFavorite: false,
         IsSynopsisExpanded: false,
-        IsConfirmingUnmarkAll: false);
+        IsConfirmingUnmarkAll: false,
+        Cover: null,
+        AreCoverAnimationsEnabled: false,
+        CoverPassages: []);
 
     private readonly List<string> _sent = [];
     private readonly List<string?> _questions = [];

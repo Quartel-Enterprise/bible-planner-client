@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.bookdetails
 
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
+import com.quare.bibleplanner.windows.bridge.screen.cover.BookCoverState
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,6 +28,13 @@ internal class BookDetailsStateTest {
                 isFavorite = true,
                 isSynopsisExpanded = false,
                 isConfirmingUnmarkAll = true,
+                cover = BookCoverState(
+                    readShare = 1f,
+                    isCheckVisible = true,
+                    isFinaleVisible = false,
+                ),
+                areCoverAnimationsEnabled = true,
+                coverPassages = listOf("1:10–14"),
             ),
         )
 

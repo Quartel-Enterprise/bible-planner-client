@@ -2,12 +2,13 @@ import { Book as BookIcon, Heart } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 
 import { CheckDot } from '@/components/CheckDot'
+import type { BookCover } from '@/components/cover/model'
 import { Progress } from '@/components/ui/progress'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { BookGridLayoutKey } from '@/i18n/messages'
 import { cn, itemHoverTint, itemOpenTint, stretchedButton } from '@/lib/utils'
 import { highlightMatch } from './format'
-import type { Book, BookCover } from './model'
+import type { Book } from './model'
 
 interface Props {
   book: Book

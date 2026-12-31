@@ -1,11 +1,15 @@
 package com.quare.bibleplanner.windows.bridge.screen.bookdetails
 
+import com.quare.bibleplanner.core.books.domain.model.reference.ScripturePassage
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
+import com.quare.bibleplanner.core.covers.presentation.model.BookCoverPresentationModel
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiState
+import com.quare.bibleplanner.feature.bookdetails.presentation.model.CoverPassageModel
+import com.quare.bibleplanner.windows.bridge.screen.cover.BookCoverState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -37,6 +41,9 @@ internal class BookDetailsMapperTest {
         bookGroup = BookGroup.MinorProphets,
         isSynopsisExpanded = true,
         isConfirmingUnmarkAll = false,
+        cover = null,
+        areCoverAnimationsEnabled = false,
+        coverPassages = emptyList(),
     )
     private val jonahState = LoadedBookDetailsState(
         bookId = "JON",
@@ -59,6 +66,9 @@ internal class BookDetailsMapperTest {
         isFavorite = true,
         isSynopsisExpanded = true,
         isConfirmingUnmarkAll = false,
+        cover = null,
+        areCoverAnimationsEnabled = false,
+        coverPassages = emptyList(),
     )
 
     @Test
@@ -120,6 +130,49 @@ internal class BookDetailsMapperTest {
     }
 
     @Test
+    fun `GIVEN a book with a cover WHEN mapping the state THEN gets the cover and the references of its passages`() {
+        // Given
+        val state = jonah.copy(
+            cover = BookCoverPresentationModel(
+                readShare = 0.25f,
+                isCheckVisible = false,
+                isFinaleVisible = true,
+            ),
+            areCoverAnimationsEnabled = true,
+            coverPassages = listOf(
+                coverPassage(
+                    reference = "1:4–5",
+                    startVerse = 4,
+                ),
+                coverPassage(
+                    reference = "1:9",
+                    startVerse = 9,
+                ),
+            ),
+        )
+
+        // When
+        val screenState = mapper.mapState(
+            state = state,
+            language = Language.ENGLISH,
+        )
+
+        // Then
+        assertEquals(
+            jonahState.copy(
+                cover = BookCoverState(
+                    readShare = 0.25f,
+                    isCheckVisible = false,
+                    isFinaleVisible = true,
+                ),
+                areCoverAnimationsEnabled = true,
+                coverPassages = listOf("1:4–5", "1:9"),
+            ),
+            screenState.loaded,
+        )
+    }
+
+    @Test
     fun `GIVEN the same book WHEN only the language changes THEN only the synopsis does`() {
         // Given
         val languages = listOf(Language.ENGLISH, Language.PORTUGUESE_BRAZIL)
@@ -153,6 +206,7 @@ internal class BookDetailsMapperTest {
             BookDetailsEvent.ConfirmUnmarkAll,
             BookDetailsEvent.DismissUnmarkAll,
             BookDetailsEvent.OpenChapter(chapterNumber = 3),
+            BookDetailsEvent.OpenCoverPassage(reference = "1:4–5"),
             BookDetailsEvent.Back,
         )
 
@@ -168,9 +222,24 @@ internal class BookDetailsMapperTest {
                 BookDetailsUiEvent.OnUnmarkAllConfirm,
                 BookDetailsUiEvent.OnUnmarkAllDismiss,
                 BookDetailsUiEvent.OnChapterClick(chapterNumber = 3),
+                BookDetailsUiEvent.OnCoverPassageClick(reference = "1:4–5"),
                 BookDetailsUiEvent.OnBackClick,
             ),
             events,
         )
     }
+
+    private fun coverPassage(
+        reference: String,
+        startVerse: Int,
+    ): CoverPassageModel = CoverPassageModel(
+        reference = reference,
+        passage = ScripturePassage(
+            bookId = BookId.JON,
+            chapterNumber = 1,
+            startVerse = startVerse,
+            endVerse = null,
+            isChapterRead = false,
+        ),
+    )
 }

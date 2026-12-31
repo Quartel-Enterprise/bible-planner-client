@@ -19,6 +19,7 @@ kotlin {
         commonMain.dependencies {
             // Core
             implementation(projects.core.books)
+            implementation(projects.core.covers)
             implementation(projects.core.model)
             api(projects.core.presentation)
             implementation(projects.core.provider.analytics)
@@ -37,6 +38,7 @@ kotlin {
 
             // Shared fakes
             implementation(projects.core.books.testing)
+            implementation(projects.core.covers.testing)
         }
 
         jvmTest.dependencies {
