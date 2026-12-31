@@ -26,7 +26,11 @@ internal sealed class WindowsAnimations
         _hear = Hear;
         IsOn = _settings.AnimationsEnabled;
         page.Loaded += (_, _) => Listen(Win32Interop.GetWindowFromWindowId(page.XamlRoot.ContentIslandEnvironment.AppWindowId));
-        page.Unloaded += (_, _) => Listen(0);
+        page.Unloaded += (_, _) =>
+        {
+            // Told late when the page is already back.
+            if (!page.IsLoaded) Listen(0);
+        };
     }
 
     private delegate nint WindowProcedure(nint window, uint message, nint first, nint second, nuint id, nuint data);

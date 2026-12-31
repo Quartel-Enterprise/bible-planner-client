@@ -195,6 +195,7 @@ public sealed partial class CoverView : Panel
 
     private void Join()
     {
+        if (_stage is not null) return;
         for (DependencyObject? parent = this; parent is not null && _stage is null; parent = VisualTreeHelper.GetParent(parent))
         {
             _stage = (parent as ICoverHost)?.Covers;
@@ -205,6 +206,8 @@ public sealed partial class CoverView : Panel
 
     private void Leave()
     {
+        // One taken out and put back at once, as a list does with its first cell, hears that it left after it is back.
+        if (IsLoaded) return;
         if (_stage is not null) _stage.Changed -= OnStageChanged;
         _stage = null;
         Release();
