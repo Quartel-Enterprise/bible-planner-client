@@ -24,4 +24,4 @@ On the watch, the Show captions switch.
 
 ## Notes
 
-- On by default; the choice lasts while the player is open.
+- On by default; the choice lasts until it is changed or the app closes, and isn't saved on the device. On the watch it lasts while the player is open.

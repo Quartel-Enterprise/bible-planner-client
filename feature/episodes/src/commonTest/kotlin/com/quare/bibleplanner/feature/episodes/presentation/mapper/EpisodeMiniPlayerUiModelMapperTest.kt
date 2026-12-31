@@ -44,6 +44,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = position,
+            isAudioOnly = false,
         )
 
         // Then
@@ -59,11 +60,31 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
                         progress = 0.5,
                     ),
                 ),
+                isAudioOnly = false,
                 status = EpisodePlayerStatus.PLAYING,
                 progress = 0.25f,
             ),
             uiModel,
         )
+    }
+
+    @Test
+    fun `GIVEN audio only on WHEN mapping at a position THEN shows no scene but keeps the progress`() {
+        // Given
+        val session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING)
+        val position = 150.seconds
+
+        // When
+        val uiModel = mapper.map(
+            session = session,
+            position = position,
+            isAudioOnly = true,
+        )
+
+        // Then
+        assertEquals(emptyList(), uiModel.scenes)
+        assertEquals(true, uiModel.isAudioOnly)
+        assertEquals(0.25f, uiModel.progress)
     }
 
     @Test
@@ -76,6 +97,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = livePosition,
+            isAudioOnly = false,
         )
 
         // Then
@@ -101,6 +123,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = position,
+            isAudioOnly = false,
         )
 
         // Then
@@ -120,6 +143,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = position,
+            isAudioOnly = false,
         )
 
         // Then
@@ -145,6 +169,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = position,
+            isAudioOnly = false,
         )
 
         // Then
@@ -170,6 +195,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = position,
+            isAudioOnly = false,
         )
 
         // Then
@@ -187,6 +213,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = position,
+            isAudioOnly = false,
         )
 
         // Then
@@ -204,6 +231,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = position,
+            isAudioOnly = false,
         )
 
         // Then

@@ -50,7 +50,6 @@ import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAudioOnlyChoice
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
@@ -65,6 +64,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerVoteActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeReferenceRouteFinder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeStageChoices
 import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesCompletionCelebrator
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownSeriesCelebrations
@@ -644,16 +644,34 @@ internal class EpisodePlayerViewModelTest {
     fun `GIVEN audio only turned on in an earlier player WHEN opening it again THEN plays audio only`() =
         viewModelStore.runTest {
             // Given
-            val earlierChoice = EpisodeAudioOnlyChoice()
-            prepareScenario(audioOnlyChoice = earlierChoice)
+            val earlierChoices = EpisodeStageChoices()
+            prepareScenario(stageChoices = earlierChoices)
             viewModel.onEvent(EpisodePlayerUiEvent.OnAudioOnlyToggle(isEnabled = true))
-            prepareScenario(audioOnlyChoice = earlierChoice)
+            prepareScenario(stageChoices = earlierChoices)
 
             // When
             val state = loadedState()
 
             // Then
             assertTrue(state.isAudioOnly)
+        }
+
+    @Test
+    fun `GIVEN the subtitles off and the speaker name on in an earlier player WHEN opening it again THEN keeps both`() =
+        viewModelStore.runTest {
+            // Given
+            val earlierChoices = EpisodeStageChoices()
+            prepareScenario(stageChoices = earlierChoices)
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSubtitlesToggle(isEnabled = false))
+            viewModel.onEvent(EpisodePlayerUiEvent.OnSpeakerNameToggle(isEnabled = true))
+            prepareScenario(stageChoices = earlierChoices)
+
+            // When
+            val state = loadedState()
+
+            // Then
+            assertFalse(state.isSubtitlesEnabled)
+            assertTrue(state.isSpeakerNameShown)
         }
 
     @Test
@@ -4264,7 +4282,7 @@ internal class EpisodePlayerViewModelTest {
         isAutoPlaySaveHanging: Boolean = false,
         isTheaterModeEnabled: Boolean = false,
         votes: Map<Int, EpisodeVoteModel?> = emptyMap(),
-        audioOnlyChoice: EpisodeAudioOnlyChoice = EpisodeAudioOnlyChoice(),
+        stageChoices: EpisodeStageChoices = EpisodeStageChoices(),
     ) {
         bookSeries = MutableStateFlow(series)
         savedStateHandle = savedState
@@ -4384,7 +4402,7 @@ internal class EpisodePlayerViewModelTest {
                 ),
                 linkShareFeedback = EpisodeLinkShareFeedback(AppSnackbarController()),
                 savedSettings = EpisodePlayerSavedSettings(
-                    audioOnlyChoice = audioOnlyChoice,
+                    stageChoices = stageChoices,
                     observeEpisodeAutoPlayEnabled = { isAutoPlaySaved },
                     setEpisodeAutoPlayEnabled = { isEnabled ->
                         if (isAutoPlaySaveHanging) awaitCancellation()

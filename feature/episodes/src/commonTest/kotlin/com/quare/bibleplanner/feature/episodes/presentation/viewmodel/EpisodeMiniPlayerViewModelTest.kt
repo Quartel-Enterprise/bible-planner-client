@@ -23,6 +23,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeMiniPlayerPlacementResolver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeStageChoices
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPlayerUiModelMapper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeMiniPlayerCorner
@@ -74,6 +75,7 @@ internal class EpisodeMiniPlayerViewModelTest {
     private lateinit var viewModel: EpisodeMiniPlayerViewModel
     private lateinit var controller: FakeEpisodePlaybackController
     private lateinit var shownEpisodePlayers: ShownEpisodePlayers
+    private lateinit var stageChoices: EpisodeStageChoices
     private lateinit var activeOwner: MutableStateFlow<ListeningAudioOwner?>
     private lateinit var commands: MutableList<NavigationCommand>
     private lateinit var appBackStack: AppBackStack
@@ -123,12 +125,30 @@ internal class EpisodeMiniPlayerViewModelTest {
                         progress = 0.5,
                     ),
                 ),
+                isAudioOnly = false,
                 status = EpisodePlayerStatus.PLAYING,
                 progress = 0.25f,
             ),
             player,
         )
     }
+
+    @Test
+    fun `GIVEN an episode playing WHEN turning audio only on THEN the mini player follows it`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING))
+
+            // When
+            stageChoices.setAudioOnly(true)
+
+            // Then
+            assertEquals(
+                true,
+                viewModel.uiState.value.player
+                    ?.isAudioOnly,
+            )
+        }
 
     @Test
     fun `GIVEN an episode whose files are still loading WHEN observing THEN shows it without scenes`() =
@@ -860,6 +880,7 @@ internal class EpisodeMiniPlayerViewModelTest {
         controller.setSession(session)
         controller.currentPosition = session?.position ?: Duration.ZERO
         shownEpisodePlayers = ShownEpisodePlayers()
+        stageChoices = EpisodeStageChoices()
         activeOwner = MutableStateFlow(ListeningAudioOwner.EPISODE)
         commands = mutableListOf()
         appForegroundStateHolder = AppForegroundStateHolder()
@@ -875,6 +896,7 @@ internal class EpisodeMiniPlayerViewModelTest {
                 isPlayerScreenAvailable = { isPlayerScreenAvailable },
                 placementResolver = EpisodeMiniPlayerPlacementResolver(),
                 shownEpisodePlayers = shownEpisodePlayers,
+                stageChoices = stageChoices,
                 uiModelMapper = EpisodeMiniPlayerUiModelMapper(TimelineResolver()),
                 observeActiveListeningOwner = { activeOwner },
                 appForegroundStateHolder = appForegroundStateHolder,

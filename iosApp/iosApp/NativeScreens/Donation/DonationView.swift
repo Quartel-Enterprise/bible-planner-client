@@ -93,8 +93,17 @@ private struct DonationList: View {
                 Button {
                     onEvent(DonationUiEventOpenPixQr.shared)
                 } label: {
-                    Label(strings.text("pix_qr_code"), systemImage: "qrcode")
+                    HStack(spacing: DonationRow.spacing) {
+                        Image(systemName: "qrcode")
+                            .frame(width: DonationRow.symbolWidth)
+                            .accessibilityHidden(true)
+                        Text(strings.text("pix_qr_code"))
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(Color.accentColor)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
         case .github:
             Section {
@@ -154,13 +163,19 @@ private struct DonationList: View {
             Button {
                 onEvent(DonationUiEventCopy(type: type))
             } label: {
-                HStack(spacing: 12) {
-                    if let systemImage = kind.systemImage {
-                        Image(systemName: systemImage)
-                            .foregroundStyle(.secondary)
-                            .frame(width: 24)
-                            .accessibilityHidden(true)
+                HStack(spacing: DonationRow.spacing) {
+                    // A key without a symbol keeps its place, so every text starts where the others do.
+                    Group {
+                        if let systemImage = kind.systemImage {
+                            Image(systemName: systemImage)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Color.clear
+                                .frame(height: 0)
+                        }
                     }
+                    .frame(width: DonationRow.symbolWidth)
+                    .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(strings.title(kind))
                         if isCopied {
@@ -188,20 +203,24 @@ private struct DonationList: View {
     }
 }
 
-private struct DonationMethodHeader: View {
-    private let symbolWidth: CGFloat = 28
+/// Where the texts of every row start: after a symbol of this width.
+private enum DonationRow {
+    static let symbolWidth: CGFloat = 28
+    static let spacing: CGFloat = 12
+}
 
+private struct DonationMethodHeader: View {
     let kind: DonationSectionKind
     let title: String
     let description: String
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: DonationRow.spacing) {
             // In the tint, not each service's brand color: the app has one accent.
             Image(systemName: kind.systemImage)
                 .font(.title3)
                 .foregroundStyle(Color.accentColor)
-                .frame(width: symbolWidth)
+                .frame(width: DonationRow.symbolWidth)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)

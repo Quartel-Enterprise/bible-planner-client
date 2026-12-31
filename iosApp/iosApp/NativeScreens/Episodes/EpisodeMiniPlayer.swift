@@ -34,7 +34,7 @@ struct EpisodeMiniPlayer: View {
             Button {
                 onEvent(EpisodeMiniPlayerUiEventOnClick.shared)
             } label: {
-                EpisodeStagePicture(scenes: player.scenes)
+                picture
                     .overlay {
                         LinearGradient(
                             stops: [
@@ -72,8 +72,21 @@ struct EpisodeMiniPlayer: View {
         .frame(maxWidth: .infinity)
         .frame(height: Self.videoHeight(width: width))
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // Dark in the light appearance too, as the watch page's stage is, so the tint is the one for a dark background.
+        .environment(\.colorScheme, .dark)
         .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
         .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
+    }
+
+    /// Audio only shows the page's mark in place of the scenes.
+    @ViewBuilder
+    private var picture: some View {
+        if player.isAudioOnly {
+            EpisodeStageColors.background
+                .overlay { EpisodeAudioOnlySymbol() }
+        } else {
+            EpisodeStagePicture(scenes: player.scenes)
+        }
     }
 
     private var status: EpisodePlayerStatusKind {

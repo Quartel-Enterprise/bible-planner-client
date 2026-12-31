@@ -260,8 +260,8 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
     }
 
     data class OnSubtitlesToggle(
-        val isEnabled: Boolean,
-    ) : EpisodePlayerUiEvent {
+        override val isEnabled: Boolean,
+    ) : EpisodePlayerSavedSwitchUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODE_PLAYER_SUBTITLES_TOGGLED,
             params = mapOf(AnalyticsParams.IS_ENABLED to isEnabled),
@@ -269,8 +269,8 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
     }
 
     data class OnSpeakerNameToggle(
-        val isEnabled: Boolean,
-    ) : EpisodePlayerUiEvent {
+        override val isEnabled: Boolean,
+    ) : EpisodePlayerSavedSwitchUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODE_PLAYER_SPEAKER_NAME_TOGGLED,
             params = mapOf(AnalyticsParams.IS_ENABLED to isEnabled),

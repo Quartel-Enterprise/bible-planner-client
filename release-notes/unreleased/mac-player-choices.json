@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "Turning an episode's subtitles or the speaker's name on or off now stays that way when you minimize the episode and open it again.",
+        "pt": "Ligar ou desligar as legendas ou o nome de quem fala em um episódio agora continua valendo ao minimizar o episódio e abri-lo de novo.",
+        "es": "Activar o desactivar los subtítulos o el nombre de quien habla en un episodio ahora se mantiene al minimizar el episodio y volver a abrirlo."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "With \"Audio only\" on, a minimized episode no longer shows its pictures.",
+        "pt": "Com \"Só áudio\" ligado, um episódio minimizado não mostra mais as imagens.",
+        "es": "Con \"Solo audio\" activado, un episodio minimizado ya no muestra sus imágenes."
+      }
+    }
+  ]
+}

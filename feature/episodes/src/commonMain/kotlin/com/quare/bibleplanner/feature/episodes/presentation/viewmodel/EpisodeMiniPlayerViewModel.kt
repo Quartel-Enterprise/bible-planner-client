@@ -17,6 +17,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeMiniPlayerPlacementResolver
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeStageChoices
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.observeFrameTicks
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeMiniPlayerUiModelMapper
@@ -59,6 +60,7 @@ class EpisodeMiniPlayerViewModel internal constructor(
     private val placementResolver: EpisodeMiniPlayerPlacementResolver,
     uiModelMapper: EpisodeMiniPlayerUiModelMapper,
     shownEpisodePlayers: ShownEpisodePlayers,
+    stageChoices: EpisodeStageChoices,
     observeActiveListeningOwner: ObserveActiveListeningOwner,
     appForegroundStateHolder: AppForegroundStateHolder,
     trackEvent: TrackEvent,
@@ -101,8 +103,9 @@ class EpisodeMiniPlayerViewModel internal constructor(
             combine(
                 shownSession,
                 placement,
+                stageChoices.state,
                 if (isSeen) playbackController.observeFrameTicks(frameTick) else flowOf(Unit),
-            ) { session, currentPlacement, _ ->
+            ) { session, currentPlacement, choices, _ ->
                 /*
                  * Why: a hidden mini player keeps the place it left from, so a docked video doesn't spring back to its
                  * corner while it fades out; the undocked one below shows once it comes back.
@@ -113,6 +116,7 @@ class EpisodeMiniPlayerViewModel internal constructor(
                         uiModelMapper.map(
                             session = shown,
                             position = playbackController.currentPosition,
+                            isAudioOnly = choices.isAudioOnly,
                         )
                     },
                     placement = lastShownPlacement,

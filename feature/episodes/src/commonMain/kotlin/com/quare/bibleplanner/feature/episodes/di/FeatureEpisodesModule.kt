@@ -8,7 +8,6 @@ import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSavedFirstB
 import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveBookSeriesUseCase
 import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveSavedFirstBookSeriesUseCase
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAudioOnlyChoice
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogFilter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
@@ -32,6 +31,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeRefere
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkOpener
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkParser
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeStageChoices
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeSuggestionObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.helper.LoadEpisodeBookNames
@@ -97,8 +97,8 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodeLinkShareFeedback)
     // Why: one opener for the app, so a newer link cancels what an older one still waits for.
     singleOf(::EpisodeShareLinkOpener)
-    // Why: one choice for every player screen, since each one opened from the mini player is a new one.
-    singleOf(::EpisodeAudioOnlyChoice)
+    // Why: one for every player screen, since each one opened from the mini player is new, and for the mini player.
+    singleOf(::EpisodeStageChoices)
     // Why: one count for every player screen and the root's mini player, which reads it.
     singleOf(::ShownEpisodePlayers)
     // Why: the celebrations closed on one screen, read by every other until their synced save lands.
