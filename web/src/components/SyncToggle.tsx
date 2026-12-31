@@ -1,4 +1,4 @@
-import { SwitchRow } from '@/components/SwitchRow'
+import { LabeledSwitch } from '@/components/LabeledSwitch'
 import { useMessages } from '@/i18n/I18nProvider'
 
 /** Saving a preference to the account: the switch's events, shared by the sheets that show it. */
@@ -21,7 +21,7 @@ interface Props {
 export function SyncToggle({ isOn, isLoggedIn, description, events }: Props) {
   const { preferences: strings } = useMessages()
   return (
-    <SwitchRow
+    <LabeledSwitch
       title={strings.syncTitle}
       description={description}
       checked={isOn && isLoggedIn}

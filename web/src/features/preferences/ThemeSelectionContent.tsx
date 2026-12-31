@@ -10,7 +10,7 @@ import { useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
 import type { ContrastKey, ThemeKey } from '@/i18n/messages'
 import { ChoiceList } from '@/components/ChoiceList'
-import { SwitchRow } from '@/components/SwitchRow'
+import { LabeledSwitch } from '@/components/LabeledSwitch'
 import { SyncToggle } from '@/components/SyncToggle'
 import type { ThemeSelection, ThemeSelectionEvents } from './model'
 
@@ -97,7 +97,7 @@ function ThemeSelectionForm({ state, events }: { state: ThemeSelection; events: 
       )}
       {/* Before the sync, which it isn't part of: the choice stays on this device. */}
       {state.isCoverAnimationsOn != null && (
-        <SwitchRow
+        <LabeledSwitch
           title={strings.coverAnimations}
           description={strings.coverAnimationsDescription}
           checked={state.isCoverAnimationsOn}

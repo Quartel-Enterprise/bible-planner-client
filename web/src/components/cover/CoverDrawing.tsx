@@ -52,8 +52,8 @@ export function CoverDrawing({
   const [hasFailed, setHasFailed] = useState(false)
   const isOnScreen = useIsNearScreen(rootRef)
   const isMotionReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const isScrolling = useIsScrolling(pausesOnScroll)
   const isStill = !canMove || isMotionReduced
+  const isScrolling = useIsScrolling(pausesOnScroll && !isStill)
   const { coloredJson, greyJson } = cover
 
   const handleFinaleEnd = useEffectEvent(() => {

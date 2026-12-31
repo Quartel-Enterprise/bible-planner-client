@@ -4,7 +4,7 @@ import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 
 /** A setting turned on and off: its name beside the switch, and under both what it does. */
-export function SwitchRow({
+export function LabeledSwitch({
   title,
   description,
   checked,
