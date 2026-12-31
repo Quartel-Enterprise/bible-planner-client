@@ -56,8 +56,13 @@ class BookFinalePlayer internal constructor(
         this.finale = finale
         when (finale) {
             null, BookFinaleState.NOT_FINISHED -> reset()
-            BookFinaleState.WAITING_TO_BE_SEEN -> if (canPlay && step.value == BookFinaleStep.NOT_STARTED) start()
-            BookFinaleState.SEEN -> Unit
+
+            // Why: a page another screen covers draws nothing, so its finale would never tell that it ended.
+            BookFinaleState.WAITING_TO_BE_SEEN, BookFinaleState.SEEN -> if (!canPlay) {
+                onLeave()
+            } else if (finale == BookFinaleState.WAITING_TO_BE_SEEN && step.value == BookFinaleStep.NOT_STARTED) {
+                start()
+            }
         }
     }
 

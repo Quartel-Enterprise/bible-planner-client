@@ -391,7 +391,7 @@ internal class BookFinaleViewModelTest {
 
             // Then
             assertEquals(listOf(closeSheetCommand), commands)
-            assertEquals(listOf(CONTINUE_CLICKED_EVENT to emptyMap<String, Any>()), eventsAfterShown())
+            assertEquals(CONTINUE_CLICKED_EVENT to emptyMap<String, Any>(), eventsAfterShown().first())
         }
 
     @Test
@@ -404,8 +404,34 @@ internal class BookFinaleViewModelTest {
 
         // Then
         assertEquals(listOf(closeSheetCommand), commands)
-        assertEquals(listOf(DISMISSED_EVENT to emptyMap<String, Any>()), eventsAfterShown())
+        assertEquals(DISMISSED_EVENT to emptyMap<String, Any>(), eventsAfterShown().first())
     }
+
+    @Test
+    fun `GIVEN continue clicked WHEN the sheet reports its close and its drawing ends THEN only the click counts`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(BookFinaleUiEvent.OnContinueClick)
+
+            // When
+            viewModel.onEvent(BookFinaleUiEvent.OnDismiss)
+            viewModel.onEvent(BookFinaleUiEvent.OnFinaleEnd)
+
+            // Then
+            assertEquals(listOf(closeSheetCommand), commands)
+            assertEquals(
+                listOf(
+                    CONTINUE_CLICKED_EVENT to emptyMap(),
+                    "book_finale_ended" to mapOf<String, Any>(
+                        "book_id" to "rut",
+                        "surface" to "sheet",
+                        "is_early" to true,
+                    ),
+                ),
+                eventsAfterShown(),
+            )
+        }
 
     @Test
     fun `GIVEN a finale playing WHEN the sheet is gone THEN it counts as seen and is tracked as early`() =

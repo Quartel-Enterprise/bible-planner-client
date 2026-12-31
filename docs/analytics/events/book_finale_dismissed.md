@@ -10,7 +10,7 @@ User closes the sheet with the X, a swipe, a tap outside, Escape or the back ges
 
 ## Trigger source
 
-`feature/book_finale/src/commonMain/kotlin/com/quare/bibleplanner/feature/bookfinale/presentation/model/BookFinaleUiEvent.kt` — `BookFinaleUiEvent.OnDismiss`
+`feature/book_finale/src/commonMain/kotlin/com/quare/bibleplanner/feature/bookfinale/presentation/viewmodel/BookFinaleViewModel.kt` — `BookFinaleUiEvent.OnDismiss`
 
 ## Parameters
 
@@ -21,4 +21,5 @@ None.
 
 ## Notes
 
+- A sheet that reports its own close after the button sends only [book_finale_continue_clicked](book_finale_continue_clicked.md).
 - Related: [book_finale_continue_clicked](book_finale_continue_clicked.md), [book_finale_ended](book_finale_ended.md).

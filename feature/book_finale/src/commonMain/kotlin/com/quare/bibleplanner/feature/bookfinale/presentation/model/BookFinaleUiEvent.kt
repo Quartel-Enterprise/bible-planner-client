@@ -18,17 +18,15 @@ sealed interface BookFinaleUiEvent : UiEvent {
     }
 
     data object OnContinueClick : BookFinaleUiEvent {
-        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
-            name = AnalyticsEventNames.BOOK_FINALE_CONTINUE_CLICKED,
-            params = emptyMap(),
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.BOOK_FINALE_CONTINUE_CLICKED,
         )
     }
 
     // Why: every other way to close it: the X, a swipe, a tap outside, Escape.
     data object OnDismiss : BookFinaleUiEvent {
-        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
-            name = AnalyticsEventNames.BOOK_FINALE_DISMISSED,
-            params = emptyMap(),
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.BOOK_FINALE_DISMISSED,
         )
     }
 }

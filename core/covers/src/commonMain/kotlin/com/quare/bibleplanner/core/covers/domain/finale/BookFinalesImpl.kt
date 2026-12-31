@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -53,6 +54,7 @@ internal class BookFinalesImpl(
     // Why: the day's sheet waits for this too, so a cover that doesn't come leaves the finale to the book's page.
     private val timeToGetReady: Duration = 3.seconds
     private val sheetMutex = Mutex()
+    private val markMutex = Mutex()
     private val presentations = MutableStateFlow(0)
 
     override val areShown: StateFlow<Boolean> = if (support.isDrawn) {
@@ -71,10 +73,11 @@ internal class BookFinalesImpl(
     override val settledBooks: SharedFlow<BookId>
         field = MutableSharedFlow<BookId>(extraBufferCapacity = PENDING_BOOKS)
 
-    override suspend fun findFinishedBy(mark: suspend () -> Unit): List<BookId> {
+    // Why: one mark at a time, or two quick taps would each take the book the other finished.
+    override suspend fun findFinishedBy(mark: suspend () -> Unit): List<BookId> = markMutex.withLock {
         val finishedBefore = bookCompletionNotifier.finishedBooks.value.size
         mark()
-        return bookCompletionNotifier.finishedBooks.value.drop(finishedBefore)
+        bookCompletionNotifier.finishedBooks.value.drop(finishedBefore)
     }
 
     override suspend fun presentLastOf(
@@ -158,7 +161,10 @@ internal class BookFinalesImpl(
     }
 
     private suspend fun isReady(bookId: BookId): Boolean = withTimeoutOrNull(timeToGetReady) {
-        observeBookCoverState(bookId).first { state -> state?.finale == BookFinaleState.WAITING_TO_BE_SEEN }
+        val finale = observeBookCoverState(bookId)
+            .mapNotNull { state -> state?.finale }
+            .first { it != BookFinaleState.NOT_FINISHED }
+        if (finale == BookFinaleState.SEEN) return@withTimeoutOrNull false
         awaitCover(bookId)
         true
     } ?: false

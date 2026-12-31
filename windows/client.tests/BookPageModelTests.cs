@@ -23,7 +23,8 @@ public sealed class BookPageModelTests
         IsConfirmingUnmarkAll: false,
         Cover: null,
         AreCoverAnimationsEnabled: false,
-        CoverPassages: []);
+        CoverPassages: [],
+        IsFinalePlaying: false);
 
     private readonly List<string> _sent = [];
     private readonly List<string?> _questions = [];

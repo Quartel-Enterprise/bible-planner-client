@@ -10,7 +10,7 @@ User taps "Continue" in the finale's sheet.
 
 ## Trigger source
 
-`feature/book_finale/src/commonMain/kotlin/com/quare/bibleplanner/feature/bookfinale/presentation/model/BookFinaleUiEvent.kt` — `BookFinaleUiEvent.OnContinueClick`
+`feature/book_finale/src/commonMain/kotlin/com/quare/bibleplanner/feature/bookfinale/presentation/viewmodel/BookFinaleViewModel.kt` — `BookFinaleUiEvent.OnContinueClick`
 
 ## Parameters
 

@@ -44,6 +44,8 @@ class BookFinaleViewModel internal constructor(
         surface = BookFinaleSurface.SHEET,
     )
 
+    private var hasClosed = false
+
     val uiState: StateFlow<BookFinaleUiState>
         field = MutableStateFlow<BookFinaleUiState>(BookFinaleUiState.Loading)
 
@@ -101,9 +103,23 @@ class BookFinaleViewModel internal constructor(
                 )
             }
 
-            // Why: a sheet can report its close twice (the button and the swipe), which must pop it only once.
-            BookFinaleUiEvent.OnContinueClick, BookFinaleUiEvent.OnDismiss -> navigator.navigateBackFrom(route)
+            BookFinaleUiEvent.OnContinueClick -> close(AnalyticsEventNames.BOOK_FINALE_CONTINUE_CLICKED)
+
+            BookFinaleUiEvent.OnDismiss -> close(AnalyticsEventNames.BOOK_FINALE_DISMISSED)
         }
+    }
+
+    // Why: a sheet can report its close twice (the button and then its own dismissal), and only the first one counts.
+    private fun close(eventName: String) {
+        if (hasClosed) return
+        hasClosed = true
+        trackEvent(
+            name = eventName,
+            params = emptyMap(),
+        )
+        // Why: the drawing goes on while the sheet animates out, and must not reach its end there.
+        finalePlayer.onLeave()
+        navigator.navigateBackFrom(route)
     }
 
     private fun getShareBeforeLastChapter(chapterCount: Int): Float =

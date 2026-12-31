@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.Stud
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.usecase.ObserveStudySuggestionSettings
 import com.quare.bibleplanner.core.review.domain.DayCelebration
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,7 +33,9 @@ internal class ReadDayCompletion(
 ) {
     // Why: unmarking the last chapter and marking it again completes nothing new.
     private val daysAskedAbout = mutableSetOf<PlanDayLocationModel>()
-    private var openedSheet: DayReadingCompleteNavRoute? = null
+
+    // Why: followed from its opening, since the person may close it before anyone waits for that.
+    private var sheetClosing: Job? = null
 
     var isCloseAwaited = false
         private set
@@ -93,13 +96,16 @@ internal class ReadDayCompletion(
 
     // Why: true when a day was celebrated, which returns once its banner or sheet is gone.
     suspend fun awaitClosed(): Boolean {
-        val sheet = openedSheet
-        if (sheet == null && banner.value == null) return false
+        if (sheetClosing == null && banner.value == null) return false
         isCloseAwaited = true
         try {
-            sheet?.let { appBackStack.awaitClosed(it) }
-            openedSheet = null
-            banner.first { it == null }
+            // Why: another day may end meanwhile, and it has a sheet or banner of its own.
+            while (sheetClosing != null || banner.value != null) {
+                val closing = sheetClosing
+                closing?.join()
+                if (sheetClosing === closing) sheetClosing = null
+                banner.first { it == null }
+            }
         } finally {
             isCloseAwaited = false
         }
@@ -122,7 +128,7 @@ internal class ReadDayCompletion(
     private fun openSheet(day: PlanDayLocationModel) {
         val route = day.toDayReadingCompleteRoute()
         navigator.navigate(route)
-        openedSheet = route
+        sheetClosing = scope.launch { appBackStack.awaitClosed(route) }
         // Why: the sheet can be closed without its ViewModel knowing (a swipe, the back gesture).
         requestReviewOnce(day) { reviewRequester.requestAfterClosing(route) }
     }

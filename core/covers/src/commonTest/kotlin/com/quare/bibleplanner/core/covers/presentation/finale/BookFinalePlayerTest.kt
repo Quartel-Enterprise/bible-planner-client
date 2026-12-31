@@ -173,6 +173,30 @@ internal class BookFinalePlayerTest {
     }
 
     @Test
+    fun `GIVEN a finale playing WHEN another screen covers the page THEN it is over and counts as seen`() {
+        // Given
+        prepareScenario(BookFinaleSurface.PAGE)
+        updateFinale(BookFinaleState.WAITING_TO_BE_SEEN)
+
+        // When
+        updateFinale(
+            finale = BookFinaleState.WAITING_TO_BE_SEEN,
+            canPlay = false,
+        )
+
+        // Then
+        assertEquals(BookFinaleStep.OVER, player.step.value)
+        assertEquals(listOf(BookId.RUT), booksMarkedSeen)
+        assertEquals(
+            endedEvent(
+                surface = "page",
+                isEarly = true,
+            ),
+            trackedEvents.last(),
+        )
+    }
+
+    @Test
     fun `GIVEN a finale that did not start WHEN leaving THEN it is not marked as seen`() {
         // Given
         prepareScenario(BookFinaleSurface.PAGE)

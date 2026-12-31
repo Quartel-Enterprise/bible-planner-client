@@ -19,8 +19,10 @@ import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -76,6 +78,27 @@ internal class BookFinalesImplTest {
 
         // Then
         assertEquals(listOf(BookId.RUT, BookId.AMO), finishedBooks)
+    }
+
+    @Test
+    fun `GIVEN two marks at once WHEN each finishes a book THEN each gives only its own`() = runTest {
+        // Given
+        prepareScenario()
+        val firstSave = CompletableDeferred<Unit>()
+
+        // When
+        val first = async {
+            finales.findFinishedBy {
+                firstSave.await()
+                completionNotifier.onBookCompleted(BookId.RUT)
+            }
+        }
+        val second = async { finales.findFinishedBy { completionNotifier.onBookCompleted(BookId.AMO) } }
+        runCurrent()
+        firstSave.complete(Unit)
+
+        // Then
+        assertEquals(listOf(BookId.RUT) to listOf(BookId.AMO), first.await() to second.await())
     }
 
     @Test
@@ -315,6 +338,7 @@ internal class BookFinalesImplTest {
 
         // Then
         assertSettledWithoutSheet()
+        assertEquals(0L, currentTime)
     }
 
     @Test
