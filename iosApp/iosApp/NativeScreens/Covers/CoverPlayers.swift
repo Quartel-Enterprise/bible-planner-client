@@ -29,17 +29,21 @@ actor CoverPlayers {
     ) -> Player? {
         guard !Task.isCancelled, let animation = copy == .grey ? art.grey() : art.colored else { return nil }
         // This thread has no run loop to commit the layers' changes.
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        defer { CATransaction.commit() }
-        let layer = LottieAnimationLayer(animation: animation)
-        layer.screenScale = scale
-        layer.anchorPoint = .zero
-        layer.animationLayer?.position = CGPoint(x: animation.size.width / 2, y: animation.size.height / 2)
-        layer.currentFrame = startFrame ?? animation.frame(of: segment)
-        layer.play(marker: segment.rawValue, loopMode: segment == .finale ? .playOnce : .loop)
-        // Sets the keyframes now instead of on the main thread, once it is on screen.
-        layer.animationLayer?.displayIfNeeded()
-        return Player(layer: layer)
+        return CATransaction.withoutActions {
+            // Core Animation's engine, never the main thread one `.automatic` may fall back to for some files: that one
+            // must be built and moved on the main thread.
+            let layer = LottieAnimationLayer(
+                animation: animation,
+                configuration: LottieConfiguration(renderingEngine: .coreAnimation)
+            )
+            layer.screenScale = scale
+            layer.anchorPoint = .zero
+            layer.animationLayer?.position = CGPoint(x: animation.size.width / 2, y: animation.size.height / 2)
+            layer.currentFrame = startFrame ?? animation.frame(of: segment)
+            layer.play(marker: segment.rawValue, loopMode: segment == .finale ? .playOnce : .loop)
+            // Sets the keyframes now instead of on the main thread, once it is on screen.
+            layer.animationLayer?.displayIfNeeded()
+            return Player(layer: layer)
+        }
     }
 }

@@ -52,6 +52,8 @@ final class CoverCanvas: PlatformView {
     private var artAwaited: CheckedContinuation<CoverArt?, Never>?
     /// When the color gets to the share drawn.
     private var riseEnd: CFTimeInterval = 0
+    /// Takes the grey copy's player away once a rise to the top ends.
+    private var greyDrop: Task<Void, Never>?
     private var hasFinaleEnded = false
     private var backgroundObservers: [any NSObjectProtocol] = []
     private var isInBackground = false
@@ -178,6 +180,11 @@ final class CoverCanvas: PlatformView {
         stillRequest = nil
         wantedStill = nil
         drawnShare = nil
+        // The rise of the cover this view drew before must not go on over the new one.
+        greyDrop?.cancel()
+        greyDrop = nil
+        colorClip.removeAnimation(forKey: Self.riseKey)
+        riseEnd = 0
         hasFinaleEnded = false
         greyLayer.still = nil
         coloredLayer.still = nil
@@ -275,7 +282,12 @@ final class CoverCanvas: PlatformView {
         // Off screen it waits, so a chapter read on another page raises the color on the way back.
         guard content.isShown || !content.isMoving else { return }
         drawnShare = share
+        greyDrop?.cancel()
+        greyDrop = nil
         guard content.isMoving else {
+            // A rise still running would otherwise take the color to the share it was going to.
+            colorClip.removeAnimation(forKey: Self.riseKey)
+            riseEnd = 0
             layoutColor()
             return
         }
@@ -286,16 +298,18 @@ final class CoverCanvas: PlatformView {
         rise.toValue = colorClip.bounds
         rise.duration = Self.riseDuration(from: previous, to: share)
         rise.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        colorClip.add(rise, forKey: "share")
+        colorClip.add(rise, forKey: Self.riseKey)
         riseEnd = CACurrentMediaTime() + rise.duration
         if share >= 1 { dropCoveredGrey(after: rise.duration) }
     }
 
-    /// Nothing of the grey copy shows once the color got to the top.
+    private static let riseKey = "share"
+
+    /// Nothing of the grey copy shows once the color got to the top. A later rise or another cover cancels it.
     private func dropCoveredGrey(after duration: TimeInterval) {
-        Task { [weak self] in
+        greyDrop = Task { [weak self] in
             try? await Task.sleep(for: .seconds(duration))
-            guard let self, drawnShare == 1, segment == .loop else { return }
+            guard !Task.isCancelled, let self, drawnShare == 1, segment == .loop else { return }
             greyLayer.removePlayer()
         }
     }
@@ -551,13 +565,14 @@ private final class CoverCopyLayer: CALayer {
     }
 }
 
-private extension CATransaction {
-    /// Core Animation moves a layer to its new place by itself, which no change here wants.
-    static func withoutActions(_ changes: () -> Void) {
+extension CATransaction {
+    /// Core Animation moves a layer to its new place by itself, which no change of a cover wants. Also commits the
+    /// changes on a thread without a run loop, which doesn't by itself.
+    static func withoutActions<Result>(_ changes: () -> Result) -> Result {
         begin()
         setDisableActions(true)
-        changes()
-        commit()
+        defer { commit() }
+        return changes()
     }
 }
 

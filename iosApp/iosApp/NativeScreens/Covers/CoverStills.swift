@@ -137,10 +137,7 @@ final class CoverStills: Sendable {
 
     /// Commits the layers' changes, which a thread without a run loop doesn't.
     private static func onThisThread<Result>(_ changes: () -> Result) -> Result {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        defer { CATransaction.commit() }
-        return changes()
+        CATransaction.withoutActions(changes)
     }
 }
 
