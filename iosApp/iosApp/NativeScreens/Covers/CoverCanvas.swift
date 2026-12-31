@@ -46,6 +46,7 @@ final class CoverCanvas: PlatformView {
     /// The segment playing or about to, whose players `playing` builds and starts.
     private var segment: CoverSegment?
     private var playing: Task<Void, Never>?
+    private var artAwaited: CheckedContinuation<CoverArt?, Never>?
     /// When the color gets to the share drawn.
     private var riseEnd: CFTimeInterval = 0
     private var hasFinaleEnded = false
@@ -189,7 +190,6 @@ final class CoverCanvas: PlatformView {
         }
         refreshStill()
         let playback = wantedPlayback
-        if playback != nil, art == nil { watchArt() }
         refreshShare()
         guard let playback else {
             dropPlayers()
@@ -210,6 +210,7 @@ final class CoverCanvas: PlatformView {
             }
             self.art = art
             artWatch?.cancel()
+            resumeAwaitedArt()
             refresh()
         }
     }
@@ -301,19 +302,20 @@ final class CoverCanvas: PlatformView {
         case .finale: hasFinaleEnded ? .finished : .finale
         case .finished: .finished
         }
-        guard let art else { return }
         // The grey copy comes back when a chapter of a finished book is unmarked.
         let lacksGrey = segment == .loop && playing == nil && greyLayer.player == nil && needsGrey
         guard wanted != segment || lacksGrey else { return }
         let previous = segment
         segment = wanted
         playing?.cancel()
+        resumeAwaitedArt()
         playing = Task { [weak self] in
             // A cover that a scroll only passes by keeps its still.
             if previous == nil, wanted != .finale {
                 try? await Task.sleep(for: .milliseconds(200))
                 await self?.scroll?.waitUntilStopped()
             }
+            guard !Task.isCancelled, let art = await self?.artToPlay(), !Task.isCancelled else { return }
             switch wanted {
             case .loop: await self?.startLoop(art)
             case .finale: await self?.playFinale(art, skipsLoop: previous == .finished)
@@ -322,6 +324,18 @@ final class CoverCanvas: PlatformView {
             guard !Task.isCancelled else { return }
             self?.playing = nil
         }
+    }
+
+    /// The files, read only now: a cover whose still is kept doesn't need them until it plays.
+    private func artToPlay() async -> CoverArt? {
+        if let art { return art }
+        watchArt()
+        return await withCheckedContinuation { artAwaited = $0 }
+    }
+
+    private func resumeAwaitedArt() {
+        artAwaited?.resume(returning: art)
+        artAwaited = nil
     }
 
     private var needsGrey: Bool {
@@ -399,6 +413,7 @@ final class CoverCanvas: PlatformView {
     private func dropPlayers() {
         playing?.cancel()
         playing = nil
+        resumeAwaitedArt()
         segment = nil
         greyLayer.removePlayer()
         coloredLayer.removePlayer()
