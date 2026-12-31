@@ -89,6 +89,15 @@ internal fun ThemeSelectionContent(
                 )
             }
         }
+        uiState.isCoverAnimationsToggleOn?.let { areCoverAnimationsOn ->
+            SheetSwitchRow(
+                title = stringResource(R.string.theme_selection_cover_animations),
+                subtitle = stringResource(R.string.theme_selection_cover_animations_description),
+                isChecked = areCoverAnimationsOn,
+                onToggle = { onEvent(ThemeSelectionUiEvent.CoverAnimationsToggleClicked(it)) },
+                modifier = Modifier.padding(top = 16.dp),
+            )
+        }
         SyncAcrossDevicesRow(
             modifier = Modifier.padding(top = 16.dp),
             description = stringResource(R.string.theme_selection_sync_description),
