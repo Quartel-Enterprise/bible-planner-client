@@ -1,6 +1,11 @@
-package com.quare.bibleplanner.core.clear.domain
+package com.quare.bibleplanner.core.clear.impl.domain
 
 import com.quare.bibleplanner.core.books.domain.usecase.ClearLocalReadingDataUseCase
+import com.quare.bibleplanner.core.clear.domain.ClearChapterStudyLocalData
+import com.quare.bibleplanner.core.clear.domain.ClearChatLocalData
+import com.quare.bibleplanner.core.clear.domain.ClearDayStudyLocalData
+import com.quare.bibleplanner.core.clear.domain.ClearEpisodeDownloadsLocalData
+import com.quare.bibleplanner.core.clear.domain.ClearLocalUserData
 import com.quare.bibleplanner.core.plan.domain.usecase.EnsureDefaultPlanStartDateUseCase
 import com.quare.bibleplanner.core.sync.domain.usecase.ClearAllSyncedLocalData
 import kotlinx.coroutines.coroutineScope

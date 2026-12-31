@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.core.clear.domain
+package com.quare.bibleplanner.core.clear.impl.domain
 
 import com.quare.bibleplanner.core.books.domain.usecase.ClearLocalReadingDataUseCase
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider

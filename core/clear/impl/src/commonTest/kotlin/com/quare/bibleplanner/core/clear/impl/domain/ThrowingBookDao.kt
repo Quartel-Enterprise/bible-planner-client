@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.core.clear.domain
+package com.quare.bibleplanner.core.clear.impl.domain
 
 import com.quare.bibleplanner.core.provider.room.dao.BookDao
 import com.quare.bibleplanner.core.provider.room.entity.BookEntity

@@ -25,7 +25,7 @@ kotlin {
             implementation(projects.core.search)
             implementation(projects.core.plan)
             implementation(projects.core.image)
-            implementation(projects.core.clear)
+            implementation(projects.core.clear.impl)
             implementation(projects.core.sync)
             implementation(projects.core.verseAnnotations)
             implementation(projects.feature.verse.share)

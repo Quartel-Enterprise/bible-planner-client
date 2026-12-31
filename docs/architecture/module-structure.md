@@ -26,6 +26,9 @@ core/
 ├── presentation/    # (and presentation/testing: ViewModelTestStore, test-only) Bridge that lets SwiftUI and React use the shared ViewModels (FlowWatcher, Watch, ViewModelHolder), the app snackbar queue (AppSnackbarController), SharedElementKeys, and TrackedViewModel and UiEvent, the base of every shared ViewModel and its events
 ├── watch/           # What the watch apps share: a plain presenter per screen, no ViewModel (see wear-app.md)
 ├── pro_status/      # Whether the person is Pro, asked without knowing who answers: the store on the phone, the server on the watch
+├── clear/           # The interfaces each domain implements to wipe its local data on logout, and ClearLocalUserData. No dependencies
+│   └── impl/        # ClearLocalUserDataUseCase, which runs them: needs books, plan and sync, so only the composition root depends on it
+├── background_work/ # The interfaces a domain implements to say it has work an update's install would end (a study being generated, listening). No dependencies
 ├── utils/           # Kotlin extension utilities
 └── provider/
     ├── koin/        # Koin initialization — register new modules here
@@ -50,6 +53,10 @@ feature/
 - The React web app keeps the same rule between the folders of `web/src/features`, which only `web/src/app` and
   `main.tsx` import, tests included: its `local/layers` ESLint rule fails `npm run lint` on a feature that imports
   another one. See [The React web app](native-ui-migration.md#the-react-web-app).
+- A contract several domains implement for one caller lives in a module with no dependencies
+  (`:core:clear`, `:core:background_work`), never in the caller's: a domain that implemented it there would sit
+  above everything the caller needs. `:core:clear:impl`, which runs the wipe, is the only `impl` module, and
+  `assertModuleGraph` lets only `:core:provider:koin` depend on it.
 - A `:testing` module (e.g. `:core:books:testing`) is only ever a test dependency: `assertModuleGraph`
   fails on a production edge to one. See [Shared fakes](../testing/fakes-and-coroutines.md#shared-fakes).
 - The native Android modules (`:android:*`) sit on top of the shared ones: nothing in `core`, `feature`,

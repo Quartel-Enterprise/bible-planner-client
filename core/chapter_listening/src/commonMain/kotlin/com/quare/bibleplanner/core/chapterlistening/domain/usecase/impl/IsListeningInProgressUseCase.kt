@@ -1,10 +1,10 @@
 package com.quare.bibleplanner.core.chapterlistening.domain.usecase.impl
 
+import com.quare.bibleplanner.core.backgroundwork.domain.IsListeningInProgress
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ChapterListeningStateModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStateModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
-import com.quare.bibleplanner.core.chapterlistening.domain.usecase.IsListeningInProgress
 import kotlinx.coroutines.flow.StateFlow
 
 internal class IsListeningInProgressUseCase(
