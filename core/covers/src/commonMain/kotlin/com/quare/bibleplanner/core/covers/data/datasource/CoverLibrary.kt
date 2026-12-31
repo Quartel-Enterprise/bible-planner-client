@@ -101,13 +101,17 @@ internal class CoverLibrary(
     }
 
     suspend fun readIndexOrNull(version: String): Map<String, BookCoverVersesDto>? {
-        val indexJson = store.readTextOrNull("$version/$COVERS_INDEX_PATH")
-        if (indexJson == null) forgetVersion(version)
-        return indexJson?.let { json.decodeCoversIndex(it) }
+        val index = suspendRunCatching {
+            store.readTextOrNull("$version/$COVERS_INDEX_PATH")?.let { json.decodeCoversIndex(it) }
+        }.onFailure { error -> Logger.w(error) { "The covers' index can't be read" } }.getOrNull()
+        if (index == null) forgetVersion(version)
+        return index
     }
 
-    suspend fun deleteOtherVersions(version: String) {
-        store.deleteFoldersExcept(version)
+    // Why: what is left of another version only takes space, so failing to delete it is no failure of the download.
+    suspend fun deleteVersionsExcept(version: String?) {
+        suspendRunCatching { store.deleteFoldersExcept(version) }
+            .onFailure { error -> Logger.w(error) { "The other covers couldn't be deleted" } }
     }
 
     /*

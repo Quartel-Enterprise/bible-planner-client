@@ -14,6 +14,8 @@ internal class ShownCover(
 ) {
     private val shown = MutableStateFlow<CoverEvent.Show?>(null)
     private val noCover = CoverState(
+        book = null,
+        kind = null,
         colored = null,
         grey = null,
     )
@@ -28,6 +30,8 @@ internal class ShownCover(
                 kind = show.kind,
             ).map { cover ->
                 CoverState(
+                    book = show.book,
+                    kind = show.kind,
                     colored = cover?.coloredJson,
                     grey = cover?.greyJson,
                 )

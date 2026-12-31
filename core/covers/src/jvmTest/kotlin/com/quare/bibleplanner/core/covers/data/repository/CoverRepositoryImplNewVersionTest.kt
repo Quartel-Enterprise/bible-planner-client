@@ -221,6 +221,7 @@ internal class CoverRepositoryImplNewVersionTest {
             },
             listOf(CoverKind.BOOK, CoverKind.SERIES).map { kind -> device.observe(BookId.RUT, kind) },
         )
+        assertEquals(setOf("v3"), device.folders())
     }
 
     @Test

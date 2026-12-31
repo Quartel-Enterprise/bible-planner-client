@@ -150,7 +150,7 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
 - A cover's files take some 300 KB of text, so they never go in a list's `UiState`. Each cover near the screen observes
   its own and lets go of it when it is far: Android through `ObserveCover`, Swift through `NativeCover`, React through
   `CoverPresenter` and the Windows app through the bridge's `cover` screen, which takes
-  `{"type":"show","book":"RUT","kind":"BOOK"}`. The rest is small and goes through each screen's ViewModel.
+  `{"type":"show","book":"RUT","kind":"BOOK"}` and names both in its state. The rest is small and goes through each screen's ViewModel.
 - The app's start (`RefreshCovers`) brings the index and the 66 upright covers, and looks for a new version once a day.
   The series' covers and a book's wide one come when something first observes them. Offline, or without an App Check
   token, there are no covers and no error: the next one observed tries again, a minute later at the soonest.

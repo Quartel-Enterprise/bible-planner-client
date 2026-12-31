@@ -15,10 +15,6 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ShownCoverTest {
-    private val noCover = CoverState(
-        colored = null,
-        grey = null,
-    )
     private lateinit var shownCover: ShownCover
 
     @Test
@@ -36,13 +32,27 @@ internal class ShownCoverTest {
             // Then
             assertEquals(
                 expected = listOf(
-                    noCover,
                     CoverState(
+                        book = null,
+                        kind = null,
+                        colored = null,
+                        grey = null,
+                    ),
+                    CoverState(
+                        book = BookId.RUT,
+                        kind = CoverKind.BOOK,
                         colored = "RUT BOOK",
                         grey = "grey",
                     ),
-                    noCover,
                     CoverState(
+                        book = BookId.AMO,
+                        kind = CoverKind.BOOK,
+                        colored = null,
+                        grey = null,
+                    ),
+                    CoverState(
+                        book = BookId.RUT,
+                        kind = CoverKind.SERIES,
                         colored = "RUT SERIES",
                         grey = null,
                     ),

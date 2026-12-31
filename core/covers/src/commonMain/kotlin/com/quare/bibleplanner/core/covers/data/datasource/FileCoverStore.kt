@@ -32,12 +32,18 @@ internal class FileCoverStore(
         withContext(dispatcher) {
             val file = toFile(path)
             val partialFile = Path("$file$PARTIAL_EXTENSION")
+            val bytes = compressor.toCompressedBytes(text)
             file.parent?.let(SystemFileSystem::createDirectories)
-            SystemFileSystem.sink(partialFile).buffered().use { it.write(compressor.toCompressedBytes(text)) }
-            SystemFileSystem.atomicMove(
-                source = partialFile,
-                destination = file,
-            )
+            suspendRunCatching {
+                SystemFileSystem.sink(partialFile).buffered().use { it.write(bytes) }
+                SystemFileSystem.atomicMove(
+                    source = partialFile,
+                    destination = file,
+                )
+            }.onFailure {
+                // Why: a full storage is what most often cuts a write, and what it wrote would keep filling it.
+                suspendRunCatching { deleteRecursively(partialFile) }
+            }.getOrThrow()
         }
     }
 
@@ -45,7 +51,7 @@ internal class FileCoverStore(
         withContext(dispatcher) { deleteRecursively(toFile(path)) }
     }
 
-    override suspend fun deleteFoldersExcept(folder: String) {
+    override suspend fun deleteFoldersExcept(folder: String?) {
         withContext(dispatcher) {
             SystemFileSystem
                 .list(directory.path)

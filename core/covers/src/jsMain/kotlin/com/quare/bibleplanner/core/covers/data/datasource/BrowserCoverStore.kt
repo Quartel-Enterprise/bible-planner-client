@@ -51,7 +51,7 @@ internal class BrowserCoverStore : CoverStore {
         runInBrowser { openCache().deleteAddress(toAddress(path)) }
     }
 
-    override suspend fun deleteFoldersExcept(folder: String) {
+    override suspend fun deleteFoldersExcept(folder: String?) {
         runInBrowser {
             val cache = openCache()
             cache

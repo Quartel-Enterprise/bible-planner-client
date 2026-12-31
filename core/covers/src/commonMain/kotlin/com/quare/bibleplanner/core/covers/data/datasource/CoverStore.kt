@@ -16,5 +16,6 @@ internal interface CoverStore {
 
     suspend fun delete(path: String)
 
-    suspend fun deleteFoldersExcept(folder: String)
+    // Why: null keeps none.
+    suspend fun deleteFoldersExcept(folder: String?)
 }

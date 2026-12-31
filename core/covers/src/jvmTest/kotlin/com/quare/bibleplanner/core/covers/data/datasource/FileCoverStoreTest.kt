@@ -112,6 +112,25 @@ internal class FileCoverStoreTest {
     }
 
     @Test
+    fun `GIVEN a file that cannot take its place WHEN writing it THEN leaves no part of it behind`() = runTest {
+        // Given
+        prepareScenario()
+        File(root, "$RUTH.z/in the way").mkdirs()
+
+        // When
+        val result = runCatching {
+            store.writeText(
+                path = RUTH,
+                text = "new",
+            )
+        }
+
+        // Then
+        assertTrue(result.isFailure)
+        assertEquals(emptyList(), files())
+    }
+
+    @Test
     fun `GIVEN no file WHEN reading it THEN gives null`() = runTest {
         // Given
         prepareScenario()

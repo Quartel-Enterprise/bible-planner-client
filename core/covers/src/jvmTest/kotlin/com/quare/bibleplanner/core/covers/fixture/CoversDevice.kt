@@ -140,6 +140,14 @@ internal class CoversDevice(
         .map(File::getName)
         .toSet()
 
+    // Why: a file as another version of the app could have left it.
+    fun replaceFile(
+        path: String,
+        text: String,
+    ) {
+        File(root, "$path.z").writeBytes(GzipCoverTextCompressor().toCompressedBytes(text))
+    }
+
     fun deleteFile(path: String) {
         check(File(root, "$path.z").delete()) { "There was no $path to delete" }
     }

@@ -163,16 +163,17 @@ internal class CoverRepositoryImpl(
         location: CoverFilesLocation,
         saved: SavedCoversDto?,
     ): SavedCoversDto {
-        val downloaded = downloader.downloadVersion(
-            location = location,
-            previous = saved,
-            checkedAt = currentTimestampProvider.getCurrentTimestamp(),
-        )
-        library.save(downloaded)
-        // Why: what is left of the old version only takes space, so failing to delete it doesn't undo the new one.
-        suspendRunCatching { library.deleteOtherVersions(downloaded.version) }
-            .onFailure { error -> Logger.w(error) { "The old covers couldn't be deleted" } }
-        return downloaded
+        val downloaded = suspendRunCatching {
+            downloader
+                .downloadVersion(
+                    location = location,
+                    previous = saved,
+                    checkedAt = currentTimestampProvider.getCurrentTimestamp(),
+                ).also { library.save(it) }
+        }
+        // Why: whichever of the two is not the current one goes: the old version, or what came of the new one.
+        library.deleteVersionsExcept(downloaded.getOrDefault(saved)?.version)
+        return downloaded.getOrThrow()
     }
 
     // Why: the wide covers come one by one, so the same grant serves them while it lasts.

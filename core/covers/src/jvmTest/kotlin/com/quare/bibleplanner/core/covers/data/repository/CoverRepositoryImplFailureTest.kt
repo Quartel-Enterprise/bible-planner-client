@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.covers.domain.model.CoverAnimation
 import com.quare.bibleplanner.core.covers.domain.model.CoverKind
 import com.quare.bibleplanner.core.covers.fixture.CoversDevice
 import com.quare.bibleplanner.core.model.book.BookId
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -12,6 +13,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -221,6 +223,43 @@ internal class CoverRepositoryImplFailureTest {
 
             // Then
             assertEquals(1, device.server.locationRequests)
+        }
+
+    @Test
+    fun `GIVEN an index whose book is a path WHEN downloading THEN writes nothing`() = runTest {
+        // Given
+        prepareScenario()
+        device.server.answer(
+            path = "v3/index.json",
+            body = """{"../../state":{"scene":[],"finale":[]}}""",
+        )
+
+        // When
+        val covers = device.observe(BookId.RUT, CoverKind.BOOK)
+
+        // Then
+        assertEquals(noCover, covers)
+        assertEquals(emptySet(), device.folders())
+    }
+
+    @Test
+    fun `GIVEN a kept index that cannot be read WHEN its verses are observed THEN the covers download again`() =
+        runTest {
+            // Given
+            prepareScenario()
+            device.repository.refresh()
+            device.replaceFile(
+                path = "v3/index.json",
+                text = """{"ruth":{}}""",
+            )
+
+            // When
+            val verses = device.repository.observeVerses(BookId.RUT).first()
+            device.repository.refresh()
+
+            // Then
+            assertNull(verses)
+            assertEquals(2, device.server.countOf(BOOK_PACK))
         }
 
     @Test
