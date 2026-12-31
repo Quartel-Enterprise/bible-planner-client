@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 /*
  * Why: theme is null while it loads. Syncing needs an account, so it is never on without one. isCoverAnimationsOn is null
- * while the covers are off, and then the dialog has no switch for them.
+ * until the setting is read, and then the dialog has no switch for them.
  */
 @Serializable
 internal data class ThemeState(

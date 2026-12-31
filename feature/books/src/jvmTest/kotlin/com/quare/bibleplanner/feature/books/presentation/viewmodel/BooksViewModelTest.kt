@@ -16,6 +16,7 @@ import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
 import com.quare.bibleplanner.core.books.presentation.search.BookSearch
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.books.util.getBookNames
+import com.quare.bibleplanner.core.covers.domain.repository.BookFinaleRepository
 import com.quare.bibleplanner.core.covers.testing.FakeBookFinaleRepository
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -50,7 +51,9 @@ import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -3572,9 +3575,11 @@ internal class BooksViewModelTest {
                 trackEvent = { name, params -> recordedEvents += name to params },
             ),
             covers = BooksCovers(
-                observeCoversEnabled = { flowOf(false) },
                 observeCoverAnimationsEnabled = { flowOf(true) },
-                finaleRepository = FakeBookFinaleRepository(),
+                // Why: the seen finales never answer, so the books of these tests have no covers.
+                finaleRepository = object : BookFinaleRepository by FakeBookFinaleRepository() {
+                    override fun observeSeenCompletions(): Flow<Map<BookId, Long>> = emptyFlow()
+                },
                 getBookCoverState = { _, _ -> error("Unexpected call") },
             ),
             trackEvent = { name, params -> recordedEvents += name to params },

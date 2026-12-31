@@ -27,7 +27,7 @@ public sealed record LoadedBooksState(
 public sealed record BookGroupState(string Key, IReadOnlyList<BookState> Books);
 
 /// <param name="Progress">From 0 to 1.</param>
-/// <param name="Cover">Null while the covers are off, and the book keeps its icon.</param>
+/// <param name="Cover">Null while there is no cover, and the book keeps its icon.</param>
 public sealed record BookState(
     string Id,
     string Name,

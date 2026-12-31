@@ -29,7 +29,7 @@ sealed interface BookDetailsUiState {
          * Android, the web, iOS and macOS draw it from here; desktop does not ask.
          */
         val isConfirmingUnmarkAll: Boolean,
-        // Why: null while the covers are off, and then the page keeps its icon.
+        // Why: null until the cover's sources are read, and then the page keeps its icon.
         val cover: BookCoverPresentationModel?,
         // Why: the person's switch alone; each UI adds the system's own request for less motion.
         val areCoverAnimationsEnabled: Boolean,

@@ -11,7 +11,7 @@ import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetails
 import software.quare.loadable.Loadable
 
 /*
- * Why: null is the page without a cover, as it has always been: the covers are off, or this one isn't on the device. It
+ * Why: null is the page without a cover, as it has always been: this one isn't on the device. It
  * is null while the files are read too, since most of the time a book's first opening turns out to have none yet, and a
  * page that made room for one would take it back. onCoverFail tells of a finale asked for that this page can't draw.
  */

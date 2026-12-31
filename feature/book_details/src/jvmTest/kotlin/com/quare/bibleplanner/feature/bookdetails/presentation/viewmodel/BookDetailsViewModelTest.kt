@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.core.covers.presentation.model.BookCoverPresentationModel
 import com.quare.bibleplanner.core.covers.testing.FakeBookFinales
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.book.BookDataModel
@@ -103,7 +104,11 @@ internal class BookDetailsViewModelTest {
                 bookGroup = BookGroup.Pentateuch,
                 isSynopsisExpanded = false,
                 isConfirmingUnmarkAll = false,
-                cover = null,
+                cover = BookCoverPresentationModel(
+                    readShare = 0.5f,
+                    isCheckVisible = false,
+                    isFinaleVisible = false,
+                ),
                 areCoverAnimationsEnabled = false,
                 coverPassages = emptyList(),
                 isFinalePlaying = false,
@@ -805,7 +810,6 @@ internal class BookDetailsViewModelTest {
             books = listOfNotNull(book),
             savedStateHandle = savedStateHandle,
             covers = FakeCoverSources(
-                areCoversEnabled = false,
                 areAnimationsEnabled = false,
                 seenCompletions = emptyMap(),
                 verses = null,

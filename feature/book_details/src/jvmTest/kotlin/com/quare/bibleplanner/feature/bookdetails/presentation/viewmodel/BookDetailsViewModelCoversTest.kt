@@ -17,7 +17,6 @@ import com.quare.bibleplanner.feature.bookdetails.fixture.createInMemoryDatabase
 import com.quare.bibleplanner.feature.bookdetails.fixture.finishedCover
 import com.quare.bibleplanner.feature.bookdetails.fixture.finishedRuth
 import com.quare.bibleplanner.feature.bookdetails.fixture.halfReadRuth
-import com.quare.bibleplanner.feature.bookdetails.fixture.ruthScenePassage
 import com.quare.bibleplanner.feature.bookdetails.fixture.ruthVerses
 import com.quare.bibleplanner.feature.bookdetails.fixture.seenCover
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
@@ -40,7 +39,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -61,71 +59,6 @@ internal class BookDetailsViewModelCoversTest {
         database.close()
         Dispatchers.resetMain()
     }
-
-    @Test
-    fun `GIVEN a flag not answered yet WHEN opening THEN shows the book without a cover`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario(areCoversEnabled = null)
-
-        // When
-        val state = successState()
-
-        // Then
-        assertEquals(finishedRuth.chapters, state.chapters)
-        assertHasNoCover(state)
-    }
-
-    @Test
-    fun `GIVEN the flag off WHEN opening THEN shows the book without a cover`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario(areCoversEnabled = false)
-
-        // When
-        val state = successState()
-
-        // Then
-        assertEquals(finishedRuth.chapters, state.chapters)
-        assertHasNoCover(state)
-    }
-
-    @Test
-    fun `GIVEN the page open without a cover WHEN the flag turns on THEN shows the cover and its passages`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(areCoversEnabled = false)
-
-            // When
-            sources.coversEnabled.value = true
-            runCurrent()
-
-            // Then
-            assertEquals(finishedCover, successState().cover)
-            assertTrue(successState().areCoverAnimationsEnabled)
-            assertEquals(
-                listOf(
-                    CoverPassageModel(
-                        reference = "3:15–17",
-                        passage = ruthScenePassage,
-                    ),
-                ),
-                successState().coverPassages,
-            )
-        }
-
-    @Test
-    fun `GIVEN the page open with its cover WHEN the flag turns off THEN keeps the book without the cover`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario()
-
-            // When
-            sources.coversEnabled.value = false
-            runCurrent()
-
-            // Then
-            assertEquals(finishedRuth.chapters, successState().chapters)
-            assertHasNoCover(successState())
-        }
 
     @Test
     fun `GIVEN a book not stored yet WHEN it arrives after its cover THEN shows both`() = runTest(testDispatcher) {
@@ -344,12 +277,6 @@ internal class BookDetailsViewModelCoversTest {
 
     private fun BookDetailsUiState.Success.references(): List<String> = coverPassages.map(CoverPassageModel::reference)
 
-    private fun assertHasNoCover(state: BookDetailsUiState.Success) {
-        assertNull(state.cover)
-        assertFalse(state.areCoverAnimationsEnabled)
-        assertTrue(state.coverPassages.isEmpty())
-    }
-
     private fun TestScope.unmarkAChapter() {
         page.repository.books.value = listOf(
             finishedRuth.copy(
@@ -367,12 +294,10 @@ internal class BookDetailsViewModelCoversTest {
 
     private fun TestScope.prepareScenario(
         books: List<BookDataModel> = listOf(finishedRuth),
-        areCoversEnabled: Boolean? = true,
         isFinaleSeen: Boolean = false,
         verses: BookCoverVerses = ruthVerses,
     ) {
         sources = FakeCoverSources(
-            areCoversEnabled = areCoversEnabled,
             areAnimationsEnabled = true,
             seenCompletions = if (isFinaleSeen) mapOf(BookId.RUT to COMPLETED_AT) else emptyMap(),
             verses = verses,

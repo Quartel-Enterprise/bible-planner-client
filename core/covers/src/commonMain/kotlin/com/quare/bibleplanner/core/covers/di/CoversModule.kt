@@ -26,7 +26,6 @@ import com.quare.bibleplanner.core.covers.domain.usecase.ObserveBookCoverStates
 import com.quare.bibleplanner.core.covers.domain.usecase.ObserveCover
 import com.quare.bibleplanner.core.covers.domain.usecase.ObserveCoverAnimationsEnabled
 import com.quare.bibleplanner.core.covers.domain.usecase.ObserveCoverPassages
-import com.quare.bibleplanner.core.covers.domain.usecase.ObserveCoversEnabled
 import com.quare.bibleplanner.core.covers.domain.usecase.RefreshCovers
 import com.quare.bibleplanner.core.covers.domain.usecase.SetCoverAnimationsEnabled
 import com.quare.bibleplanner.core.covers.domain.usecase.impl.BookCoverStateMapper
@@ -39,7 +38,6 @@ import com.quare.bibleplanner.core.covers.domain.usecase.impl.ObserveBookCoverSt
 import com.quare.bibleplanner.core.covers.domain.usecase.impl.ObserveCoverAnimationsEnabledUseCase
 import com.quare.bibleplanner.core.covers.domain.usecase.impl.ObserveCoverPassagesUseCase
 import com.quare.bibleplanner.core.covers.domain.usecase.impl.ObserveCoverUseCase
-import com.quare.bibleplanner.core.covers.domain.usecase.impl.ObserveCoversEnabledUseCase
 import com.quare.bibleplanner.core.covers.domain.usecase.impl.RefreshCoversUseCase
 import com.quare.bibleplanner.core.covers.domain.usecase.impl.SetCoverAnimationsEnabledUseCase
 import com.quare.bibleplanner.core.covers.presentation.finale.BookFinalePlayerFactory
@@ -100,7 +98,6 @@ val coversModule = module {
     factoryOf(::CoverSettingsRepositoryImpl).bind<CoverSettingsRepository>()
     factoryOf(::BookCoverStateMapper)
     factoryOf(::CoverVersesJoiner)
-    factoryOf(::ObserveCoversEnabledUseCase).bind<ObserveCoversEnabled>()
     factoryOf(::ObserveCoverUseCase).bind<ObserveCover>()
     factoryOf(::ObserveCoverPassagesUseCase).bind<ObserveCoverPassages>()
     factoryOf(::GetCoverPassagesUseCase).bind<GetCoverPassages>()

@@ -304,7 +304,7 @@ internal class ObserveReviewMomentsUseCaseTest {
         )
     }
 
-    // The flag of the finales answers after the app opens, so it is read when each book is completed.
+    // Whether finales are shown is read when each book is completed.
     @Test
     fun `GIVEN finales start to show after the app opened WHEN a book is completed THEN nothing is asked`() = runTest {
         // Given

@@ -235,7 +235,6 @@ internal class ThemeSelectionViewModelTest {
                 isDynamicColorSupported = { true },
                 getThemeSyncEnabledFlow = repository::getThemeSyncEnabledFlow,
                 observeAuthenticatedUserId = { flowOf("user-1") },
-                observeCoversEnabled = { flowOf(true) },
                 observeCoverAnimationsEnabled = { coverAnimationsEnabled },
             ),
         )

@@ -10,7 +10,6 @@ import com.quare.bibleplanner.core.covers.domain.model.CoverAnimation
 import com.quare.bibleplanner.core.covers.domain.model.CoverKind
 import com.quare.bibleplanner.core.covers.domain.usecase.ObserveBookCoverState
 import com.quare.bibleplanner.core.covers.domain.usecase.ObserveCover
-import com.quare.bibleplanner.core.covers.domain.usecase.ObserveCoversEnabled
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
@@ -19,23 +18,18 @@ import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.VerseSelectionNavRoute
-import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -51,8 +45,6 @@ internal class BookFinalesImpl(
     private val appBackStack: AppBackStack,
     private val navigator: Navigator,
     support: BookFinaleSupport,
-    observeCoversEnabled: ObserveCoversEnabled,
-    applicationScope: ApplicationScope,
 ) : BookFinales {
     // Why: the day's sheet waits for this too, so a cover that doesn't come leaves the finale to the book's page.
     private val timeToGetReady: Duration = 3.seconds
@@ -60,15 +52,7 @@ internal class BookFinalesImpl(
     private val markMutex = Mutex()
     private val presentations = MutableStateFlow(0)
 
-    override val areShown: StateFlow<Boolean> = if (support.isDrawn) {
-        observeCoversEnabled().stateIn(
-            scope = applicationScope,
-            started = SharingStarted.Eagerly,
-            initialValue = false,
-        )
-    } else {
-        MutableStateFlow(false)
-    }
+    override val areShown: StateFlow<Boolean> = MutableStateFlow(support.isDrawn)
 
     override val isPresenting: Boolean
         get() = presentations.value > 0
@@ -123,19 +107,15 @@ internal class BookFinalesImpl(
         awaitCover(bookId)
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    override fun observeCanPlayOn(page: BookDetailsNavRoute): Flow<Boolean> = areShown
-        .flatMapLatest { areShown ->
-            if (areShown) {
-                combine(
-                    flow = appBackStack.entries,
-                    flow2 = observeWideCover(BookId.valueOf(page.bookId)),
-                ) { routes, cover -> routes.lastOrNull() == page && cover != null }
-            } else {
-                flowOf(false)
-            }
-        }.onStart { emit(false) }
-        .distinctUntilChanged()
+    override fun observeCanPlayOn(page: BookDetailsNavRoute): Flow<Boolean> {
+        if (!areShown.value) return flowOf(false)
+        return combine(
+            flow = appBackStack.entries,
+            flow2 = observeWideCover(BookId.valueOf(page.bookId)),
+        ) { routes, cover -> routes.lastOrNull() == page && cover != null }
+            .onStart { emit(false) }
+            .distinctUntilChanged()
+    }
 
     private suspend fun present(
         finishedBooks: List<BookId>,

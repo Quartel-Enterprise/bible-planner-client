@@ -16,10 +16,8 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
-import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -37,7 +35,6 @@ internal class BookFinalesImplPageTest {
     )
     private val ruthPage = BookDetailsNavRoute("RUT")
     private lateinit var finales: BookFinalesImpl
-    private lateinit var coversEnabled: MutableStateFlow<Boolean>
     private lateinit var covers: FakeCoverRepository
     private lateinit var books: FakeBooksRepository
     private lateinit var appBackStack: AppBackStack
@@ -56,18 +53,6 @@ internal class BookFinalesImplPageTest {
         // Then
         assertEquals(listOf(false, true), canPlay)
         assertEquals(listOf(BookId.RUT to CoverKind.BOOK_HEADER), covers.observedCovers)
-    }
-
-    @Test
-    fun `GIVEN the covers off WHEN observing THEN it can not play`() = runTest {
-        // Given
-        prepareScenario(areCoversEnabled = false)
-
-        // When
-        observeCanPlay()
-
-        // Then
-        assertEquals(listOf(false), canPlay)
     }
 
     @Test
@@ -141,47 +126,6 @@ internal class BookFinalesImplPageTest {
     }
 
     @Test
-    fun `GIVEN a page that can play WHEN the covers are turned off THEN it can not play`() = runTest {
-        // Given
-        prepareScenario()
-        observeCanPlay()
-
-        // When
-        coversEnabled.value = false
-        runCurrent()
-
-        // Then
-        assertEquals(listOf(false, true, false), canPlay)
-    }
-
-    @Test
-    fun `GIVEN the covers off WHEN preparing a book THEN asks for no cover`() = runTest {
-        // Given
-        prepareScenario(areCoversEnabled = false)
-
-        // When
-        val preparation = prepare()
-
-        // Then
-        assertTrue(preparation.isActive)
-        assertEquals(emptyList(), covers.observedCovers)
-    }
-
-    @Test
-    fun `GIVEN a book being prepared with the covers off WHEN they turn on THEN asks for its wide cover`() = runTest {
-        // Given
-        prepareScenario(areCoversEnabled = false)
-        prepare()
-
-        // When
-        coversEnabled.value = true
-        runCurrent()
-
-        // Then
-        assertEquals(listOf(BookId.RUT to CoverKind.BOOK_HEADER), covers.observedCovers)
-    }
-
-    @Test
     fun `GIVEN a book being prepared WHEN its cover arrives THEN the preparation is over`() = runTest {
         // Given
         prepareScenario(cover = null)
@@ -249,14 +193,12 @@ internal class BookFinalesImplPageTest {
         .also { runCurrent() }
 
     private fun TestScope.prepareScenario(
-        areCoversEnabled: Boolean = true,
         isDrawn: Boolean = true,
         cover: CoverAnimation? = wideCover,
         unreadChapters: Int = 1,
     ) {
         books = FakeBooksRepository(listOf(createRuth(unreadChapters)))
         canPlay = mutableListOf()
-        coversEnabled = MutableStateFlow(areCoversEnabled)
         covers = FakeCoverRepository().also { it.cover.value = cover }
         appBackStack = AppBackStack()
         appBackStack.execute(NavigationCommand.Navigate(ruthPage))
@@ -268,8 +210,6 @@ internal class BookFinalesImplPageTest {
             appBackStack = appBackStack,
             navigator = Navigator(),
             support = BookFinaleSupport(isDrawn = isDrawn),
-            observeCoversEnabled = { coversEnabled },
-            applicationScope = ApplicationScope(backgroundScope),
         )
         runCurrent()
     }

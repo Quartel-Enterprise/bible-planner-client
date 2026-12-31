@@ -23,7 +23,7 @@ export interface Book {
   readonly percentageText: string
   readonly isCompleted: boolean
   readonly isFavorite: boolean
-  /** null while the covers are off, and the book keeps its icon. */
+  /** null while there is no cover, and the book keeps its icon. */
   readonly cover: BookCover | null | undefined
 }
 

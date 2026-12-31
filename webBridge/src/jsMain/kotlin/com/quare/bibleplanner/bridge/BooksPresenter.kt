@@ -77,7 +77,7 @@ class JsBook internal constructor(
 )
 
 /*
- * Why: null while the covers are off, and the book keeps its icon. readShare, from 0 to 1, is how much of the cover is
+ * Why: null while there is no cover, and the book keeps its icon. readShare, from 0 to 1, is how much of the cover is
  * colored, and isFinaleVisible is only true once the finale was seen. CoverPresenter has the files.
  */
 class JsBookCover internal constructor(

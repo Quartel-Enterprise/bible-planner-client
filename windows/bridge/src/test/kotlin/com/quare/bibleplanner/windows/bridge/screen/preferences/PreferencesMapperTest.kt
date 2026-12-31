@@ -92,7 +92,7 @@ internal class PreferencesMapperTest {
     }
 
     @Test
-    fun `GIVEN the covers off and their animations on and off WHEN mapping the theme THEN tells the three apart`() {
+    fun `GIVEN no switch yet and the animations on and off WHEN mapping the theme THEN tells the three apart`() {
         // Given
         val states = listOf(null, true, false).map { isOn -> themeState(isCoverAnimationsToggleOn = isOn) }
 
@@ -127,7 +127,7 @@ internal class PreferencesMapperTest {
     }
 
     @Test
-    fun `GIVEN the covers off WHEN mapping the event of their switch THEN ignores it`() {
+    fun `GIVEN no switch yet WHEN mapping the event of their switch THEN ignores it`() {
         // Given
         val state = themeState(isCoverAnimationsToggleOn = null)
 

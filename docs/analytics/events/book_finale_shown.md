@@ -22,7 +22,7 @@ The finale starts, the first time only: in the sheet that opens over the reader,
 
 ## Notes
 
-- Only while the covers are on (`book_covers_enabled` in Remote Config) and on an app that draws the finale (`BookFinaleSupport`).
+- Only on an app that draws the finale (`BookFinaleSupport`).
 - With the animations off, or less motion asked of the system, it fires too: the finished picture shows at once.
 - Seen on one device is seen on all. It fires again for the same book only after a chapter was unmarked and read again, or when its cover couldn't be drawn (`OnCoverFail`, see [book_finale_ended](book_finale_ended.md)): then it fires again where the finale plays next.
 - Related: [book_completed](book_completed.md), [book_finale_ended](book_finale_ended.md), [book_finale_replayed](book_finale_replayed.md).

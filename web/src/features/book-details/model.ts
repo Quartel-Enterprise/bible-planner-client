@@ -30,7 +30,7 @@ export interface BookDetailsState {
   readonly isSynopsisExpanded: boolean
   /** Whether the ViewModel is asking before it unmarks every chapter of a finished book. */
   readonly isConfirmingUnmarkAll: boolean
-  /** null while the covers are off, and the page looks as it does without them. */
+  /** null while there is no cover, and the page looks as it does without them. */
   readonly cover: BookCover | null | undefined
   /** The person's switch; the system's own request for less motion is for the screen to add. */
   readonly areCoverAnimationsEnabled: boolean

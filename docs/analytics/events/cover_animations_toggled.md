@@ -20,6 +20,5 @@ User flips the "Cover animations" switch in the theme-selection sheet.
 
 ## Notes
 
-- The switch is only there while the covers are on (`book_covers_enabled` in Remote Config).
 - The choice is kept on the device: the theme sync ([setting_sync_toggled](setting_sync_toggled.md)) doesn't carry it.
 - The system's own request for less motion stops the covers too, and doesn't fire this event.

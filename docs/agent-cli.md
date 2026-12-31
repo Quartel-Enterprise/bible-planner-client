@@ -132,7 +132,7 @@ text already resolved is a `Text`.
   Android- and iOS-only ViewModels are not in the JVM graph, and neither are the ViewModels a slot
   builds from something other than a route, such as the day completion banner in the reader.
 
-- **A book's finale waits for you.** With the covers on (`book_covers_enabled`), a book that is finished opens
+- **A book's finale waits for you.** A book that is finished opens
   `BookFinaleNavRoute`, or plays on its own page, as in the Windows app. Nothing is drawn here, so it goes on until you
   send `OnFinaleEnd`, close the sheet (`OnContinueClick`, `OnDismiss`) or leave the page, and what comes after it waits.
 

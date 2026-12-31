@@ -49,7 +49,7 @@ class BookFinalePlayer internal constructor(
         isJustFinished = true
     }
 
-    // Why: finale is null while the covers are off.
+    // Why: finale is null while the page has no cover.
     fun update(
         finale: BookFinaleState?,
         canPlay: Boolean,

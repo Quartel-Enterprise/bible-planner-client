@@ -136,7 +136,7 @@ upload never holds the notes back. The format is in [note-drawing-format.md](not
 ### Book covers
 
 `core/covers` downloads the illustrated covers of the books and of their series of episodes, keeps them and says what to
-draw. The art is never in this repository. Everything is behind `book_covers_enabled` in Remote Config, off by default.
+draw. The art is never in this repository.
 
 | A screen needs | It asks | It gets |
 | --- | --- | --- |
@@ -149,7 +149,6 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
 | The switch of the animations | `ObserveCoverAnimationsEnabled()`, `SetCoverAnimationsEnabled(isEnabled)` | On by default, for this device alone |
 | The moment of a finale | `BookFinales` | Opens its sheet after a mark, and returns when it is over |
 | Playing a finale | `BookFinalePlayerFactory` | When it plays, ends and is seen, for the sheet and the page |
-| Whether covers are on at all | `ObserveCoversEnabled()` | The flag |
 
 - A cover's files take some 300 KB of text, so they never go in a list's `UiState`. Each cover near the screen observes
   its own and lets go of it when it is far: Android through `ObserveCover`, Swift through `NativeCover`, React through
@@ -158,12 +157,12 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
 - The book's page has them in `BookDetailsUiState.Success`: `cover` and `areCoverAnimationsEnabled`, as the list, and
   `coverPassages`, the line under the wide cover. Its `reference` has no book name ("3:15–17"), and
   `BookDetailsUiEvent.OnCoverPassageClick(reference)` opens it. `BookDetailsCovers` puts them together.
-- The list of books has both in its state: `BookPresentationModel.cover` (null while the flag is off: keep the icon) and
+- The list of books has both in its state: `BookPresentationModel.cover` (null while there is no cover: keep the icon) and
   `BooksUiState.Success.areCoverAnimationsEnabled`, kept by `BooksCovers`. The switch is in the theme's sheet,
-  `ThemeSelectionUiState.isCoverAnimationsToggleOn`, null while the flag is off.
+  `ThemeSelectionUiState.isCoverAnimationsToggleOn`, null until the setting is read.
 - The series' covers have one field on the three screens that show them, `areCoverAnimationsEnabled` in
-  `EpisodesUiState.Loaded`, `EpisodeSeriesUiState.Loaded` and `BookEpisodesSectionUiState.Loaded`: the flag and the switch
-  together (`ObserveSeriesCoverAnimationsEnabled`), beside the `bookId` that `CoverKind.SERIES` is read with. False is the
+  `EpisodesUiState.Loaded`, `EpisodeSeriesUiState.Loaded` and `BookEpisodesSectionUiState.Loaded`: the person's switch
+  (`ObserveSeriesCoverAnimationsEnabled`), beside the `bookId` that `CoverKind.SERIES` is read with. False is the
   picture at `coverUrl`, whatever the reason, so a screen asks for a series' files only while it is true. Coming soon and
   a null `coverUrl` have no cover to move.
 - Android draws a cover with `CoverImage` (`android/designsystem`), in any of the three shapes: it takes the files from
