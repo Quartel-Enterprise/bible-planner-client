@@ -29,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -113,6 +114,9 @@ internal class BookDetailsViewModelTest {
                 bookGroup = BookGroup.Pentateuch,
                 isSynopsisExpanded = false,
                 isConfirmingUnmarkAll = false,
+                cover = null,
+                areCoverAnimationsEnabled = false,
+                coverPassages = emptyList(),
             ),
             state,
         )
@@ -841,6 +845,12 @@ internal class BookDetailsViewModelTest {
             bookGroupMapper = BookGroupMapper(),
             trackEvent = { name, params -> recordedEvents += name to params },
             getBookByIdFlow = GetBookByIdFlowUseCase(repository),
+            covers = BookDetailsCovers(
+                observeCoversEnabled = { flowOf(false) },
+                observeBookCoverState = { flowOf(null) },
+                observeCoverAnimationsEnabled = { flowOf(false) },
+                observeCoverPassages = { flowOf(emptyList()) },
+            ),
         )
         runCurrent()
         if (book != null) {

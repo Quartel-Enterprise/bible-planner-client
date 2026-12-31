@@ -152,6 +152,9 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
   its own and lets go of it when it is far: Android through `ObserveCover`, Swift through `NativeCover`, React through
   `CoverPresenter` and the Windows app through the bridge's `cover` screen, which takes
   `{"type":"show","book":"RUT","kind":"BOOK"}` and names both in its state. The rest is small and goes through each screen's ViewModel.
+- The book's page has them in `BookDetailsUiState.Success`: `cover` and `areCoverAnimationsEnabled`, as the list, and
+  `coverPassages`, the line under the wide cover. Its `reference` has no book name ("3:15–17"), and
+  `BookDetailsUiEvent.OnCoverPassageClick(reference)` opens it. `BookDetailsCovers` puts them together.
 - The list of books has both in its state: `BookPresentationModel.cover` (null while the flag is off: keep the icon) and
   `BooksUiState.Success.areCoverAnimationsEnabled`, kept by `BooksCovers`. The switch is in the theme's sheet,
   `ThemeSelectionUiState.isCoverAnimationsToggleOn`, null while the flag is off.

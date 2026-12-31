@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.books.presentation.model
 
+import com.quare.bibleplanner.core.covers.presentation.model.BookCoverPresentationModel
 import com.quare.bibleplanner.core.model.book.BookId
 
 data class BookPresentationModel(

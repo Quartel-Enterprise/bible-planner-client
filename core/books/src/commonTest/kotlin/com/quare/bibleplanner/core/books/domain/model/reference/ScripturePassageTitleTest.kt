@@ -46,6 +46,21 @@ internal class ScripturePassageTitleTest {
         assertEquals("1 João 3:4–7", title)
     }
 
+    @Test
+    fun `GIVEN a verse range WHEN writing its reference THEN leaves the book out`() {
+        // Given
+        prepareScenario(
+            startVerse = 4,
+            endVerse = 7,
+        )
+
+        // When
+        val reference = passage.toReference()
+
+        // Then
+        assertEquals("3:4–7", reference)
+    }
+
     private fun prepareScenario(
         startVerse: Int? = null,
         endVerse: Int? = null,

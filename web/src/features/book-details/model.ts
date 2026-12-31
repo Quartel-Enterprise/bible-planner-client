@@ -3,6 +3,8 @@
  * BookDetailsPresenter.kt), so the components take plain objects in tests and the real classes in the app.
  */
 
+import type { BookCover } from '@/features/books/model'
+
 /** The id of the open book's title, which names the panel the main screen draws it in. One book shows at a time. */
 export const BOOK_TITLE_ID = 'open-book-title'
 
@@ -28,6 +30,12 @@ export interface BookDetailsState {
   readonly isSynopsisExpanded: boolean
   /** Whether the ViewModel is asking before it unmarks every chapter of a finished book. */
   readonly isConfirmingUnmarkAll: boolean
+  /** null while the covers are off, and the page looks as it does without them. */
+  readonly cover: BookCover | null | undefined
+  /** The person's switch; the system's own request for less motion is for the screen to add. */
+  readonly areCoverAnimationsEnabled: boolean
+  /** The passages of the line under the cover ("3:15–17"), the finale's only once it was seen. Empty hides the line. */
+  readonly coverPassages: readonly string[]
 }
 
 /** The events the screen sends: BookDetailsPresenter's handle methods, or a test's fake. */
@@ -40,4 +48,6 @@ export interface BookDetailsEvents {
   handleUnmarkAllConfirm(): void
   handleUnmarkAllDismiss(): void
   handleChapterClick(chapterNumber: number): void
+  /** Opens the reader at one of coverPassages, with its verses highlighted. */
+  handleCoverPassageClick(reference: string): void
 }

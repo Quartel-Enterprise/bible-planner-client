@@ -24,6 +24,7 @@ internal class BookDetailsEventTest {
                 BookDetailsEvent.DismissUnmarkAll,
                 BookDetailsEvent.Back,
                 BookDetailsEvent.OpenChapter(chapterNumber = 3),
+                BookDetailsEvent.OpenCoverPassage(reference = "1:10–14"),
             ),
             events,
         )

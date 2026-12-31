@@ -775,6 +775,7 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [books_microphone_menu_dismissed](events/books_microphone_menu_dismissed.md) | P2 | Books |
 | [testament_switched](events/testament_switched.md) | P2 | Books |
 | [synopsis_toggled](events/synopsis_toggled.md) | P2 | Books |
+| [cover_passage_opened](events/cover_passage_opened.md) | P2 | Books |
 | [plan_week_toggled](events/plan_week_toggled.md) | P2 | Books |
 | [plan_group_toggled](events/plan_group_toggled.md) | P2 | Books |
 | [plan_shortcut_used](events/plan_shortcut_used.md) | P2 | Books |

@@ -1,8 +1,12 @@
 package com.quare.bibleplanner.windows.bridge.screen.bookdetails
 
+import com.quare.bibleplanner.windows.bridge.screen.books.BookCoverState
 import kotlinx.serialization.Serializable
 
-// Why: the synopsis is a bundled text of the shared code, in the app's language, so it comes with the book.
+/*
+ * Why: the synopsis is a bundled text of the shared code, in the app's language, so it comes with the book.
+ * coverPassages are references without the book's name ("3:15–17"), the finale's only once it was seen.
+ */
 @Serializable
 internal data class LoadedBookDetailsState(
     val bookId: String,
@@ -16,4 +20,7 @@ internal data class LoadedBookDetailsState(
     val isFavorite: Boolean,
     val isSynopsisExpanded: Boolean,
     val isConfirmingUnmarkAll: Boolean,
+    val cover: BookCoverState?,
+    val areCoverAnimationsEnabled: Boolean,
+    val coverPassages: List<String>,
 )

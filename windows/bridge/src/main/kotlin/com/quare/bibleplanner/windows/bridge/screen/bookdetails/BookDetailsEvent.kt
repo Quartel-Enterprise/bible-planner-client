@@ -32,6 +32,12 @@ internal sealed interface BookDetailsEvent {
     ) : BookDetailsEvent
 
     @Serializable
+    @SerialName("openCoverPassage")
+    data class OpenCoverPassage(
+        val reference: String,
+    ) : BookDetailsEvent
+
+    @Serializable
     @SerialName("back")
     data object Back : BookDetailsEvent
 }

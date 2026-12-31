@@ -28,5 +28,8 @@ internal fun BookDetailsUiState.toJs(): JsBookDetailsState? = when (this) {
         isFavorite = isFavorite,
         isSynopsisExpanded = isSynopsisExpanded,
         isConfirmingUnmarkAll = isConfirmingUnmarkAll,
+        cover = cover?.toJs(),
+        areCoverAnimationsEnabled = areCoverAnimationsEnabled,
+        coverPassages = coverPassages.map { it.reference }.toTypedArray(),
     )
 }

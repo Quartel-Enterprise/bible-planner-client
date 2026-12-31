@@ -5,6 +5,9 @@ public sealed record BookDetailsState(LoadedBookDetailsState? Loaded);
 
 /// <param name="Progress">From 0 to 1.</param>
 /// <param name="IsConfirmingUnmarkAll">Whether to ask before the whole book goes back to unread.</param>
+/// <param name="Cover">Null while the covers are off, and the page looks as it does without them.</param>
+/// <param name="AreCoverAnimationsEnabled">The person's switch; the system's own setting is for the app to add.</param>
+/// <param name="CoverPassages">Without the book's name ("3:15–17"), the finale's only once it was seen.</param>
 public sealed record LoadedBookDetailsState(
     string BookId,
     string GroupKey,
@@ -16,7 +19,10 @@ public sealed record LoadedBookDetailsState(
     bool AreAllChaptersRead,
     bool IsFavorite,
     bool IsSynopsisExpanded,
-    bool IsConfirmingUnmarkAll);
+    bool IsConfirmingUnmarkAll,
+    BookCoverState? Cover,
+    bool AreCoverAnimationsEnabled,
+    IReadOnlyList<string> CoverPassages);
 
 public sealed record ChapterState(int Number, bool IsRead);
 
@@ -31,4 +37,7 @@ public static class BookDetailsEvents
     public static readonly object Back = new { type = "back" };
 
     public static object OpenChapter(int chapterNumber) => new { type = "openChapter", chapterNumber };
+
+    /// <param name="reference">One of the state's CoverPassages.</param>
+    public static object OpenCoverPassage(string reference) => new { type = "openCoverPassage", reference };
 }

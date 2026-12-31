@@ -198,6 +198,8 @@ public sealed class ContractTests
         Assert.Equal((1, 100, 1), (book.Progress, book.ReadPercentage, book.ReadChaptersCount));
         Assert.Equal((true, true), (book.AreAllChaptersRead, book.IsFavorite));
         Assert.Equal((false, true), (book.IsSynopsisExpanded, book.IsConfirmingUnmarkAll));
+        Assert.Equal((new BookCoverState(1, true, false), true), (book.Cover, book.AreCoverAnimationsEnabled));
+        Assert.Equal(["1:10–14"], book.CoverPassages);
     }
 
     [Fact]
@@ -227,7 +229,8 @@ public sealed class ContractTests
             BookDetailsEvents.ConfirmUnmarkAll,
             BookDetailsEvents.DismissUnmarkAll,
             BookDetailsEvents.Back,
-            BookDetailsEvents.OpenChapter(3));
+            BookDetailsEvents.OpenChapter(3),
+            BookDetailsEvents.OpenCoverPassage("1:10–14"));
     }
 
     [Fact]
