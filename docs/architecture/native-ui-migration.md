@@ -934,11 +934,18 @@ read, the `segment` to play, `canMove` (the person's switch, and a layout too de
   `onFinaleEnd` and repeats `finished`. Going back to `"finished"` and to `"finale"` again replays it.
 - It never moves out of the window or under `prefers-reduced-motion`, where the finale counts as played at once.
 - `isOneOfMany` is for a list, too much for a slow phone otherwise: 30 pictures a second, and none while the page scrolls.
+- `isLoadedAtRest` (`LoadedCover`) is for a list with a picture under each cover: one that comes on screen is
+  only read and drawn once the scroll ends.
 - `CoverPlayer` moves both copies from one clock and makes only the ones that show, so a book not started has no
   colored copy and a finished one no grey copy. `lottie-web` loads with the first cover, in a file of its own.
 - `isHeld` keeps the frame of a cover shrunk to a thumbnail: its color still follows the share, and a finale waits.
 - `onFail` is for a page laid out differently without its cover. Such a page reads the files itself (`useCoverFiles`:
   undefined until the device was looked at, null while there is none) and draws `CoverDrawing`.
+
+A series' cover (`EpisodeSeriesCover`, in `features/episodes`) goes over the picture its tile already has
+(`EpisodeSeriesTile`), the same drawing as its first frame, so there is no `fallback`: the picture shows until the animation
+can be drawn and whenever it can't. It asks for neither the files nor the player where nothing moves. The screens hand it to
+their contents as `renderCover`, which these call only while `areCoverAnimationsEnabled`.
 
 The top of a book's page (`features/book-details`) is its wide cover, from edge to edge in a page under 600 pixels and a card
 beside the name from there. The width that counts is the page's own (a container query), since beside the books it is a panel.

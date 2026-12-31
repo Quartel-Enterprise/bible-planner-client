@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 
 import { useIsNearScreen } from '@/lib/useIsNearScreen'
-import { useIsScrolling } from '@/lib/useIsScrolling'
+import { useIsScrolling, waitForScrollEnd } from '@/lib/useIsScrolling'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { CoverPlayer } from './CoverPlayer'
@@ -30,6 +30,11 @@ export interface CoverAppearance {
    * follows the share, and a finale asked for meanwhile waits.
    */
   isHeld?: boolean
+  /**
+   * For a list whose covers have a picture under them: reading and drawing a cover is too much for a slow phone while
+   * the page scrolls, so one that comes near waits for the scroll to end. Without a picture its box would stay empty.
+   */
+  isLoadedAtRest?: boolean
   /** The finale was played, or skipped because the cover can't move. */
   onFinaleEnd?: () => void
 }
@@ -55,6 +60,7 @@ export function CoverDrawing({
   canMove,
   isOneOfMany = false,
   isHeld = false,
+  isLoadedAtRest = false,
   onFinaleEnd,
   fallback,
   onFail,
@@ -95,7 +101,9 @@ export function CoverDrawing({
     let created: CoverPlayer | null = null
     let isGone = false
     loadLottie()
-      .then((lottie) => {
+      .then(async (lottie) => {
+        // Why: the files or the player may come in the middle of a later scroll.
+        if (isLoadedAtRest) await waitForScrollEnd()
         if (isGone) return
         created = createPlayer(lottie)
         setPlayer(created)
@@ -109,7 +117,7 @@ export function CoverDrawing({
       created?.destroy()
       setPlayer(null)
     }
-  }, [coloredJson, greyJson, attempt])
+  }, [coloredJson, greyJson, attempt, isLoadedAtRest])
 
   // Why: a page opened offline may have the files and not their player, which comes with the network.
   useEffect(() => {

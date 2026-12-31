@@ -166,6 +166,28 @@ describe('CoverDrawing', () => {
     expect(frameOf('colored')).toBeGreaterThan(held ?? Infinity)
   })
 
+  it('is first drawn once the page stops scrolling, when its files come meanwhile', async () => {
+    render(<CoverDrawing cover={{ ...cover, coloredJson: file('there') }} share={1} canMove isOneOfMany isLoadedAtRest />)
+    await pass(100)
+    fireEvent.scroll(document)
+    render(<CoverDrawing cover={cover} share={1} canMove isOneOfMany isLoadedAtRest />)
+    await pass(100)
+    expect([...copies.keys()]).toEqual(['there'])
+    await pass(100)
+
+    expect(copies.has('colored')).toBe(true)
+  })
+
+  it('is never drawn when it leaves before the scroll ends', async () => {
+    const { unmount } = render(<CoverDrawing cover={cover} share={1} canMove isOneOfMany isLoadedAtRest />)
+    fireEvent.scroll(document)
+    await pass(50)
+    unmount()
+    await pass(1000)
+
+    expect(copies.size).toBe(0)
+  })
+
   it('holds its frame while it is a thumbnail, letting the color rise, and goes on from it', async () => {
     const { rerender } = render(<CoverDrawing cover={cover} share={0.5} canMove />)
     await pass(1000)

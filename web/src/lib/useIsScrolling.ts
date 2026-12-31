@@ -36,6 +36,17 @@ function subscribe(listener: () => void) {
   }
 }
 
+/** Waits for the page to be still: at once where it is, or where nothing follows its scroll. */
+export function waitForScrollEnd(): Promise<void> {
+  if (!isScrolling) return Promise.resolve()
+  return new Promise((resolve) => {
+    const unsubscribe = subscribe(() => {
+      unsubscribe()
+      resolve()
+    })
+  })
+}
+
 const subscribeToNothing = () => () => undefined
 
 /** Whether the page, or a panel of it, is being scrolled. Always false while it isn't enabled. */

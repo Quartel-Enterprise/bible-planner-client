@@ -4,6 +4,7 @@ import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
 import { useRootSnackbar } from '@/components/RootSnackbar'
 import { useMessages } from '@/i18n/I18nProvider'
 import { BookEpisodesCard, BookEpisodesCardSkeleton } from './BookEpisodesCard'
+import { renderSeriesCover } from './renderSeriesCover'
 
 /** The series card of a book's page over the shared BookEpisodesSectionViewModel, through its presenter. */
 export function BookEpisodesSection({ route }: { route: JsBookDetailsRoute }) {
@@ -21,5 +22,5 @@ export function BookEpisodesSection({ route }: { route: JsBookDetailsRoute }) {
     },
   )
   if (!presenter) return <BookEpisodesCardSkeleton />
-  return <BookEpisodesCard state={state} events={presenter} />
+  return <BookEpisodesCard state={state} events={presenter} renderCover={renderSeriesCover} />
 }

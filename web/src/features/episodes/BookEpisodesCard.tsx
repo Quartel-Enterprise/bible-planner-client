@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn, itemHoverTint, stretchedButton } from '@/lib/utils'
-import { EpisodeSeriesTile } from './EpisodeArt'
+import { EpisodeSeriesTile, type RenderSeriesCover } from './EpisodeArt'
 import { EpisodeSeriesCompletedBadge } from './EpisodeSeriesCompleted'
 import { continueLabel } from './format'
 import type { BookEpisodesSectionEvents, BookEpisodesSectionState } from './model'
@@ -15,6 +15,8 @@ interface Props {
   /** null until the presenter's first state. */
   state: BookEpisodesSectionState | null
   events: BookEpisodesSectionEvents
+  /** Draws a series' cover in movement; without it the covers are still pictures. */
+  renderCover?: RenderSeriesCover
 }
 
 /** Text drawn as a block: its words are there but unseen, so it wraps, and takes the height, the loaded one will. */
@@ -56,7 +58,7 @@ export function BookEpisodesCardSkeleton() {
  * much was heard and a bar, opening the series, with a tonal button that goes on listening. While the book's series
  * isn't published it says it's coming, and it draws nothing where episodes can't play here.
  */
-export function BookEpisodesCard({ state, events }: Props) {
+export function BookEpisodesCard({ state, events, renderCover }: Props) {
   const strings = useMessages()
   const titleId = useId()
   if (!state || state.status === 'loading') return <BookEpisodesCardSkeleton />
@@ -86,7 +88,11 @@ export function BookEpisodesCard({ state, events }: Props) {
       )}
     >
       <div className="flex items-center gap-3.5">
-        <EpisodeSeriesTile imageUrl={state.coverUrl} className="w-24" />
+        <EpisodeSeriesTile
+          imageUrl={state.coverUrl}
+          movingCover={state.areCoverAnimationsEnabled && state.bookId != null && renderCover?.(state.bookId)}
+          className="w-24"
+        />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 id={titleId} className="font-medium">
             {/* Why: the card opens the series through its title, stretched over it, so the continue button stays apart. */}
