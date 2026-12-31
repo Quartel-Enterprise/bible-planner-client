@@ -19,6 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -229,6 +230,20 @@ internal class CoverImageTest {
             bottom = blue,
         )
         assertEquals(1, finaleEnds)
+    }
+
+    @Test
+    fun `GIVEN a cover at the frame rate of its file WHEN a frame of the screen falls between two THEN it stays`() {
+        // Given
+        val composition = createSampleCompositions().colored
+
+        // When
+        val progresses = listOf(10f, 10.5f, 10.9f, 11f).map { frame ->
+            composition.toFileFrameProgress(frame / composition.durationFrames)
+        }
+
+        // Then
+        assertEquals(listOf(10, 10, 10, 11), progresses.map { (it * composition.durationFrames).roundToInt() })
     }
 
     @Test

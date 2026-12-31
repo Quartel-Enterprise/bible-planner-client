@@ -155,6 +155,9 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
 - The list of books has both in its state: `BookPresentationModel.cover` (null while the flag is off: keep the icon) and
   `BooksUiState.Success.areCoverAnimationsEnabled`, kept by `BooksCovers`. The switch is in the theme's sheet,
   `ThemeSelectionUiState.isCoverAnimationsToggleOn`, null while the flag is off.
+- Android draws a cover with `CoverImage` (`android/designsystem`), in any of the three shapes: it takes the files from
+  `rememberCoverCompositions`, the share read and the `CoverSegment` to play, and does the coloring, the finale's order and
+  the stills. `CoverCompositionStore` keeps the last covers parsed, so a list come back to doesn't blink.
 - The app's start (`RefreshCovers`) brings the index and the 66 upright covers, and looks for a new version once a day.
   The series' covers and a book's wide one come when something first observes them. Offline, or without an App Check
   token, there are no covers and no error: the next one observed tries again, a minute later at the soonest.

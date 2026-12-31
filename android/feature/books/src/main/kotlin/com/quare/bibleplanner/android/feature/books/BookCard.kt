@@ -41,8 +41,8 @@ import com.quare.bibleplanner.android.designsystem.transition.sharedElementOf
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
 
 private val favoriteButtonSize = 48.dp
-private val coverFavoriteSize = 32.dp
-private val coverFavoriteIconSize = 20.dp
+private val coverFavoriteSize = 28.dp
+private val coverFavoriteIconSize = 18.dp
 private const val COVER_FAVORITE_ALPHA = 0.8f
 
 @Composable

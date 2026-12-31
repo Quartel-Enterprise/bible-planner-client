@@ -63,6 +63,7 @@ internal fun BookCoverTile(
                     segment = if (cover.isFinaleVisible) CoverSegment.FINISHED else CoverSegment.LOOP,
                     isMoving = isMoving,
                     modifier = Modifier.fillMaxSize(),
+                    isAtFileFrameRate = true,
                 )
                 if (cover.isCheckVisible) {
                     CoverCheckBadge(

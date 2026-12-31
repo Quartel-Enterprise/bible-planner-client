@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -37,7 +38,9 @@ private const val FULL_COLOR_MILLIS = 2000
  * Why: a cover as docs/cover-format.md of bible-planner-media asks: the grey copy, and over it the colored one cut from
  * the bottom at the share read. It fills the size it is given, cut from the top when that is wider than the drawing,
  * and says nothing to a screen reader, as the name beside it does. isMoving is false where the animations are off, the
- * system asks for less motion or the cover is too small: the finale's still then shows at once.
+ * system asks for less motion or the cover is too small: the finale's still then shows at once. isAtFileFrameRate
+ * draws the 30 frames a second of the file instead of one for each of the screen's, for half the work or less where
+ * many small covers play together.
  */
 @Composable
 fun CoverImage(
@@ -46,6 +49,7 @@ fun CoverImage(
     segment: CoverSegment,
     isMoving: Boolean,
     modifier: Modifier = Modifier,
+    isAtFileFrameRate: Boolean = false,
     onFinaleEnd: () -> Unit = {},
 ) {
     val composition = compositions.colored
@@ -97,9 +101,18 @@ fun CoverImage(
             )
         }
     }
-    val getProgress = {
-        // Why: the effects start a frame late, and a finished book must not show its cover without the finale until then.
-        if (animatable.composition == null) composition.stillProgressOf(segment) else animatable.progress
+    // Why: derived, so between two frames of the file nothing is drawn again.
+    val progress by remember(composition, segment, isAtFileFrameRate) {
+        derivedStateOf {
+            when {
+                // Why: the effects start a frame late, and a finished book must not lack its finale until then.
+                animatable.composition == null -> composition.stillProgressOf(segment)
+
+                isAtFileFrameRate -> composition.toFileFrameProgress(animatable.progress)
+
+                else -> animatable.progress
+            }
+        }
     }
     val coloredArea = remember { Path() }
     Box(
@@ -111,7 +124,7 @@ fun CoverImage(
         compositions.grey?.let { grey ->
             CoverLayerImage(
                 composition = grey,
-                getProgress = getProgress,
+                getProgress = { progress },
                 modifier = Modifier.drawWithContent {
                     if (coloredShare.value < 1f) {
                         val greyBottom = getGreyBottom(
@@ -125,7 +138,7 @@ fun CoverImage(
         }
         CoverLayerImage(
             composition = composition,
-            getProgress = getProgress,
+            getProgress = { progress },
             modifier = Modifier.drawWithContent {
                 val share = coloredShare.value
                 if (share >= 1f || compositions.grey == null) {
