@@ -190,6 +190,7 @@ struct BibleVersionView: View {
                         .foregroundStyle(.secondary)
                 }
                 let preferences = PreferencesText(localization: localization)
+                let syncDescription = Text(strings.text("sync_description"))
                 Section {
                     SyncAcrossDevicesToggle(
                         title: preferences.text("sync_title"),
@@ -200,13 +201,13 @@ struct BibleVersionView: View {
                     )
                     #if os(macOS)
                     // A row, since a Mac list cuts a footer to one line.
-                    Text(strings.text("sync_description"))
+                    syncDescription
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     #endif
                 } footer: {
                     #if os(iOS)
-                    Text(strings.text("sync_description"))
+                    syncDescription
                     #endif
                 }
                 ForEach(success.groups, id: \.language) { group in

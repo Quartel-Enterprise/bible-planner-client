@@ -80,7 +80,6 @@ struct ListeningPlayerView: View {
                     #if os(macOS)
                     // The sheet's own title: a text in its toolbar gets a button's glass, too small for it.
                     .sheetNavigationTitle(strings.chapterTitle(player.chapter))
-                    .navigationSubtitle(strings.dayCaption(player) ?? "")
                     #else
                     .navigationTitle(strings.chapterTitle(player.chapter))
                     .toolbar {
@@ -150,6 +149,15 @@ private struct ListeningPlayerList: View {
             Section {
                 if showsTitle {
                     titleRow
+                } else {
+                    #if os(macOS)
+                    // A Mac sheet's title has no line under it, where iOS's bar says it.
+                    if let caption = strings.dayCaption(player) {
+                        Text(caption)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    #endif
                 }
                 if status == .nextLocked {
                     lockedCard
