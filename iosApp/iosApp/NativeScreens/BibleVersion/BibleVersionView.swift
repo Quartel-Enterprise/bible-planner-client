@@ -198,8 +198,16 @@ struct BibleVersionView: View {
                         onToggle: { model.send(BibleVersionUiEventSyncToggleClicked(isNewValueOn: $0)) },
                         onBlockedTap: { model.send(BibleVersionUiEventSyncToggleBlockedClicked.shared) }
                     )
-                } footer: {
+                    #if os(macOS)
+                    // A row, since a Mac list cuts a footer to one line.
                     Text(strings.text("sync_description"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    #endif
+                } footer: {
+                    #if os(iOS)
+                    Text(strings.text("sync_description"))
+                    #endif
                 }
                 ForEach(success.groups, id: \.language) { group in
                     Section(preferences.languageName(group.language)) {

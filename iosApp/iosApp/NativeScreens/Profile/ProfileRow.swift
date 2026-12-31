@@ -41,6 +41,8 @@ struct ProfileRow: View {
                         .foregroundStyle(Color.primary)
                     subtitleView
                 }
+                // A Mac button centers the lines of its label.
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
                 accessoryView
             }

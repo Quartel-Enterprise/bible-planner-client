@@ -51,6 +51,7 @@ struct DayReadDateSheet: View {
                 }
         }
         .presentationDetents([.large])
+        .environment(\.locale, UserClock.locale(strings.locale))
     }
 
     @ViewBuilder
@@ -65,6 +66,8 @@ struct DayReadDateSheet: View {
                 displayedComponents: .date
             )
             .datePickerStyle(.graphical)
+            // The title says it already, and the Mac would draw it again beside the calendar.
+            .labelsHidden()
         case .time:
             DatePicker(strings.text("select_time"), selection: $time, displayedComponents: .hourAndMinute)
                 #if os(iOS)

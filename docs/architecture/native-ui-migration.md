@@ -246,8 +246,12 @@ buttons.
 A screen the root presents as a sheet (`NativeSheetPresenter`) takes its title with `.sheetNavigationTitle(...)`, which
 `SheetNavigation` does for its content, not with `.navigationTitle(...)`: SwiftUI gives a Mac sheet's window only a title
 that changes while the sheet shows, so one that is there from the start would read "Untitled". A sheet that names itself
-in its content (donating, the day's reading complete) sets none, and its title bar stays empty. One whose title is a
-`.principal` toolbar item (the listening player) sets none on the Mac either, or its bar would show the title twice.
+in its content (donating, the day's reading complete) sets none, and its title bar stays empty.
+
+A title that is a `.principal` toolbar item (the assistant, the listening player) is one on iOS only. On the Mac a text
+in a toolbar gets a button's glass, too small for it, so there the page takes `.navigationTitle(...)` and the sheet
+`.sheetNavigationTitle(...)`. Another text in the bar (the count of Annotations) hides that glass with
+`sharedBackgroundVisibility(.hidden)`.
 
 A Mac hosting controller that was in a window with a toolbar hands the next one neither its title nor its toolbar items,
 so the presenter builds a new one for a sheet that comes back, or that was beside the profile. What has to survive that
@@ -594,12 +598,14 @@ name:
   and the books as lists of options with their counts, the selected one on a neutral fill with its title in the
   tint. It sends the events the narrow layout's picker and menus send, and the list keeps a readable column of 680
   points beside it.
-- Five things the Mac needs said, since AppKit's defaults differ from iOS's. A form lays out in columns, centered,
+- A few things the Mac needs said, since AppKit's defaults differ from iOS's. A form lays out in columns, centered,
   unless it takes `.formStyle(.grouped)`, which the Mac's `SheetHostingController.sheet` gives every sheet the root
   presents and `SheetNavigation` its content, so a Mac sheet is the grouped list iOS draws. A SwiftUI `.sheet` inherits
   neither the style nor a size from the page that shows it, so one that holds a form or a list takes
   `macSheet(idealHeight:)`, which gives it both. A text field in a form draws its title as a label beside it, so its
-  placeholder goes in `prompt`, with `labelsHidden()`. A button that is a row of a list or a form would be a push button
+  placeholder goes in `prompt`, with `labelsHidden()`. A text field of several lines (`axis: .vertical`) ends its editing
+  on Return, which selects the whole text or drops the focus, so it takes `multilineFieldReturn()`, which starts a line,
+  or does what the field is for (the assistant's sends). A button that is a row of a list or a form would be a push button
   across the row, so a row takes `choiceRowButtonStyle()` (borderless on the Mac, which keeps it in the keyboard's focus
   order, and the row's own style on iOS); `ProfileSection` gives it to every row of the profile's list, and a row that
   deletes takes `destructiveRowButtonStyle()`, red on the Mac too. And AppKit draws the Sign in with Apple button at its

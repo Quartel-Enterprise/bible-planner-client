@@ -67,6 +67,7 @@ struct ChatComposer: View {
                 axis: .vertical
             )
             .lineLimit(1...5)
+            .multilineFieldReturn(send)
             #if os(iOS)
             .textInputAutocapitalization(.sentences)
             #else
@@ -76,9 +77,7 @@ struct ChatComposer: View {
             .padding(.vertical, ChatComposerMetrics.fieldVerticalPadding)
             .frame(minHeight: ChatComposerMetrics.controlHeight)
             .chatFieldBackground()
-            Button {
-                model.send(ChatUiEventOnSendClick.shared)
-            } label: {
+            Button(action: send) {
                 // Drawn by hand: a bordered prominent circle sizes itself from its label, and this one is the
                 // field's height, a full touch target on iOS.
                 Image(systemName: "arrow.up")
@@ -94,6 +93,11 @@ struct ChatComposer: View {
             .disabled(!canSend)
             .accessibilityLabel(strings.text("send"))
         }
+    }
+
+    private func send() {
+        guard canSend else { return }
+        model.send(ChatUiEventOnSendClick.shared)
     }
 
     private var canSend: Bool {

@@ -77,10 +77,12 @@ struct ListeningPlayerView: View {
                         displayPostScriptName: displayPostScriptName,
                         onEvent: model.send
                     )
-                    #if os(iOS)
-                    // Not on the Mac, whose sheet would show it beside the bar's item, not in its place.
+                    #if os(macOS)
+                    // The sheet's own title: a text in its toolbar gets a button's glass, too small for it.
+                    .sheetNavigationTitle(strings.chapterTitle(player.chapter))
+                    .navigationSubtitle(strings.dayCaption(player) ?? "")
+                    #else
                     .navigationTitle(strings.chapterTitle(player.chapter))
-                    #endif
                     .toolbar {
                         // Always the bar's own item, so the title shows the same with and without the caption. In the
                         // reading of today the caption under the title says where the chapter stands in it.
@@ -101,6 +103,7 @@ struct ListeningPlayerView: View {
                             .accessibilityAddTraits(.isHeader)
                         }
                     }
+                    #endif
                 } else {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -126,6 +129,15 @@ private struct ListeningPlayerList: View {
     /// In the pane beside the reader, which has no bar to name the chapter: the list opens with it.
     var showsTitle = false
     let onEvent: (any ChapterListeningPlayerUiEvent) -> Void
+
+    /// A touch target on iOS. A Mac's pointer needs less, and the five controls have to fit the pane beside the reader.
+    private static var controlMinWidth: CGFloat {
+        #if os(iOS)
+        44
+        #else
+        28
+        #endif
+    }
 
     @ScaledMetric(relativeTo: .title3) private var verseSize: CGFloat = 20
     /// The slider's position while the person drags it, so playback doesn't pull it back mid-drag.
@@ -339,7 +351,7 @@ private struct ListeningPlayerList: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.title3)
-                .frame(minWidth: 44, minHeight: 44)
+                .frame(minWidth: Self.controlMinWidth, minHeight: 44)
         }
         .disabled(!isEnabled)
         .accessibilityLabel(strings.text(label))
@@ -350,16 +362,7 @@ private struct ListeningPlayerList: View {
 
     @ViewBuilder
     private var settings: some View {
-        Section {
-            Picker(strings.text("speed"), selection: speedSelection) {
-                ForEach(state.speedOptions.map(\.floatValue), id: \.self) { speed in
-                    Text(strings.speed(speed)).tag(speed)
-                }
-            }
-            .pickerStyle(.segmented)
-        } header: {
-            Text(strings.text("speed"))
-        }
+        speedSection
         Section {
             Picker(strings.text("sleep_timer"), selection: sleepTimerSelection) {
                 ForEach(ListeningSleepTimerKind.allCases, id: \.self) { kind in
@@ -368,7 +371,9 @@ private struct ListeningPlayerList: View {
             }
             .pickerStyle(.menu)
         } footer: {
-            Text(sleepTimerFooter)
+            if let sleepTimerFooter {
+                Text(sleepTimerFooter)
+            }
         }
         Section {
             Toggle(strings.text("auto_next"), isOn: autoNextBinding)
@@ -404,6 +409,38 @@ private struct ListeningPlayerList: View {
         }
     }
 
+    @ViewBuilder
+    private var speedSection: some View {
+        #if os(macOS)
+        // The segments are wider than the pane beside the reader, and named by a label of their own on the Mac.
+        if showsTitle {
+            Section {
+                speedPicker
+                    .pickerStyle(.menu)
+            }
+        } else {
+            Section(strings.text("speed")) {
+                speedPicker
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+            }
+        }
+        #else
+        Section(strings.text("speed")) {
+            speedPicker
+                .pickerStyle(.segmented)
+        }
+        #endif
+    }
+
+    private var speedPicker: some View {
+        Picker(strings.text("speed"), selection: speedSelection) {
+            ForEach(state.speedOptions.map(\.floatValue), id: \.self) { speed in
+                Text(strings.speed(speed)).tag(speed)
+            }
+        }
+    }
+
     private var speedSelection: Binding<Float> {
         Binding(
             get: { state.speed },
@@ -432,14 +469,19 @@ private struct ListeningPlayerList: View {
         )
     }
 
-    private var sleepTimerFooter: String {
+    /// Nil on the Mac while the timer is off, which the menu above it already says.
+    private var sleepTimerFooter: String? {
         if let remaining = state.sleepTimer.remainingClockText {
             return strings.format("sleep_timer_pauses_in", remaining)
         }
         if ListeningSleepTimerKind(state.sleepTimer.selectedOption) == .endOfChapter {
             return strings.text("sleep_timer_stops_at_end")
         }
+        #if os(macOS)
+        return nil
+        #else
         return strings.text("sleep_timer_off")
+        #endif
     }
 
     private var autoNextFooter: String {

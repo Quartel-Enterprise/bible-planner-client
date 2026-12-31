@@ -422,7 +422,9 @@ private struct SelectionActionTile: View {
                     .accessibilityHidden(true)
                 Text(title)
                     .font(.caption2)
-                    .lineLimit(2)
+                    // A lone word shrinks to its line: on two it would break in the middle.
+                    .lineLimit(title.contains(" ") ? 2 : 1)
+                    .minimumScaleFactor(0.7)
                     .multilineTextAlignment(.center)
             }
             .foregroundStyle(isActive ? Color.accentColor : Color.primary)

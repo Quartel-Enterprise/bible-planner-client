@@ -24,6 +24,7 @@
 "favorite_remove" = "Remove from Favorites";
 "completed" = "Completed";
 "progress_accessibility" = "%1$@ chapters, %2$@";
+"progress_accessibility_one_chapter" = "%1$@ chapter, %2$@";
 "empty_title" = "No Books Found";
 "empty_message" = "Try another search or turn off a filter.";
 "search_go_to" = "Go to";

@@ -209,6 +209,8 @@ private struct StudySuggestionSettingsSections: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+                // A Mac button centers the lines of its label.
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 if isSelected {
                     Image(systemName: "checkmark")

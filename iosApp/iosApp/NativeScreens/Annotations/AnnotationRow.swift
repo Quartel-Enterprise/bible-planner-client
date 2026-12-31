@@ -210,7 +210,7 @@ private struct AnnotationTile: View {
         HStack(spacing: 1) {
             ForEach(icons, id: \.self) { icon in
                 Image(systemName: icon)
-                    .font(.system(size: icons.count == 1 ? 18 : 13))
+                    .font(.system(size: iconSize(count: icons.count)))
                     .foregroundStyle(tint(isOnHighlight: background != nil))
             }
         }
@@ -225,6 +225,15 @@ private struct AnnotationTile: View {
         if passage.isSaved { names.append("bookmark.fill") }
         if let note = passage.note { names.append(note.hasDrawing ? "pencil.line" : "note.text") }
         return names
+    }
+
+    /// Small enough for them all to fit across the tile.
+    private func iconSize(count: Int) -> CGFloat {
+        switch count {
+        case 1: 18
+        case 2: 13
+        default: 10
+        }
     }
 
     private func tint(isOnHighlight: Bool) -> Color {

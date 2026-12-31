@@ -231,6 +231,8 @@ private struct ProfileList: View {
                                 .accessibilityHidden(true)
                         }
                     }
+                    // A Mac button centers the lines of its label.
+                    .multilineTextAlignment(.leading)
                     Spacer(minLength: 8)
                     ProfileChevron()
                 }

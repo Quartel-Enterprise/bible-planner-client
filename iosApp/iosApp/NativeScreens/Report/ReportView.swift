@@ -171,6 +171,7 @@ private struct ReportForm: View {
                 )
                 .labelsHidden()
                 .lineLimit(2 ... 6)
+                .multilineFieldReturn()
                 .disabled(state.isSending)
                 .onChange(of: model.comment) { oldComment, _ in model.commentChanged(from: oldComment) }
             } header: {

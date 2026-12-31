@@ -229,7 +229,8 @@ private struct WatchCodeField: View {
         }
         .accessibilityHidden(true)
         .overlay {
-            TextField(label, text: $code)
+            // An empty prompt: without one the Mac draws the label as the placeholder, beside the cells.
+            TextField(label, text: $code, prompt: Text(verbatim: ""))
                 .textFieldStyle(.plain)
                 .labelsHidden()
                 .font(.system(size: 16))

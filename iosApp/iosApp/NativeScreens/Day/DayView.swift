@@ -140,6 +140,7 @@ private struct DayContent: View {
             model.send(DayUiEventOnBackClick.shared)
         } label: {
             Image(systemName: "xmark")
+                .smallTarget()
         }
         .accessibilityLabel(strings.text("close"))
     }
@@ -258,6 +259,11 @@ private struct DayContent: View {
             )
             .lineLimit(4...)
             .focused($isNotesFocused)
+            .multilineFieldReturn()
+            #if os(macOS)
+            // With a prompt of its own, the Mac's field in a list leaves its title out of its accessibility.
+            .accessibilityLabel(strings.text("notes"))
+            #endif
         } header: {
             HStack {
                 Text(strings.text("notes"))
@@ -267,6 +273,7 @@ private struct DayContent: View {
                     model.send(DayUiEventOnNotesClear.shared)
                 } label: {
                     Image(systemName: "trash")
+                        .smallTarget()
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
@@ -330,6 +337,18 @@ private struct DayContent: View {
                 }
             }
         )
+    }
+}
+
+private extension View {
+    /// A borderless button's symbol is all it can be clicked on, on the Mac: this gives it a control's size.
+    func smallTarget() -> some View {
+        #if os(macOS)
+        frame(width: 24, height: 24)
+            .contentShape(Rectangle())
+        #else
+        self
+        #endif
     }
 }
 

@@ -1,0 +1,60 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "mac"
+      ],
+      "text": {
+        "en": "Return now sends your question to the assistant, and Shift+Return starts a new line, instead of selecting what you wrote.",
+        "pt": "A tecla Return agora envia sua pergunta ao assistente, e Shift+Return começa uma nova linha, em vez de selecionar o que você escreveu.",
+        "es": "La tecla Retorno ahora envía tu pregunta al asistente, y Mayús+Retorno empieza una línea nueva, en lugar de seleccionar lo que escribiste."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "mac"
+      ],
+      "text": {
+        "en": "Return now starts a new line in a verse's note and in the day's notes, where it could make you lose what you wrote.",
+        "pt": "A tecla Return agora começa uma nova linha na nota de um versículo e nas notas do dia, onde podia fazer você perder o que escreveu.",
+        "es": "La tecla Retorno ahora empieza una línea nueva en la nota de un versículo y en las notas del día, donde podía hacerte perder lo que escribiste."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "mac"
+      ],
+      "text": {
+        "en": "Fixed texts that were cut off, off-center or repeated in the daily study, the listening player, the assistant, the reader, the Bible versions and the profile.",
+        "pt": "Corrigimos textos cortados, desalinhados ou repetidos no estudo do dia, no player de áudio, no assistente, no leitor, nas versões da Bíblia e no perfil.",
+        "es": "Corregimos textos cortados, desalineados o repetidos en el estudio del día, el reproductor de audio, el asistente, el lector, las versiones de la Biblia y el perfil."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "mac"
+      ],
+      "text": {
+        "en": "The calendar and clock that change a day's completed date now follow the app's language.",
+        "pt": "O calendário e o relógio que mudam a data de conclusão de um dia agora seguem o idioma do app.",
+        "es": "El calendario y el reloj que cambian la fecha de finalización de un día ahora siguen el idioma de la app."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "ios",
+        "mac"
+      ],
+      "text": {
+        "en": "In Annotations, the icons of a passage you highlighted, saved and wrote a note on now fit their square.",
+        "pt": "Em Marcações, os ícones de uma passagem que você destacou, salvou e anotou agora cabem no quadradinho.",
+        "es": "En Anotaciones, los íconos de un pasaje que resaltaste, guardaste y anotaste ahora caben en su cuadro."
+      }
+    }
+  ]
+}

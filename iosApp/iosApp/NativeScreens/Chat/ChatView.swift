@@ -84,6 +84,10 @@ struct ChatView: View {
         }
         .pageBar { bar in
             bar
+                #if os(macOS)
+                // The window's own title: a text in its toolbar gets a button's glass, too small for it.
+                .navigationTitle(strings.text("title"))
+                #endif
                 .inlineNavigationTitle()
                 .toolbar { toolbarContent(strings: strings) }
         }
@@ -107,12 +111,14 @@ struct ChatView: View {
             }
             .accessibilityLabel(strings.text("back"))
         }
+        #if os(iOS)
         ToolbarItem(placement: .principal) {
             Text(strings.text("title"))
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
                 .foldTitle(titlePlacement)
         }
+        #endif
         ToolbarItemGroup(placement: .trailingBar) {
             Button {
                 model.send(ChatUiEventOnNewConversationClick.shared)

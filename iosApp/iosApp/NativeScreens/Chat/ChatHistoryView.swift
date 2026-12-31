@@ -79,6 +79,8 @@ struct ChatHistoryColumn: View {
             .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 10))
             .padding(.horizontal, 16)
             ChatHistoryList(model: model, history: history, strings: strings)
+                // Fills the column with no conversation to list too, so the title and the search stay at the top.
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding(.top, 12)
     }

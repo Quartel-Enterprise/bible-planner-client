@@ -250,6 +250,11 @@ private struct SettingToggle: View {
             }
         }
         .tint(.accentColor)
+        #if os(macOS)
+        // The Mac leaves the switch without the name of its label.
+        .accessibilityLabel(title)
+        .accessibilityHint(description)
+        #endif
     }
 }
 
