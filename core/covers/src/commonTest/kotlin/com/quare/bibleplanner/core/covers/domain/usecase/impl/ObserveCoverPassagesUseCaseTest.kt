@@ -5,11 +5,11 @@ import com.quare.bibleplanner.core.books.domain.model.reference.toTitle
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.covers.domain.model.BookCoverVerses
 import com.quare.bibleplanner.core.covers.domain.model.CoverVerses
-import com.quare.bibleplanner.core.covers.fixture.FakeCoverRepository
 import com.quare.bibleplanner.core.covers.fixture.bookModel
 import com.quare.bibleplanner.core.covers.fixture.readChapter
 import com.quare.bibleplanner.core.covers.fixture.unreadChapter
 import com.quare.bibleplanner.core.covers.testing.FakeBookFinaleRepository
+import com.quare.bibleplanner.core.covers.testing.FakeCoverRepository
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -227,7 +227,7 @@ internal class ObserveCoverPassagesUseCaseTest {
             ),
             finaleRepository = finaleRepository,
             stateMapper = BookCoverStateMapper(),
-            versesJoiner = CoverVersesJoiner(),
+            getCoverPassages = GetCoverPassagesUseCase(CoverVersesJoiner()),
         )
     }
 

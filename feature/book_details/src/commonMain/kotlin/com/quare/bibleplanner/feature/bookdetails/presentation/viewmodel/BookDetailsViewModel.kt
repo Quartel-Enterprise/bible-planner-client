@@ -62,10 +62,10 @@ class BookDetailsViewModel internal constructor(
         observe(
             combine(
                 getBookByIdFlow(bookId),
-                covers.observe(bookId),
+                covers.observeSources(bookId),
                 ::Pair,
             ),
-        ) { (fetchedBook, coverModel) ->
+        ) { (fetchedBook, coverSources) ->
             val book = fetchedBook ?: return@observe
             val totalChapters = book.chapters.size
             val readChapters = book.chapters.count { it.isRead }
@@ -74,6 +74,10 @@ class BookDetailsViewModel internal constructor(
             val areAllChaptersRead = totalChapters > 0 && readChapters == totalChapters
 
             val bookGroup = bookGroupMapper.fromBookId(book.id)
+            val coverModel = covers.createCover(
+                book = book,
+                sources = coverSources,
+            )
 
             uiState.update { currentState ->
                 val previous = currentState as? BookDetailsUiState.Success
@@ -224,7 +228,8 @@ class BookDetailsViewModel internal constructor(
                 AnalyticsParams.REFERENCE to coverPassage.reference,
             ),
         )
-        navigator.navigate(coverPassage.passage.toReadNavRoute())
+        // Why: as a chapter opened from this page, so the reader goes on through the book and not through the plan.
+        navigator.navigate(coverPassage.passage.toReadNavRoute().copy(isFromBookDetails = true))
     }
 
     private fun setConfirmingUnmarkAll(isConfirming: Boolean) {

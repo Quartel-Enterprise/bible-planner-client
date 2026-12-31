@@ -805,8 +805,8 @@ internal class BookDetailsViewModelTest {
             covers = FakeCoverSources(
                 areCoversEnabled = false,
                 areAnimationsEnabled = false,
-                states = emptyList(),
-                passages = emptyList(),
+                seenCompletions = emptyMap(),
+                verses = null,
             ).createCovers(),
         )
         viewModel = page.viewModel

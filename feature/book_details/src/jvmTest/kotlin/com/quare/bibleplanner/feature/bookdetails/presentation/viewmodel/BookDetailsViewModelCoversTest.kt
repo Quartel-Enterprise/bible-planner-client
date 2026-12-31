@@ -1,9 +1,7 @@
 package com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
-import com.quare.bibleplanner.core.books.domain.model.reference.ScripturePassage
-import com.quare.bibleplanner.core.covers.domain.model.BookCoverState
-import com.quare.bibleplanner.core.covers.presentation.model.BookCoverPresentationModel
+import com.quare.bibleplanner.core.covers.domain.model.BookCoverVerses
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
@@ -12,22 +10,26 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.room.db.AppDatabase
 import com.quare.bibleplanner.feature.bookdetails.fixture.BookDetailsPage
+import com.quare.bibleplanner.feature.bookdetails.fixture.COMPLETED_AT
 import com.quare.bibleplanner.feature.bookdetails.fixture.FakeCoverSources
-import com.quare.bibleplanner.feature.bookdetails.fixture.chapter
+import com.quare.bibleplanner.feature.bookdetails.fixture.coverVerses
 import com.quare.bibleplanner.feature.bookdetails.fixture.createInMemoryDatabase
+import com.quare.bibleplanner.feature.bookdetails.fixture.finishedCover
 import com.quare.bibleplanner.feature.bookdetails.fixture.finishedRuth
 import com.quare.bibleplanner.feature.bookdetails.fixture.halfReadRuth
-import com.quare.bibleplanner.feature.bookdetails.fixture.passage
-import com.quare.bibleplanner.feature.bookdetails.fixture.ruthFinalePassage
 import com.quare.bibleplanner.feature.bookdetails.fixture.ruthScenePassage
-import com.quare.bibleplanner.feature.bookdetails.fixture.seenRuth
+import com.quare.bibleplanner.feature.bookdetails.fixture.ruthVerses
+import com.quare.bibleplanner.feature.bookdetails.fixture.seenCover
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiState
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.CoverPassageModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -47,26 +49,6 @@ internal class BookDetailsViewModelCoversTest {
     private lateinit var database: AppDatabase
     private lateinit var sources: FakeCoverSources
     private lateinit var page: BookDetailsPage
-
-    private val ruth = BookDataModel(
-        id = BookId.RUT,
-        chapters = (1..4).map { number ->
-            chapter(
-                number = number,
-                isRead = true,
-            )
-        },
-        isRead = true,
-        isFavorite = false,
-    )
-
-    private val finishedCover = BookCoverPresentationModel(
-        readShare = 1f,
-        isCheckVisible = true,
-        isFinaleVisible = false,
-    )
-
-    private val seenCover = finishedCover.copy(isFinaleVisible = true)
 
     @BeforeTest
     fun setUp() {
@@ -89,7 +71,7 @@ internal class BookDetailsViewModelCoversTest {
         val state = successState()
 
         // Then
-        assertEquals(ruth.chapters, state.chapters)
+        assertEquals(finishedRuth.chapters, state.chapters)
         assertHasNoCover(state)
     }
 
@@ -102,7 +84,7 @@ internal class BookDetailsViewModelCoversTest {
         val state = successState()
 
         // Then
-        assertEquals(ruth.chapters, state.chapters)
+        assertEquals(finishedRuth.chapters, state.chapters)
         assertHasNoCover(state)
     }
 
@@ -141,7 +123,7 @@ internal class BookDetailsViewModelCoversTest {
             runCurrent()
 
             // Then
-            assertEquals(ruth.chapters, successState().chapters)
+            assertEquals(finishedRuth.chapters, successState().chapters)
             assertHasNoCover(successState())
         }
 
@@ -151,7 +133,7 @@ internal class BookDetailsViewModelCoversTest {
         prepareScenario(books = emptyList())
 
         // When
-        page.repository.books.value = listOf(ruth)
+        page.repository.books.value = listOf(finishedRuth)
         runCurrent()
 
         // Then
@@ -181,7 +163,7 @@ internal class BookDetailsViewModelCoversTest {
             sendEvent(BookDetailsUiEvent.OnToggleSynopsisExpanded)
 
             // When
-            sources.states.value = listOf(seenRuth)
+            sources.setFinaleSeen(BookId.RUT)
             runCurrent()
 
             // Then
@@ -196,7 +178,7 @@ internal class BookDetailsViewModelCoversTest {
         sendEvent(BookDetailsUiEvent.OnToggleAllChapters)
 
         // When
-        sources.states.value = listOf(seenRuth)
+        sources.setFinaleSeen(BookId.RUT)
         runCurrent()
 
         // Then
@@ -211,7 +193,7 @@ internal class BookDetailsViewModelCoversTest {
         val passagesBefore = successState().coverPassages
 
         // When
-        page.repository.books.value = listOf(ruth.copy(isFavorite = true))
+        page.repository.books.value = listOf(finishedRuth.copy(isFavorite = true))
         runCurrent()
 
         // Then
@@ -237,28 +219,33 @@ internal class BookDetailsViewModelCoversTest {
     }
 
     @Test
-    fun `GIVEN the finale passage showing WHEN a chapter is unmarked THEN the passage leaves the page`() =
+    fun `GIVEN the finale passage showing WHEN a chapter is unmarked THEN no unfinished state has the finale`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario(
-                states = listOf(seenRuth),
-                passages = listOf(ruthScenePassage, ruthFinalePassage),
-            )
-            val referencesBefore = references()
+            prepareScenario(isFinaleSeen = true)
+            val states = mutableListOf<BookDetailsUiState.Success>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                page.viewModel.uiState
+                    .filterIsInstance<BookDetailsUiState.Success>()
+                    .collect(states::add)
+            }
 
             // When
             unmarkAChapter()
 
             // Then
-            assertEquals(listOf("3:15–17", "4:17–22"), referencesBefore)
-            assertEquals(listOf("3:15–17"), references())
+            assertEquals(
+                listOf(true to listOf("3:15–17", "4:17–22"), false to listOf("3:15–17")),
+                states.map { it.areAllChaptersRead to it.references() },
+            )
+            assertEquals(listOf(true, false), states.map { it.cover?.isFinaleVisible })
         }
 
     @Test
     fun `GIVEN a passage of many verses WHEN tapping it THEN opens its chapter with all its verses and tracks it`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario(passages = listOf(ruthScenePassage, ruthFinalePassage))
+            prepareScenario(isFinaleSeen = true)
 
             // When
             sendEvent(BookDetailsUiEvent.OnCoverPassageClick(reference = "4:17–22"))
@@ -271,7 +258,7 @@ internal class BookDetailsViewModelCoversTest {
                             bookId = "RUT",
                             chapterNumber = 4,
                             isChapterRead = true,
-                            isFromBookDetails = false,
+                            isFromBookDetails = true,
                             targetVerseNumbers = listOf(17, 18, 19, 20, 21, 22),
                         ),
                     ),
@@ -293,14 +280,14 @@ internal class BookDetailsViewModelCoversTest {
     fun `GIVEN a passage of one verse in an unread chapter WHEN tapping it THEN opens it there as unread`() =
         runTest(testDispatcher) {
             // Given
-            val singleVerse = passage(
-                bookId = BookId.RUT,
+            val scene = coverVerses(
                 chapterNumber = 2,
-                startVerse = 12,
-                endVerse = null,
-                isChapterRead = false,
+                verses = 12..12,
             )
-            prepareScenario(passages = listOf(singleVerse))
+            prepareScenario(
+                books = listOf(halfReadRuth),
+                verses = ruthVerses.copy(scene = listOf(scene)),
+            )
 
             // When
             sendEvent(BookDetailsUiEvent.OnCoverPassageClick(reference = "2:12"))
@@ -313,7 +300,7 @@ internal class BookDetailsViewModelCoversTest {
                             bookId = "RUT",
                             chapterNumber = 2,
                             isChapterRead = false,
-                            isFromBookDetails = false,
+                            isFromBookDetails = true,
                             targetVerseNumbers = listOf(12),
                         ),
                     ),
@@ -326,10 +313,7 @@ internal class BookDetailsViewModelCoversTest {
     fun `GIVEN a passage that just left the page WHEN tapping it THEN opens and tracks nothing`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario(
-                states = listOf(seenRuth),
-                passages = listOf(ruthScenePassage, ruthFinalePassage),
-            )
+            prepareScenario(isFinaleSeen = true)
             unmarkAChapter()
 
             // When
@@ -358,7 +342,7 @@ internal class BookDetailsViewModelCoversTest {
     private fun successState(): BookDetailsUiState.Success =
         assertIs<BookDetailsUiState.Success>(page.viewModel.uiState.value)
 
-    private fun references(): List<String> = successState().coverPassages.map(CoverPassageModel::reference)
+    private fun BookDetailsUiState.Success.references(): List<String> = coverPassages.map(CoverPassageModel::reference)
 
     private fun assertHasNoCover(state: BookDetailsUiState.Success) {
         assertNull(state.cover)
@@ -366,16 +350,13 @@ internal class BookDetailsViewModelCoversTest {
         assertTrue(state.coverPassages.isEmpty())
     }
 
-    // The covers' use cases drop the finale and its passage as the book stops being finished.
     private fun TestScope.unmarkAChapter() {
         page.repository.books.value = listOf(
-            ruth.copy(
-                chapters = ruth.chapters.map { if (it.number == 1) it.copy(isRead = false) else it },
+            finishedRuth.copy(
+                chapters = finishedRuth.chapters.map { if (it.number == 1) it.copy(isRead = false) else it },
                 isRead = false,
             ),
         )
-        sources.states.value = listOf(halfReadRuth)
-        sources.passages.value = listOf(ruthScenePassage)
         runCurrent()
     }
 
@@ -385,16 +366,16 @@ internal class BookDetailsViewModelCoversTest {
     }
 
     private fun TestScope.prepareScenario(
-        books: List<BookDataModel> = listOf(ruth),
+        books: List<BookDataModel> = listOf(finishedRuth),
         areCoversEnabled: Boolean? = true,
-        states: List<BookCoverState> = listOf(finishedRuth),
-        passages: List<ScripturePassage> = listOf(ruthScenePassage),
+        isFinaleSeen: Boolean = false,
+        verses: BookCoverVerses = ruthVerses,
     ) {
         sources = FakeCoverSources(
             areCoversEnabled = areCoversEnabled,
             areAnimationsEnabled = true,
-            states = states,
-            passages = passages,
+            seenCompletions = if (isFinaleSeen) mapOf(BookId.RUT to COMPLETED_AT) else emptyMap(),
+            verses = verses,
         )
         page = BookDetailsPage(
             scope = backgroundScope,

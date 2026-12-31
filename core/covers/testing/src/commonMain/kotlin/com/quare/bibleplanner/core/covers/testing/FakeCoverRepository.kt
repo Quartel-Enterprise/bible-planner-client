@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.core.covers.fixture
+package com.quare.bibleplanner.core.covers.testing
 
 import com.quare.bibleplanner.core.covers.domain.model.BookCoverVerses
 import com.quare.bibleplanner.core.covers.domain.model.CoverAnimation
@@ -8,7 +8,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-internal class FakeCoverRepository : CoverRepository {
+class FakeCoverRepository : CoverRepository {
     val cover = MutableStateFlow<CoverAnimation?>(null)
     val verses = MutableStateFlow<BookCoverVerses?>(null)
     val observedCovers = mutableListOf<Pair<BookId, CoverKind>>()

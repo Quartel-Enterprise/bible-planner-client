@@ -145,6 +145,7 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
 | The same, of books it already observes | `GetBookCoverState(book, seenCompletedAt)` | The same, without reading every book again |
 | To say the finale was seen | `MarkBookFinaleSeen(bookId)` | |
 | The line under the wide cover | `ObserveCoverPassages(bookId)` | `ScripturePassage`s, the finale's only once it was seen |
+| The same, of a book it already observes | `GetCoverPassages(book, verses, finale)` | The same, never behind the book the screen shows |
 | The switch of the animations | `ObserveCoverAnimationsEnabled()`, `SetCoverAnimationsEnabled(isEnabled)` | On by default, for this device alone |
 | Whether covers are on at all | `ObserveCoversEnabled()` | The flag |
 

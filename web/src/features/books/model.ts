@@ -3,6 +3,7 @@
  * BooksPresenter.kt), so the components take plain objects in tests and the real classes in the app.
  */
 
+import type { BookCover } from '@/components/covers/model'
 import type {
   ReferenceNotice,
   SearchCorrection,
@@ -13,14 +14,6 @@ import type {
 
 export type BookSuggestion = SearchSuggestion
 export type BookReferenceNotice = ReferenceNotice
-
-/** A book's cover. The finale stays out of it until it was seen. */
-export interface BookCover {
-  /** How much of it is colored, from the bottom: 0 to 1. */
-  readonly readShare: number
-  readonly isCheckVisible: boolean
-  readonly isFinaleVisible: boolean
-}
 
 export interface Book {
   readonly id: string

@@ -2,7 +2,7 @@ package com.quare.bibleplanner.core.covers.domain.usecase.impl
 
 import com.quare.bibleplanner.core.covers.domain.model.CoverAnimation
 import com.quare.bibleplanner.core.covers.domain.model.CoverKind
-import com.quare.bibleplanner.core.covers.fixture.FakeCoverRepository
+import com.quare.bibleplanner.core.covers.testing.FakeCoverRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.remoteconfig.domain.usecase.base.ObserveBooleanRemoteConfig
 import kotlinx.coroutines.ExperimentalCoroutinesApi

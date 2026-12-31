@@ -1,12 +1,42 @@
 package com.quare.bibleplanner.feature.bookdetails.fixture
 
 import com.quare.bibleplanner.core.books.domain.model.reference.ScripturePassage
-import com.quare.bibleplanner.core.covers.domain.model.BookCoverState
-import com.quare.bibleplanner.core.covers.domain.model.BookFinaleState
+import com.quare.bibleplanner.core.covers.domain.model.BookCoverVerses
+import com.quare.bibleplanner.core.covers.domain.model.CoverVerses
+import com.quare.bibleplanner.core.covers.presentation.model.BookCoverPresentationModel
+import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 
-// Ruth 3:15–17
-internal val ruthScenePassage = passage(
+// Why: the chapters of the tests' books have no time, and a book read before the times were kept counts as the oldest.
+internal const val COMPLETED_AT = 0L
+
+internal val finishedRuth = book(
+    id = BookId.RUT,
+    chaptersRead = listOf(true, true, true, true),
+)
+
+internal val halfReadRuth = book(
+    id = BookId.RUT,
+    chaptersRead = listOf(false, false, true, true),
+)
+
+// The scene is Ruth 3:15–17, and the finale Ruth 4:17–22, which is only told once it was seen.
+internal val ruthVerses = BookCoverVerses(
+    scene = listOf(
+        coverVerses(
+            chapterNumber = 3,
+            verses = 15..17,
+        ),
+    ),
+    finale = listOf(
+        coverVerses(
+            chapterNumber = 4,
+            verses = 17..22,
+        ),
+    ),
+)
+
+internal val ruthScenePassage = ScripturePassage(
     bookId = BookId.RUT,
     chapterNumber = 3,
     startVerse = 15,
@@ -14,49 +44,40 @@ internal val ruthScenePassage = passage(
     isChapterRead = true,
 )
 
-// Ruth 4:17–22, which is only told once the finale was seen
-internal val ruthFinalePassage = passage(
-    bookId = BookId.RUT,
-    chapterNumber = 4,
-    startVerse = 17,
-    endVerse = 22,
-    isChapterRead = true,
-)
-
-internal val halfReadRuth = coverState(
-    bookId = BookId.RUT,
+internal val unfinishedCover = BookCoverPresentationModel(
     readShare = 0.5f,
-    finale = BookFinaleState.NOT_FINISHED,
+    isCheckVisible = false,
+    isFinaleVisible = false,
 )
 
-internal val finishedRuth = coverState(
-    bookId = BookId.RUT,
+internal val finishedCover = BookCoverPresentationModel(
     readShare = 1f,
-    finale = BookFinaleState.WAITING_TO_BE_SEEN,
+    isCheckVisible = true,
+    isFinaleVisible = false,
 )
 
-internal val seenRuth = finishedRuth.copy(finale = BookFinaleState.SEEN)
+internal val seenCover = finishedCover.copy(isFinaleVisible = true)
 
-internal fun coverState(
-    bookId: BookId,
-    readShare: Float,
-    finale: BookFinaleState,
-): BookCoverState = BookCoverState(
-    bookId = bookId,
-    readShare = readShare,
-    finale = finale,
-)
-
-internal fun passage(
-    bookId: BookId,
+internal fun coverVerses(
     chapterNumber: Int,
-    startVerse: Int,
-    endVerse: Int?,
-    isChapterRead: Boolean,
-): ScripturePassage = ScripturePassage(
-    bookId = bookId,
+    verses: IntRange,
+): CoverVerses = CoverVerses(
     chapterNumber = chapterNumber,
-    startVerse = startVerse,
-    endVerse = endVerse,
-    isChapterRead = isChapterRead,
+    startVerse = verses.first,
+    endVerse = verses.last,
+)
+
+internal fun book(
+    id: BookId,
+    chaptersRead: List<Boolean>,
+): BookDataModel = BookDataModel(
+    id = id,
+    chapters = chaptersRead.mapIndexed { index, isRead ->
+        chapter(
+            number = index + 1,
+            isRead = isRead,
+        )
+    },
+    isRead = chaptersRead.all { it },
+    isFavorite = false,
 )
