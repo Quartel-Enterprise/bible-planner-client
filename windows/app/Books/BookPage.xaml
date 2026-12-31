@@ -96,11 +96,7 @@
                 </Border>
                 <Viewbox
                     x:Name="WideCoverCheck"
-                    Width="34"
-                    Height="34"
-                    Margin="14"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Bottom"
+                    Style="{StaticResource WideCoverCheckStyle}"
                     Visibility="{x:Bind app:Visible.When(Model.Cover.IsCheckVisible), Mode=OneWay, FallbackValue=Collapsed}">
                     <ContentControl Style="{StaticResource CoverCheckStyle}" />
                 </Viewbox>

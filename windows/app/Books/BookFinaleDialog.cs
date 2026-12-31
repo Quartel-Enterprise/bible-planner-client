@@ -21,12 +21,7 @@ public sealed partial class BookFinaleDialog : RouteDialog
     private readonly CoverView _cover = new() { Kind = CoverKind.BOOK_HEADER, Rounding = CoverRounding };
     private readonly Viewbox _check = new()
     {
-        Width = 34,
-        Height = 34,
-        Margin = new Thickness(14),
-        HorizontalAlignment = HorizontalAlignment.Right,
-        VerticalAlignment = VerticalAlignment.Bottom,
-        IsHitTestVisible = false,
+        Style = (Style)Application.Current.Resources["WideCoverCheckStyle"],
         Child = new ContentControl { Style = (Style)Application.Current.Resources["CoverCheckStyle"] },
     };
     private readonly Button _replay = new()

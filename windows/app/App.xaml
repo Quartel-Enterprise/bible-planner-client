@@ -66,6 +66,15 @@
                 <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" />
                 <Setter Property="Padding" Value="16,12" />
             </Style>
+            <!-- Around the check below, for the corner of a wide cover. -->
+            <Style x:Key="WideCoverCheckStyle" TargetType="Viewbox">
+                <Setter Property="Width" Value="34" />
+                <Setter Property="Height" Value="34" />
+                <Setter Property="Margin" Value="14" />
+                <Setter Property="HorizontalAlignment" Value="Right" />
+                <Setter Property="VerticalAlignment" Value="Bottom" />
+                <Setter Property="IsHitTestVisible" Value="False" />
+            </Style>
             <!-- The small check on the cover of a finished book. -->
             <Style x:Key="CoverCheckStyle" TargetType="ContentControl">
                 <Setter Property="IsTabStop" Value="False" />

@@ -54,7 +54,8 @@ public sealed partial class BookPage
                     break;
                 case nameof(Model.IsFinalePlaying):
                     FollowFinale();
-                    if (Model.IsFinalePlaying) GoToTop();
+                    // Not for a cover that can't be drawn, which plays nothing.
+                    if (Model.IsFinalePlaying && WideCover.IsAvailable != false) GoToTop();
                     break;
                 case nameof(Model.CoverPassages):
                     WritePassages();
@@ -160,6 +161,8 @@ public sealed partial class BookPage
         WideCover.IsPaused = _fold.IsFolded;
         WideCover.DistanceFromView = IsWide ? offset - CoverHeader.Margin - CoverPlace.Height : 0;
         BarGround.IsHitTestVisible = _fold.IsFolded;
+        // Until then it is just where the cover shows, which is cut from above as the page goes up under the bar.
+        ReplayButton.IsHitTestVisible = !_fold.IsFolded;
         FollowFinale();
         var isNameInBar = _hasCover && !IsWide && CoverTitle.TransformToVisual(this).TransformPoint(new Point(0, CoverTitle.ActualHeight)).Y < Bar.ActualHeight;
         if (isNameInBar == _isNameInBar) return;

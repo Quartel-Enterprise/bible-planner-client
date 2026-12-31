@@ -84,15 +84,16 @@ public sealed class BookFinaleModelTests
     }
 
     [Fact]
-    public async Task Plays_again_only_what_is_over()
+    public async Task Sends_each_answer_as_its_own()
     {
-        Show(Playing);
+        await _model.EndFinaleAsync();
         await _model.ReplayFinaleAsync();
-        Assert.Empty(_sent);
+        await _model.ContinueAsync();
+        await _model.CloseAsync();
 
-        Show(Seen);
-        await _model.ReplayFinaleAsync();
-        Assert.Equal(["""{"type":"replayFinale"}"""], _sent);
+        Assert.Equal(
+            ["""{"type":"endFinale"}""", """{"type":"replayFinale"}""", """{"type":"continue"}""", """{"type":"close"}"""],
+            _sent);
     }
 
     private static AppTexts TextsIn(string language) => new(

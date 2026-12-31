@@ -40,7 +40,7 @@ public sealed class BookFinaleModel(AppTexts texts, Func<object, Task> send)
 
     public Task EndFinaleAsync() => send(BookFinaleEvents.EndFinale);
 
-    public Task ReplayFinaleAsync() => IsFinalePlaying ? Task.CompletedTask : send(BookFinaleEvents.ReplayFinale);
+    public Task ReplayFinaleAsync() => send(BookFinaleEvents.ReplayFinale);
 
     public Task ContinueAsync() => send(BookFinaleEvents.Continue);
 

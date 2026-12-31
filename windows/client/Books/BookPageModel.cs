@@ -102,7 +102,7 @@ public sealed class BookPageModel(Func<object, Task> send) : Observable
 
     public Task EndFinaleAsync() => send(BookDetailsEvents.EndFinale);
 
-    public Task ReplayFinaleAsync() => IsFinalePlaying ? Task.CompletedTask : send(BookDetailsEvents.ReplayFinale);
+    public Task ReplayFinaleAsync() => send(BookDetailsEvents.ReplayFinale);
 
     public Task GoBackAsync() => _leave.LeaveAsync();
 

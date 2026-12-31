@@ -391,6 +391,8 @@ public sealed partial class CoverView : Panel
     private void ShowOther()
     {
         Clear();
+        // What was asked for is asked of this one now.
+        _isFinaleDue = IsFinalePlaying;
         IsAvailable = null;
         InvalidateMeasure();
         Update();

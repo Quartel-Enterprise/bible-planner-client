@@ -185,15 +185,12 @@ public sealed class BookPageModelTests
     }
 
     [Fact]
-    public async Task Plays_the_finale_again_only_when_it_is_over()
+    public async Task Tells_when_the_finale_ended_and_asks_for_it_again()
     {
-        Show(Covered() with { IsFinalePlaying = true });
+        await _model.EndFinaleAsync();
         await _model.ReplayFinaleAsync();
-        Assert.Empty(_sent);
 
-        Show(Covered());
-        await _model.ReplayFinaleAsync();
-        Assert.Equal(["""{"type":"replayFinale"}"""], _sent);
+        Assert.Equal(["""{"type":"endFinale"}""", """{"type":"replayFinale"}"""], _sent);
     }
 
     [Fact]
