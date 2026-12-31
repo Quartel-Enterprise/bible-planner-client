@@ -21,6 +21,7 @@ struct BooksView: View {
         let strings = BooksText(localization: localization, groupTitles: groupTitles, testamentTitles: testamentTitles)
         BooksContent(
             state: model.state,
+            latestState: { model.state },
             scrollToTopRequest: model.scrollToTopRequest,
             strings: strings,
             onEvent: { event in
@@ -96,6 +97,8 @@ private struct BooksContent: View {
     private let regularContentMaxWidth: CGFloat = 900
 
     let state: (any BooksUiState)?
+    /// The screen's state at the moment of the call, newer than `state` inside a deferred block.
+    let latestState: () -> (any BooksUiState)?
     let scrollToTopRequest: Int
     let strings: BooksText
     let onEvent: (BooksUiEvent) -> Void
@@ -112,6 +115,8 @@ private struct BooksContent: View {
     /// The magnification at the pinch's last step, so each further spread or close steps once more.
     @State private var pinchStepMagnification: CGFloat = 1
     @GestureState private var isPinching = false
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     #else
     @Environment(\.isPageCovered) private var isPageCovered
     @State private var isOnScreen = false
@@ -134,8 +139,10 @@ private struct BooksContent: View {
                     .onChange(of: scrollToTopRequest) {
                         // Next turn of the main queue, so the list already has the rows the same state swapped in.
                         DispatchQueue.main.async {
+                            // Read again here: the request can reach the view before the state it goes with.
+                            guard let current = latestState() as? BooksUiStateSuccess else { return }
                             withAnimation {
-                                proxy.scrollTo(RowID.top, anchor: .top)
+                                scrollToTop(proxy, state: current)
                             }
                         }
                     }
@@ -145,6 +152,41 @@ private struct BooksContent: View {
             }
         } else {
             BooksSkeleton(label: strings.text("loading"), maxWidth: regularContentMaxWidth)
+        }
+    }
+
+    /// A phone has the bar's leading side free and no height to spare, so the testament menu goes there.
+    private var isTestamentInBar: Bool {
+        #if os(iOS)
+        horizontalSizeClass == .compact || verticalSizeClass == .compact
+        #else
+        false
+        #endif
+    }
+
+    private func scrollToTop(_ proxy: ScrollViewProxy, state: BooksUiStateSuccess) {
+        // With the picker in the bar a list has no row for the top, so its first book stands for it. The grid and the
+        // two-column list have the top marker, which a tall first card centered would scroll past.
+        if isTestamentInBar, state.shouldShowTestamentToggle, BookLayoutKind(state.layoutFormat) == .list,
+           !usesTwoColumnList, let first = state.visibleGroups.first?.books.first {
+            proxy.scrollTo(first.id, anchor: .center)
+            return
+        }
+        // Nothing is above the top, so centering it stops at the start, while `.top` lands a header under the search
+        // field. A search's card can be taller than half the screen: its start is what has to show.
+        let isTopCard = !state.shouldShowTestamentToggle &&
+            (state.searchCorrection != nil || state.referenceNotice != nil)
+        proxy.scrollTo(RowID.top, anchor: isTopCard ? .top : .center)
+    }
+
+    /// The top of a stack whose picker is in the bar. It stays outside the groups: an id that moved between their
+    /// headers left a lazy stack showing the previous filter's title.
+    @ViewBuilder
+    private func topMarker(state: BooksUiStateSuccess) -> some View {
+        if isTestamentInBar, state.shouldShowTestamentToggle {
+            Color.clear
+                .frame(height: 1)
+                .id(RowID.top)
         }
     }
 
@@ -158,13 +200,17 @@ private struct BooksContent: View {
     private let wideMinWidth: CGFloat = 600
     private let accessibilityCardMinWidth: CGFloat = 220
 
+    /// An accessibility text size needs the whole width for a row.
+    private var usesTwoColumnList: Bool {
+        isWide && !dynamicTypeSize.isAccessibilitySize
+    }
+
     private func layout(state: BooksUiStateSuccess) -> some View {
         Group {
             let kind = BookLayoutKind(state.layoutFormat)
             switch kind {
             case .list:
-                // An accessibility text size needs the whole width for a row.
-                if isWide, !dynamicTypeSize.isAccessibilitySize {
+                if usesTwoColumnList {
                     twoColumnList(state: state)
                 } else {
                     list(state: state)
@@ -242,9 +288,11 @@ private struct BooksContent: View {
             FoldColumnsReader { foldColumns in
                 LazyVStack(alignment: .leading, spacing: 12) {
                     if state.shouldShowTestamentToggle {
-                        testamentPicker(state: state)
-                            .frame(maxWidth: foldColumns?.leadingWidth ?? 420)
-                            .id(RowID.top)
+                        if !isTestamentInBar {
+                            testamentPicker(state: state)
+                                .frame(maxWidth: foldColumns?.leadingWidth ?? 420)
+                                .id(RowID.top)
+                        }
                         ForEach(state.visibleGroups, id: \.groupKey) { presentationGroup in
                             gridHeader(strings.groupTitle(presentationGroup.group))
                             bookColumns(presentationGroup.books, state: state, foldColumns: foldColumns)
@@ -264,6 +312,7 @@ private struct BooksContent: View {
                 }
                 .id(contentID(state))
             }
+            .background(alignment: .top) { topMarker(state: state) }
             .padding()
             .frame(maxWidth: regularContentMaxWidth)
             .frame(maxWidth: .infinity)
@@ -290,9 +339,11 @@ private struct BooksContent: View {
     private func list(state: BooksUiStateSuccess) -> some View {
         List {
             if state.shouldShowTestamentToggle {
-                Section {
-                    testamentPicker(state: state)
-                        .id(RowID.top)
+                if !isTestamentInBar {
+                    Section {
+                        testamentPicker(state: state)
+                            .id(RowID.top)
+                    }
                 }
                 ForEach(state.visibleGroups, id: \.groupKey) { presentationGroup in
                     Section(strings.groupTitle(presentationGroup.group)) {
@@ -358,8 +409,10 @@ private struct BooksContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if state.shouldShowTestamentToggle {
-                    testamentPicker(state: state)
-                        .id(RowID.top)
+                    if !isTestamentInBar {
+                        testamentPicker(state: state)
+                            .id(RowID.top)
+                    }
                 } else {
                     searchCorrection(state: state)
                     reference(state: state)
@@ -387,6 +440,7 @@ private struct BooksContent: View {
                 }
                 .id(contentID(state))
             }
+            .background(alignment: .top) { topMarker(state: state) }
             .padding()
             .frame(maxWidth: regularContentMaxWidth)
             .frame(maxWidth: .infinity)
@@ -413,6 +467,8 @@ private struct BooksContent: View {
     private func contentID(_ state: BooksUiStateSuccess) -> [Bool] {
         [
             state.shouldShowTestamentToggle,
+            // Why: the top moves between the picker inside the stack and the marker outside it.
+            isTestamentInBar,
             state.searchCorrection != nil,
             state.referenceNotice != nil,
             !state.referencePassages.isEmpty,
@@ -486,8 +542,46 @@ private struct BooksContent: View {
     // MARK: Testament
 
     private func testamentPicker(state: BooksUiStateSuccess) -> some View {
+        let selection = testamentSelection(state: state)
+        return AdaptiveSegmentedPicker { isMenu in
+            testamentOptions(selection: selection, isMenu: isMenu)
+        }
+    }
+
+    /// The picker as the bar's menu, named by the selected testament's short title.
+    private func testamentMenu(state: BooksUiStateSuccess) -> some View {
         let selectedFilter = state.selectedTestamentFilter
-        let selection = Binding<BookTestamentFilter>(
+        return Menu {
+            testamentOptions(selection: testamentSelection(state: state), isMenu: true)
+                .pickerStyle(.inline)
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: strings.testamentSymbol(selectedFilter))
+                Text(strings.testamentShortTitle(selectedFilter))
+                Image(systemName: "chevron.up.chevron.down")
+                    .imageScale(.small)
+            }
+        }
+        .accessibilityLabel(strings.text("testament"))
+        .accessibilityValue(strings.testamentTitle(selectedFilter))
+    }
+
+    private func testamentOptions(selection: Binding<BookTestamentFilter>, isMenu: Bool) -> some View {
+        Picker(strings.text("testament"), selection: selection) {
+            ForEach(BookTestamentFilter.entries, id: \.self) { filter in
+                PickerOptionLabel(
+                    title: strings.testamentTitle(filter),
+                    systemImage: strings.testamentSymbol(filter),
+                    isMenu: isMenu
+                )
+                .tag(filter)
+            }
+        }
+    }
+
+    private func testamentSelection(state: BooksUiStateSuccess) -> Binding<BookTestamentFilter> {
+        let selectedFilter = state.selectedTestamentFilter
+        return Binding<BookTestamentFilter>(
             get: { selectedFilter },
             set: { filter in
                 if filter != selectedFilter {
@@ -495,24 +589,17 @@ private struct BooksContent: View {
                 }
             }
         )
-        return AdaptiveSegmentedPicker { isMenu in
-            Picker(strings.text("testament"), selection: selection) {
-                ForEach(BookTestamentFilter.entries, id: \.self) { filter in
-                    PickerOptionLabel(
-                        title: strings.testamentTitle(filter),
-                        systemImage: strings.testamentSymbol(filter),
-                        isMenu: isMenu
-                    )
-                    .tag(filter)
-                }
-            }
-        }
     }
 
     // MARK: Toolbar
 
     @ToolbarContentBuilder
     private func toolbarContent(state: BooksUiStateSuccess) -> some ToolbarContent {
+        if isTestamentInBar, state.shouldShowTestamentToggle {
+            ToolbarItem(placement: .leadingBar) {
+                testamentMenu(state: state)
+            }
+        }
         ToolbarItemGroup(placement: .trailingBar) {
             // The system search field takes no button of its own, so the microphone sits beside the menus while
             // the search is empty, as the design's in-field button does.

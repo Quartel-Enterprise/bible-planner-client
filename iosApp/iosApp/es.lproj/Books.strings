@@ -5,6 +5,8 @@
 "search_prompt" = "Buscar libros";
 "testament" = "Testamento";
 "testament_all" = "Todos";
+"testament_old_short" = "Antiguo";
+"testament_new_short" = "Nuevo";
 "filter" = "Filtrar";
 "filter_read" = "Leídos";
 "filter_unread" = "No leídos";
