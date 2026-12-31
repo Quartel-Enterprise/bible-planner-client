@@ -212,7 +212,28 @@ const config: ViteUserConfig = {
   },
 }
 
+/*
+ * Why: package.json links the library from :webBridge's build folder, and npm only rewrites that link on an install. A
+ * checkout installed while :shared built the library keeps its link on that folder, where the old library may still
+ * be: every build would bundle it without a word, and the dev server would refuse its files. A missing link is npm's
+ * to report.
+ */
+function checkSharedLibraryLink(): void {
+  const link = path.resolve(import.meta.dirname, 'node_modules/bibleplanner-shared')
+  let target: string
+  try {
+    target = path.resolve(path.dirname(link), fs.readlinkSync(link))
+  } catch {
+    return
+  }
+  if (target === sharedLibraryDirectory) return
+  throw new Error(
+    `web/node_modules/bibleplanner-shared points at ${target}, not at ${sharedLibraryDirectory}: run \`npm ci\` in web/.`,
+  )
+}
+
 export default defineConfig(({ command, mode }) => {
+  checkSharedLibraryLink()
   const isDevServer = command === 'serve' && mode === 'development'
   if (isDevServer) takeLocalSecrets(mode)
   // Why: import.meta.env.DEV is also true in a build made in development mode, which must carry no secret either.

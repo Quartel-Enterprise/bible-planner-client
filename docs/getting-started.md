@@ -223,7 +223,8 @@ npm run dev
 
 Then open the address Vite prints (http://localhost:5173). Rebuild the library after a Kotlin
 change and restart `npm run dev`; `npm install` isn't needed again, since `node_modules` links to
-the library's build folder. The other scripts are the checks CI runs: `npm run lint`,
+the library's build folder. That link is only rewritten by an install: a checkout installed while `:shared` built
+the library points at its old folder, and Vite and Vitest stop there asking for `npm ci`. The other scripts are the checks CI runs: `npm run lint`,
 `npm run typecheck`, `npm test` (Vitest) and `npm run build`.
 
 The public website is the React app's production build. `./scripts/build_web_site.sh` builds it

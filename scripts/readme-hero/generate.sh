@@ -91,7 +91,7 @@ if wanted web; then
     "$ROOT/gradlew" -p "$ROOT" :webBridge:jsBrowserProductionLibraryDistribution -Pbibleplanner.storeScreenshots=true -q
     # Why: package.json takes the library from its folder, so a fresh checkout installs after building it, and so does
     # one whose link still points at the folder :shared built it in.
-    [ "$(readlink "$ROOT/web/node_modules/bibleplanner-shared" 2> /dev/null)" = "../../webBridge/build/dist/js/productionLibrary" ] \
+    [ "$(cd -P "$ROOT/web/node_modules/bibleplanner-shared" 2> /dev/null && pwd -P)" = "$(cd -P "$ROOT/webBridge/build/dist/js/productionLibrary" && pwd -P)" ] \
         || npm --prefix "$ROOT/web" ci
     (cd "$ROOT/web" && npx vite build --outDir "$WEB_DIST" --emptyOutDir --logLevel warn)
     port="$(node -e 'const s = require("net").createServer().listen(0, () => { console.log(s.address().port); s.close() })')"

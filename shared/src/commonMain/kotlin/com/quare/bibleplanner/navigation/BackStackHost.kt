@@ -52,6 +52,7 @@ internal fun CoroutineScope.promptPendingBibleUpdates(
 /*
  * Why: the web's and the Windows app's bridges are modules of their own, so their hosts reach the two above through
  * this one, which does nothing more on a new top. Hidden from Swift, whose root hosts the stack from this module.
+ * A page or a process calls it once, from its bridge: a second host would follow every command of the Navigator again.
  */
 @OptIn(ExperimentalObjCRefinement::class)
 @HiddenFromObjC
