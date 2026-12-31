@@ -280,15 +280,26 @@ has the bridge the files come from and whether they may move. Windows' own setti
   so a cell reused for another leaves out what was on its way.
 - A share that changes under another page only rises once the covers' page is back.
 - `PlayFinaleAsync` colors the whole cover, runs the loop to its end and plays the finale once. The rest follows the properties.
-- `Fallback` shows where there is no such cover.
+- `Fallback` shows where there is no such cover. `IsAvailable` says whether there is one, for a page that looks another way
+  without it.
+- The colors are a share of what is seen of the drawing, not of the whole of it, as on the other apps. A cover cut from outside
+  says how much that is (`FollowShown`).
 
 [Lottie-Windows](https://github.com/CommunityToolkit/Lottie-Windows) reads the files as they come and turns them into
 Windows' own drawing, with [Win2D](https://github.com/microsoft/Win2D) for the shapes. On WinUI 3 it draws every feature the
 covers use on all the Windows versions the app runs on, path keyframes included. Its package asks for the whole Windows App SDK, whose AI
 libraries the app leaves out, so `Covers/Lottie.props` takes only its library.
 
+At the top of a book's page (`BookPage.Cover.cs`) the wide cover goes from edge to edge, or is a card from 600 wide, with the
+numbers in `CoverHeader`, in the client. It lies over the page, in both, and `CoverFold` moves it with the scroll: the
+expressions run in the compositor, on the same frame as the page, since a cover moved on `ViewChanged` comes apart from the
+text under it. The page only says when it folds, and how far a card is from the view (`DistanceFromView`), which the layout
+can't tell. It puts the cover and its bar inside the `ScrollViewer`'s own parts, under its scroll bar: beside the
+`ScrollViewer` they would hide the scroll bar and swallow the wheel and the keys. Everything of the cover, its line of
+passages included, waits for the first drawing, so a page without one is the plain one (`PlainHead`).
+
 `windows/cover-check` puts the control in a window and looks at the pixels: the grey and the colors, both copies on the same
-picture, the finale and what it hides before, Windows' animations off, and the files let go far from the screen. It draws an
+picture, the finale and what it hides before, Windows' animations off, the wide one as it folds, and the files let go far from the screen. It draws an
 invented cover (`Drawing.cs`), since the real ones can't be in this repository. It changes Windows' settings, so only CI runs it, through
 `run.ps1`, and keeps the picture of every step when one is wrong. A new segment or property of the control gets its step there.
 

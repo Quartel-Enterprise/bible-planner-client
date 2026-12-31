@@ -27,14 +27,12 @@ internal static class Drawing
     public const int TopRow = 200;
     public const int BottomRow = 440;
 
+    /// <summary>The wide cover: over the ground, a sky in the top quarter, which is what goes when it is cut.</summary>
+    public static readonly Rgb Sky = new(224, 128, 32);
+
     public static string Create(bool isGrey)
     {
-        double[] Color(Rgb color)
-        {
-            var shown = isGrey ? color.Grey : color;
-            return [shown.R / 255.0, shown.G / 255.0, shown.B / 255.0, 1];
-        }
-        object Fill(object color) => new { ty = "fl", o = Still(100), r = 1, c = color };
+        double[] Color(Rgb color) => ColorOf(color, isGrey);
         // Its form and its color, between the start of the finale and near its end.
         var form = new object[]
         {
@@ -47,14 +45,47 @@ internal static class Drawing
                 .Select(stop => (stop.Item1, (object)new[] { stop.Item2, 0, 0 }))]);
         var mask = new { inv = false, mode = "a", pt = Still(Square(300, 10, 100)), o = Still(100), x = Still(0) };
         var origin = Still(new[] { 0, 0, 0 });
-        return JsonSerializer.Serialize(new
+        return Write(
+            Width,
+            Height,
+            Layer(1, 240, origin, [Box(250, 0, 150, 150), Fill(Still(Color(Finale)))], mask),
+            Layer(2, 0, origin, form),
+            Layer(3, 0, crossing, [Box(0, 150, 20, 320), Fill(Still(Color(Bar)))]),
+            Layer(4, 0, origin, [Box(0, 0, Width, Height), Fill(Still(Color(Ground)))]));
+    }
+
+    public static string CreateWide(bool isGrey)
+    {
+        const int width = 640;
+        const int height = 480;
+        object Fill(Rgb color) => Drawing.Fill(Still(ColorOf(color, isGrey)));
+        var origin = Still(new[] { 0, 0, 0 });
+        var crossing = Moving((0, new[] { 480, 0, 0 }), (120, new[] { 600, 0, 0 }), (240, new[] { 480, 0, 0 }));
+        return Write(
+            width,
+            height,
+            Layer(1, 0, crossing, [Box(0, 380, 20, 100), Fill(Bar)]),
+            Layer(2, 0, origin, [Box(0, 0, width, height / 4), Fill(Sky)]),
+            Layer(3, 0, origin, [Box(0, 0, width, height), Fill(Ground)]));
+    }
+
+    private static double[] ColorOf(Rgb color, bool isGrey)
+    {
+        var shown = isGrey ? color.Grey : color;
+        return [shown.R / 255.0, shown.G / 255.0, shown.B / 255.0, 1];
+    }
+
+    private static object Fill(object color) => new { ty = "fl", o = Still(100), r = 1, c = color };
+
+    private static string Write(int width, int height, params object[] layers) =>
+        JsonSerializer.Serialize(new
         {
             v = "5.7.0",
             fr = 30,
             ip = 0,
             op = 600,
-            w = Width,
-            h = Height,
+            w = width,
+            h = height,
             nm = "check",
             ddd = 0,
             assets = Array.Empty<object>(),
@@ -64,15 +95,8 @@ internal static class Drawing
                 new { tm = 240, cm = "finale", dr = 120 },
                 new { tm = 360, cm = "finished", dr = 240 },
             },
-            layers = new[]
-            {
-                Layer(1, 240, origin, [Box(250, 0, 150, 150), Fill(Still(Color(Finale)))], mask),
-                Layer(2, 0, origin, form),
-                Layer(3, 0, crossing, [Box(0, 150, 20, 320), Fill(Still(Color(Bar)))]),
-                Layer(4, 0, origin, [Box(0, 0, Width, Height), Fill(Still(Color(Ground)))]),
-            },
+            layers,
         });
-    }
 
     private static object Still(object value) => new { a = 0, k = value };
 

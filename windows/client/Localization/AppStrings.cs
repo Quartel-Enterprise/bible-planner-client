@@ -34,6 +34,22 @@ public sealed partial class AppStrings
             ? Format(text, arguments)
             : throw new KeyNotFoundException($"There is no text {name}");
 
+    /// <summary>The same text in pieces, for one whose arguments are drawn apart from its words, as links are.</summary>
+    public IReadOnlyList<TextPiece> GetPieces(string name, params object[] arguments)
+    {
+        var text = Get(name);
+        var pieces = new List<TextPiece>();
+        var (end, next) = (0, 0);
+        foreach (Match match in Placeholder().Matches(text))
+        {
+            if (match.Index > end) pieces.Add(new TextPiece(text[end..match.Index], null));
+            pieces.Add(Fill(match, arguments, ref next));
+            end = match.Index + match.Length;
+        }
+        if (end < text.Length) pieces.Add(new TextPiece(text[end..], null));
+        return pieces;
+    }
+
     public string? GetOrNull(string name) => _texts.GetValueOrDefault(name);
 
     /// <summary>The count is also the text's first argument, as in almost every plural of the app.</summary>
@@ -52,15 +68,17 @@ public sealed partial class AppStrings
     private string Format(string text, object[] arguments)
     {
         if (arguments.Length == 0) return text;
-        // One without a number takes the argument after the one the last such took.
         var next = 0;
-        return Placeholder().Replace(text, match =>
-        {
-            if (match.Value == "%%") return "%";
-            var number = match.Groups[1];
-            var index = number.Success ? int.Parse(number.Value, CultureInfo.InvariantCulture) - 1 : next++;
-            return Convert.ToString(arguments[index], Culture) ?? "";
-        });
+        return Placeholder().Replace(text, match => Fill(match, arguments, ref next).Text);
+    }
+
+    /// <param name="next">For a place without a number, which takes the argument after the one the last such took.</param>
+    private TextPiece Fill(Match place, object[] arguments, ref int next)
+    {
+        if (place.Value == "%%") return new TextPiece("%", null);
+        var number = place.Groups[1];
+        var index = number.Success ? int.Parse(number.Value, CultureInfo.InvariantCulture) - 1 : next++;
+        return new TextPiece(Convert.ToString(arguments[index], Culture) ?? "", index);
     }
 
     private void Load(string folder)
