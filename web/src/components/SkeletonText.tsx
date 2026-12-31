@@ -6,5 +6,5 @@ import { cn } from '@/lib/utils'
  * the text does. className gives it another size or shape.
  */
 export function SkeletonText({ className }: { className?: string }) {
-  return <SkeletonBlock as="span" className={cn('block h-3.5 rounded', className)} />
+  return <SkeletonBlock as="span" className={cn('h-3.5 rounded', className)} />
 }
