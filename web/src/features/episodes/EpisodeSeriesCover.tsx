@@ -16,6 +16,7 @@ export function EpisodeSeriesCover({ bookId, isOneOfMany }: { bookId: string; is
       share={1}
       canMove
       isOneOfMany={isOneOfMany}
+      isLoadedAtRest={isOneOfMany}
       fallback={null}
       className="absolute inset-0 bg-transparent"
     />
