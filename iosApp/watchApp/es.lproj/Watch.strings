@@ -27,6 +27,8 @@
 "face_caught_up" = "Estás al día";
 "face_ahead" = "Vas adelantado";
 "connect" = "Conectar";
+"test_account_free" = "Prueba: Free";
+"test_account_pro" = "Prueba: Pro";
 "connect_note" = "El reloj usa la cuenta de Bible Planner del iPhone.";
 "connecting" = "Obteniendo la cuenta del iPhone…";
 "getting_code" = "Generando un código…";

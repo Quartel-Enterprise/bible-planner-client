@@ -22,6 +22,8 @@ kotlin {
             implementation(projects.core.date)
             implementation(projects.core.dayStudy)
             implementation(projects.core.devices)
+            // Why: the connect screen's state lists the test accounts, which both watch apps draw.
+            api(projects.core.devSignIn)
             implementation(projects.core.episodes)
             implementation(projects.core.proStatus)
             api(projects.core.sync)

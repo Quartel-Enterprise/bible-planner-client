@@ -170,6 +170,8 @@
     <string name="wear_connect_account">Connect your account</string>
     <string name="wear_connect_account_note">To see today\'s reading.</string>
     <string name="wear_connect">Connect</string>
+    <string name="wear_test_account_free">Test: Free</string>
+    <string name="wear_test_account_pro">Test: Pro</string>
     <string name="wear_open">Open</string>
     <string name="wear_complication_up_to_date_tomorrow">Up to date · tomorrow Day %1$d</string>
     <string name="wear_complication_up_to_date_next">Up to date · next Day %1$d</string>
