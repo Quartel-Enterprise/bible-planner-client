@@ -22,4 +22,5 @@ User picks an option of the layout selector on the Books tab, or changes the gri
 ## Notes
 
 - The columns behind each grid value depend on the screen's width: `grid`, `grid_medium` and `grid_dense` are 2, 3 and 4 columns on a phone.
+- Whoever never picked a layout sees `grid_medium`, which fires nothing. The default was `list` before, so a `list` event now means leaving the grid.
 - Related: [books_sort_changed](books_sort_changed.md), [testament_switched](testament_switched.md).

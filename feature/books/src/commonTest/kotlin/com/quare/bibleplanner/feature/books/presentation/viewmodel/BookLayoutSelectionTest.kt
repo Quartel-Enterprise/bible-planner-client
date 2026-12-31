@@ -40,7 +40,7 @@ internal class BookLayoutSelectionTest {
     }
 
     @Test
-    fun `GIVEN nothing picked WHEN restoring an unknown name THEN keeps the list`() {
+    fun `GIVEN nothing picked WHEN restoring an unknown name THEN keeps the medium grid`() {
         // Given
         val unknownName = "Carousel"
 
@@ -49,7 +49,7 @@ internal class BookLayoutSelectionTest {
 
         // Then
         assertEquals(
-            expected = BookLayoutFormat.List,
+            expected = BookLayoutFormat.GridMedium,
             actual = selection.current,
         )
     }

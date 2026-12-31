@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -140,6 +141,7 @@ private fun BooksGrid(
             isWide = isWide,
             foldColumns = foldColumns,
             gridSpacing = gridSpacing,
+            hasLargeFont = isLargeBooksFont(LocalDensity.current.fontScale),
         )
         val isGrid = state.layoutFormat.isGrid
         val currentOnEvent by rememberUpdatedState(onEvent)

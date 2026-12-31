@@ -80,9 +80,48 @@ class BooksColumnCountTest {
         )
     }
 
+    @Test
+    fun `GIVEN a phone with a large font WHEN counting columns THEN every grid has 2`() {
+        // Given
+        val fontScale = 1.5f
+
+        // When
+        val counts = columnCounts(
+            isWide = false,
+            foldHalfWidth = null,
+            fontScale = fontScale,
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf(1, 2, 2, 2),
+            actual = counts,
+        )
+    }
+
+    @Test
+    fun `GIVEN a phone with a slightly larger font WHEN counting columns THEN the grids keep 2 3 and 4`() {
+        // Given
+        val fontScale = 1.3f
+
+        // When
+        val counts = columnCounts(
+            isWide = false,
+            foldHalfWidth = null,
+            fontScale = fontScale,
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf(1, 2, 3, 4),
+            actual = counts,
+        )
+    }
+
     private fun columnCounts(
         isWide: Boolean,
         foldHalfWidth: Dp?,
+        fontScale: Float = 1f,
     ): List<Int> = BookLayoutFormat.entries.map { layoutFormat ->
         getBooksColumnCount(
             layoutFormat = layoutFormat,
@@ -96,6 +135,7 @@ class BooksColumnCountTest {
                 )
             },
             gridSpacing = 8.dp,
+            hasLargeFont = isLargeBooksFont(fontScale),
         )
     }
 }
