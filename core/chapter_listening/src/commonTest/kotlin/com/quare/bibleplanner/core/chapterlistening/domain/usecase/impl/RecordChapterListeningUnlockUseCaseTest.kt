@@ -99,5 +99,9 @@ private class RecordingUnlockRepository(
 
     override suspend fun removeUnlock(chapter: ChapterLocationModel) = error("unused")
 
+    override suspend fun markUnlockPlayed(chapter: ChapterLocationModel) = error("unused")
+
+    override suspend fun giveBackFreeUnlock(chapter: ChapterLocationModel) = error("unused")
+
     override suspend fun fetchAccountStatus(): ListeningDayStatusModel? = error("unused")
 }

@@ -14,6 +14,7 @@
     <string name="platform_android">Android</string>
     <string name="platform_ios">iOS</string>
     <string name="platform_desktop">Desktop</string>
+    <string name="platform_macos">macOS</string>
     <string name="platform_windows">Windows</string>
     <string name="platform_web">Web</string>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="chat_default_suggestion_summary">Summarise this reading</string>
+    <string name="chat_default_suggestion_summary">Summarize this reading</string>
     <string name="chat_default_suggestion_context">What is the historical context?</string>
     <string name="chat_default_suggestion_application">What does this teach for today?</string>
     <string name="chat_default_suggestion_start">Where do I start reading the Bible?</string>

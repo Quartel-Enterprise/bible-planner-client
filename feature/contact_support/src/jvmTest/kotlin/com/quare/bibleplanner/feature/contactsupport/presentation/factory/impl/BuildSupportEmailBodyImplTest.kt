@@ -202,7 +202,7 @@ internal class BuildSupportEmailBodyImplTest {
             appendLine()
             appendLine("---")
             appendLine("App version: 2.0.0")
-            appendLine("Platform: Desktop")
+            appendLine("Platform: macOS")
             appendLine("Language: Spanish")
             appendLine("Account: Not connected")
             append("Subscription: ")

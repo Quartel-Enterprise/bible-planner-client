@@ -116,11 +116,11 @@ describe('ChatContent', () => {
     })
 
     it('offers the initial suggestions, sending the one clicked', () => {
-      const { events } = renderContent(aState({ suggestions: ['Summarise this reading'], showInitialSuggestions: true }))
+      const { events } = renderContent(aState({ suggestions: ['Summarize this reading'], showInitialSuggestions: true }))
 
-      fireEvent.click(screen.getByRole('button', { name: 'Summarise this reading' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Summarize this reading' }))
 
-      expect(events.handleSuggestionClick).toHaveBeenCalledWith('Summarise this reading')
+      expect(events.handleSuggestionClick).toHaveBeenCalledWith('Summarize this reading')
     })
   })
 
@@ -208,12 +208,12 @@ describe('ChatContent', () => {
     })
 
     it('folds the suggestions left into a bar that opens on a click', () => {
-      const suggestions = ['Summarise this reading', 'What is the historical context?']
+      const suggestions = ['Summarize this reading', 'What is the historical context?']
       const state = aState({ messages: [aMessage()], suggestions, showSuggestionBar: true })
       const { events, rerender } = renderContent(state)
       const toggle = screen.getByRole('button', { name: 'Suggestions (2)' })
       expect(toggle.getAttribute('aria-expanded')).toBe('false')
-      expect(screen.queryByRole('button', { name: 'Summarise this reading' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Summarize this reading' })).toBeNull()
 
       fireEvent.click(toggle)
       expect(events.handleSuggestionBarToggle).toHaveBeenCalledOnce()

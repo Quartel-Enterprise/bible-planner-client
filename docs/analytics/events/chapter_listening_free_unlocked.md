@@ -25,4 +25,5 @@ It also fires when the video is on but fails to load, and the person takes the f
 
 - The free chapters and the ones unlocked with a video are counted apart, so a video never spends the day's free chapter.
 - The server counts both for the account, on every device (`get-chapter-listening-status`). While it can't be asked, the unlocks stored on the device and the same Remote Config limits answer.
+- A chapter whose audio never comes gives its free unlock back, so the next one asked for that day sends the event again.
 - It is sent by a use case of `core/chapter_listening`, like the player's own events, so the clicks that lead to it don't declare it in their `Track.Manual` names.

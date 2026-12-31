@@ -14,6 +14,8 @@ internal class FakeChapterListeningUnlockRepository(
     var isWriteFailing: Boolean = false
     var isUnlimited: Boolean = false
     var statusRequestCount: Int = 0
+    private val playedChapters = mutableSetOf<ChapterLocationModel>()
+    private val givenBackUnlocks = mutableSetOf<ListeningUnlockModel>()
 
     override suspend fun loadTodayUnlocks(): List<ListeningUnlockModel> {
         checkStorage()
@@ -39,6 +41,7 @@ internal class FakeChapterListeningUnlockRepository(
 
     override suspend fun confirmUnlock(chapter: ChapterLocationModel) {
         checkWrite()
+        restoreGivenBackUnlock(chapter)
         unlocks = unlocks.map { unlock ->
             if (unlock.chapter == chapter) unlock.copy(isKnownByAccount = true) else unlock
         }
@@ -49,9 +52,31 @@ internal class FakeChapterListeningUnlockRepository(
         unlocks = unlocks.filterNot { unlock -> unlock.chapter == chapter }
     }
 
+    override suspend fun markUnlockPlayed(chapter: ChapterLocationModel) {
+        checkWrite()
+        restoreGivenBackUnlock(chapter)
+        playedChapters += chapter
+    }
+
+    override suspend fun giveBackFreeUnlock(chapter: ChapterLocationModel) {
+        checkWrite()
+        if (chapter in playedChapters) return
+        val givenBack = unlocks.filter { unlock ->
+            unlock.chapter == chapter && unlock.source == ListeningUnlockSource.FREE && !unlock.isKnownByAccount
+        }
+        givenBackUnlocks += givenBack
+        unlocks = unlocks - givenBack.toSet()
+    }
+
     override suspend fun fetchAccountStatus(): ListeningDayStatusModel? {
         statusRequestCount++
         return accountStatus
+    }
+
+    private fun restoreGivenBackUnlock(chapter: ChapterLocationModel) {
+        val restored = givenBackUnlocks.filter { unlock -> unlock.chapter == chapter }
+        givenBackUnlocks -= restored.toSet()
+        unlocks = unlocks + restored
     }
 
     private fun checkWrite() {

@@ -19,6 +19,15 @@ interface ChapterListeningUnlockRepository {
 
     suspend fun removeUnlock(chapter: ChapterLocationModel)
 
+    // Why: a chapter that played stays spent, also when it played offline and the account doesn't know it yet.
+    suspend fun markUnlockPlayed(chapter: ChapterLocationModel)
+
+    /*
+     * Why: a free unlock whose audio never came stops counting, unless the chapter played or the account counts it. A
+     * chapter unlocked with a video stays open instead, so no video is watched twice.
+     */
+    suspend fun giveBackFreeUnlock(chapter: ChapterLocationModel)
+
     // Why: null when the server can't say (offline, or a server from before the shared free chapter).
     suspend fun fetchAccountStatus(): ListeningDayStatusModel?
 }
