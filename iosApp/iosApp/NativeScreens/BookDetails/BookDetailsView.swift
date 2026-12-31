@@ -41,9 +41,11 @@ struct BookDetailsView: View {
         let success = model.state as? BookDetailsUiStateSuccess
         let picture = success.flatMap(coverPicture)
         let hasCover = picture.map { !CoverAvailability.shared.isMissing($0.key) } ?? false
-        let shownPicture = showsCover && hasCover ? picture : nil
-        // An iPhone on its side has no height for a cover over its bar: it is a row of the page there.
-        let isCoverOverBar = shownPicture != nil && !isShort
+        let showsCover = hasCover && (showsCover || coverScroll.isAtTop)
+        let shownPicture = showsCover ? picture : nil
+        // An iPhone on its side has no height for a cover over its bar: it is a row of the page there. A Mac window's
+        // toolbar never has it under.
+        let isCoverOverBar = shownPicture != nil && !isShort && coverBar != .window
         Group {
             if let success {
                 BookDetailsList(
@@ -79,7 +81,7 @@ struct BookDetailsView: View {
             }
         }
         #endif
-        .onChange(of: hasCover && (showsCover || coverScroll.isAtTop), initial: true) { _, showsCover in
+        .onChange(of: showsCover, initial: true) { _, showsCover in
             self.showsCover = showsCover
         }
         .pageBar { bar in
@@ -171,7 +173,8 @@ private extension View {
         #endif
     }
 
-    /// A round background for a bar's button on the cover. Liquid Glass gives a navigation bar's buttons theirs.
+    /// A round background for a bar's button on the cover, in its label so all of it can be pressed. Liquid Glass gives a
+    /// navigation bar's buttons theirs.
     @ViewBuilder
     func floatsOverCover(_ isOverCover: Bool) -> some View {
         #if os(iOS)
@@ -184,7 +187,13 @@ private extension View {
             self
         }
         #else
-        self
+        if isOverCover {
+            frame(width: 28, height: 28)
+                .background(.regularMaterial, in: Circle())
+                .contentShape(Circle())
+        } else {
+            self
+        }
         #endif
     }
 }
@@ -227,8 +236,6 @@ private struct BookPaneHeader: View {
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
                 buttons
-                    .frame(width: 28, height: 28)
-                    .background(.regularMaterial, in: Circle())
             }
             .buttonStyle(.borderless)
             .padding(.horizontal, 12)
@@ -251,12 +258,18 @@ private struct BookPaneHeader: View {
     @ViewBuilder
     private var buttons: some View {
         if let isFavorite {
-            BookFavoriteButton(isFavorite: isFavorite, strings: strings, onEvent: onEvent)
+            BookFavoriteButton(
+                isFavorite: isFavorite,
+                isOverCover: isOverCover,
+                strings: strings,
+                onEvent: onEvent
+            )
         }
         Button {
             onEvent(BookDetailsUiEventOnBackClick.shared)
         } label: {
             Image(systemName: "xmark")
+                .floatsOverCover(isOverCover)
         }
         .accessibilityLabel(strings.text("close"))
     }
@@ -304,6 +317,8 @@ private struct BookDetailsList: View {
     let onEvent: (any BookDetailsUiEvent) -> Void
 
     private static let collapsedSynopsisLines = 4
+    private static let cardSpacing: CGFloat = 28
+    private static let columnMargin: CGFloat = 16
 
     @State private var isSynopsisTruncated = false
     @State private var page = BookCoverPage()
@@ -401,16 +416,29 @@ private struct BookDetailsList: View {
     // MARK: Cover
 
     private var geometry: BookCoverGeometry? {
-        // A wide page waits for the place of its card: without one it would start with a cover from edge to edge.
-        guard picture != nil, !isShort, page.width > 0, !isWide || cardPlace != nil else { return nil }
-        let card = cardPlace.map { ($0.lowerBound - page.left) ... ($0.upperBound - page.left) }
+        guard picture != nil, !isShort, page.width > 0 else { return nil }
+        let card = isWide ? card : nil
+        // Until its card has a place, a wide page would start with a cover from edge to edge.
+        guard !isWide || card != nil else { return nil }
         return BookCoverGeometry(
             bar: placedBar,
             width: page.width,
             top: page.top,
             cardTop: page.top + rowOffset,
-            card: isWide ? card : nil
+            card: card
         )
+    }
+
+    /// The card's place across the page. Its row says it, unless the page was widened with that row scrolled away: then
+    /// a card in the list's column stands for it, since the bar still needs its thumbnail and its name.
+    private var card: ClosedRange<CGFloat>? {
+        if let cardPlace, cardPlace.lowerBound < cardPlace.upperBound {
+            return (cardPlace.lowerBound - page.left) ... (cardPlace.upperBound - page.left)
+        }
+        guard !coverScroll.isAtTop else { return nil }
+        let left = max((page.width - bookDetailsMaxWidth) / 2, 0) + Self.columnMargin
+        let width = min((page.width - 2 * left - Self.cardSpacing) / 2, BookCoverGeometry.cardMaxWidth)
+        return left ... (left + width)
     }
 
     /// The bar with the place of its back button in the page, dropped if it isn't in the bar.
@@ -426,7 +454,7 @@ private struct BookDetailsList: View {
     @ViewBuilder
     private var coverRow: some View {
         if isWide {
-            HStack(spacing: 28) {
+            HStack(spacing: Self.cardSpacing) {
                 Color.clear
                     .aspectRatio(BookCoverGeometry.cardRatio, contentMode: .fit)
                     .frame(maxWidth: BookCoverGeometry.cardMaxWidth)

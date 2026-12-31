@@ -35,11 +35,11 @@ extension View {
 
     /// Reads how far under the page's top the list puts its first row, which this view starts.
     func measuresRowOffset(_ offset: Binding<CGFloat>, page: BookCoverPage, scroll: BookCoverScroll) -> some View {
-        onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.frame(in: .global).minY - page.contentTop
+        onGeometryChange(for: CGFloat?.self) { proxy in
+            page.width > 0 ? proxy.frame(in: .global).minY - page.contentTop : nil
         } action: { measured in
             // Only at rest: the row and the scroll don't report the same frame.
-            guard scroll.isAtRest else { return }
+            guard let measured, scroll.isAtRest else { return }
             offset.wrappedValue = max(measured.rounded(), 0)
         }
     }

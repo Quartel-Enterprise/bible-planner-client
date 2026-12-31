@@ -57,7 +57,7 @@ private struct FoldingCover: View, Animatable {
 
     private static let barTextSpacing: CGFloat = 10
     /// The room of the buttons at the bar's trailing side.
-    private static let barTrailingRoom: CGFloat = 76
+    private static let barTrailingRoom: CGFloat = 88
 
     var body: some View {
         let open = geometry.open(scrolled: scrolled)
