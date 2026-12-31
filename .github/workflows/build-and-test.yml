@@ -16,6 +16,14 @@ on:
       - 'fastlane/**'
       # The fragments of the next version's notes: the translations workflow checks them
       - 'release-notes/**'
+      # The apps no job here builds or reads. windows/bridge and windows/contract count: jvmTest runs the bridge's
+      # tests, which read the contract. See docs/ci.md, "What build-and-test leaves out"
+      - 'iosApp/**'
+      - 'web/**'
+      - 'windows/app/**'
+      - 'windows/client/**'
+      - 'windows/client.tests/**'
+      - 'windows/store-listing/**'
   push:
     branches:
       - main
@@ -27,6 +35,14 @@ on:
       - 'fastlane/**'
       # The fragments of the next version's notes: the translations workflow checks them
       - 'release-notes/**'
+      # The apps no job here builds or reads. windows/bridge and windows/contract count: jvmTest runs the bridge's
+      # tests, which read the contract. See docs/ci.md, "What build-and-test leaves out"
+      - 'iosApp/**'
+      - 'web/**'
+      - 'windows/app/**'
+      - 'windows/client/**'
+      - 'windows/client.tests/**'
+      - 'windows/store-listing/**'
 
 permissions:
   contents: read

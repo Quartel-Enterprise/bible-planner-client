@@ -238,7 +238,7 @@ The two can't meet before the phone's millionth build, and the watch's code tell
 ./scripts/heavy-check.sh ./gradlew :wearApp:assembleDebug
 ```
 
-The `build` job of `build-and-test` assembles its release and runs its unit tests on every pull request. The screens' tests
+The `build` job of `build-and-test` assembles its release and runs its unit tests on every pull request that starts it. The screens' tests
 (`WearScreenTest`) are among them: they draw one screen in a given state under Robolectric, on a small round watch, and
 check what it shows and the event each tap sends.
 
