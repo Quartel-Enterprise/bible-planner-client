@@ -103,18 +103,18 @@ either again.
 **An api/impl split of every `core` module.** It would not shorten a build. Kotlin's compile avoidance already keeps
 the modules above a change from recompiling when its public declarations stay the same: after a change in a module 48
 others depend on, the Android app rebuilt in about 6 s. On iOS the graph hardly matters, since every Kotlin change
-links the `Shared` framework again, which takes about 45 to 65 s. So a module is split only where the split buys
-something other than time: a contract several domains implement for one caller (`:core:clear`,
-`:core:background_work`), or one interface with two implementations (`:core:pro_status`: the store on the phone, the
-server on the watch).
+links the `Shared` framework again, which takes about 45 to 65 s. So interfaces get a module apart from what
+implements them only where that buys something other than time: a contract several domains implement for one caller
+(`:core:clear`, whose `:core:clear:impl` stays the only `impl` module, and `:core:background_work`), or an interface
+two modules implement (`:core:pro_status`: the store on the phone, the server on the watch).
 
 **Exporting fewer modules in the `Shared` framework, or splitting the Swift app into packages.** Neither is worth it
 for build time. The framework's header has 57,638 lines, and the Clang module Swift reads it through builds in 0.2 s,
 under a second as Xcode's step; the app's 287 Swift files compile in about 8.5 s. Swift named a type of each of the 73
-modules exported then, so none comes out for free: without the 18 it named one or two types of, the header is 5%
-shorter and at least 29 names in 15 Swift files stop resolving, as a type of a module that isn't exported takes its
-module's name as a prefix (`Language` becomes `Core_utilsLanguage`). What the iOS loop waits for is the framework's
-link, above.
+modules the framework exported at the commit measured, `3156e2a6a` (`shared/build.gradle.kts` has gained exports
+since), so none comes out for free: without the 18 it named one or two types of, the header is 5% shorter and at least
+29 names in 15 Swift files stop resolving, as a type of a module that isn't exported takes its module's name as a
+prefix (`Language` becomes `Core_utilsLanguage`). What the iOS loop waits for is the framework's link, above.
 
 ### Apple source sets
 
