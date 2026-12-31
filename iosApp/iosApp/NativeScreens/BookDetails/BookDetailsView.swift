@@ -45,7 +45,9 @@ struct BookDetailsView: View {
         let success = model.state as? BookDetailsUiStateSuccess
         let picture = success.flatMap(coverPicture)
         let hasCover = picture.map { hasArt == true && !CoverAvailability.shared.isMissing($0.key) } ?? false
-        let isCoverShown = hasCover && (showsCover || coverScroll.isAtTop)
+        // A finale takes the page back to its first row, which can stop a list's margin short of the top.
+        let isBackForFinale = success?.isFinalePlaying == true && coverScroll.isNearTop
+        let isCoverShown = hasCover && (showsCover || coverScroll.isAtTop || isBackForFinale)
         let shownPicture = isCoverShown ? picture : nil
         // An iPhone on its side has no height for a cover over its bar: it is a row of the page there. A Mac window's
         // toolbar never has it under.
