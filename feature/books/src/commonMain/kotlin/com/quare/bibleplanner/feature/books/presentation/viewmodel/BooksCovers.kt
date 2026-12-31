@@ -11,6 +11,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookCoverPresenta
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -43,6 +44,9 @@ internal class BooksCovers(
             } else {
                 flowOf(null to false)
             }
+        }.filter { (completions, areAnimationsOn) ->
+            // Why: the flag's answer is usually the off this starts with, and a change redraws the whole list.
+            completions != seenCompletions || areAnimationsOn != areAnimationsEnabled
         }.map { (completions, areAnimationsOn) ->
             seenCompletions = completions
             areAnimationsEnabled = areAnimationsOn

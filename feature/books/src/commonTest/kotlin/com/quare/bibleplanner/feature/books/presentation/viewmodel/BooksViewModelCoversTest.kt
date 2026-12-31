@@ -12,7 +12,6 @@ import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
 import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.books.fixture.FakeBookFinaleRepository
@@ -387,7 +386,7 @@ internal class BooksViewModelCoversTest {
             ),
             trackEvent = { _, _ -> },
             observeBooksScreenPreferences = ObserveBooksScreenPreferencesUseCase(booksRepository),
-            getAppLanguageFlow = GetAppLanguageFlow { flowOf(Language.ENGLISH) },
+            getAppLanguageFlow = { flowOf(Language.ENGLISH) },
             observeSelectedBibleTextSource = {
                 flowOf(
                     SelectedBibleTextSourceModel(

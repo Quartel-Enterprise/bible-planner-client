@@ -53,7 +53,7 @@ internal class BooksCoversTest {
     }
 
     @Test
-    fun `GIVEN the flag off WHEN asking for a cover THEN has none and no animations`() = runTest {
+    fun `GIVEN the flag off WHEN it answers THEN has no covers nor animations and tells no change`() = runTest {
         // Given
         prepareScenario(
             areCoversEnabled = false,
@@ -66,6 +66,7 @@ internal class BooksCoversTest {
         // Then
         assertNull(cover)
         assertFalse(covers.areAnimationsEnabled)
+        assertEquals(emptyList(), changes)
     }
 
     @Test
