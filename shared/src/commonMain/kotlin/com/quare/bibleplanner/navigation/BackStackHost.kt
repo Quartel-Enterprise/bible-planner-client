@@ -10,6 +10,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.experimental.ExperimentalObjCRefinement
+import kotlin.native.HiddenFromObjC
 
 /*
  * Why: every host that draws AppBackStack outside Compose (the web's NavigationPresenter, the SwiftUI root's
@@ -45,4 +47,28 @@ internal fun CoroutineScope.promptPendingBibleUpdates(
     launch {
         if (shouldShowBibleUpdatePrompt()) navigator.navigate(PendingBibleUpdatesNavRoute)
     }
+}
+
+/*
+ * Why: the web's and the Windows app's bridges are modules of their own, so their hosts reach the two above through
+ * this one, which does nothing more on a new top. Hidden from Swift, whose root hosts the stack from this module.
+ */
+@OptIn(ExperimentalObjCRefinement::class)
+@HiddenFromObjC
+fun CoroutineScope.hostBridgeBackStack(
+    backStack: AppBackStack,
+    navigator: Navigator,
+    trackDestination: TrackDestination,
+    shouldShowBibleUpdatePrompt: ShouldShowBibleUpdatePromptUseCase,
+) {
+    hostBackStack(
+        backStack = backStack,
+        navigator = navigator,
+        trackDestination = trackDestination,
+        onNewTop = {},
+    )
+    promptPendingBibleUpdates(
+        shouldShowBibleUpdatePrompt = shouldShowBibleUpdatePrompt,
+        navigator = navigator,
+    )
 }

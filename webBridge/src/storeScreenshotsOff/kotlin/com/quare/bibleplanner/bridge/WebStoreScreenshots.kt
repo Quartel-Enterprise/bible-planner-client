@@ -5,7 +5,7 @@ package com.quare.bibleplanner.bridge
 import kotlin.js.Promise
 
 /*
- * Why: the twin of jsStoreScreenshots' startStoreScreenshots, which only a library built with
+ * Why: the twin of storeScreenshots' startStoreScreenshots, which only a library built with
  * -Pbibleplanner.storeScreenshots=true has (scripts/readme-hero). Every other build, the deployed site's included,
  * gets this one, so the page's call refuses instead of seeding anything.
  */

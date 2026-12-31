@@ -794,15 +794,15 @@ from GitHub's merge of the pull request against its base
 waits for, and `xcode-build` and `macos-app` are skipped when its `apple` answer is `false`: nothing
 the two apps are built from is left once Markdown, the watch app's folders
 (`iosApp/watchApp`, `iosApp/watchWidgets`, but not their `Info.plist`, which Xcode checks against the iPhone
-app's as it embeds the watch's), the Windows app (`windows/`: its bridge's build script still starts
-the run, through `**/*.gradle.kts`, but asks for no Mac, since `build-and-test` and `windows` configure it) and the source sets neither job compiles are taken out.
+app's as it embeds the watch's), the Windows app and the web's bridge (`windows/`, `webBridge/`: the bridges' build scripts still start
+the run, through `**/*.gradle.kts`, but ask for no Mac, since `build-and-test`, `windows` and `web` configure them) and the source sets neither job compiles are taken out.
 Those are `androidMain`, `androidHostTest`, `jvmMain`, `jvmTest`, `jsMain`, `jsTest`, `webMain` and
 `watchosMain`, which `build-and-test`'s `watchos` job compiles on Linux.
 The script names each of them rather than a prefix, so a source set added later asks for a Mac until
 someone decides it shouldn't, and a `commonTest` still does: `:core:image` and
 `:core:provider:billing` compile theirs for the Mac.
 
-Leaving the bridge's build script out takes a small risk: Gradle configures it on a Mac too, so one that
+Leaving the bridges' build scripts out takes a small risk: Gradle configures them on a Mac too, so one that
 fails there alone, or that reaches into another project, first shows up on `main`'s run.
 
 `main`'s `paths` could leave those source sets out before a run even starts, and doesn't. GitHub doesn't say
@@ -825,7 +825,7 @@ modules on purpose: the watch's Swift reads a few of its types, and far more pul
 **What `macos-app` skips.** Two of its steps follow the script's other answers:
 
 - **`Compile every module for macOS`** is skipped on a change to the Swift apps alone: nothing under
-  `core/`, `feature/` or `shared/`, and no Gradle file outside `windows/`. Every module is as the base compiled it, and
+  `core/`, `feature/` or `shared/`, and no Gradle file outside `windows/` and `webBridge/`. Every module is as the base compiled it, and
   the Xcode build still compiles the ones the framework links.
 - **`Run the Apple-only tests`** is skipped on a change that touches nothing under `core/` and
   nothing of the build (`build-logic/`, `gradle/`, the root's Gradle files, `version.xcconfig`).
@@ -841,7 +841,7 @@ diff wouldn't list.
 
 The script's tests (`node --test scripts/ci/ios-app-look-at-what-the-change-reaches.test.mjs`, in
 `build-and-test`'s `store-art-scripts` job) hold the workflow to the script: every path that starts
-it on `main` asks for a Mac on a pull request, the Windows bridge's build script aside, and the jobs and steps read the answers. They also follow what the build scripts
+it on `main` asks for a Mac on a pull request, the Windows and the web bridges' build scripts aside, and the jobs and steps read the answers. They also follow what the build scripts
 of the Apple-only tests' modules depend on, module after module, with the modules the convention
 plugins of `build-logic` name, and fail when one sits outside `core/`: widen the script's `tests`
 rule then. The module graph's rules (see [Module graph](code-quality.md#module-graph)) wouldn't hold
@@ -922,10 +922,11 @@ compiling from linking. To measure the link again, run the task on its own with 
 `web.yml` checks the React app in `web/` (see
 [native UI migration](architecture/native-ui-migration.md#the-react-web-app)): it builds the site
 the way `web-site.yml` publishes it, with `scripts/build_web_site.sh` (the shared JS library with
-`./gradlew :shared:jsBrowserProductionLibraryDistribution`, then `npm ci` and `npm run build`, which
-typechecks before `vite build`), then runs lint and the Vitest tests. `web/package.json` depends on
+`./gradlew :webBridge:jsBrowserProductionLibraryDistribution`, then `npm ci` and `npm run build`, which
+typechecks before `vite build`), then runs lint and the Vitest tests. Last, it compiles `:webBridge` with
+`-Pbibleplanner.storeScreenshots=true`, the sample reading of the README's image, which no other build of the library has. `web/package.json` depends on
 the library's build folder (`file:`), so the Gradle build has to come first. Any Kotlin change can change the library or
-its TypeScript definitions, so it runs on changes to the shared modules and the build as well as
+its TypeScript definitions, so it runs on changes to the shared modules, `webBridge/` and the build as well as
 `web/`, and skips Markdown-only ones. It is not a required check; `merge-when-green` waits for it.
 Its job keeps the default cache switch (it writes on `main`, reads on pull requests) rather than
 `GRADLE_CACHE_READ_ONLY`, which is for jobs that barely use Gradle: it compiles every module's js

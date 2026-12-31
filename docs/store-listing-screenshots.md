@@ -489,10 +489,10 @@ and each watch's is its Today, as they are, into `build/outputs/readme-hero/<pla
 - **Web**: the shared JS library built with `-Pbibleplanner.storeScreenshots=true`, bundled by Vite into
   `build/readme-hero/web-dist` (never `web/dist`) and served by `vite preview`. `capture-web.mjs` opens it in a
   headless Chrome with a profile of its own and sets `window.__storeScreenshots` before the page runs, so
-  `web/src/main.tsx` awaits `startStoreScreenshots` (`shared/src/jsStoreScreenshots`) before `startShared`: Koin
+  `web/src/main.tsx` awaits `startStoreScreenshots` (`webBridge/src/storeScreenshots`) before `startShared`: Koin
   starts on the seed's overrides (`createStoreScreenshotsModule`, the fake Supabase and clock the Apple captures
   use) and the seed writes the sample reading into the empty database. Every other build of the library has the
-  `jsStoreScreenshotsOff` twin, which refuses, and a page without the request never calls it. Any machine with Chrome.
+  `storeScreenshotsOff` twin, which refuses, and a page without the request never calls it. Any machine with Chrome.
 - **Wear OS**: the watch's Today of the [Wear OS captures](#wear-os-captures), with `-PreadmeHero`, which narrows them to
   English. Its day comes from the app's own plan, after the same 108 days read as in the seed (`StoreScreenshotsReader`).
   Dark only, as the watch is, into `wear-dark.png`. Any machine, with `androidApp/google-services.json`
@@ -518,7 +518,7 @@ by hand on a machine that can't make every capture (Linux: Android, the web and 
 build/outputs/readme-hero docs/images` leaves out the devices it has no captures for, for a draft; `generate.sh`
 refuses to.
 
-The common seed lives in `shared/src/storeScreenshots` (compiled into `androidMain`, `appleMain`, `jsMain` and
+The common seed lives in `shared/src/storeScreenshots` (compiled into `androidMain`, `appleMain`, `:webBridge` and
 `:windows:bridge` only with the flag), `StoreScreenshotsModule.kt` holding the Koin overrides every platform starts with; the Apple-only parts (the run's own
 Room and DataStore folder) stay in `shared/src/appleStoreScreenshots`. The plan and its days read are in
 `shared/src/storeScreenshotsReading` and the Apple devices' storage in `shared/src/appleStoreScreenshotsStorage`:

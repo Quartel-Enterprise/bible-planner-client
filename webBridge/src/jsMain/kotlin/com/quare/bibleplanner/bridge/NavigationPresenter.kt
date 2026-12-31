@@ -13,8 +13,7 @@ import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackDestination
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.ShouldShowBibleUpdatePromptUseCase
-import com.quare.bibleplanner.navigation.hostBackStack
-import com.quare.bibleplanner.navigation.promptPendingBibleUpdates
+import com.quare.bibleplanner.navigation.hostBridgeBackStack
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import org.koin.mp.KoinPlatform
@@ -114,15 +113,11 @@ class NavigationPresenter {
         backStack.restore(SignInReturnStack.take())
         val navigator = koin.get<Navigator>()
         val trackDestination = koin.get<TrackDestination>()
-        scope.hostBackStack(
+        scope.hostBridgeBackStack(
             backStack = backStack,
             navigator = navigator,
             trackDestination = trackDestination,
-            onNewTop = {},
-        )
-        scope.promptPendingBibleUpdates(
             shouldShowBibleUpdatePrompt = koin.get<ShouldShowBibleUpdatePromptUseCase>(),
-            navigator = navigator,
         )
     }
 

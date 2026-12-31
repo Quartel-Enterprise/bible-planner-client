@@ -36,11 +36,12 @@ platform after each one.
    `:core:presentation` holds the bridge Swift and JS use to reach them (`FlowWatcher`, `Watch`, `ViewModelHolder`,
    see Blitz Split's [state management](https://github.com/Quartel-Enterprise/blitz-split-client/blob/main/docs/architecture/state-management.md#the-bridge)).
    Navigation becomes a shared back stack the ViewModels drive, which each UI draws. `:shared` becomes the
-   composition root that builds the Apple framework and the JS library. The web needs a `js` target with
+   composition root that builds the Apple framework, and `:webBridge` builds the JS library on top of it. The web needs a `js` target with
    `@JsExport` for that: Kotlin/Wasm can't export generic classes, `fun interface`s or lambdas, so the modules the
    web reaches gain a `js` target next to (and later instead of) `wasmJs`. Web code goes in `webMain`, which fed both
-   targets while the Compose web app lived, and `:shared` builds the `shared` JS library with
-   TypeScript definitions (`./gradlew :shared:jsBrowserProductionLibraryDistribution`). A module whose build adds its
+   targets while the Compose web app lived, and `:webBridge`, a module of its own as the Windows app's bridge is,
+   builds the `shared` JS library with TypeScript definitions on top of `:shared`
+   (`./gradlew :webBridge:jsBrowserProductionLibraryDistribution`). A module whose build adds its
    own `dependsOn` edges turns off the default hierarchy, so it calls `dependJsMainOnWebMain()` (build-logic)
    to wire `jsMain` to `webMain`. The js target builds ES modules, so `import.meta.url` (the Room
    worker) keeps working once the React app bundles the library.
@@ -805,8 +806,9 @@ A route the SwiftUI root can't draw shows a page the user can close (`Unsupporte
 Members of a Kotlin class that isn't `@JsExport`ed get mangled names in the JS output, and the feature modules don't
 export their types from `commonMain` (they couldn't while they also built for Kotlin/Wasm, which only exports
 functions, and it keeps the exports in one place). So React doesn't reach the ViewModel
-itself, as Swift does, but a presenter in `:shared`'s `jsMain` (`com.quare.bibleplanner.bridge`, files marked
-`@file:JsExport`), like Blitz Split's:
+itself, as Swift does, but a presenter in `:webBridge` (package `com.quare.bibleplanner.bridge`, files marked
+`@file:JsExport`), like Blitz Split's. The module depends on `:shared` for the Koin graph and the app's start,
+and builds no Apple app, so a change to a presenter asks for no Mac:
 
 1. The ViewModel is ready for Swift (above): `public` with an `internal constructor`, and a `stateWatcher`.
 2. The presenter (`MainPresenter`) builds the screen's `ViewModelHolder` from Koin, the JS analogue of
@@ -863,14 +865,17 @@ use).
 system (shadcn's zinc with the brand primary, light and dark, each in standard, medium and high contrast), shadcn/ui
 components in `src/components/ui`
 (`components.json`, so `npx shadcn add` works), ESLint and Vitest. It depends on the library
-`./gradlew :shared:jsBrowserProductionLibraryDistribution` builds in `shared/build/dist/js/productionLibrary`, as
-the local package `bibleplanner-shared` (`file:`), with its TypeScript definitions.
+`./gradlew :webBridge:jsBrowserProductionLibraryDistribution` builds in
+`webBridge/build/dist/js/productionLibrary`, as the local package `bibleplanner-shared` (`file:`), with its TypeScript
+definitions.
 Two things in `vite.config.ts` let Vite bundle it: a plugin that points the Room worker URL
 (`bibleplanner-sqlite-worker/worker.js`, a local npm package) at
 `core/provider/room/web-worker/worker.js`, and an alias of Ktor's Node-only `ws` import to the browser's `WebSocket`.
 The library's texts and bundled files are compiled into it, so it fetches nothing of its own.
 The app installs `@js-joda/core` and `@sqlite.org/sqlite-wasm` itself, at the versions the library and the worker
-use, since npm doesn't install the dependencies of a linked build folder.
+use, since npm doesn't install the dependencies of a linked build folder. That holds while the folder is outside
+`web/`, which is one reason the module stands beside `shared/`; the other is the library's source maps, whose paths
+reach the Kotlin files from that depth.
 
 The worker keeps the database in the `opfs-sahpool` VFS, whose files only one page can hold at a time. A sign-in
 leaves the page and comes back to a new one, which may start before the old one lets go, so the worker waits for the
@@ -1693,4 +1698,4 @@ of it the JVM process starting, and both processes used about 500 MB of memory: 
 
 The app must not ship with `agent-cli` as its bridge: it is a test tool that reads state through reflection and answers
 any program on the computer. The app's own bridge, `:windows:bridge`, has a contract per screen, like the presenters React
-uses in the `jsMain` of `:shared`, and talks over the process's stdin and stdout: see [The Windows app](windows-app.md).
+uses in `:webBridge`, and talks over the process's stdin and stdout: see [The Windows app](windows-app.md).

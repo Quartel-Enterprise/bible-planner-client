@@ -19,7 +19,7 @@ import kotlin.js.Promise
  * the Apple apps, in a browser profile of its own. The page calls this before startBiblePlanner, which then finds Koin
  * started: on the seed's fake Supabase and clock, with the sample reading in the language and theme asked for. Only a
  * library built with -Pbibleplanner.storeScreenshots=true has it; every other build has the twin in
- * jsStoreScreenshotsOff, which refuses.
+ * storeScreenshotsOff, which refuses.
  */
 fun startStoreScreenshots(
     languageTag: String,

@@ -204,7 +204,7 @@ and Books tabs for now. It imports the shared Kotlin code as a JS library, so bu
 install and start Vite:
 
 ```shell
-./gradlew :shared:jsBrowserProductionLibraryDistribution   # or: npm run shared, from web/
+./gradlew :webBridge:jsBrowserProductionLibraryDistribution   # or: npm run shared, from web/
 cd web
 npm ci
 npm run dev

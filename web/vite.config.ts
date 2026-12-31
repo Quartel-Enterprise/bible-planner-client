@@ -9,7 +9,8 @@ import { readAppVersion } from './app-version.mjs'
 
 const sqliteWorkerSpecifier = 'bibleplanner-sqlite-worker/worker.js'
 const sqliteWorkerDirectory = path.resolve(import.meta.dirname, '../core/provider/room/web-worker')
-const sharedLibraryDirectory = path.resolve(import.meta.dirname, '../shared/build/dist/js/productionLibrary')
+// Why: :webBridge builds the library the app imports as bibleplanner-shared (see package.json).
+const sharedLibraryDirectory = path.resolve(import.meta.dirname, '../webBridge/build/dist/js/productionLibrary')
 // Why: the share card imports its logo from the module the native apps bundle it in.
 const shareCardLogoDirectory = path.resolve(import.meta.dirname, '../feature/verse/share/src/commonMain/bundledFiles')
 
