@@ -23,7 +23,8 @@ public sealed class EpisodesModelTests
         SortedSeries: [],
         Filters: [],
         SortOrder: null,
-        HasFailedSeries: false);
+        HasFailedSeries: false,
+        AreCoverAnimationsEnabled: false);
 
     private readonly Recorder _recorder = new();
     private readonly EpisodesModel _model;

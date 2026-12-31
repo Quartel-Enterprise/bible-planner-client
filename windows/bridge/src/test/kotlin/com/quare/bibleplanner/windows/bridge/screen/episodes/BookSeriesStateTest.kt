@@ -14,7 +14,9 @@ internal class BookSeriesStateTest {
             isVisible = true,
             isComingSoon = false,
             loaded = LoadedBookSeriesState(
+                bookId = "GEN",
                 imageUrl = "https://example.com/gen.webp",
+                areCoverAnimationsEnabled = true,
                 finishedCount = 0,
                 episodeCount = 4,
                 percent = 0,

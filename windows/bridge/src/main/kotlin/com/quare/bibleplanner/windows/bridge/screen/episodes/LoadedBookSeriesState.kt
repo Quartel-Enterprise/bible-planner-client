@@ -4,7 +4,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal data class LoadedBookSeriesState(
+    val bookId: String,
     val imageUrl: String?,
+    val areCoverAnimationsEnabled: Boolean,
     val finishedCount: Int,
     val episodeCount: Int,
     val percent: Int,

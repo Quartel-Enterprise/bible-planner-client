@@ -18,6 +18,7 @@ sealed interface EpisodesUiState {
      * reference to a chapter or verse the book doesn't have, and searchCorrection the closest name to a typo.
      * With a sortOrder on, sortedBooks lists the series by name in place of the Bible's groups, which are then empty.
      * isFilterEmpty tells that the filters, with no search, leave no series.
+     * areCoverAnimationsEnabled is false while the covers are off too, when each series keeps the picture it has.
      */
     data class Loaded(
         val searchQuery: String,
@@ -34,6 +35,7 @@ sealed interface EpisodesUiState {
         val filterOptions: List<FilterOptionModel<EpisodeFilterType>>,
         val isFilterMenuVisible: Boolean,
         val hasFailedSeries: Boolean,
+        val areCoverAnimationsEnabled: Boolean,
         val voiceSearch: BookVoiceSearchState,
         val microphonePicker: BookMicrophonePickerModel?,
     ) : EpisodesUiState

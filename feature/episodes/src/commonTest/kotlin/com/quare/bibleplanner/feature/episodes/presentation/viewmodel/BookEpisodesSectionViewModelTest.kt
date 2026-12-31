@@ -58,6 +58,7 @@ import kotlin.time.Duration.Companion.minutes
 internal class BookEpisodesSectionViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val viewModelStore = ViewModelTestStore(testDispatcher)
+    private val areCoverAnimationsEnabled = MutableStateFlow(false)
     private val genesis = seriesProgress(
         bookId = BookId.GEN,
         episodes = listOf(episode(0), episode(1), episode(2), episode(3)),
@@ -306,7 +307,9 @@ internal class BookEpisodesSectionViewModelTest {
             // Then
             assertEquals(
                 BookEpisodesSectionUiState.Loaded(
+                    bookId = BookId.GEN,
                     coverUrl = null,
+                    areCoverAnimationsEnabled = false,
                     episodeCount = 4,
                     listenedCount = 1,
                     percent = 25,
@@ -619,6 +622,33 @@ internal class BookEpisodesSectionViewModelTest {
             )
         }
 
+    @Test
+    fun `GIVEN a shown section WHEN its cover may move THEN changes nothing else`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(series = loadedGenesis)
+        val stateBefore = assertIs<BookEpisodesSectionUiState.Loaded>(viewModel.uiState.value)
+
+        // When
+        areCoverAnimationsEnabled.value = true
+
+        // Then
+        assertFalse(stateBefore.areCoverAnimationsEnabled)
+        assertEquals(stateBefore.copy(areCoverAnimationsEnabled = true), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `GIVEN a coming soon series WHEN its cover may move THEN keeps saying it is coming soon`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(series = BookSeriesModel.NotPublished)
+
+            // When
+            areCoverAnimationsEnabled.value = true
+
+            // Then
+            assertEquals(BookEpisodesSectionUiState.ComingSoon, viewModel.uiState.value)
+        }
+
     private fun TestScope.prepareScenario(
         isAvailable: Boolean = true,
         series: BookSeriesModel = loadedGenesis,
@@ -674,6 +704,7 @@ internal class BookEpisodesSectionViewModelTest {
                     loadEpisodeBookNames = { mapOf(BookId.GEN to "Genesis") },
                 ),
                 observeIsProUser = { isProFlow },
+                observeSeriesCoverAnimationsEnabled = { areCoverAnimationsEnabled },
             )
         }
         backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }

@@ -43,6 +43,7 @@ import com.quare.bibleplanner.android.designsystem.episode.EpisodeSeriesTile
 import com.quare.bibleplanner.android.designsystem.episode.continueEpisodeLabel
 import com.quare.bibleplanner.android.designsystem.episode.episodeProgressLabel
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
@@ -57,7 +58,9 @@ private val thumbnailWidth = 96.dp
 private val tileBlockShape = RoundedCornerShape(12.dp)
 private val textBlockShape = RoundedCornerShape(4.dp)
 private val skeletonState = BookEpisodesSectionUiState.Loaded(
+    bookId = BookId.GEN,
     coverUrl = null,
+    areCoverAnimationsEnabled = false,
     episodeCount = 10,
     listenedCount = 0,
     percent = 0,

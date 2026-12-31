@@ -79,6 +79,7 @@ import kotlin.time.Duration.Companion.seconds
 internal class EpisodeSeriesViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val viewModelStore = ViewModelTestStore(testDispatcher)
+    private val areCoverAnimationsEnabled = MutableStateFlow(false)
     private val route = EpisodeSeriesNavRoute(BookId.GEN.name)
     private val genesis = seriesProgress(
         bookId = BookId.GEN,
@@ -231,6 +232,7 @@ internal class EpisodeSeriesViewModelTest {
                     bookId = BookId.GEN,
                     bookName = "Genesis",
                     coverUrl = null,
+                    areCoverAnimationsEnabled = false,
                     listenedCount = 1,
                     episodeCount = 3,
                     percent = 33,
@@ -1813,6 +1815,32 @@ internal class EpisodeSeriesViewModelTest {
             )
         }
 
+    @Test
+    fun `GIVEN a loaded series WHEN its cover may move THEN changes nothing else`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(series = loadedGenesis)
+        val stateBefore = getLoadedState()
+
+        // When
+        areCoverAnimationsEnabled.value = true
+
+        // Then
+        assertFalse(stateBefore.areCoverAnimationsEnabled)
+        assertEquals(stateBefore.copy(areCoverAnimationsEnabled = true), getLoadedState())
+    }
+
+    @Test
+    fun `GIVEN a series not published WHEN its cover may move THEN keeps NotPublished`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(series = BookSeriesModel.NotPublished)
+
+        // When
+        areCoverAnimationsEnabled.value = true
+
+        // Then
+        assertEquals(EpisodeSeriesUiState.NotPublished, viewModel.uiState.value)
+    }
+
     private fun genesisKey(episode: Int): EpisodeDownloadKeyModel = EpisodeDownloadKeyModel(
         bookId = BookId.GEN,
         episode = episode,
@@ -1987,6 +2015,7 @@ internal class EpisodeSeriesViewModelTest {
                     markSeriesCelebrated = { _, episodeCount -> celebratedCount.value = episodeCount },
                     trackEvent = trackEvent,
                 ),
+                observeSeriesCoverAnimationsEnabled = { areCoverAnimationsEnabled },
             )
         }
         backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }

@@ -531,6 +531,7 @@ internal class EpisodesViewModelSuggestionTest {
                     getAppLanguageFlow = { MutableStateFlow(Language.ENGLISH) },
                     loadEpisodeBookNames = { bookNames },
                 ),
+                observeSeriesCoverAnimationsEnabled = { MutableStateFlow(false) },
             )
         }
     }

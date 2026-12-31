@@ -11,11 +11,13 @@ import org.koin.mp.KoinPlatform
 
 /*
  * Why: TypeScript can't use the sealed BookEpisodesSectionUiState, so status is "hidden" (episodes can't play, or the
- * book has no published series), "loading" or "loaded", and the counts are only filled while it is "loaded".
+ * book has no published series), "loading" or "loaded", and the rest is only filled while it is "loaded".
  */
 class JsBookEpisodesSectionState internal constructor(
     val status: String,
+    val bookId: String?,
     val coverUrl: String?,
+    val areCoverAnimationsEnabled: Boolean,
     val episodeCount: Int,
     val listenedCount: Int,
     val percent: Int,

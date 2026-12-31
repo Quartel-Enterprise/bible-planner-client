@@ -81,7 +81,9 @@ private struct BookEpisodesCardSkeleton: View {
     let strings: EpisodesText
 
     private static let placeholder = BookEpisodesSectionUiStateLoaded(
+        bookId: .gen,
         coverUrl: nil,
+        areCoverAnimationsEnabled: false,
         episodeCount: 10,
         listenedCount: 0,
         percent: 0,

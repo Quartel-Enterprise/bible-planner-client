@@ -223,6 +223,7 @@ internal fun sampleEpisodesUiState(locale: String): EpisodesUiState = EpisodesUi
     },
     isFilterMenuVisible = false,
     hasFailedSeries = false,
+    areCoverAnimationsEnabled = false,
     voiceSearch = BookVoiceSearchState.Hidden,
     microphonePicker = null,
 )

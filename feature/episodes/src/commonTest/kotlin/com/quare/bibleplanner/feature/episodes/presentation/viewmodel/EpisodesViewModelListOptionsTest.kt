@@ -867,6 +867,7 @@ internal class EpisodesViewModelListOptionsTest {
                     getAppLanguageFlow = { appLanguage },
                     loadEpisodeBookNames = { language -> namesByLanguage.getValue(language) },
                 ),
+                observeSeriesCoverAnimationsEnabled = { MutableStateFlow(false) },
             )
         }
     }

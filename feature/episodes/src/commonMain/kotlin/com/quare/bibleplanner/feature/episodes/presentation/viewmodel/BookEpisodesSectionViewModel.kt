@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSavedFirstBookSeries
+import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSeriesCoverAnimationsEnabled
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackFailureWatcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlaybackRequester
@@ -52,6 +53,7 @@ class BookEpisodesSectionViewModel internal constructor(
     observeSavedFirstBookSeries: ObserveSavedFirstBookSeries,
     localeObserver: EpisodeLocaleObserver,
     observeIsProUser: ObserveIsProUser,
+    observeSeriesCoverAnimationsEnabled: ObserveSeriesCoverAnimationsEnabled,
 ) : TrackedViewModel<BookEpisodesSectionUiEvent>(trackEvent) {
     val uiState: StateFlow<BookEpisodesSectionUiState>
         field = MutableStateFlow<BookEpisodesSectionUiState>(
@@ -81,6 +83,7 @@ class BookEpisodesSectionViewModel internal constructor(
                 observeInput(
                     observeSavedFirstBookSeries = observeSavedFirstBookSeries,
                     localeObserver = localeObserver,
+                    observeSeriesCoverAnimationsEnabled = observeSeriesCoverAnimationsEnabled,
                 ),
             ) { latestInput ->
                 input = latestInput
@@ -113,13 +116,16 @@ class BookEpisodesSectionViewModel internal constructor(
     private fun observeInput(
         observeSavedFirstBookSeries: ObserveSavedFirstBookSeries,
         localeObserver: EpisodeLocaleObserver,
+        observeSeriesCoverAnimationsEnabled: ObserveSeriesCoverAnimationsEnabled,
     ): Flow<BookEpisodesSectionInputModel> = combine(
         observeSavedFirstBookSeries(bookId),
         localeObserver.observeLocale(),
-    ) { bookSeries, locale ->
+        observeSeriesCoverAnimationsEnabled(),
+    ) { bookSeries, locale, areCoverAnimationsEnabled ->
         BookEpisodesSectionInputModel(
             bookSeries = bookSeries,
             locale = locale,
+            areCoverAnimationsEnabled = areCoverAnimationsEnabled,
         )
     }
 
@@ -134,10 +140,12 @@ class BookEpisodesSectionViewModel internal constructor(
             is BookSeriesModel.Loaded -> {
                 val summary = progressSummarizer.calculateSummary(bookSeries.seriesProgress)
                 BookEpisodesSectionUiState.Loaded(
+                    bookId = bookId,
                     coverUrl = languagePicker.findCoverUrlOrNull(
                         series = bookSeries.seriesProgress.series,
                         appLanguage = input.locale.language,
                     ),
+                    areCoverAnimationsEnabled = input.areCoverAnimationsEnabled,
                     episodeCount = summary.episodeCount,
                     listenedCount = summary.listenedCount,
                     percent = summary.percent,

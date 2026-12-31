@@ -131,6 +131,7 @@ internal class EpisodesTabMapperTest {
         filterOptions = emptyList(),
         isFilterMenuVisible = false,
         hasFailedSeries = false,
+        areCoverAnimationsEnabled = false,
         voiceSearch = BookVoiceSearchState.Hidden,
         microphonePicker = null,
     )
@@ -235,6 +236,7 @@ internal class EpisodesTabMapperTest {
                 ),
             ),
             hasFailedSeries = true,
+            areCoverAnimationsEnabled = true,
         )
 
         // When
@@ -301,6 +303,7 @@ internal class EpisodesTabMapperTest {
                     filters = emptyList(),
                     sortOrder = null,
                     hasFailedSeries = true,
+                    areCoverAnimationsEnabled = true,
                 ),
             ),
             mapped,
@@ -328,6 +331,7 @@ internal class EpisodesTabMapperTest {
                 filters = emptyList(),
                 sortOrder = null,
                 hasFailedSeries = false,
+                areCoverAnimationsEnabled = false,
             ),
             loaded,
         )

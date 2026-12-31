@@ -101,6 +101,7 @@ internal class EpisodesMapper {
                 bookId = series.bookId.name,
                 name = series.bookName,
                 imageUrl = series.coverUrl,
+                areCoverAnimationsEnabled = series.areCoverAnimationsEnabled,
                 finishedCount = series.listenedCount,
                 episodeCount = series.episodeCount,
                 percent = series.percent,
@@ -178,7 +179,9 @@ internal class EpisodesMapper {
         isComingSoon = state == BookEpisodesSectionUiState.ComingSoon,
         loaded = (state as? BookEpisodesSectionUiState.Loaded)?.let { series ->
             LoadedBookSeriesState(
+                bookId = series.bookId.name,
                 imageUrl = series.coverUrl,
+                areCoverAnimationsEnabled = series.areCoverAnimationsEnabled,
                 finishedCount = series.listenedCount,
                 episodeCount = series.episodeCount,
                 percent = series.percent,
@@ -263,6 +266,7 @@ internal class EpisodesMapper {
         filters = state.filterOptions.filter { option -> option.isSelected }.map { option -> option.type },
         sortOrder = state.sortOrder,
         hasFailedSeries = state.hasFailedSeries,
+        areCoverAnimationsEnabled = state.areCoverAnimationsEnabled,
     )
 
     private fun mapCard(book: EpisodeBookUiModel): SeriesCardState = SeriesCardState(

@@ -79,6 +79,7 @@ export function anEpisodesState(overrides: Partial<EpisodesState> = {}): Episode
       { type: 'downloaded', isSelected: false, group: 'downloads' },
     ],
     hasFailedSeries: false,
+    areCoverAnimationsEnabled: false,
     voiceSearch: 'hidden',
     voiceTranscript: '',
     microphonePicker: null,
@@ -143,6 +144,7 @@ export function aSeries(overrides: Partial<EpisodeSeries> = {}): EpisodeSeries {
     bookId: 'GEN',
     bookName: 'Genesis',
     coverUrl: null,
+    areCoverAnimationsEnabled: false,
     listenedCount: 3,
     episodeCount: 12,
     percent: 25,
@@ -182,7 +184,9 @@ export function fakeSeriesEvents() {
 export function aSectionState(overrides: Partial<BookEpisodesSectionState> = {}): BookEpisodesSectionState {
   return {
     status: 'loaded',
+    bookId: 'GEN',
     coverUrl: null,
+    areCoverAnimationsEnabled: false,
     episodeCount: 12,
     listenedCount: 3,
     percent: 25,

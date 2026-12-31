@@ -107,6 +107,8 @@ export interface EpisodesState extends VoiceSearchState {
   readonly filters: readonly ListFilterOption[]
   /** Whether some series couldn't load beside the ones that did. */
   readonly hasFailedSeries: boolean
+  /** Whether a cover may move, reduced motion aside; false keeps the picture at coverUrl. */
+  readonly areCoverAnimationsEnabled: boolean
 }
 
 /** The events the tab sends: EpisodesPresenter's handle methods, or a test's fake. */
@@ -171,6 +173,8 @@ export interface EpisodeSeries {
   readonly bookId: string
   readonly bookName: string
   readonly coverUrl: string | null | undefined
+  /** Whether a cover may move, reduced motion aside; false keeps the picture at coverUrl. */
+  readonly areCoverAnimationsEnabled: boolean
   readonly listenedCount: number
   readonly episodeCount: number
   readonly percent: number
@@ -208,7 +212,11 @@ export interface EpisodeSeriesEvents {
 /** The series card of a book's page: status is "hidden", "loading", "coming_soon" or "loaded". */
 export interface BookEpisodesSectionState {
   readonly status: string
+  /** Set while it is "loaded", as the rest. */
+  readonly bookId: string | null | undefined
   readonly coverUrl: string | null | undefined
+  /** Whether a cover may move, reduced motion aside; false keeps the picture at coverUrl. */
+  readonly areCoverAnimationsEnabled: boolean
   readonly episodeCount: number
   readonly listenedCount: number
   readonly percent: number

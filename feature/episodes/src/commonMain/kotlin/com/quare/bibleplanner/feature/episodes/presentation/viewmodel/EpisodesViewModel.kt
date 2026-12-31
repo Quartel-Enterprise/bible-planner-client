@@ -32,6 +32,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.search.presentation.DelayedSearchTracker
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSeriesCoverAnimationsEnabled
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogFilter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListOptions
@@ -88,6 +89,7 @@ class EpisodesViewModel internal constructor(
     observeEpisodeCatalog: ObserveEpisodeCatalog,
     observeEpisodeDownloadedBooks: ObserveEpisodeDownloadedBooks,
     localeObserver: EpisodeLocaleObserver,
+    observeSeriesCoverAnimationsEnabled: ObserveSeriesCoverAnimationsEnabled,
 ) : TrackedViewModel<EpisodesUiEvent>(trackEvent) {
     val uiState: StateFlow<EpisodesUiState>
         field = MutableStateFlow<EpisodesUiState>(EpisodesUiState.Loading)
@@ -112,6 +114,7 @@ class EpisodesViewModel internal constructor(
     private var locale: EpisodeLocaleModel? = null
     private var suggestion: EpisodeSuggestionModel? = null
     private var lastSearch: EpisodeSearchResultModel? = null
+    private var areCoverAnimationsEnabled = false
     private val noDownloadedBooks = EpisodeDownloadedBooksModel(
         isSupported = false,
         bookIds = emptySet(),
@@ -146,18 +149,23 @@ class EpisodesViewModel internal constructor(
                 session = session,
             )
         }
-        // Why: opening or closing a menu changes only its flag, so it skips the catalog's search, filters and groups.
-        observe(
-            combine(
-                catalogState,
-                listOptions.state,
-            ) { state, options ->
-                (state as? EpisodesUiState.Loaded)?.copy(
+        observe(catalogState) { state -> uiState.value = state }
+        /*
+         * Why: a menu or the covers' animations change only a flag of the state shown. They skip the catalog's search,
+         * filters and groups, and leave a voice search as it is, which the catalog's last state may not have.
+         */
+        observe(listOptions.state) { options ->
+            updateLoaded { state ->
+                state.copy(
                     isSortMenuVisible = options.isSortMenuVisible,
                     isFilterMenuVisible = options.isFilterMenuVisible,
-                ) ?: state
-            },
-        ) { state -> uiState.value = state }
+                )
+            }
+        }
+        observe(observeSeriesCoverAnimationsEnabled()) { isEnabled ->
+            areCoverAnimationsEnabled = isEnabled
+            updateLoaded { state -> state.copy(areCoverAnimationsEnabled = isEnabled) }
+        }
         observe(failureWatcher.observeFailures()) { uiAction.emit(EpisodesUiAction.ShowPlaybackFailure) }
     }
 
@@ -344,10 +352,11 @@ class EpisodesViewModel internal constructor(
                 sortOrder = options.sortOrder,
                 // Why: the search already lists the series in the picked order.
                 sortedBooks = if (options.sortOrder == null) emptyList() else search.books,
-                isSortMenuVisible = options.isSortMenuVisible,
+                isSortMenuVisible = listOptions.state.value.isSortMenuVisible,
                 filterOptions = filterOptions,
-                isFilterMenuVisible = options.isFilterMenuVisible,
+                isFilterMenuVisible = listOptions.state.value.isFilterMenuVisible,
                 hasFailedSeries = catalog.hasFailedSeries,
+                areCoverAnimationsEnabled = areCoverAnimationsEnabled,
                 voiceSearch = voiceSearch.state,
                 microphonePicker = voiceSearch.microphonePicker,
             )
@@ -518,12 +527,16 @@ class EpisodesViewModel internal constructor(
 
     // Why: the sheet changes alone, several times a second while it listens, without searching the catalog again.
     private fun updateVoiceSearchState() {
-        uiState.update { state ->
-            (state as? EpisodesUiState.Loaded)?.copy(
+        updateLoaded { state ->
+            state.copy(
                 voiceSearch = voiceSearch.state,
                 microphonePicker = voiceSearch.microphonePicker,
-            ) ?: state
+            )
         }
+    }
+
+    private fun updateLoaded(change: (EpisodesUiState.Loaded) -> EpisodesUiState.Loaded) {
+        uiState.update { state -> (state as? EpisodesUiState.Loaded)?.let(change) ?: state }
     }
 
     private fun observeDownloadedBooks(

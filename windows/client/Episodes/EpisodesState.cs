@@ -19,6 +19,7 @@ public sealed record EpisodesState(EpisodesContent Content, LoadedEpisodesState?
 /// <param name="Episodes">The ones a searched passage is in.</param>
 /// <param name="SortedSeries">With a SortOrder, the series by name, and Groups is empty.</param>
 /// <param name="HasFailedSeries">Whether some couldn't load beside the ones that did.</param>
+/// <param name="AreCoverAnimationsEnabled">Whether the covers may move, the system's setting aside; false keeps each ImageUrl.</param>
 public sealed record LoadedEpisodesState(
     string SearchQuery,
     SearchCorrectionState? SearchCorrection,
@@ -29,7 +30,8 @@ public sealed record LoadedEpisodesState(
     IReadOnlyList<SeriesCardState> SortedSeries,
     IReadOnlyList<EpisodeFilter> Filters,
     NameSortOrder? SortOrder,
-    bool HasFailedSeries);
+    bool HasFailedSeries,
+    bool AreCoverAnimationsEnabled);
 
 public enum EpisodeFilter
 {
@@ -134,10 +136,12 @@ public enum EpisodeDownload
 public sealed record SeriesState(EpisodesContent Content, LoadedSeriesState? Loaded);
 
 /// <param name="CelebratedCount">How many episodes were heard, to say once that the series is finished.</param>
+/// <param name="AreCoverAnimationsEnabled">Whether the covers may move, the system's setting aside; false keeps ImageUrl.</param>
 public sealed record LoadedSeriesState(
     string BookId,
     string Name,
     string? ImageUrl,
+    bool AreCoverAnimationsEnabled,
     int FinishedCount,
     int EpisodeCount,
     int Percent,
@@ -162,8 +166,11 @@ public sealed record SeriesPartState(bool IsIntroduction, string? Title, IReadOn
 public sealed record BookSeriesState(bool IsVisible, bool IsComingSoon, LoadedBookSeriesState? Loaded);
 
 /// <param name="IsStarting">While the episode asked for is on its way.</param>
+/// <param name="AreCoverAnimationsEnabled">Whether the covers may move, the system's setting aside; false keeps ImageUrl.</param>
 public sealed record LoadedBookSeriesState(
+    string BookId,
     string? ImageUrl,
+    bool AreCoverAnimationsEnabled,
     int FinishedCount,
     int EpisodeCount,
     int Percent,

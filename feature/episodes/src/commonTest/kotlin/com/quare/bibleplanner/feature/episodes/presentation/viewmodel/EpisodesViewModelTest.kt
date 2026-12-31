@@ -64,9 +64,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
@@ -92,6 +94,7 @@ internal class EpisodesViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private val viewModelStore = ViewModelTestStore(testDispatcher)
+    private val areCoverAnimationsEnabled = MutableStateFlow(false)
     private val namesByLanguage = mapOf(
         Language.ENGLISH to mapOf(
             BookId.GEN to "Genesis",
@@ -442,6 +445,7 @@ internal class EpisodesViewModelTest {
                     },
                     isFilterMenuVisible = false,
                     hasFailedSeries = false,
+                    areCoverAnimationsEnabled = false,
                     voiceSearch = BookVoiceSearchState.Hidden,
                     microphonePicker = null,
                 ),
@@ -1203,6 +1207,96 @@ internal class EpisodesViewModelTest {
             assertEquals(portugueseThumbnail, state.continueListening?.thumbnailUrl)
         }
 
+    @Test
+    fun `GIVEN a filtered search with a menu open WHEN the covers may move THEN changes nothing else`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(EpisodesUiEvent.OnSearchQueryChange("gen"))
+            viewModel.onEvent(EpisodesUiEvent.OnToggleFilter(EpisodeFilterType.OldTestament))
+            viewModel.onEvent(EpisodesUiEvent.OnToggleFilterMenu)
+            val stateBefore = getLoadedState()
+
+            // When
+            areCoverAnimationsEnabled.value = true
+
+            // Then
+            assertFalse(stateBefore.areCoverAnimationsEnabled)
+            assertTrue(stateBefore.isFilterMenuVisible)
+            assertEquals(stateBefore.copy(areCoverAnimationsEnabled = true), getLoadedState())
+        }
+
+    @Test
+    fun `GIVEN covers that may move WHEN using a menu the search and the voice search THEN they always may`() =
+        viewModelStore.runTest {
+            // Given
+            areCoverAnimationsEnabled.value = true
+            prepareScenario()
+            val states = mutableListOf<EpisodesUiState>()
+            backgroundScope.launch { viewModel.uiState.collect(states::add) }
+
+            // When
+            viewModel.onEvent(EpisodesUiEvent.OnToggleSortMenu)
+            viewModel.onEvent(EpisodesUiEvent.OnDismissSortMenu)
+            viewModel.onEvent(EpisodesUiEvent.OnSearchQueryChange("gen"))
+            viewModel.onEvent(EpisodesUiEvent.OnVoiceSearchClick)
+
+            // Then
+            assertEquals(BookVoiceSearchState.Listening(transcript = ""), getLoadedState().voiceSearch)
+            assertTrue(states.all { state -> (state as EpisodesUiState.Loaded).areCoverAnimationsEnabled })
+        }
+
+    @Test
+    fun `GIVEN the voice search listening WHEN the covers may move THEN keeps listening`() = viewModelStore.runTest {
+        // Given
+        prepareScenario()
+        viewModel.onEvent(EpisodesUiEvent.OnVoiceSearchClick)
+
+        // When
+        areCoverAnimationsEnabled.value = true
+
+        // Then
+        assertEquals(BookVoiceSearchState.Listening(transcript = ""), getLoadedState().voiceSearch)
+    }
+
+    @Test
+    fun `GIVEN a voice result not searched yet WHEN the covers may move THEN the sheet closes with the spoken text`() =
+        viewModelStore.runTest {
+            // Given
+            // Why: the result's search and the covers' answer wait their turn, as on the main thread.
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            prepareScenario()
+            advanceUntilIdle()
+            viewModel.onEvent(EpisodesUiEvent.OnVoiceSearchClick)
+            advanceUntilIdle()
+            val states = mutableListOf<EpisodesUiState.Loaded>()
+            backgroundScope.launch {
+                viewModel.uiState.collect { state -> (state as? EpisodesUiState.Loaded)?.let(states::add) }
+            }
+
+            // When
+            viewModel.onEvent(EpisodesUiEvent.OnVoiceSearchResult("genesis 3"))
+            areCoverAnimationsEnabled.value = true
+            advanceUntilIdle()
+
+            // Then
+            assertTrue(states.any { state -> state.areCoverAnimationsEnabled && state.searchQuery.isEmpty() })
+            val firstHidden = states.first { state -> state.voiceSearch == BookVoiceSearchState.Hidden }
+            assertEquals("genesis 3", firstHidden.searchQuery)
+        }
+
+    @Test
+    fun `GIVEN the catalog loading WHEN the covers may move THEN keeps Loading`() = viewModelStore.runTest {
+        // Given
+        prepareScenario(catalogModel = EpisodeCatalogModel.Loading)
+
+        // When
+        areCoverAnimationsEnabled.value = true
+
+        // Then
+        assertEquals(EpisodesUiState.Loading, viewModel.uiState.value)
+    }
+
     private fun createCatalog(seriesProgress: EpisodeSeriesProgressModel): EpisodeCatalogModel =
         EpisodeCatalogModel.Loaded(
             series = listOf(seriesProgress),
@@ -1312,6 +1406,7 @@ internal class EpisodesViewModelTest {
                     getAppLanguageFlow = { appLanguage },
                     loadEpisodeBookNames = { language -> namesByLanguage.getValue(language) },
                 ),
+                observeSeriesCoverAnimationsEnabled = { areCoverAnimationsEnabled },
             )
         }
         backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }
