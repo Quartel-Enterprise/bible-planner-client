@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.watch
 
 import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccountAtLaunch
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.ObserveTesterUserProperty
 import com.quare.bibleplanner.core.provider.crashlytics.configure
 import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashReporter
@@ -40,5 +41,20 @@ fun initializeKoinForWatch(firebaseServices: WatchFirebaseServices?) {
         coroutineScope.launch { observeTesterUserProperty() }
     } catch (e: Exception) {
         Logger.e(e) { "Failed to initialize Koin" }
+    }
+}
+
+/*
+ * Why: called from Swift, after Koin starts, only by a Debug build of the watch app launched with
+ * `-TestAccount free|pro` (docs/getting-started.md), so whoever tests the watch starts it signed in with no tap and no
+ * phone. KeepWatchAccount then saves the session as connected, as it does one a phone approved.
+ */
+fun signInToTestAccountAtLaunch(accountName: String) {
+    val koin = KoinPlatform.getKoinOrNull() ?: return
+    // Why: an exception that reaches Swift ends the app with nothing in the log.
+    try {
+        koin.get<SignInToTestAccountAtLaunch>()(accountName)
+    } catch (e: Exception) {
+        Logger.e(e) { "Failed to sign in to the test account at launch" }
     }
 }

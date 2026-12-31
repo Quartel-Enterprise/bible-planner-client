@@ -27,6 +27,8 @@
 "face_caught_up" = "You’re up to date";
 "face_ahead" = "You’re ahead";
 "connect" = "Connect";
+"test_account_free" = "Test: Free";
+"test_account_pro" = "Test: Pro";
 "connect_note" = "The watch uses the Bible Planner account on your iPhone.";
 "connecting" = "Getting the account from your iPhone…";
 "getting_code" = "Getting a code…";

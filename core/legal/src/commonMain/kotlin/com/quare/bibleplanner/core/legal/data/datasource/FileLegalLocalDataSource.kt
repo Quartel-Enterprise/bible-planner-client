@@ -23,7 +23,7 @@ import kotlinx.serialization.json.Json
 
 /*
  * Why: one small JSON file per page and language, not a Room table: the texts are a handful of whole documents nothing
- * queries, and the database is at the size limit of a JVM method (PR #981 moved to files for the same reason).
+ * queries.
  */
 internal class FileLegalLocalDataSource(
     private val directory: LegalTextDirectory,

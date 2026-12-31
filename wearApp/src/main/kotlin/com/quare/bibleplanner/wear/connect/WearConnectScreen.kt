@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.Text
+import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectUiEvent
 import com.quare.bibleplanner.core.watch.presentation.connect.WatchConnectUiState
 import com.quare.bibleplanner.wear.R
@@ -31,20 +32,24 @@ internal fun WearConnectScreen(
     when (uiState) {
         WatchConnectUiState.Loading, WatchConnectUiState.SignedIn -> LoadingScreen()
 
-        WatchConnectUiState.Welcome -> MessageScreen(
+        is WatchConnectUiState.Welcome -> MessageScreen(
             icon = Icons.Default.AccountCircle,
             titleRes = R.string.wear_connect_account,
             messageRes = R.string.wear_connect_message,
             buttonRes = R.string.wear_connect,
             onButtonClick = { onEvent(WatchConnectUiEvent.OnConnectClick) },
+            testAccounts = uiState.testAccounts,
+            onTestAccountClick = { account -> onEvent(WatchConnectUiEvent.OnTestAccountClick(account)) },
         )
 
-        WatchConnectUiState.SessionEnded -> MessageScreen(
+        is WatchConnectUiState.SessionEnded -> MessageScreen(
             icon = Icons.AutoMirrored.Filled.Logout,
             titleRes = R.string.wear_session_ended_title,
             messageRes = R.string.wear_session_ended_message,
             buttonRes = R.string.wear_session_ended_button,
             onButtonClick = { onEvent(WatchConnectUiEvent.OnConnectClick) },
+            testAccounts = uiState.testAccounts,
+            onTestAccountClick = { account -> onEvent(WatchConnectUiEvent.OnTestAccountClick(account)) },
         )
 
         WatchConnectUiState.Connecting -> ProgressScreen(
@@ -165,7 +170,10 @@ private fun MessageScreen(
     @StringRes messageRes: Int,
     @StringRes buttonRes: Int,
     onButtonClick: () -> Unit,
+    testAccounts: List<TestAccount> = emptyList(),
+    onTestAccountClick: (TestAccount) -> Unit = {},
 ) {
+    val testAccountTexts = testAccounts.map { account -> account to stringResource(account.toText()) }
     EdgeButtonScreen(
         buttonText = stringResource(buttonRes),
         buttonColors = ButtonDefaults.buttonColors(),
@@ -179,7 +187,24 @@ private fun MessageScreen(
                 message = stringResource(messageRes),
             )
         }
+        // Why: only a debug build with the secret lists accounts here, for whoever tests the watch without a phone.
+        testAccountTexts.forEach { (account, text) ->
+            item {
+                CompactButton(
+                    onClick = { onTestAccountClick(account) },
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                ) {
+                    Text(text = text)
+                }
+            }
+        }
     }
+}
+
+@StringRes
+private fun TestAccount.toText(): Int = when (this) {
+    TestAccount.FREE -> R.string.wear_test_account_free
+    TestAccount.PRO -> R.string.wear_test_account_pro
 }
 
 @Composable

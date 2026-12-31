@@ -80,6 +80,7 @@ kotlin {
             export(projects.core.readingReminder)
             export(projects.core.utils)
             export(projects.feature.login)
+            export(projects.core.devSignIn)
             export(projects.feature.loginWarning)
             export(projects.feature.loginSyncNudge)
             export(projects.feature.notificationPermission)
@@ -214,6 +215,8 @@ kotlin {
             // Why: the delete notes and delete Bible version alerts reach their ViewModels through the framework.
             api(projects.feature.deleteNotes)
             api(projects.feature.deleteVersion)
+            // Why: the SwiftUI login draws a button per test account, and a launch names one (TestAccountLaunch).
+            api(projects.core.devSignIn)
             // Why: the SwiftUI crop screen reads the picked photo's size and the cropper's cover scale (NativeCropPhoto).
             implementation(projects.core.image)
         }

@@ -60,6 +60,8 @@ struct iOSApp: App {
         #if DEBUG
         if storeScreenshotsRun != nil {
             StoreScreenshots.shared.seedAndOpen()
+        } else {
+            TestAccountLaunch.signInIfAsked()
         }
         #endif
 

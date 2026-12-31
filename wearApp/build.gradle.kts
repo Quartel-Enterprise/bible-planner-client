@@ -4,6 +4,7 @@ import com.bibleplanner.buildlogic.configurePlayArtTests
 import com.bibleplanner.buildlogic.getAndroidSdkVersions
 import com.bibleplanner.buildlogic.javaVersion
 import com.bibleplanner.buildlogic.loadAppCheckDebugToken
+import com.bibleplanner.buildlogic.loadDevSignInSecret
 import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import com.google.gms.googleservices.GoogleServicesTask
 
@@ -31,7 +32,7 @@ val sdkVersions = getAndroidSdkVersions()
 android {
     namespace = "com.quare.bibleplanner.wear"
     buildFeatures {
-        // Why: the App Check debug token reaches the debug build as a string resource.
+        // Why: the App Check debug token and the test accounts' secret reach the debug build as string resources.
         resValues = true
     }
     compileSdk {
@@ -48,6 +49,7 @@ android {
         versionName = project.property("versionName").toString()
         // Why: only the debug build type below carries the token, so a shipped build never does.
         resValue("string", "app_check_debug_token", "")
+        resValue("string", "dev_sign_in_secret", "")
     }
     compileOptions {
         sourceCompatibility = javaVersion
@@ -78,6 +80,7 @@ android {
     buildTypes {
         getByName("debug") {
             resValue("string", "app_check_debug_token", loadAppCheckDebugToken())
+            resValue("string", "dev_sign_in_secret", loadDevSignInSecret())
         }
         getByName("release") {
             isMinifyEnabled = true
@@ -148,6 +151,7 @@ dependencies {
     implementation(projects.core.chapterListening)
     implementation(projects.core.date)
     implementation(projects.core.devices)
+    implementation(projects.core.devSignIn)
     implementation(projects.core.episodes)
     implementation(projects.core.model)
     implementation(projects.core.network)

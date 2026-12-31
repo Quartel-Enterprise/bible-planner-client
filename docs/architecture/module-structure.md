@@ -111,6 +111,16 @@ src/commonMain/kotlin/.../
     └── mapper/          # Domain model → presentation model (if needed)
 ```
 
+Everything under `data/` and `domain/usecase/impl/` is `internal`: the other modules reach it through the
+interfaces of `domain/`, and the module's own Koin file, which sees `internal`, binds one to the other. A
+class of those packages stays public only when something outside its module has to name it:
+
+- another module's production code: a platform class an app wires (`ListeningServiceExtension`), or a
+  piece several modules build on (`OfflineFirstSynchronizer`, `FreshSessionRunner`);
+- a public signature that carries it out: the DTO a public data source returns;
+- test support or a test of another module that needs what the real class does, not a fake of it
+  (`MatchNamesUseCase`; see [Shared fakes](../testing/fakes-and-coroutines.md#shared-fakes)).
+
 ## Naming Conventions
 
 | Artifact | Convention | Example |

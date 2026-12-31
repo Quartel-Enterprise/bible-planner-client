@@ -21,7 +21,7 @@ import kotlinx.datetime.LocalDate
  * Why: user writes are flagged pending so the sync engine pushes them; the provisional default
  * (seedDefaultStartDate) is non-pending so it never overwrites a real remote value.
  */
-class PlanRepositoryImpl(
+internal class PlanRepositoryImpl(
     private val planLocalDataSource: PlanLocalDataSource,
     private val weekPlanDtoToModelMapper: WeekPlanDtoToModelMapper,
     private val localDateTimeProvider: LocalDateTimeProvider,

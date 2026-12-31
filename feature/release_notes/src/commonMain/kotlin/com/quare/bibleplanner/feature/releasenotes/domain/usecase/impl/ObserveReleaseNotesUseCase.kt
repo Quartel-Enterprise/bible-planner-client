@@ -8,7 +8,7 @@ import com.quare.bibleplanner.feature.releasenotes.domain.utils.VersionComparato
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-class ObserveReleaseNotesUseCase(
+internal class ObserveReleaseNotesUseCase(
     private val releaseNotesRepository: ReleaseNotesRepository,
     private val platformVersionsFilter: PlatformVersionsFilter,
 ) : ObserveReleaseNotes {
