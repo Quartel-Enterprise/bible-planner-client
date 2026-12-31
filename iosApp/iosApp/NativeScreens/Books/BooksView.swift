@@ -331,7 +331,9 @@ private struct BooksContent: View {
             }
         }
         .groupedList()
+        #if os(macOS)
         .id(contentID(state))
+        #endif
     }
 
     private func bookRows(_ books: [BookPresentationModel], state: BooksUiStateSuccess) -> some View {
@@ -403,11 +405,17 @@ private struct BooksContent: View {
         }
     }
 
-    /// Apart for the results and for every book. Why: both have the same ids for a book and for the top, and a lazy
-    /// container then keeps what it already drew, a name with no match marked or the testaments over the results. The
-    /// Mac's list, a table, even throws, which closes the app: a search cleared after the window was made narrower.
-    private func contentID(_ state: BooksUiStateSuccess) -> Bool {
-        state.shouldShowTestamentToggle
+    /// Which sections there are: every book by group, or what a search found. Why: `RowID.top` and a book's id move from
+    /// one section to another as these change. A lazy container then keeps what it already drew, a name with no match
+    /// marked or the testaments over the results, and the Mac's list, a table, throws, which closes the app.
+    private func contentID(_ state: BooksUiStateSuccess) -> [Bool] {
+        [
+            state.shouldShowTestamentToggle,
+            state.searchCorrection != nil,
+            state.referenceNotice != nil,
+            !state.referencePassages.isEmpty,
+            !state.filteredBooks.isEmpty,
+        ]
     }
 
     /// The results header is the top of the list unless a reference or a corrected search comes above it.
