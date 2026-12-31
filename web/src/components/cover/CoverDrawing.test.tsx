@@ -158,6 +158,50 @@ describe('CoverDrawing', () => {
     expect(frameOf('colored')).toBeGreaterThan(held ?? Infinity)
   })
 
+  it('leaves a still finale unseen until it is on screen, and tells it once', async () => {
+    let report: IntersectionObserverCallback = () => undefined
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn()
+        disconnect = vi.fn()
+        constructor(callback: IntersectionObserverCallback) {
+          report = callback
+        }
+      },
+    )
+    const tell = (isIntersecting: boolean) => {
+      act(() => {
+        report([{ isIntersecting, boundingClientRect: { width: 1, height: 1 } } as never], {} as never)
+      })
+    }
+    const onFinaleEnd = vi.fn()
+    render(<CoverDrawing cover={cover} share={1} segment="finale" canMove={false} onFinaleEnd={onFinaleEnd} />)
+    await pass(100)
+    expect(onFinaleEnd).not.toHaveBeenCalled()
+
+    tell(true)
+    tell(false)
+    tell(true)
+
+    expect(onFinaleEnd).toHaveBeenCalledOnce()
+    vi.unstubAllGlobals()
+  })
+
+  it('draws the fallback when the copy that only shows later cannot be read', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const files = { ...cover, greyJson: '<html>' }
+    const { rerender } = render(<CoverDrawing cover={files} share={1} canMove fallback={<i data-testid="icon" />} />)
+    await pass(100)
+    expect(screen.queryByTestId('icon')).toBeNull()
+
+    rerender(<CoverDrawing cover={files} share={0.5} canMove fallback={<i data-testid="icon" />} />)
+    await pass(500)
+
+    expect(screen.getByTestId('icon')).toBeTruthy()
+    expect(copies.get('colored')?.isDestroyed).toBe(true)
+  })
+
   it('lets go of the player when it leaves', async () => {
     const { unmount } = render(<CoverDrawing cover={cover} share={0.5} canMove />)
     await pass(100)

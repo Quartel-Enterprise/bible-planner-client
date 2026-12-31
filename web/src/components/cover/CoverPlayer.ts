@@ -16,10 +16,11 @@ const MAX_STEP_MS = 100
 function rangesOf(file: LottieFile): SegmentRanges {
   const rangeOf = (name: string) => {
     const marker = file.markers?.find(({ cm }) => cm === name)
-    return marker && { start: marker.tm, end: marker.tm + marker.dr }
+    // Why: a marker may be a point, with no length to play.
+    return marker && marker.dr > 0 ? { start: marker.tm, end: marker.tm + marker.dr } : undefined
   }
   return {
-    loop: rangeOf('loop') ?? { start: file.ip, end: file.op },
+    loop: rangeOf('loop') ?? { start: 0, end: Math.max(1, file.op - file.ip) },
     finale: rangeOf('finale'),
     finished: rangeOf('finished'),
   }
@@ -66,6 +67,13 @@ export interface CoverLayers {
   readonly colored: HTMLElement
 }
 
+/** What the player tells of a cover as it plays. */
+export interface CoverEvents {
+  onFinaleEnd: () => void
+  /** A copy that only had to show later couldn't be drawn; the player let go of both. */
+  onError: (error: unknown) => void
+}
+
 /**
  * Draws a cover: the grey copy, and over it the colored one, cut from the bottom at the share of the book read. Both
  * show the same frame, which this moves itself, so neither can run ahead of the other. A copy that wouldn't be seen
@@ -76,30 +84,40 @@ export class CoverPlayer {
   private readonly grey: CoverCopy | null
   private readonly colored: CoverCopy
   private readonly coloredLayer: HTMLElement
-  private readonly onFinaleEnd: () => void
+  private readonly events: CoverEvents
   private goal: CoverGoal
   private moment: CoverMoment
   private isMoving = false
+  private isBroken = false
+  /** Whether the finale was asked for and its end not told yet. */
+  private isFinaleAwaited: boolean
   private request: number | null = null
   private lastTime: number | null = null
 
-  /** Throws when the file can't be read. */
-  constructor(lottie: LottiePlayer, layers: CoverLayers, cover: Cover & { coloredJson: string }, goal: CoverGoal, onFinaleEnd: () => void) {
+  /** Throws when the cover can't be drawn. */
+  constructor(lottie: LottiePlayer, layers: CoverLayers, cover: Cover & { coloredJson: string }, goal: CoverGoal, events: CoverEvents) {
     this.ranges = rangesOf(JSON.parse(cover.coloredJson) as LottieFile)
     this.grey = cover.greyJson == null ? null : new CoverCopy(lottie, layers.grey, cover.greyJson)
     this.colored = new CoverCopy(lottie, layers.colored, cover.coloredJson)
     this.coloredLayer = layers.colored
-    this.onFinaleEnd = onFinaleEnd
+    this.events = events
+    this.isFinaleAwaited = goal.segment === 'finale'
     this.goal = this.reachable(goal)
     // Why: a cover that comes on screen already has its color; only what is read from then on makes it rise.
     this.moment = stillMoment({ share: this.goal.share, segment: goal.segment === 'finished' ? 'finished' : 'loop' }, this.ranges)
-    this.draw()
+    try {
+      this.draw()
+    } catch (error) {
+      this.destroy()
+      throw error
+    }
   }
 
   /** Gives the cover what to come to show. Not moving, it gets there when it moves, or at once with showStill. */
   setGoal(goal: CoverGoal) {
     const previous = this.goal
     this.goal = this.reachable(goal)
+    if (previous.segment !== goal.segment) this.isFinaleAwaited = goal.segment === 'finale'
     this.moment = retarget(this.moment, previous, this.goal, this.ranges)
     this.follow()
   }
@@ -110,12 +128,17 @@ export class CoverPlayer {
     this.follow()
   }
 
-  /** Shows the goal as a picture, with no way to it; a finale not seen yet counts as played. */
+  /** Shows the goal as a picture, with no way to it. */
   showStill() {
-    const isFinale = this.goal.segment === 'finale' && this.moment.segment !== 'finished'
     this.moment = stillMoment(this.goal, this.ranges)
-    this.draw()
-    if (isFinale) this.onFinaleEnd()
+    this.drawOrFail()
+  }
+
+  /** Tells, once, that the finale ended: it played, or somebody sees the picture that stands for it. */
+  endFinale() {
+    if (!this.isFinaleAwaited || !this.ranges.finale) return
+    this.isFinaleAwaited = false
+    this.events.onFinaleEnd()
   }
 
   destroy() {
@@ -130,7 +153,7 @@ export class CoverPlayer {
   }
 
   private follow() {
-    const shouldRun = this.isMoving && !isAtRest(this.moment, this.goal)
+    const shouldRun = this.isMoving && !this.isBroken && !isAtRest(this.moment, this.goal)
     if (shouldRun && this.request === null) {
       this.request = requestAnimationFrame(this.tick)
     } else if (!shouldRun && this.request !== null) {
@@ -145,10 +168,21 @@ export class CoverPlayer {
     const wasFinale = this.moment.segment === 'finale'
     this.lastTime = time
     this.moment = advance(this.moment, this.goal, this.ranges, elapsed)
-    this.draw()
-    this.request = requestAnimationFrame(this.tick)
+    this.request = null
+    this.drawOrFail()
     this.follow()
-    if (wasFinale && this.moment.segment === 'finished') this.onFinaleEnd()
+    if (wasFinale && this.moment.segment === 'finished') this.endFinale()
+  }
+
+  private drawOrFail() {
+    if (this.isBroken) return
+    try {
+      this.draw()
+    } catch (error) {
+      this.isBroken = true
+      this.destroy()
+      this.events.onError(error)
+    }
   }
 
   private draw() {

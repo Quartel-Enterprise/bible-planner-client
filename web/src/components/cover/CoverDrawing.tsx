@@ -59,6 +59,10 @@ export function CoverDrawing({
   const handleFinaleEnd = useEffectEvent(() => {
     onFinaleEnd?.()
   })
+  const handleError = useEffectEvent((error: unknown) => {
+    console.warn('A cover could not be drawn', error)
+    setHasFailed(true)
+  })
   const createPlayer = useEffectEvent((lottie: Awaited<ReturnType<typeof loadLottie>>) => {
     if (!greyRef.current || !coloredRef.current) return null
     return new CoverPlayer(
@@ -66,7 +70,7 @@ export function CoverDrawing({
       { grey: greyRef.current, colored: coloredRef.current },
       { coloredJson, greyJson },
       { share, segment },
-      handleFinaleEnd,
+      { onFinaleEnd: handleFinaleEnd, onError: handleError },
     )
   })
 
@@ -81,9 +85,7 @@ export function CoverDrawing({
         setHasFailed(false)
       })
       .catch((error: unknown) => {
-        if (isGone) return
-        console.warn('A cover could not be drawn', error)
-        setHasFailed(true)
+        if (!isGone) handleError(error)
       })
     return () => {
       isGone = true
@@ -95,9 +97,15 @@ export function CoverDrawing({
   useEffect(() => {
     if (!player) return
     player.setGoal({ share, segment })
-    player.setMoving(!isStill && isOnScreen && !isScrolling)
     if (isStill) player.showStill()
-  }, [player, share, segment, isStill, isOnScreen, isScrolling])
+  }, [player, share, segment, isStill])
+
+  useEffect(() => {
+    if (!player) return
+    player.setMoving(!isStill && isOnScreen && !isScrolling)
+    // Why: a cover is drawn before it comes on screen, and a finale nobody saw isn't over.
+    if (isStill && isOnScreen) player.endFinale()
+  }, [player, segment, isStill, isOnScreen, isScrolling])
 
   return (
     <span ref={rootRef} aria-hidden className={cn('absolute inset-0 block overflow-hidden', className)}>
