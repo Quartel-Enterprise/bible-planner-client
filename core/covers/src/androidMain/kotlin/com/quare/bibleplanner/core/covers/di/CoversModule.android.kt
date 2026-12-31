@@ -14,6 +14,5 @@ internal actual val platformCoversModule: Module = module {
             compressor = GzipCoverTextCompressor(),
         )
     }
-    // Why: the Android app has no screen for it yet, and the route of its sheet would have nothing to open.
-    single { BookFinaleSupport(isDrawn = false) }
+    single { BookFinaleSupport(isDrawn = true) }
 }

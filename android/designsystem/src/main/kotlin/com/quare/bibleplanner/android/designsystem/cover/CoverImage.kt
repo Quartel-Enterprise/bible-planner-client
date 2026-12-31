@@ -42,7 +42,8 @@ private val fullColorDuration = 2.seconds
  * system asks for less motion or the cover is too small: the finale's still then shows at once. isPaused holds the frame
  * a moving cover is at, for one that is only out of the way for now; the finale plays on, as it is never half seen.
  * isAtFileFrameRate draws the 30 frames a second of the file instead of one for each of the screen's, for half the work
- * or less where many small covers play together.
+ * or less where many small covers play together. initialReadShare is where the color rises from the first time, for a
+ * cover that opens with its last chapter already read.
  */
 @Composable
 fun CoverImage(
@@ -53,12 +54,13 @@ fun CoverImage(
     modifier: Modifier = Modifier,
     isPaused: Boolean = false,
     isAtFileFrameRate: Boolean = false,
+    initialReadShare: Float = readShare,
     onFinaleEnd: () -> Unit = {},
 ) {
     val composition = compositions.colored
     val animatable = rememberLottieAnimatable()
     // Why: the share last drawn outlives the screen, so a chapter read in the book raises the color back in the list.
-    var drawnShare by rememberSaveable { mutableFloatStateOf(readShare) }
+    var drawnShare by rememberSaveable { mutableFloatStateOf(if (isMoving) initialReadShare else readShare) }
     val coloredShare = remember { Animatable(drawnShare) }
     val currentOnFinaleEnd by rememberUpdatedState(onFinaleEnd)
     LaunchedEffect(readShare, isMoving) {

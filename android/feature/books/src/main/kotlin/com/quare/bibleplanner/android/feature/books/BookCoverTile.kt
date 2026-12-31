@@ -14,8 +14,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import com.quare.bibleplanner.android.designsystem.cover.CoverCheckBadge
 import com.quare.bibleplanner.android.designsystem.cover.CoverImage
-import com.quare.bibleplanner.android.designsystem.cover.CoverSegment
 import com.quare.bibleplanner.android.designsystem.cover.rememberCoverCompositions
+import com.quare.bibleplanner.android.designsystem.cover.toCoverSegment
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.android.designsystem.transition.sharedCoverBoundsOf
 import com.quare.bibleplanner.core.covers.domain.model.CoverKind
@@ -66,7 +66,7 @@ internal fun BookCoverTile(
                 CoverImage(
                     compositions = loadedCompositions,
                     readShare = cover.readShare,
-                    segment = if (cover.isFinaleVisible) CoverSegment.FINISHED else CoverSegment.LOOP,
+                    segment = cover.toCoverSegment(isFinalePlaying = false),
                     isMoving = isMoving,
                     modifier = Modifier.fillMaxSize(),
                     isAtFileFrameRate = true,

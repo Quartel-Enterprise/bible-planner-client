@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.feature.bookdetails
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ private val panePadding = 16.dp
 @Composable
 internal fun BookDetailsTabletopLayout(
     fold: WindowFold,
+    topScrollState: ScrollState,
     startColumn: @Composable () -> Unit,
     endColumn: @Composable () -> Unit,
     chaptersGrid: @Composable () -> Unit,
@@ -61,7 +63,7 @@ internal fun BookDetailsTabletopLayout(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(foldTop)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(topScrollState)
                 .padding(vertical = panePadding),
             horizontalArrangement = Arrangement.spacedBy(paneSpacing),
         ) {

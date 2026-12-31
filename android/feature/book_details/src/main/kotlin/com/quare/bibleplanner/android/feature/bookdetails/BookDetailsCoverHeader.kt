@@ -77,6 +77,7 @@ private val foldedCheckPadding = 3.dp
 internal fun BookDetailsCoverHeader(
     state: BookDetailsUiState.Success,
     cover: BookPageCover,
+    isFinalePlaying: Boolean,
     scrollState: BookCoverScrollState,
     statusBarHeight: Dp,
     isEdgeToEdge: Boolean,
@@ -117,6 +118,7 @@ internal fun BookDetailsCoverHeader(
         }
         BookPageCoverImage(
             cover = cover,
+            isFinalePlaying = isFinalePlaying,
             isPaused = scrollState.isFolded,
             getCheckSize = {
                 lerp(
@@ -132,6 +134,7 @@ internal fun BookDetailsCoverHeader(
                     fraction = scrollState.fold,
                 )
             },
+            onFinaleEnd = { onEvent(BookDetailsUiEvent.OnFinaleEnd) },
             modifier = Modifier
                 .coverBounds(scrollState)
                 .sharedCoverBoundsOf(

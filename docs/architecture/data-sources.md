@@ -176,6 +176,11 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
   book's page. There it plays in place (`BookDetailsUiState.Success.isFinalePlaying`), only with the page on top.
 - An app that doesn't draw the finale says so in its `platformCoversModule`: `BookFinaleSupport(isDrawn = false)`. Then
   nothing opens the route and nothing waits. Turn it on in the pull request that draws the sheet and the page's finale.
+- On Android the sheet is `android/feature/book_finale`. On the book's page `rememberIsFinaleStarted` holds the finale until
+  the cover is open at the top of the page, since one that started can't be resumed. `toCoverSegment` is the one rule of
+  what a book's cover plays, and `replayFinaleOnClick` the tap that plays it again, which only exists once it was seen.
+  Someone who stops the page on its way to the top and leaves without going back there leaves the finale, which then
+  counts as seen, as leaving in the middle does.
 - The app's start (`RefreshCovers`) brings the index and the 66 upright covers, and looks for a new version once a day.
   The series' covers and a book's wide one come when something first observes them. Offline, or without an App Check
   token, there are no covers and no error: the next one observed tries again, a minute later at the soonest.

@@ -172,6 +172,26 @@ internal class CoverImageTest {
     }
 
     @Test
+    fun `GIVEN a cover that opens with its last chapter read WHEN showing it THEN the color rises from before it`() {
+        // Given
+        compose.mainClock.autoAdvance = false
+        showCover(
+            share = 1f,
+            isMoving = true,
+            initialShare = 0f,
+        )
+
+        // When
+        compose.mainClock.advanceTimeBy(1_100)
+
+        // Then
+        assertColors(
+            top = grey,
+            bottom = red,
+        )
+    }
+
+    @Test
     fun `GIVEN the last chapter read WHEN the finale plays THEN the loop runs to its end first`() {
         // Given
         compose.mainClock.autoAdvance = false
@@ -341,6 +361,7 @@ internal class CoverImageTest {
         isMoving: Boolean = false,
         segment: CoverSegment = CoverSegment.LOOP,
         compositions: CoverCompositions = createSampleCompositions(),
+        initialShare: Float = share,
     ) {
         readShare = share
         this.segment = segment
@@ -351,6 +372,7 @@ internal class CoverImageTest {
                 segment = this.segment,
                 isMoving = isMoving,
                 isPaused = isPaused,
+                initialReadShare = initialShare,
                 modifier = Modifier.size(
                     width = 200.dp,
                     height = 300.dp,
