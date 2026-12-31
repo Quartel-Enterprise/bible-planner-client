@@ -11,7 +11,9 @@ internal class QuotationMarksTest {
             "“Let us make man in our image.”",
             "«Let us make man in our image.»",
             "\"Let us make man in our image.\"",
+            "‘Let us make man in our image.’",
             " “Let us make man in our image.” ",
+            "“Let us make man in our image”.",
         )
 
         // When
@@ -29,6 +31,7 @@ internal class QuotationMarksTest {
             "God said, “Let there be light.”",
             "“Where are you?” he asked. “I heard you.”",
             "\"Yes\", he said, \"no\"",
+            "‘God’s image’",
             "“Unclosed",
             "“",
             "",

@@ -36,6 +36,13 @@ struct EpisodeStageView: View {
             picture
                 .clipped()
                 .ignoresSafeArea(edges: isFullScreen ? .all : [])
+            overlays
+        }
+    }
+
+    /// Animated apart from the picture, whose scenes fade at their own pace.
+    private var overlays: some View {
+        ZStack {
             if isShowingElements, EpisodeStageScale.hasLargeStage {
                 // The words lie on whatever the picture has there, so it steps back while they show.
                 EpisodeStageColors.wordsScrim
