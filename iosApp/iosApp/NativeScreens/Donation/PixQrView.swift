@@ -50,7 +50,8 @@ struct PixQrView: View {
             .inlineNavigationTitle()
             .toolbar {
                 #if os(macOS)
-                // Before the X, which keeps the corner every sheet of the Mac closes from.
+                // Before the X, which keeps the corner every sheet of the Mac closes from. In .primaryAction or
+                // .automatic it goes after it; here no button takes Escape, which reaches the sheet's controller.
                 ToolbarItem(placement: .cancellationAction) {
                     shareButton(label: strings.text("share"))
                 }
