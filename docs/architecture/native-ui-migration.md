@@ -1567,7 +1567,9 @@ alone. Never call Lottie's `play` from the main thread: it sets the keyframes of
 is swapping one prepared layer for the next. Handing a layer over still takes the main thread about a frame, so a scroll view with
 covers takes `scrollsCovers()`: the covers it brings start to move when it stops. A series' cover (`EpisodeSeriesTile`)
 has no still: it is clear over the series' picture, which is the same drawing, until its player is ready, and the view isn't there
-at all while the covers can't move, so nothing is downloaded for it. A new shape goes in the art's
+at all while the covers can't move, so nothing is downloaded for it. On the Mac a `List` tells SwiftUI that every
+row it builds is visible, those below the window too, and never says that it scrolls, so there `CoverCanvas` looks at its
+`visibleRect` itself. A new shape goes in the art's
 contract (`docs/cover-format.md` in bible-planner-media) and in `CoverKind`.
 
 The top of a book's page (`BookDetails/BookCover*.swift`) is the wide cover, while the book has one: `BookDetailsView` decides

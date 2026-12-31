@@ -59,6 +59,11 @@ final class CoverCanvas: PlatformView {
     private var hasFinaleEnded = false
     private var backgroundObservers: [any NSObjectProtocol] = []
     private var isInBackground = false
+    #if os(macOS)
+    private var scrollObservers: [any NSObjectProtocol] = []
+    /// As of the last `refresh`.
+    private var isInScrollArea = true
+    #endif
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -85,6 +90,9 @@ final class CoverCanvas: PlatformView {
 
     deinit {
         backgroundObservers.forEach(NotificationCenter.default.removeObserver)
+        #if os(macOS)
+        scrollObservers.forEach(NotificationCenter.default.removeObserver)
+        #endif
         artWatch?.cancel()
     }
 
@@ -135,6 +143,44 @@ final class CoverCanvas: PlatformView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        followScrollArea()
+        refresh()
+    }
+
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
+        refresh()
+    }
+
+    /// A List of the Mac builds rows below the window and tells SwiftUI that all of them are visible.
+    private var isInScrollAreaNow: Bool {
+        enclosingScrollView == nil || !visibleRect.isEmpty
+    }
+
+    /// The rows also move when the window grows or the rows above them change, with no scroll.
+    private func followScrollArea() {
+        let center = NotificationCenter.default
+        scrollObservers.forEach(center.removeObserver)
+        scrollObservers = []
+        guard window != nil, let clipView = enclosingScrollView?.contentView else { return }
+        clipView.postsBoundsChangedNotifications = true
+        clipView.postsFrameChangedNotifications = true
+        clipView.documentView?.postsFrameChangedNotifications = true
+        let changes: [(Notification.Name, NSView?)] = [
+            (NSView.boundsDidChangeNotification, clipView),
+            (NSView.frameDidChangeNotification, clipView),
+            (NSView.frameDidChangeNotification, clipView.documentView),
+        ]
+        scrollObservers = changes.compactMap { name, view in
+            guard let view else { return nil }
+            return center.addObserver(forName: name, object: view, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refreshInScrollArea() }
+            }
+        }
+    }
+
+    private func refreshInScrollArea() {
+        guard isInScrollAreaNow != isInScrollArea else { return }
         refresh()
     }
 
@@ -162,6 +208,9 @@ final class CoverCanvas: PlatformView {
         guard let content, content.isMoving, content.isShown, window != nil, !isInBackground, !bounds.isEmpty else {
             return nil
         }
+        #if os(macOS)
+        guard isInScrollArea else { return nil }
+        #endif
         // Paused before it ever played, it stays on its still.
         guard !isPaused || segment != nil else { return nil }
         // A book not started is grey and still.
@@ -208,6 +257,9 @@ final class CoverCanvas: PlatformView {
             art = nil
             return
         }
+        #if os(macOS)
+        isInScrollArea = isInScrollAreaNow
+        #endif
         refreshStill()
         let playback = wantedPlayback
         refreshShare()
