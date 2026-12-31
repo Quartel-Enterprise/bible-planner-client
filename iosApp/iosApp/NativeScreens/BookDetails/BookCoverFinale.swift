@@ -32,10 +32,10 @@ extension View {
         isPlaying: Bool,
         share: Double?,
         isCoverOpen: Bool,
-        position: Binding<ScrollPosition>
+        scrollToTop: @escaping () -> Void
     ) -> some View {
         modifier(
-            StartsFinale(start: start, isPlaying: isPlaying, share: share, isCoverOpen: isCoverOpen, position: position)
+            StartsFinale(start: start, isPlaying: isPlaying, share: share, isCoverOpen: isCoverOpen, scrollToTop: scrollToTop)
         )
     }
 
@@ -50,7 +50,7 @@ private struct StartsFinale: ViewModifier {
     let isPlaying: Bool
     let share: Double?
     let isCoverOpen: Bool
-    @Binding var position: ScrollPosition
+    let scrollToTop: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -65,7 +65,8 @@ private struct StartsFinale: ViewModifier {
                     start.isStarted = false
                     return
                 }
-                withAnimation(reduceMotion ? nil : .default) { position.scrollTo(edge: .top) }
+                guard !isCoverOpen else { return }
+                withAnimation(reduceMotion ? nil : .default) { scrollToTop() }
             }
             .onChange(of: isPlaying && isCoverOpen, initial: true) { _, canStart in
                 if canStart { start.isStarted = true }

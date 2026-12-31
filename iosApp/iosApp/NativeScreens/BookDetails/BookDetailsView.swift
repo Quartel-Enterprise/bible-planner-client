@@ -293,6 +293,16 @@ private struct BookDetailsList: View {
 
     private static let collapsedSynopsisLines = 4
     private static let cardSpacing: CGFloat = 28
+    private static let topRow = "top"
+    /// iOS cuts a row at the rounded corners of the card its section would have, and the cover's last row has text or a bar there.
+    private static var roundedRowRoom: CGFloat {
+        #if os(iOS)
+        20
+        #else
+        0
+        #endif
+    }
+
     private static let columnMargin: CGFloat = 16
 
     @State private var isSynopsisTruncated = false
@@ -300,7 +310,6 @@ private struct BookDetailsList: View {
     @State private var cardPlace: BookCoverCardPlace?
     /// Holds back the covers' players while the page scrolls, the one over the list too.
     @State private var playersScroll = CoverScroll()
-    @State private var listPosition = ScrollPosition(edge: .top)
     @State private var finaleStart = BookCoverFinaleStart()
     /// The margin a list keeps over its first row, which each system sets on its own.
     @State private var rowOffset: CGFloat = 0
@@ -310,90 +319,94 @@ private struct BookDetailsList: View {
     }
 
     var body: some View {
-        // Why: a real container, not a Group, which hands its modifiers to each branch: the alert would then belong to
-        // the list that turning an iPhone removes, and come back on the other one with a confirm button that does
-        // nothing.
-        ZStack {
-            if isShort {
-                HStack(spacing: 0) {
-                    List {
-                        if let playingPicture {
-                            shortCoverSection(playingPicture)
+        ScrollViewReader { proxy in
+            // Why: a real container, not a Group, which hands its modifiers to each branch: the alert would then belong to
+            // the list that turning an iPhone removes, and come back on the other one with a confirm button that does
+            // nothing.
+            ZStack {
+                if isShort {
+                    HStack(spacing: 0) {
+                        List {
+                            topRows {
+                                if let playingPicture {
+                                    shortCoverSection(playingPicture)
+                                }
+                                progressSection
+                            }
+                            synopsisSection
+                            episodes
                         }
-                        progressSection
+                        .scrollsCovers()
+                        .reportsScroll(to: coverScroll)
+                        List {
+                            chaptersSection
+                        }
+                    }
+                    .compactListSections(true)
+                } else {
+                    List {
+                        topRows {
+                            if picture != nil {
+                                coverRow
+                            } else {
+                                progressSection
+                            }
+                        }
                         synopsisSection
                         episodes
-                    }
-                    .scrollPosition($listPosition)
-                    .scrollsCovers()
-                    .reportsScroll(to: coverScroll)
-                    List {
                         chaptersSection
                     }
+                    .scrollsCovers(playersScroll)
+                    .foldsCover(coverScroll, isEnabled: picture != nil, drawsBar: coverBar != .window)
                 }
-                .compactListSections(true)
-            } else {
-                List {
-                    if picture != nil {
-                        coverRow
-                    } else {
-                        progressSection
-                    }
-                    synopsisSection
-                    episodes
-                    chaptersSection
+            }
+            .groupedList()
+            // Not where the two columns already share the width.
+            .readableColumn(maxWidth: bookDetailsMaxWidth, isEnabled: !isShort)
+            .onGeometryChange(for: BookCoverPage.self) { proxy in
+                BookCoverPage(proxy)
+            } action: { page in
+                self.page = page
+            }
+            .overlay {
+                if let playingPicture, !isShort {
+                    BookCoverHeader(
+                        picture: playingPicture,
+                        bookName: strings.bookName,
+                        readCount: strings.coverReadCount(read: state.readChaptersCount, total: state.totalChaptersCount),
+                        scroll: coverScroll
+                    )
+                    .environment(\.coverScroll, playersScroll)
+                    .ignoresSafeArea(edges: .top)
                 }
-                .scrollPosition($listPosition)
-                .scrollsCovers(playersScroll)
-                .foldsCover(coverScroll, isEnabled: picture != nil, drawsBar: coverBar != .window)
             }
-        }
-        .groupedList()
-        // Not where the two columns already share the width.
-        .readableColumn(maxWidth: bookDetailsMaxWidth, isEnabled: !isShort)
-        .onGeometryChange(for: BookCoverPage.self) { proxy in
-            BookCoverPage(proxy)
-        } action: { page in
-            self.page = page
-        }
-        .overlay {
-            if let playingPicture, !isShort {
-                BookCoverHeader(
-                    picture: playingPicture,
-                    bookName: strings.bookName,
-                    readCount: strings.coverReadCount(read: state.readChaptersCount, total: state.totalChaptersCount),
-                    scroll: coverScroll
-                )
-                .environment(\.coverScroll, playersScroll)
-                .ignoresSafeArea(edges: .top)
+            .onChange(of: isWide) { _, isWide in
+                if !isWide { cardPlace = nil }
             }
-        }
-        .onChange(of: isWide) { _, isWide in
-            if !isWide { cardPlace = nil }
-        }
-        // Turned back upright, the page is a new list, at its top.
-        .onChange(of: isShort) { coverScroll.update(scrolled: 0) }
-        .onChange(of: geometry, initial: true) { _, geometry in
-            coverScroll.update(geometry: geometry)
-        }
-        .startsFinale(
-            $finaleStart,
-            isPlaying: state.isFinalePlaying,
-            share: (state.cover?.readShare).map(Double.init),
-            isCoverOpen: picture != nil && coverScroll.isAtTop && !coverScroll.isFolded,
-            position: $listPosition
-        )
-        .alert(strings.text("unmark_all_title"), isPresented: unmarkAllAlertBinding) {
-            Button(strings.text("cancel"), role: .cancel) {
-                onEvent(BookDetailsUiEventOnUnmarkAllDismiss.shared)
+            // Turned back upright, the page is a new list, at its top.
+            .onChange(of: isShort) { coverScroll.update(scrolled: 0) }
+            .onChange(of: geometry, initial: true) { _, geometry in
+                coverScroll.update(geometry: geometry)
             }
-            Button(strings.text("unmark_all_confirm"), role: .destructive) {
-                onEvent(BookDetailsUiEventOnUnmarkAllConfirm.shared)
+            .startsFinale(
+                $finaleStart,
+                isPlaying: state.isFinalePlaying,
+                share: (state.cover?.readShare).map(Double.init),
+                isCoverOpen: picture != nil && coverScroll.isNearTop && !coverScroll.isFolded,
+                scrollToTop: { proxy.scrollTo(Self.topRow, anchor: .top) }
+            )
+            .alert(strings.text("unmark_all_title"), isPresented: unmarkAllAlertBinding) {
+                Button(strings.text("cancel"), role: .cancel) {
+                    onEvent(BookDetailsUiEventOnUnmarkAllDismiss.shared)
+                }
+                Button(strings.text("unmark_all_confirm"), role: .destructive) {
+                    onEvent(BookDetailsUiEventOnUnmarkAllConfirm.shared)
+                }
+            } message: {
+                Text(strings.unmarkAllMessage(chapters: state.totalChaptersCount))
             }
-        } message: {
-            Text(strings.unmarkAllMessage(chapters: state.totalChaptersCount))
+            .animation(.default, value: state.isSynopsisExpanded)
         }
-        .animation(.default, value: state.isSynopsisExpanded)
     }
 
     /// The shared state says when to ask, and each button answers it: nothing is read from the alert closing, since
@@ -401,6 +414,11 @@ private struct BookDetailsList: View {
     /// count as a dismissal too. Escape and the Mac's cancel key run the Cancel button.
     private var unmarkAllAlertBinding: Binding<Bool> {
         Binding(get: { state.isConfirmingUnmarkAll }, set: { _ in })
+    }
+
+    /// The rows the page goes back to. In a `ForEach` since a Mac's list only scrolls to the id one gives.
+    private func topRows(@ViewBuilder rows: @escaping () -> some View) -> some View {
+        ForEach([Self.topRow], id: \.self) { _ in rows() }
     }
 
     // MARK: Cover
@@ -480,6 +498,7 @@ private struct BookDetailsList: View {
             if strings.showsCoverPassages(state.coverPassages.map(\.reference)) {
                 coverPassages
                     .padding(.top, 8)
+                    .padding(.bottom, Self.roundedRowRoom)
                     .coverRow()
             }
         } else {
@@ -499,6 +518,7 @@ private struct BookDetailsList: View {
                 }
                 coverProgress
                     .padding(.top, 2)
+                    .padding(.bottom, Self.roundedRowRoom)
             }
             .coverRow()
         }
@@ -538,6 +558,7 @@ private struct BookDetailsList: View {
                     .replaysFinale(replay, label: strings.text("replay_finale"))
                 coverPassages
             }
+            .padding(.bottom, Self.roundedRowRoom)
             .coverRow()
         }
     }

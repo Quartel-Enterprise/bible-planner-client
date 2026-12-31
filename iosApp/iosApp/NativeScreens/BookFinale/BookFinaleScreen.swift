@@ -38,7 +38,7 @@ private extension UISheetPresentationController.Detent {
     /// As tall as the cover, its lines and the button, which half of a phone would cut.
     static var bookFinale: UISheetPresentationController.Detent {
         .custom { context in
-            context.containerTraitCollection.verticalSizeClass == .compact ? nil : min(context.maximumDetentValue, 500)
+            context.containerTraitCollection.verticalSizeClass == .compact ? nil : min(context.maximumDetentValue, 440)
         }
     }
 }

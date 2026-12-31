@@ -277,6 +277,7 @@ final class CoverCanvas: PlatformView {
         stillFingerprint = still.fingerprint
         greyLayer.still = still.grey
         coloredLayer.still = still.colored
+        refreshShare()
         endStillFinale()
     }
 
@@ -295,6 +296,8 @@ final class CoverCanvas: PlatformView {
         guard let previous = drawnShare, share != previous else { return }
         // Off screen it waits, so a chapter read on another page raises the color on the way back.
         guard content.isShown || !content.isMoving else { return }
+        // Nothing drawn yet: a cover that opens on its finale would raise the color before anyone sees it.
+        guard !content.isMoving || coloredLayer.still != nil || coloredLayer.player != nil else { return }
         drawnShare = share
         greyDrop?.cancel()
         greyDrop = nil
@@ -406,6 +409,7 @@ final class CoverCanvas: PlatformView {
             if let grey, needsGrey { greyLayer.show(grey, segment: .loop, startFrame: startFrame) }
             coloredLayer.show(colored, segment: .loop, startFrame: startFrame)
         }
+        refreshShare()
     }
 
     private func startFinished(_ art: CoverArt) async {
