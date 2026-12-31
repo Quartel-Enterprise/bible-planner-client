@@ -15,9 +15,8 @@ composeCompiler {
 }
 
 // Why: the store captures' seed (docs/store-listing-screenshots.md) is compiled only into the framework of an Xcode
-// Debug build, the JS library scripts/readme-hero builds and the debug APK the store video records
-// (docs/store-video.md), which pass this; every other build, a release's and the deployed site's included, gets its
-// no-op twin.
+// Debug build and the debug APK the store video records (docs/store-video.md), which pass this; every other build, a
+// release's included, gets its no-op twin. The web's and the Windows app's bridges compile the same seed themselves.
 val includesStoreScreenshots = providers.gradleProperty("bibleplanner.storeScreenshots").orNull == "true"
 
 // The platform's seed (<platform>StoreScreenshots) with the flag, or its twin without.
@@ -129,14 +128,9 @@ kotlin {
 
     jvm()
 
-    // Why: the React web app imports the ViewModels from this library, see docs/architecture/native-ui-migration.md.
+    // Why: :webBridge, the library the React web app imports, starts this module's Koin graph (webMain).
     js {
-        outputModuleName = "shared"
         browser()
-        // Why: ES modules give the React app plain named exports and keep import.meta.url (the Room worker).
-        useEsModules()
-        binaries.library()
-        generateTypeScriptDefinitions()
     }
 
     sourceSets {
@@ -178,8 +172,7 @@ kotlin {
             }
         }
 
-        // Why: the iOS and the macOS app start the store captures' seed, and the React app's library starts it for the
-        // README's image; see docs/store-listing-screenshots.md.
+        // Why: the iOS and the macOS app start the store captures' seed; see docs/store-listing-screenshots.md.
         appleMain {
             kotlin.srcDir(getStoreScreenshotsSourceDir("apple"))
             if (includesStoreScreenshots) {
@@ -191,14 +184,6 @@ kotlin {
                     implementation(projects.core.provider.dataStore)
                     addStoreScreenshotsSeedDependencies()
                 }
-            }
-        }
-        jsMain {
-            kotlin.srcDir(getStoreScreenshotsSourceDir("js"))
-            if (includesStoreScreenshots) {
-                kotlin.srcDir("src/storeScreenshots/kotlin")
-                kotlin.srcDir("src/storeScreenshotsReading/kotlin")
-                dependencies { addStoreScreenshotsSeedDependencies() }
             }
         }
 
@@ -234,49 +219,6 @@ kotlin {
             api(projects.core.devSignIn)
             // Why: the SwiftUI crop screen reads the picked photo's size and the cropper's cover scale (NativeCropPhoto).
             implementation(projects.core.image)
-        }
-
-        // Why: the bridge package exports the presenters React uses, see docs/architecture/native-ui-migration.md.
-        jsMain {
-            languageSettings.optIn("kotlin.js.ExperimentalJsExport")
-            dependencies {
-                // Why: the delete notes dialog the React day opens.
-                implementation(projects.feature.deleteNotes)
-                // Why: the reader's header keeps its Bible version abbreviation in a Loadable, which ReadJsMapping unwraps.
-                implementation(libs.quare.loadable)
-                // Why: the Profile tab and the contact support sheet it opens.
-                implementation(projects.feature.profile)
-                implementation(projects.feature.contactSupport)
-                // Why: the signed in user the contact support state carries.
-                implementation(projects.core.user)
-                // Why: the release notes' relative dates, and the study suggestion's settings, also a Loadable (above).
-                implementation(projects.core.date)
-                // Why: the annotations route the Profile tab opens.
-                implementation(projects.feature.verse.annotations)
-                // Why: the verse note editor the reader and the annotations open.
-                implementation(projects.feature.verse.addNote)
-                // Why: the delete Bible version confirmation the React Bible version sheet opens.
-                implementation(projects.feature.deleteVersion)
-                // Why: the chapter and day study routes.
-                implementation(projects.feature.chapterStudy)
-                implementation(projects.feature.dayStudy)
-                implementation(projects.core.chapterStudy)
-                implementation(projects.core.dayStudy)
-                // Why: the AI chat route.
-                implementation(projects.feature.chat)
-                // Why: the login warning and the login sync nudge.
-                implementation(projects.feature.loginWarning)
-                implementation(projects.feature.loginSyncNudge)
-                // Why: the back stack a web sign-in saves before the page leaves for the provider (SignInReturnStack).
-                implementation(libs.kotlinx.serialization.json)
-                // Why: the account details and edit profile routes.
-                implementation(projects.feature.accountDetails)
-                implementation(projects.feature.editProfile)
-                // Why: the connect watch route.
-                implementation(projects.feature.connectWatch)
-                // Why: the browser's photo reader and cropper the crop route uses on JS (image/BrowserPhotos.kt).
-                implementation(projects.core.image)
-            }
         }
 
         jvmMain.dependencies {

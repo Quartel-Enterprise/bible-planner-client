@@ -70,7 +70,7 @@ Keep each comment true after the bump, and drop a workaround whose reason the bu
 - A library built with a newer **Kotlin** than the catalog's pulls that Kotlin's `kotlin-stdlib`,
   which the older compiler can't read: the JS build fails with "Missing stdlib class" (Coil 3.7.0
   needed Kotlin 2.5). When Kotlin stays behind, keep such a library on its old release too, and
-  check with `./gradlew :shared:dependencyInsight --configuration jsCompileClasspath --dependency
+  check with `./gradlew :webBridge:dependencyInsight --configuration jsCompileClasspath --dependency
   org.jetbrains.kotlin:kotlin-stdlib` that the stdlib matches `kotlin`.
 - **`androidx-lifecycle`** points only at Google's `androidx.lifecycle` artifacts, which publish every target the
   app builds. Don't move an entry back to JetBrains' `org.jetbrains.androidx.lifecycle`: it ships later, so a
@@ -109,7 +109,7 @@ Keep each comment true after the bump, and drop a workaround whose reason the bu
   4.17, which pins the vulnerable `~1.9.0`. Drop it when `firebase` moves to 13.5 or newer, whose
   Firestore asks for it itself; Firebase 13 needs Node 24, newer than the CI's `node-version`.
 - **`bibleplanner-shared`** in `web/package.json` is a `file:` dependency on the JS library
-  `:shared` builds: never bumped.
+  `:webBridge` builds: never bumped.
 - **GoogleSignIn** on Apple is pinned `exact` in `project.pbxproj` and in
   `iosApp/exportedNativeBridge/Package.swift`, a local Swift package checked into the repository and
   edited by hand: keep both on the same version, and its `platforms` at or above GoogleSignIn's
@@ -172,7 +172,7 @@ only because no workflow here checks out a fork's pull request code on those tri
 
 - The catalog: edit the `[versions]` lines; keep their comments true.
 - The web: edit `web/package.json` keeping each entry's range style (`^`, `~`, exact), then
-  `npm --prefix web install` to rewrite `package-lock.json` (it needs the JS library of `:shared`
+  `npm --prefix web install` to rewrite `package-lock.json` (it needs the JS library of `:webBridge`
   built first: `npm --prefix web run shared`).
 - The Room worker: edit `core/provider/room/web-worker/package.json`; the local Kotlin lock follows in
   step 5.
@@ -193,7 +193,7 @@ source sets (`compileCommonMainKotlinMetadata`), which CI never runs and which a
 ./scripts/heavy-check.sh ./gradlew jvmTest :koverVerifyCi :verifyNewFilesCoverage -Pcoverage.baseRef=origin/main \
   :androidApp:assembleRelease :androidApp:testDebugUnitTest nativeAndroidUnitTests \
   assertModuleGraph --continue
-./scripts/heavy-check.sh ./gradlew :shared:jsBrowserProductionLibraryDistribution
+./scripts/heavy-check.sh ./gradlew :webBridge:jsBrowserProductionLibraryDistribution
 npm --prefix web install && npm --prefix web run build && npm --prefix web run lint && npm --prefix web test
 ./scripts/heavy-check.sh xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp \
   -configuration Debug -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \

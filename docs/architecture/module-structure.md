@@ -9,6 +9,7 @@ androidApp/          # Android application module
 wearApp/             # Wear OS application module, on core/ alone (see wear-app.md)
 watchShared/         # Kotlin framework of the Apple Watch app, on core/ alone (see watchos-app.md)
 windows/             # The Windows app in C#, and bridge/, the JVM process it runs the shared code in (see windows-app.md)
+webBridge/           # The JS library the React app in web/ imports: the presenters that hand the shared ViewModels to TypeScript, on top of shared/ (see native-ui-migration.md)
 iosApp/              # iOS, native macOS and Apple Watch apps (Xcode project); macosApp/ holds the Mac-only Swift files, watchApp/ and watchWidgets/ the watch's
 android/             # Native Android UI on Material 3 Expressive (see native-ui-migration.md, step 2)
 ├── designsystem/    # ExpressiveTheme, the components the native screens share, and their Compose helpers (ActionCollector, TransitionScopes, the root's locals, the sheet's close guard), the highlight colors and the color picker, AppTheme with the app's color schemes, and the reader and share card fonts in res/font
@@ -49,7 +50,8 @@ feature/
 - A feature never depends on another feature. `assertModuleGraph` fails the build on the first
   `:feature:* -> :feature:*` edge in a production source set; tests may still depend on a feature
   (the Day store screenshots draw the real study card).
-- Only the composition root, `:core:provider:koin` (and the apps' `:shared` and `:androidApp`), depends on features.
+- Only the composition root, `:core:provider:koin` (and the apps' `:shared` and `:androidApp`, and the web's and the
+  Windows app's bridges, `:webBridge` and `:windows:bridge`), depends on features.
 - The React web app keeps the same rule between the folders of `web/src/features`, which only `web/src/app` and
   `main.tsx` import, tests included: its `local/layers` ESLint rule fails `npm run lint` on a feature that imports
   another one. See [The React web app](native-ui-migration.md#the-react-web-app).
