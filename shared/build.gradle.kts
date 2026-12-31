@@ -1,4 +1,6 @@
+import com.bibleplanner.buildlogic.StoreScreenshotsSeedPart
 import com.bibleplanner.buildlogic.configureKotlinJvmTarget
+import com.bibleplanner.buildlogic.configureStoreScreenshotsSeed
 import com.bibleplanner.buildlogic.getAndroidSdkVersions
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
@@ -12,18 +14,6 @@ plugins {
 // Why: MainActivity draws the native Android root with Jetpack Compose; every other target here has no composable.
 composeCompiler {
     targetKotlinPlatforms.set(setOf(KotlinPlatformType.androidJvm))
-}
-
-// Why: the store captures' seed (docs/store-listing-screenshots.md) is compiled only into the framework of an Xcode
-// Debug build and the debug APK the store video records (docs/store-video.md), which pass this; every other build, a
-// release's included, gets its no-op twin. The web's and the Windows app's bridges compile the same seed themselves.
-val includesStoreScreenshots = providers.gradleProperty("bibleplanner.storeScreenshots").orNull == "true"
-
-// The platform's seed (<platform>StoreScreenshots) with the flag, or its twin without.
-fun getStoreScreenshotsSourceDir(platform: String): String = if (includesStoreScreenshots) {
-    "src/${platform}StoreScreenshots/kotlin"
-} else {
-    "src/${platform}StoreScreenshotsOff/kotlin"
 }
 
 kotlin {
@@ -156,36 +146,29 @@ kotlin {
             implementation(libs.androidx.sqlite.framework)
         }
 
-        androidMain {
-            kotlin.srcDir(getStoreScreenshotsSourceDir("android"))
-            if (includesStoreScreenshots) {
-                kotlin.srcDir("src/storeScreenshots/kotlin")
-                kotlin.srcDir("src/storeScreenshotsReading/kotlin")
-                dependencies {
-                    // Why: the seed runs on a DataStore of its own, and writes studies, chats and episodes.
-                    implementation(projects.core.provider.dataStore)
-                    implementation(projects.core.chapterStudy)
-                    implementation(projects.core.dayStudy)
-                    implementation(projects.core.date)
-                    addStoreScreenshotsSeedDependencies()
-                }
-            }
+        // Why: the debug APK the store video records starts on the store captures' seed; see docs/store-video.md.
+        configureStoreScreenshotsSeed(
+            sourceSet = androidMain,
+            ownFolder = "androidStoreScreenshots",
+            parts = listOf(
+                StoreScreenshotsSeedPart.SAMPLE,
+                StoreScreenshotsSeedPart.READING,
+            ),
+        ) {
+            // Why: the seed runs on a DataStore of its own (StoreVideo).
+            implementation(projects.core.provider.dataStore)
         }
 
         // Why: the iOS and the macOS app start the store captures' seed; see docs/store-listing-screenshots.md.
-        appleMain {
-            kotlin.srcDir(getStoreScreenshotsSourceDir("apple"))
-            if (includesStoreScreenshots) {
-                kotlin.srcDir("src/storeScreenshots/kotlin")
-                kotlin.srcDir("src/storeScreenshotsReading/kotlin")
-                kotlin.srcDir("src/appleStoreScreenshotsStorage/kotlin")
-                dependencies {
-                    // Why: the seed runs on a DataStore of its own.
-                    implementation(projects.core.provider.dataStore)
-                    addStoreScreenshotsSeedDependencies()
-                }
-            }
-        }
+        configureStoreScreenshotsSeed(
+            sourceSet = appleMain,
+            ownFolder = "appleStoreScreenshots",
+            parts = listOf(
+                StoreScreenshotsSeedPart.SAMPLE,
+                StoreScreenshotsSeedPart.READING,
+                StoreScreenshotsSeedPart.APPLE_STORAGE,
+            ),
+        )
 
         appleMain.dependencies {
             implementation(libs.androidx.sqlite.bundled)
@@ -318,15 +301,3 @@ kotlin {
 }
 
 configureKotlinJvmTarget()
-
-/*
- * Why: the seed runs signed out, on a Supabase session kept in memory, against a fake Supabase that serves the reader's
- * verses and the study (StoreScreenshotsServer), as the end-to-end tests' does.
- */
-fun org.jetbrains.kotlin.gradle.plugin.KotlinDependencyHandler.addStoreScreenshotsSeedDependencies() {
-    implementation(project.dependencies.platform(libs.supabase.bom))
-    implementation(libs.supabase.auth)
-    implementation(libs.ktor.client.mock)
-    implementation(libs.kotlinx.serialization.json)
-    implementation(projects.core.provider.supabase.testing)
-}

@@ -524,6 +524,26 @@ Room and DataStore folder) stay in `shared/src/appleStoreScreenshots`. The plan 
 `shared/src/storeScreenshotsReading` and the Apple devices' storage in `shared/src/appleStoreScreenshotsStorage`:
 `:watchShared` compiles both too, and `:windows:bridge` the first one, under the same flag.
 
+One function of `build-logic` wires the flag's side of it, `configureStoreScreenshotsSeed` (`StoreScreenshotsSeed.kt`): it alone
+reads `bibleplanner.storeScreenshots`, and gives a source set the module's own folder of the seed with the flag
+(`androidStoreScreenshots`, `appleStoreScreenshots`, `watchosStoreScreenshots`, or `storeScreenshots` in a bridge) or
+the folder of the same name ending in `Off` without it. The folders more than one module compiles are the entries of
+`StoreScreenshotsSeedPart`, each with the dependencies its files need, so a module only names the ones it compiles:
+
+| Source set | Its own folder | The shared folders |
+| --- | --- | --- |
+| `:shared` `androidMain` | `androidStoreScreenshots` | `SAMPLE`, `READING` |
+| `:shared` `appleMain` | `appleStoreScreenshots` | `SAMPLE`, `READING`, `APPLE_STORAGE` |
+| `:watchShared` `watchosMain` | `watchosStoreScreenshots` | `READING`, `APPLE_STORAGE`, `WATCH_SCREENS` |
+| `:webBridge` `jsMain` | `storeScreenshots` | `SAMPLE`, `READING` |
+| `:windows:bridge` `main` | `storeScreenshots` | `SAMPLE`, `READING` |
+
+A library a shared folder starts to need goes into that entry, not into a build script, and a module that starts
+compiling the seed calls the function, with a twin folder for every other build. One folder has a second reader:
+`:wearApp`'s unit tests compile `WATCH_SCREENS`' folder (`core/watch/src/storeScreenshots`) for the
+[Wear OS captures](#wear-os-captures), always and by its path, since they are tests and take no flag. A library that
+folder starts to need goes into `wearApp/build.gradle.kts` too.
+
 ## How they reach the stores
 
 - **A production release started with `screenshots` on refreshes Play's listing.** It is off by default. `release.yml` calls the `store screenshots`

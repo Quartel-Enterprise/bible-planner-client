@@ -1,5 +1,7 @@
+import com.bibleplanner.buildlogic.StoreScreenshotsSeedPart
 import com.bibleplanner.buildlogic.configureCoverage
 import com.bibleplanner.buildlogic.configureKotlinJvmTarget
+import com.bibleplanner.buildlogic.configureStoreScreenshotsSeed
 import com.bibleplanner.buildlogic.loadAppCheckDebugToken
 import com.bibleplanner.buildlogic.loadDevSignInSecret
 import java.util.Properties
@@ -19,22 +21,14 @@ configureCoverage()
  * (scripts/readme-hero/capture-windows.ps1, scripts/store-screenshots/capture-windows.ps1). The seed is the other apps'
  * own files, so every image shows one reading.
  */
-val includesStoreScreenshots = providers.gradleProperty("bibleplanner.storeScreenshots").orNull == "true"
-
-kotlin.sourceSets.main {
-    if (includesStoreScreenshots) {
-        kotlin.srcDir("src/storeScreenshots/kotlin")
-        kotlin.srcDir("../../shared/src/storeScreenshots/kotlin")
-        kotlin.srcDir("../../shared/src/storeScreenshotsReading/kotlin")
-        dependencies {
-            implementation(projects.core.mobileApp)
-            implementation(projects.core.studyUnlock)
-            implementation(projects.core.provider.supabase.testing)
-        }
-    } else {
-        kotlin.srcDir("src/storeScreenshotsOff/kotlin")
-    }
-}
+configureStoreScreenshotsSeed(
+    sourceSet = kotlin.sourceSets.main,
+    ownFolder = "storeScreenshots",
+    parts = listOf(
+        StoreScreenshotsSeedPart.SAMPLE,
+        StoreScreenshotsSeedPart.READING,
+    ),
+)
 
 // Why: Windows' own player plays the audio, so the MP3 decoder of the JVM's, an LGPL library, never ships with the app.
 configurations.runtimeClasspath {

@@ -1,5 +1,7 @@
+import com.bibleplanner.buildlogic.StoreScreenshotsSeedPart
 import com.bibleplanner.buildlogic.addWatchosTargets
 import com.bibleplanner.buildlogic.configureKotlinJvmTarget
+import com.bibleplanner.buildlogic.configureStoreScreenshotsSeed
 import com.codingfeline.buildkonfig.compiler.FieldSpec
 import java.util.Properties
 
@@ -8,11 +10,6 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.buildkonfig)
 }
-
-// Why: the sample reading of the Apple Watch's App Store screenshots and the README's image
-// (docs/store-listing-screenshots.md#apple-watch-captures) is compiled only into the framework of an Xcode Debug build,
-// which passes this, as :shared's seed is.
-val includesStoreScreenshots = providers.gradleProperty("bibleplanner.storeScreenshots").orNull == "true"
 
 kotlin {
     addWatchosTargets().forEach { watchTarget ->
@@ -80,23 +77,23 @@ kotlin {
             implementation(libs.androidx.room.runtime)
         }
 
-        watchosMain {
-            if (includesStoreScreenshots) {
-                kotlin.srcDir("src/watchosStoreScreenshots/kotlin")
-                // Why: the plan, the days read and the storage are the other devices' own files, so the image shows one reading.
-                kotlin.srcDir("../shared/src/storeScreenshotsReading/kotlin")
-                kotlin.srcDir("../shared/src/appleStoreScreenshotsStorage/kotlin")
-                // Why: the other screens of the App Store's screenshots, as Google Play's show them on Wear OS.
-                kotlin.srcDir("../core/watch/src/storeScreenshots/kotlin")
-                dependencies {
-                    implementation(projects.core.provider.supabase.testing)
-                    implementation(libs.androidx.sqlite.bundled)
-                    implementation(libs.datastore)
-                    implementation(libs.datastore.preferences)
-                }
-            } else {
-                kotlin.srcDir("src/watchosStoreScreenshotsOff/kotlin")
-            }
+        /*
+         * Why: the sample reading of the Apple Watch's App Store screenshots and the README's image
+         * (docs/store-listing-screenshots.md#apple-watch-captures), which only the framework of an Xcode Debug build
+         * has, as :shared's seed. The plan, the days read and the storage are the other devices' own files, so the
+         * image shows one reading, and the other screens are the ones Google Play's show on Wear OS.
+         */
+        configureStoreScreenshotsSeed(
+            sourceSet = watchosMain,
+            ownFolder = "watchosStoreScreenshots",
+            parts = listOf(
+                StoreScreenshotsSeedPart.READING,
+                StoreScreenshotsSeedPart.APPLE_STORAGE,
+                StoreScreenshotsSeedPart.WATCH_SCREENS,
+            ),
+        ) {
+            // Why: the watch's own seed refuses every call with a mock engine, so it needs no network.
+            implementation(libs.ktor.client.mock)
         }
 
         jvmTest.dependencies {
