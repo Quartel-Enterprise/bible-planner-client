@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.android.designsystem.transition.sharedBoundsOf
@@ -106,48 +107,77 @@ internal fun BookDetailsProgressCard(
                         ),
                     )
                 }
-                Row(verticalAlignment = Alignment.Bottom) {
-                    AnimatedCountText(
-                        value = readPercentage,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                        ),
-                        modifier = Modifier.sharedBoundsOf(
-                            transitionScopes = transitionScopes,
-                            key = "percentage-$bookIdName",
-                        ),
-                    )
-                    Text(
-                        text = "%",
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.sharedBoundsOf(
-                            transitionScopes = transitionScopes,
-                            key = "percentage-symbol-$bookIdName",
-                        ),
-                    )
-                }
+                BookDetailsPercentageRow(
+                    readPercentage = readPercentage,
+                    bookIdName = bookIdName,
+                    transitionScopes = transitionScopes,
+                    numberStyle = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                    symbolStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                )
             }
             Spacer(modifier = Modifier.height(14.dp))
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(14.dp)
-                    .clip(CircleShape)
-                    .sharedBoundsOf(
-                        transitionScopes = transitionScopes,
-                        key = "progress-bar-$bookIdName",
-                    ),
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                strokeCap = StrokeCap.Round,
-                // Why: a negative gap makes the track run under the rounded indicator, as on the books list's bar.
-                gapSize = (-15).dp,
-                drawStopIndicator = {},
+            BookDetailsProgressBar(
+                progress = progress,
+                bookIdName = bookIdName,
+                transitionScopes = transitionScopes,
+                height = 14.dp,
             )
         }
     }
+}
+
+@Composable
+internal fun BookDetailsPercentageRow(
+    readPercentage: Int,
+    bookIdName: String,
+    transitionScopes: TransitionScopes?,
+    numberStyle: TextStyle,
+    symbolStyle: TextStyle,
+) {
+    Row(verticalAlignment = Alignment.Bottom) {
+        AnimatedCountText(
+            value = readPercentage,
+            style = numberStyle.copy(color = MaterialTheme.colorScheme.primary),
+            modifier = Modifier.sharedBoundsOf(
+                transitionScopes = transitionScopes,
+                key = "percentage-$bookIdName",
+            ),
+        )
+        Text(
+            text = "%",
+            style = symbolStyle,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.sharedBoundsOf(
+                transitionScopes = transitionScopes,
+                key = "percentage-symbol-$bookIdName",
+            ),
+        )
+    }
+}
+
+@Composable
+internal fun BookDetailsProgressBar(
+    progress: Float,
+    bookIdName: String,
+    transitionScopes: TransitionScopes?,
+    height: Dp,
+) {
+    LinearProgressIndicator(
+        progress = { progress },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(CircleShape)
+            .sharedBoundsOf(
+                transitionScopes = transitionScopes,
+                key = "progress-bar-$bookIdName",
+            ),
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        strokeCap = StrokeCap.Round,
+        // Why: a negative gap makes the track run under the rounded indicator, as on the books list's bar.
+        gapSize = (-15).dp,
+        drawStopIndicator = {},
+    )
 }
 
 @Composable

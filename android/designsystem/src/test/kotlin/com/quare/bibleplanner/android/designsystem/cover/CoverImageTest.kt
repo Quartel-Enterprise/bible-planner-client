@@ -42,6 +42,7 @@ internal class CoverImageTest {
     private val restoration = StateRestorationTester(compose)
     private var readShare by mutableStateOf(0f)
     private var segment by mutableStateOf(CoverSegment.LOOP)
+    private var isPaused by mutableStateOf(false)
     private var finaleEnds = 0
 
     @Test
@@ -276,6 +277,49 @@ internal class CoverImageTest {
     }
 
     @Test
+    fun `GIVEN a paused cover WHEN the finale comes THEN it plays all the same`() {
+        // Given
+        compose.mainClock.autoAdvance = false
+        isPaused = true
+        showCover(
+            share = 1f,
+            isMoving = true,
+        )
+
+        // When
+        segment = CoverSegment.FINALE
+        compose.mainClock.advanceTimeBy(6_500)
+
+        // Then
+        assertColors(
+            top = blue,
+            bottom = blue,
+        )
+        assertEquals(1, finaleEnds)
+    }
+
+    @Test
+    fun `GIVEN a paused cover WHEN its finale turns out to be seen THEN it rests with it`() {
+        // Given
+        compose.mainClock.autoAdvance = false
+        isPaused = true
+        showCover(
+            share = 1f,
+            isMoving = true,
+        )
+
+        // When
+        segment = CoverSegment.FINISHED
+        compose.mainClock.advanceTimeBy(100)
+
+        // Then
+        assertColors(
+            top = blue,
+            bottom = blue,
+        )
+    }
+
+    @Test
     fun `GIVEN the animations off WHEN the finale comes THEN its still shows and it counts as ended`() {
         // Given
         showCover(share = 1f)
@@ -306,6 +350,7 @@ internal class CoverImageTest {
                 readShare = readShare,
                 segment = this.segment,
                 isMoving = isMoving,
+                isPaused = isPaused,
                 modifier = Modifier.size(
                     width = 200.dp,
                     height = 300.dp,

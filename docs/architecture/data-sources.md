@@ -164,6 +164,10 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
 - Android draws a cover with `CoverImage` (`android/designsystem`), in any of the three shapes: it takes the files from
   `rememberCoverCompositions`, the share read and the `CoverSegment` to play, and does the coloring, the finale's order and
   the stills. `CoverCompositionStore` keeps the last covers parsed, so a list come back to doesn't blink.
+- At the top of Android's page of a book (`android/feature/book_details`), `BookCoverGeometry` has the measures,
+  `BookCoverScrollState` the scroll and the fold, and `BookDetailsCoverHeader` draws both over the list. The upright cover
+  of the list grows into it through `sharedCoverBoundsOf`. While `rememberBookPageCover` is null the page keeps its own bar
+  and its progress card.
 - **The finale** plays once, where the last chapter was marked. Whoever marks chapters wraps the mark in
   `BookFinales.findFinishedBy { }` and calls `presentLastOf(books, onOver)`, which opens `BookFinaleNavRoute` and runs
   `onOver` once it is closed, unless the person opened another screen meanwhile. So what a reading brings up comes one after the other: the finale, the day's sheet or banner, then the login
