@@ -13,6 +13,7 @@ internal sealed partial class CoverAnimationsSwitch(AppStrings strings, Func<obj
     public void Update(bool? isOn)
     {
         Visibility = Visible.With(isOn);
-        Update(isOn ?? false);
+        // Named, or it would be this same method, which also takes what isn't null.
+        base.Update(isOn ?? false);
     }
 }

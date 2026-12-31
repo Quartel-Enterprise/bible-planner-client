@@ -103,7 +103,7 @@ internal sealed partial class CoverChecks(string folder)
     private async Task CheckManyAsync()
     {
         const int count = 40;
-        // As the list of books has them. It takes its first cell out and puts it back, which hears that it left after it is back.
+        // In cells that are used again, as the list of books has them.
         var list = new ItemsRepeater
         {
             Width = 200,
