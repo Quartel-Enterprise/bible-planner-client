@@ -202,7 +202,8 @@ jobs:
         run: ./gradlew :watchShared:compileKotlinWatchosSimulatorArm64 :watchShared:compileKotlinWatchosArm64 :watchShared:compileKotlinWatchosDeviceArm64 :watchShared:compileSharedSourceSets
 
       # Gradle skips a target its host can't compile and still succeeds (kotlin.native.ignoreDisabledTargets), so
-      # this fails when a slice left no klib, or when the source sets the Apple targets share were left out.
+      # this fails when a slice left no klib, or when the host compiled no source set the Apple targets share. It looks
+      # at :core:utils alone, which has one of each kind: a host leaves them all out or none.
       - name: Check the three slices and the shared Apple source sets were compiled
         run: |
           for slice in watchosSimulatorArm64 watchosArm64 watchosDeviceArm64; do

@@ -208,7 +208,8 @@ plugins {
   `dependWatchosMainOn(...)` (`build-logic`) with the source sets the watch builds on.
 - `NSInteger` and `NSUInteger` are 32 bits on `watchosArm64` and 64 on every other Apple target. Shared Apple code converts
   them (`convert()`, `toLong()`) instead of assuming a width, and the declaration that names one opts in to `UnsafeNumber`:
-  see [Shared source sets](../code-quality.md#shared-source-sets), and run `./gradlew :<module>:compileSharedSourceSets`.
+  see [Shared source sets](../code-quality.md#shared-source-sets), and run
+  `./scripts/heavy-check.sh ./gradlew :<module>:compileSharedSourceSets`.
 
 ## The three slices
 

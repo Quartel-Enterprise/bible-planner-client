@@ -200,16 +200,18 @@ source sets. `compileSharedSourceSets`, registered in the root `build.gradle.kts
 compiles them and nothing else:
 
 ```bash
-./gradlew compileSharedSourceSets                # every module
-./gradlew :core:utils:compileSharedSourceSets    # one module, and the modules it depends on
+./scripts/heavy-check.sh ./gradlew compileSharedSourceSets                # every module
+./scripts/heavy-check.sh ./gradlew :core:utils:compileSharedSourceSets    # one module, and the modules it depends on
 ```
 
 A module's shared source sets are compiled against those of the modules it depends on, so its task compiles theirs
-too. The `watchos` job of `build-and-test` relies on that: it runs `:watchShared:compileSharedSourceSets`, which covers
-the 31 modules the watch framework is made of. Those are the modules with Apple targets of both widths (the `:testing`
-modules aside, which have `commonMain` alone), so a number of two widths can't break anywhere else; a function declared
-per platform can, in the other 90 modules, and only the task for every module tells. It isn't in CI for its cost,
-measured on `ubuntu-latest` in December 2026, starting from nothing as that job does:
+too, every one of them: the task graph of `:watchShared:compileSharedSourceSets` has the `iosMain` of the modules the
+watch uses, which no watch source set sees (compare the two with `--dry-run`). The `watchos` job of `build-and-test`
+relies on that: it runs `:watchShared:compileSharedSourceSets`, which covers the modules the watch framework is made of.
+Those are the modules with Apple targets of both widths (the `:testing` modules aside, which have `commonMain` alone),
+so a number of two widths can't break anywhere else; a function declared per platform can, in the other modules, and
+only the task for every module tells. It isn't in CI for its cost, measured on `ubuntu-latest` in December 2026,
+starting from nothing as that job does:
 
 | | Time it adds to the `watchos` job |
 |---|---|
