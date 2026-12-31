@@ -271,8 +271,10 @@ class DayViewModel internal constructor(
                     readingPlanType = readingPlanType,
                 )
             }
-            bookFinales.presentLastOf(finishedBooks)
-            requestLoginNudgeIfNeeded()
+            bookFinales.presentLastOf(
+                finishedBooks = finishedBooks,
+                onOver = requestLoginNudgeIfNeeded::invoke,
+            )
         }
     }
 
@@ -299,7 +301,10 @@ class DayViewModel internal constructor(
                         uiAction.emit(DayUiAction.ShowSnackBar(DayMessage.FAILED_TO_TOGGLE_CHAPTER))
                     }
             }
-            bookFinales.presentLastOf(finishedBooks)
+            bookFinales.presentLastOf(
+                finishedBooks = finishedBooks,
+                onOver = {},
+            )
         }
     }
 

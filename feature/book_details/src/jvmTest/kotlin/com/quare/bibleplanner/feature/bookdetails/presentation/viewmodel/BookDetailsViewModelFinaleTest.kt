@@ -3,7 +3,7 @@ package com.quare.bibleplanner.feature.bookdetails.presentation.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import com.quare.bibleplanner.core.covers.domain.finale.BookFinales
-import com.quare.bibleplanner.core.covers.presentation.finale.BookFinalePlayer
+import com.quare.bibleplanner.core.covers.domain.model.BookFinaleStep
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -23,6 +23,7 @@ import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetails
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -549,12 +550,14 @@ private class SignalingBookFinales(
 
     override suspend fun awaitOnPage(
         finishedBooks: List<BookId>,
-        player: BookFinalePlayer,
+        step: StateFlow<BookFinaleStep>,
+        onOver: suspend () -> Unit,
     ) {
         booksAwaitedOnPage.complete(finishedBooks)
         bookFinales.awaitOnPage(
             finishedBooks = finishedBooks,
-            player = player,
+            step = step,
+            onOver = onOver,
         )
     }
 }

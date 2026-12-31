@@ -1,20 +1,22 @@
 package com.quare.bibleplanner.core.covers.domain.finale
 
+import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
 import com.quare.bibleplanner.core.covers.domain.model.BookFinaleState
+import com.quare.bibleplanner.core.covers.domain.model.BookFinaleStep
 import com.quare.bibleplanner.core.covers.domain.model.BookFinaleSupport
 import com.quare.bibleplanner.core.covers.domain.model.CoverAnimation
 import com.quare.bibleplanner.core.covers.domain.model.CoverKind
 import com.quare.bibleplanner.core.covers.domain.usecase.ObserveBookCoverState
 import com.quare.bibleplanner.core.covers.domain.usecase.ObserveCover
 import com.quare.bibleplanner.core.covers.domain.usecase.ObserveCoversEnabled
-import com.quare.bibleplanner.core.covers.presentation.finale.BookFinalePlayer
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.navigation.awaitClosed
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
+import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -75,12 +77,16 @@ internal class BookFinalesImpl(
         return bookCompletionNotifier.finishedBooks.value.drop(finishedBefore)
     }
 
-    override suspend fun presentLastOf(finishedBooks: List<BookId>) {
-        present(finishedBooks) { bookId ->
-            val markedOn = appBackStack.entries.value.last()
+    override suspend fun presentLastOf(
+        finishedBooks: List<BookId>,
+        onOver: suspend () -> Unit,
+    ) {
+        present(
+            finishedBooks = finishedBooks,
+            onOver = onOver,
+        ) { bookId, routesAtMark ->
             sheetMutex.withLock {
-                // Why: someone who opened another screen meanwhile is doing something else.
-                if (isReady(bookId) && appBackStack.entries.value.last() == markedOn) {
+                if (isReady(bookId) && !hasMovedOn(routesAtMark)) {
                     val route = BookFinaleNavRoute(bookId.name)
                     navigator.navigate(route)
                     appBackStack.awaitClosed(route)
@@ -91,11 +97,15 @@ internal class BookFinalesImpl(
 
     override suspend fun awaitOnPage(
         finishedBooks: List<BookId>,
-        player: BookFinalePlayer,
+        step: StateFlow<BookFinaleStep>,
+        onOver: suspend () -> Unit,
     ) {
-        present(finishedBooks) {
-            withTimeoutOrNull(timeToGetReady) { player.awaitStarted() }
-            player.awaitOver()
+        present(
+            finishedBooks = finishedBooks,
+            onOver = onOver,
+        ) { _, _ ->
+            withTimeoutOrNull(timeToGetReady) { step.first { it != BookFinaleStep.NOT_STARTED } }
+            step.first { it != BookFinaleStep.PLAYING }
         }
     }
 
@@ -120,17 +130,31 @@ internal class BookFinalesImpl(
 
     private suspend fun present(
         finishedBooks: List<BookId>,
-        show: suspend (BookId) -> Unit,
+        onOver: suspend () -> Unit,
+        show: suspend (bookId: BookId, routesAtMark: List<NavKey>) -> Unit,
     ) {
-        val bookId = finishedBooks.lastOrNull() ?: return
-        if (!areShown.value) return
+        val bookId = finishedBooks.lastOrNull()
+        if (bookId == null || !areShown.value) {
+            onOver()
+            return
+        }
+        val routesAtMark = appBackStack.entries.value
         presentations.update { it + 1 }
         try {
-            show(bookId)
+            show(bookId, routesAtMark)
         } finally {
             presentations.update { it - 1 }
         }
         settledBooks.tryEmit(bookId)
+        if (!hasMovedOn(routesAtMark)) onOver()
+    }
+
+    /*
+     * Why: someone who opened another screen meanwhile is doing something else. The study beside the reader comes and
+     * goes by itself, and a verse selection that closed leaves the person where they were.
+     */
+    private fun hasMovedOn(routesAtMark: List<NavKey>): Boolean = appBackStack.entries.value.any { route ->
+        route !in routesAtMark && !(route is ChapterStudyNavRoute && route.isCompanion)
     }
 
     private suspend fun isReady(bookId: BookId): Boolean = withTimeoutOrNull(timeToGetReady) {

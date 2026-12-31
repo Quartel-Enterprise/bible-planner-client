@@ -168,6 +168,22 @@ internal class ReadMarkFollowUpTest {
     }
 
     @Test
+    fun `GIVEN a day that ends with the book WHEN the person opened another screen THEN nothing comes up there`() =
+        runTest {
+            // Given
+            prepareScenario(areFinalesShown = true)
+            bookFinales.hasMovedOn = true
+            val followUp = startFollowUp(completedDay = completedDay)
+
+            // When
+            markAndPresent(followUp)
+
+            // Then
+            assertTrue(commands.isEmpty())
+            assertEquals(0, loginNudgeRequests)
+        }
+
+    @Test
     fun `GIVEN a mark that finishes a book WHEN following it up THEN presents the finale of that book`() = runTest {
         // Given
         prepareScenario(areFinalesShown = true)

@@ -38,7 +38,13 @@ internal class ReadMarkFollowUp(
     }
 
     suspend fun present() {
-        bookFinales.presentLastOf(finishedBooks)
+        bookFinales.presentLastOf(
+            finishedBooks = finishedBooks,
+            onOver = ::presentDayAndNudge,
+        )
+    }
+
+    private suspend fun presentDayAndNudge() {
         if (isRead && !isDayPresentedOnTap) presentDay()
         // Why: an earlier mark already waits for the day to close, and asks for the nudge once for both.
         if (dayCompletion.isCloseAwaited) return

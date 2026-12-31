@@ -290,9 +290,9 @@ class BookDetailsViewModel internal constructor(
             }
             bookFinales.awaitOnPage(
                 finishedBooks = finishedBooks,
-                player = finalePlayer,
+                step = finalePlayer.step,
+                onOver = requestLoginNudgeIfNeeded::invoke,
             )
-            requestLoginNudgeIfNeeded()
         }
     }
 

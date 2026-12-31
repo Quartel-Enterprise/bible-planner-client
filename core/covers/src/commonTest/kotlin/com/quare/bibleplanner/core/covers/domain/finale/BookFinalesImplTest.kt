@@ -16,6 +16,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
+import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,6 +57,7 @@ internal class BookFinalesImplTest {
     private lateinit var finaleState: MutableStateFlow<BookFinaleState?>
     private lateinit var covers: FakeCoverRepository
     private lateinit var appBackStack: AppBackStack
+    private var overCount = 0
 
     // Each settled book, with whether a finale was still being presented when it was told.
     private lateinit var settledBooks: MutableList<Pair<BookId, Boolean>>
@@ -183,7 +185,10 @@ internal class BookFinalesImplTest {
         prepareScenario()
 
         // When
-        finales.presentLastOf(emptyList())
+        finales.presentLastOf(
+            finishedBooks = emptyList(),
+            onOver = ::onOver,
+        )
 
         // Then
         assertNothingPresented()
@@ -195,7 +200,7 @@ internal class BookFinalesImplTest {
         prepareScenario(areCoversEnabled = false)
 
         // When
-        finales.presentLastOf(listOf(BookId.RUT))
+        presentRuth()
 
         // Then
         assertNothingPresented()
@@ -207,7 +212,7 @@ internal class BookFinalesImplTest {
         prepareScenario(areCoversEnabled = null)
 
         // When
-        finales.presentLastOf(listOf(BookId.RUT))
+        presentRuth()
 
         // Then
         assertFalse(finales.areShown.value)
@@ -220,7 +225,7 @@ internal class BookFinalesImplTest {
         prepareScenario(isDrawn = false)
 
         // When
-        finales.presentLastOf(listOf(BookId.RUT))
+        presentRuth()
 
         // Then
         assertFalse(finales.areShown.value)
@@ -247,7 +252,7 @@ internal class BookFinalesImplTest {
             prepareScenario(cover = null)
 
             // When
-            finales.presentLastOf(listOf(BookId.RUT))
+            presentRuth()
 
             // Then
             assertEquals(timeToGetReady.inWholeMilliseconds, currentTime)
@@ -258,7 +263,7 @@ internal class BookFinalesImplTest {
     fun `GIVEN a cover that came too late WHEN it arrives THEN no sheet opens`() = runTest {
         // Given
         prepareScenario(cover = null)
-        finales.presentLastOf(listOf(BookId.RUT))
+        presentRuth()
 
         // When
         covers.cover.value = wideCover
@@ -306,7 +311,7 @@ internal class BookFinalesImplTest {
         prepareScenario(finale = BookFinaleState.SEEN)
 
         // When
-        finales.presentLastOf(listOf(BookId.RUT))
+        presentRuth()
 
         // Then
         assertSettledWithoutSheet()
@@ -342,6 +347,42 @@ internal class BookFinalesImplTest {
         assertTrue(presentation.isCompleted)
         assertFalse(finales.isPresenting)
         assertEquals(listOf(BookId.RUT to false), settledBooks)
+        assertEquals(0, overCount)
+    }
+
+    @Test
+    fun `GIVEN a finale getting ready WHEN the study beside the reader changes THEN the sheet still opens`() = runTest {
+        // Given
+        prepareScenario(cover = null)
+        present(BookId.RUT)
+        val study = ChapterStudyNavRoute(
+            bookId = "RUT",
+            chapterNumber = 4,
+            isCompanion = true,
+        )
+        appBackStack.restore(listOf(MainNavRoute, study))
+
+        // When
+        covers.cover.value = wideCover
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(MainNavRoute, study, ruthSheet), appBackStack.entries.value)
+    }
+
+    @Test
+    fun `GIVEN the sheet open WHEN it closes THEN what comes after runs once`() = runTest {
+        // Given
+        prepareScenario()
+        present(BookId.RUT)
+        val overCountWhileOpen = overCount
+
+        // When
+        appBackStack.navigateBack()
+        runCurrent()
+
+        // Then
+        assertEquals(0 to 1, overCountWhileOpen to overCount)
     }
 
     @Test
@@ -455,7 +496,8 @@ internal class BookFinalesImplTest {
             // When
             finales.awaitOnPage(
                 finishedBooks = listOf(BookId.RUT),
-                player = player,
+                step = player.step,
+                onOver = ::onOver,
             )
 
             // Then
@@ -471,7 +513,8 @@ internal class BookFinalesImplTest {
         // When
         finales.awaitOnPage(
             finishedBooks = listOf(BookId.RUT),
-            player = player,
+            step = player.step,
+            onOver = ::onOver,
         )
 
         // Then
@@ -479,16 +522,32 @@ internal class BookFinalesImplTest {
     }
 
     private fun TestScope.present(vararg books: BookId): Job = backgroundScope
-        .launch { finales.presentLastOf(books.toList()) }
-        .also { runCurrent() }
+        .launch {
+            finales.presentLastOf(
+                finishedBooks = books.toList(),
+                onOver = ::onOver,
+            )
+        }.also { runCurrent() }
 
     private fun TestScope.awaitOnPage(): Job = backgroundScope
         .launch {
             finales.awaitOnPage(
                 finishedBooks = listOf(BookId.RUT),
-                player = player,
+                step = player.step,
+                onOver = ::onOver,
             )
         }.also { runCurrent() }
+
+    private suspend fun presentRuth() {
+        finales.presentLastOf(
+            finishedBooks = listOf(BookId.RUT),
+            onOver = ::onOver,
+        )
+    }
+
+    private fun onOver() {
+        overCount++
+    }
 
     private fun startPlayer() {
         player.update(
@@ -502,12 +561,14 @@ internal class BookFinalesImplTest {
         assertEquals(listOf(MainNavRoute), appBackStack.entries.value)
         assertFalse(finales.isPresenting)
         assertEquals(emptyList(), settledBooks)
+        assertEquals(1, overCount)
     }
 
     private fun assertSettledWithoutSheet() {
         assertEquals(listOf(MainNavRoute), appBackStack.entries.value)
         assertFalse(finales.isPresenting)
         assertEquals(listOf(BookId.RUT to false), settledBooks)
+        assertEquals(1, overCount)
     }
 
     private fun TestScope.prepareScenario(

@@ -165,8 +165,8 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
   `rememberCoverCompositions`, the share read and the `CoverSegment` to play, and does the coloring, the finale's order and
   the stills. `CoverCompositionStore` keeps the last covers parsed, so a list come back to doesn't blink.
 - **The finale** plays once, where the last chapter was marked. Whoever marks chapters wraps the mark in
-  `BookFinales.findFinishedBy { }` and calls `presentLastOf(books)`, which opens `BookFinaleNavRoute` and returns once it
-  is closed. So what a reading brings up comes one after the other: the finale, the day's sheet or banner, then the login
+  `BookFinales.findFinishedBy { }` and calls `presentLastOf(books, onOver)`, which opens `BookFinaleNavRoute` and runs
+  `onOver` once it is closed, unless the person opened another screen meanwhile. So what a reading brings up comes one after the other: the finale, the day's sheet or banner, then the login
   nudge (`ReadMarkFollowUp` in the reader). The store review is asked for on `BookFinales.settledBooks`.
 - With no cover within 3 seconds, or with another screen opened meanwhile, no sheet opens and the finale waits on the
   book's page. There it plays in place (`BookDetailsUiState.Success.isFinalePlaying`), only with the page on top.

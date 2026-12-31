@@ -1,6 +1,6 @@
 package com.quare.bibleplanner.core.covers.domain.finale
 
-import com.quare.bibleplanner.core.covers.presentation.finale.BookFinalePlayer
+import com.quare.bibleplanner.core.covers.domain.model.BookFinaleStep
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import kotlinx.coroutines.flow.Flow
@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 /*
  * Why: chooses the moment of a book's finale, one for the whole app. Whoever marks chapters calls findFinishedBy around
- * the mark and then presentLastOf, which returns once the finale is over, so what else the reading brings up (the day's
- * sheet, the login nudge) comes after it. That a book is finished and its finale unseen is in BookCoverState, not here:
+ * the mark and then presentLastOf, whose onOver runs once the finale is over, so what else the reading brings up (the
+ * day's sheet, the login nudge) comes after it. That a book is finished and its finale unseen is in BookCoverState, not here:
  * a finale that finds no moment waits on the book's page.
  */
 interface BookFinales {
@@ -25,13 +25,21 @@ interface BookFinales {
 
     suspend fun findFinishedBy(mark: suspend () -> Unit): List<BookId>
 
-    // Why: with two books finished at once only the last one opens a sheet, and the others wait on their pages.
-    suspend fun presentLastOf(finishedBooks: List<BookId>)
+    /*
+     * Why: with two books finished at once only the last one opens a sheet, and the others wait on their pages. onOver
+     * runs at once with no finale to show, and never when the person opened another screen meanwhile: what comes after a
+     * reading isn't for there.
+     */
+    suspend fun presentLastOf(
+        finishedBooks: List<BookId>,
+        onOver: suspend () -> Unit,
+    )
 
     // Why: on the book's own page its finale plays in place, with no sheet to wait for.
     suspend fun awaitOnPage(
         finishedBooks: List<BookId>,
-        player: BookFinalePlayer,
+        step: StateFlow<BookFinaleStep>,
+        onOver: suspend () -> Unit,
     )
 
     // Why: brings the wide cover ahead of the last chapter, so the sheet doesn't wait for a download.

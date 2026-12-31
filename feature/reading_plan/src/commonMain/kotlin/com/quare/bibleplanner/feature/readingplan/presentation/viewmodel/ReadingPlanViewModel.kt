@@ -422,8 +422,10 @@ class ReadingPlanViewModel internal constructor(
                     isRead = newReadStatus,
                 )
             }
-            bookFinales.presentLastOf(finishedBooks)
-            requestLoginNudgeIfNeeded()
+            bookFinales.presentLastOf(
+                finishedBooks = finishedBooks,
+                onOver = requestLoginNudgeIfNeeded::invoke,
+            )
         }
     }
 

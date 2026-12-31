@@ -11,7 +11,6 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /*
@@ -77,14 +76,6 @@ class BookFinalePlayer internal constructor(
     fun onLeave() {
         if (step.value != BookFinaleStep.PLAYING) return
         finish(isEarly = true)
-    }
-
-    suspend fun awaitStarted() {
-        step.first { it != BookFinaleStep.NOT_STARTED }
-    }
-
-    suspend fun awaitOver() {
-        step.first { it != BookFinaleStep.PLAYING }
     }
 
     private fun reset() {
