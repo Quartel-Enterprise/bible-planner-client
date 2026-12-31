@@ -36,6 +36,10 @@ The Windows app draws the sparkle of the AI studies and the watch of its "Connec
 `auto_awesome` and `watch` icons of [Material Icons](https://github.com/google/material-design-icons) (Apache 2.0, with no `NOTICE`
 file), copied as one path each.
 
+The Windows app plays the animated covers with [Lottie-Windows](https://github.com/CommunityToolkit/Lottie-Windows)
+(`CommunityToolkit.WinUI.Lottie`, MIT license, copyright .NET Foundation and Contributors), unmodified, which draws with Microsoft's
+[Win2D](https://github.com/microsoft/Win2D) (`Microsoft.Graphics.Win2D`, MIT license, copyright Microsoft Corporation).
+
 The store buttons of the web's download page (`web/public/download/index.html`) draw the App Store's mark with
 the `apple` icon of [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0 1.0) and Google Play's with the
 `logo-google-playstore` icon of [Ionicons](https://github.com/ionic-team/ionicons) (MIT license, copyright Ionic),
