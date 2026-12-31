@@ -154,12 +154,12 @@ internal class CoversServer(
     }
 
     private companion object {
-        const val INDEX = """{
-            "judges":{"scene":[{"chapter":6,"startVerse":36,"endVerse":38}],
+        const val INDEX = """{"books":[
+            {"book":"judges","scene":[{"chapter":6,"startVerse":36,"endVerse":38}],
                 "finale":[{"chapter":6,"startVerse":39,"endVerse":40}]},
-            "ruth":{"scene":[{"chapter":3,"startVerse":15,"endVerse":17}],
+            {"book":"ruth","scene":[{"chapter":3,"startVerse":15,"endVerse":17}],
                 "finale":[{"chapter":4,"startVerse":17,"endVerse":22}]},
-            "amos":{"scene":[{"chapter":1,"startVerse":1,"endVerse":1}],"finale":[]}
-        }"""
+            {"book":"amos","scene":[{"chapter":1,"startVerse":1,"endVerse":1}],"finale":[]}
+        ]}"""
     }
 }

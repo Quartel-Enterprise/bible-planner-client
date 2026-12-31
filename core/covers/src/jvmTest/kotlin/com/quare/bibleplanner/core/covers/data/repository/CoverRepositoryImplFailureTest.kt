@@ -231,7 +231,7 @@ internal class CoverRepositoryImplFailureTest {
         prepareScenario()
         device.server.answer(
             path = "v3/index.json",
-            body = """{"../../state":{"scene":[],"finale":[]}}""",
+            body = """{"books":[{"book":"../../state","scene":[],"finale":[]}]}""",
         )
 
         // When
@@ -243,6 +243,23 @@ internal class CoverRepositoryImplFailureTest {
     }
 
     @Test
+    fun `GIVEN an index that names a book twice WHEN downloading THEN there are no covers`() = runTest {
+        // Given
+        prepareScenario()
+        val ruth = """{"book":"ruth","scene":[],"finale":[]}"""
+        device.server.answer(
+            path = "v3/index.json",
+            body = """{"books":[$ruth,$ruth]}""",
+        )
+
+        // When
+        val covers = device.observe(BookId.RUT, CoverKind.BOOK)
+
+        // Then
+        assertEquals(noCover, covers)
+    }
+
+    @Test
     fun `GIVEN a kept index that cannot be read WHEN its verses are observed THEN the covers download again`() =
         runTest {
             // Given
@@ -250,7 +267,7 @@ internal class CoverRepositoryImplFailureTest {
             device.repository.refresh()
             device.replaceFile(
                 path = "v3/index.json",
-                text = """{"ruth":{}}""",
+                text = """{"books":[{"book":"ruth"}]}""",
             )
 
             // When
