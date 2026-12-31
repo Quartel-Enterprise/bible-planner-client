@@ -1,6 +1,6 @@
 ---
 name: bump-versions
-description: "Bump the libraries, plugins and tools of every platform to their newest allowed release: the Gradle version catalog, the Gradle wrapper, the Apple app's Swift packages, the React web app's npm packages, the Room web worker's npm package and the GitHub Actions. A stable version only moves to a newer stable one; a pre-release may move to a newer pre-release or to its stable. Use whenever someone asks to update or bump dependencies or versions, or mentions that a newer version of a library is available (\"A newer version of X is available\", \"atualiza as libs\")."
+description: "Bump the libraries, plugins and tools of every platform to their newest allowed release: the Gradle version catalog, the Gradle wrapper, the Apple app's Swift packages, the React web app's npm packages, the Room web worker's npm package, the store video's Remotion npm packages and the GitHub Actions. A stable version only moves to a newer stable one; a pre-release may move to a newer pre-release or to its stable. Use whenever someone asks to update or bump dependencies or versions, or mentions that a newer version of a library is available (\"A newer version of X is available\", \"atualiza as libs\")."
 ---
 
 # Bump versions
@@ -108,10 +108,11 @@ Keep each comment true after the bump, and drop a workaround whose reason the bu
   React app (`web/package.json`, exact). Bump both together, then refresh the local lock (below).
 - **`remotion`, `@remotion/cli` and `@remotion/google-fonts`** in
   `scripts/store-video/remotion/package.json` are pinned exact and share one version: bump the three
-  together.
-- **`overrides`** in `scripts/store-video/remotion/package.json` forces the patched `ws` on
-  `@remotion/renderer`, which pins the exact `8.23.0` that Dependabot flags. Drop it when Remotion
-  moves to a release whose renderer pins `8.23.4` or newer itself
+  together. `renovate.json` groups their major (`remotion major`).
+- **`overrides`** in `scripts/store-video/remotion/package.json` keeps `ws` at `8.23.4` or newer
+  for `@remotion/renderer`, which pins the exact `8.23.0` that Dependabot flags. It is a range
+  (`^8.23.4`), so it sets a floor without holding back a newer `ws`. Drop it when Remotion moves to
+  a release whose renderer pins `8.23.4` or newer itself
   (`npm view @remotion/renderer@<version> dependencies.ws`).
 - **`bibleplanner-shared`** in `web/package.json` is a `file:` dependency on the JS library
   `:webBridge` builds: never bumped.
@@ -204,6 +205,7 @@ background, one after the other. `compileSharedSourceSets` compiles every module
 ./scripts/heavy-check.sh ./gradlew compileSharedSourceSets
 ./scripts/heavy-check.sh ./gradlew :webBridge:jsBrowserProductionLibraryDistribution
 npm --prefix web install && npm --prefix web run build && npm --prefix web run lint && npm --prefix web test
+npm --prefix scripts/store-video/remotion ci && (cd scripts/store-video/remotion && npx remotion compositions src/index.ts)
 ./scripts/heavy-check.sh xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp \
   -configuration Debug -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
   -derivedDataPath iosApp/build/DerivedData CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build -quiet
@@ -226,7 +228,11 @@ npm --prefix web install && npm --prefix web run build && npm --prefix web run l
 - A JS browser suite that ends with "Test running process exited unexpectedly" lost its headless
   browser, usually to the load of other builds, not to the bump: rerun that module's
   `jsBrowserTest` alone before looking for a cause.
-- After `npm install`, compare `npm --prefix web audit` with the one of `origin/main` before blaming
+- No workflow renders the store video, so a Remotion bump is only checked here:
+  `remotion compositions` bundles the composition and must list `StoreVideo`. Its first run in a
+  checkout downloads Remotion's headless Chrome.
+- After `npm install`, compare `npm --prefix web audit` and
+  `npm --prefix scripts/store-video/remotion audit` with the ones of `origin/main` before blaming
   the bump: an advisory already on main (a transitive package a library pins) is not this pull
   request's to fix, and `npm audit fix --force` would downgrade that library. Mention it in the
   description instead.
