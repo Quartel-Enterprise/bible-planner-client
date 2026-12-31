@@ -185,6 +185,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/ci/translations-look-at-what-the-change-touches.test.mjs
 
+      # What starts this workflow, web.yml and windows.yml: a filter that is wrong there skips a build without failing
+      # anything (docs/ci.md, "What build-and-test leaves out").
+      - name: Test what the path filters start on
+        if: ${{ !cancelled() }}
+        run: node --test scripts/ci/workflow-path-filters.test.mjs
+
   # The Kotlin of the Apple Watch app (docs/architecture/watchos-app.md). Kotlin compiles a klib for an Apple target on
   # Linux, so a watch actual that is missing or no longer compiles fails here without one of the few macOS runners.
   # Only the link needs a Mac. The three slices: NSInteger is 32 bits on the older watches, and a library may miss one.

@@ -870,6 +870,10 @@ ignored folder, take that folder out of the list, or a change to the file alone 
 GitHub doesn't say whether its filter sees the path a file was moved from, so a pull request that only moves a file
 out of a module into one of those folders may not start the workflow.
 
+The tests of these filters and of `web` and `windows`' (`node --test scripts/ci/workflow-path-filters.test.mjs`, in
+the `store-art-scripts` job) hold what each one starts on, and that `pull_request` and `push` list the same patterns:
+add a case when a build starts reading a file outside its folder.
+
 ### Build scripts of other apps
 
 `web` and `windows` start on any module's `build.gradle.kts` but those of the modules their app isn't built from:
@@ -954,7 +958,7 @@ the way `web-site.yml` publishes it, with `scripts/build_web_site.sh` (the share
 typechecks before `vite build`), then runs lint and the Vitest tests. Last, it compiles `:webBridge` with
 `-Pbibleplanner.storeScreenshots=true`, the sample reading of the README's image, which no other build of the library has. `web/package.json` depends on
 the library's build folder (`file:`), so the Gradle build has to come first. Any Kotlin change can change the library or
-its TypeScript definitions, so it runs on changes to the shared modules, `webBridge/` and the build as well as
+its TypeScript definitions, so it runs on changes to the shared modules, `webBridge/`, `version.xcconfig` and the build as well as
 `web/`, and skips Markdown-only ones and [the build scripts of other apps](#build-scripts-of-other-apps). It is not a required check; `merge-when-green` waits for it.
 Its job keeps the default cache switch (it writes on `main`, reads on pull requests) rather than
 `GRADLE_CACHE_READ_ONLY`, which is for jobs that barely use Gradle: it compiles every module's js
@@ -1008,8 +1012,9 @@ never writes over it.
 
 ## Windows app
 
-`windows.yml` runs on `windows-latest` when the Windows app, the shared code or the Android texts it reads change, but not for
-[the build scripts of other apps](#build-scripts-of-other-apps). It
+`windows.yml` runs on `windows-latest` when the Windows app, the shared code or what else it reads changes: the Android
+texts and fonts, the app's version (`version.xcconfig`) and the store listing's languages
+(`scripts/store-screenshots/locales.tsv`). [The build scripts of other apps](#build-scripts-of-other-apps) don't start it. It
 tests the bridge and the modules whose JVM code depends on how Windows names files, collects the bridge's jars, tests the
 C# client library and builds the app. Then it builds the installer, signs it with a certificate made for the run, installs it and
 waits for the reading plan to show (`windows/app/Package/check-install.ps1`). Last, it compiles the bridge
