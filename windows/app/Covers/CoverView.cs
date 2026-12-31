@@ -146,6 +146,8 @@ public sealed partial class CoverView : Panel
             await _rise;
             if (version != _version) return;
             _grey.Unload();
+            // All colored now, so ending the finale early doesn't read the grey copy again only to let it go.
+            _drawn = before with { ColoredShare = 1 };
             var loop = CoverSegment.Loop(Kind);
             if (before.Segment == loop)
             {
@@ -370,6 +372,8 @@ public sealed partial class CoverView : Panel
     private void PlaceEdge(double share)
     {
         _edgeShare = share;
+        // There already: nothing waits for a rise it stopped, or for one of the cover before.
+        _rise = Task.CompletedTask;
         _edge.StopAnimation(nameof(InsetClip.TopInset));
         _edge.TopInset = InsetOf(share);
     }

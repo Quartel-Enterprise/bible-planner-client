@@ -5,11 +5,12 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:app="using:BiblePlanner.App"
     xmlns:covers="using:BiblePlanner.App.Covers"
+    xmlns:local="using:BiblePlanner.App.Books"
     AutomationProperties.AccessibilityView="Raw"
     IsTabStop="False">
     <Grid>
         <covers:CoverView
-            Book="{x:Bind Book.Id, Mode=OneWay, FallbackValue=''}"
+            Book="{x:Bind local:BookItem.CoverOf(Book.Id, Book.HasCover), Mode=OneWay, FallbackValue=''}"
             IsFinaleVisible="{x:Bind Book.IsFinaleVisible, Mode=OneWay}"
             ReadShare="{x:Bind Book.CoverShare, Mode=OneWay}">
             <covers:CoverView.Fallback>
