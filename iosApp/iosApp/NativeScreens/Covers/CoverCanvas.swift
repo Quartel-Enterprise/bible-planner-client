@@ -147,6 +147,11 @@ final class CoverCanvas: PlatformView {
         refresh()
     }
 
+    override func viewDidHide() {
+        super.viewDidHide()
+        refresh()
+    }
+
     override func viewDidUnhide() {
         super.viewDidUnhide()
         refresh()
@@ -163,7 +168,9 @@ final class CoverCanvas: PlatformView {
         let center = NotificationCenter.default
         scrollObservers.forEach(center.removeObserver)
         scrollObservers = []
-        guard window != nil, let clipView = enclosingScrollView?.contentView else { return }
+        guard window != nil, let scrollView = enclosingScrollView else { return }
+        scroll?.follow(scrollView)
+        let clipView = scrollView.contentView
         clipView.postsBoundsChangedNotifications = true
         var changes: [(Notification.Name, NSView)] = [(NSView.boundsDidChangeNotification, clipView)]
         for view in sequence(first: self as NSView, next: { $0 === clipView ? nil : $0.superview }) {
@@ -201,14 +208,20 @@ final class CoverCanvas: PlatformView {
         #endif
     }
 
+    private var isOnScreen: Bool {
+        guard let content, content.isShown else { return false }
+        #if os(macOS)
+        return isInScrollArea
+        #else
+        return true
+        #endif
+    }
+
     /// What the cover plays, or nil while it rests on its still.
     private var wantedPlayback: CoverPlayback? {
-        guard let content, content.isMoving, content.isShown, window != nil, !isInBackground, !bounds.isEmpty else {
+        guard let content, content.isMoving, isOnScreen, window != nil, !isInBackground, !bounds.isEmpty else {
             return nil
         }
-        #if os(macOS)
-        guard isInScrollArea else { return nil }
-        #endif
         // Paused before it ever played, it stays on its still.
         guard !isPaused || segment != nil else { return nil }
         // A book not started is grey and still.
@@ -346,7 +359,7 @@ final class CoverCanvas: PlatformView {
         }
         guard let previous = drawnShare, share != previous else { return }
         // Off screen it waits, so a chapter read on another page raises the color on the way back.
-        guard content.isShown || !content.isMoving else { return }
+        guard isOnScreen || !content.isMoving else { return }
         // Nothing drawn yet: a cover that opens on its finale would raise the color before anyone sees it.
         guard !content.isMoving || coloredLayer.still != nil || coloredLayer.player != nil else { return }
         drawnShare = share

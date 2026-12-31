@@ -205,7 +205,7 @@ private struct EpisodeSeriesHeader: View {
                     imageUrl: state.coverUrl,
                     movingCover: state.areCoverAnimationsEnabled ? state.bookId : nil
                 )
-                    .frame(width: tileWidth)
+                .frame(width: tileWidth)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(strings.episodesCount(state.episodeCount))
                         .font(.headline)

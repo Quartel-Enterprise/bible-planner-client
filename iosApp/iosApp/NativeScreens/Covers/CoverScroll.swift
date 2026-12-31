@@ -15,6 +15,32 @@ final class CoverScroll {
         waiting.forEach { $0.resume() }
     }
 
+    #if os(macOS)
+    private weak var followed: NSScrollView?
+    private var followers: [any NSObjectProtocol] = []
+
+    /// A List of the Mac never tells SwiftUI that it scrolls, so a cover in it hands its scroll view over.
+    func follow(_ scrollView: NSScrollView) {
+        guard followed !== scrollView else { return }
+        followers.forEach(NotificationCenter.default.removeObserver)
+        followed = scrollView
+        // The one before won't say that it stopped.
+        setScrolling(false)
+        followers = [
+            (NSScrollView.willStartLiveScrollNotification, true),
+            (NSScrollView.didEndLiveScrollNotification, false),
+        ].map { name, isScrolling in
+            NotificationCenter.default.addObserver(forName: name, object: scrollView, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.setScrolling(isScrolling) }
+            }
+        }
+    }
+
+    deinit {
+        followers.forEach(NotificationCenter.default.removeObserver)
+    }
+    #endif
+
     func waitUntilStopped() async {
         while isScrolling {
             await withCheckedContinuation { waiting.append($0) }
