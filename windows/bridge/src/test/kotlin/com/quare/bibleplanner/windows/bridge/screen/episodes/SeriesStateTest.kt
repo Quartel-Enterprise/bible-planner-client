@@ -17,6 +17,7 @@ internal class SeriesStateTest {
                 bookId = "GEN",
                 name = "Genesis",
                 imageUrl = "https://example.com/gen.webp",
+                areCoverAnimationsEnabled = true,
                 finishedCount = 2,
                 episodeCount = 2,
                 percent = 100,

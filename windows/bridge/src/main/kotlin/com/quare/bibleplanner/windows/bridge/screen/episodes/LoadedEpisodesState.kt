@@ -22,4 +22,5 @@ internal data class LoadedEpisodesState(
     val filters: List<EpisodeFilterType>,
     val sortOrder: NameSortOrder?,
     val hasFailedSeries: Boolean,
+    val areCoverAnimationsEnabled: Boolean,
 )

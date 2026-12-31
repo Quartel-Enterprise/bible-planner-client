@@ -33,6 +33,7 @@ class JsEpisodesState internal constructor(
     val sortedBooks: Array<JsEpisodeBook>,
     val filters: Array<JsFilterOption>,
     val hasFailedSeries: Boolean,
+    val areCoverAnimationsEnabled: Boolean,
     val voiceSearch: String,
     val voiceTranscript: String,
     val microphonePicker: JsMicrophonePicker?,

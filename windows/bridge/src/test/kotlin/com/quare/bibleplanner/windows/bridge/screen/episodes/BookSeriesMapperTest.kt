@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.episodes
 
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.BookEpisodesSectionUiState
@@ -40,7 +41,9 @@ internal class BookSeriesMapperTest {
     fun `GIVEN a series whose continue tap waits WHEN mapping its section THEN it is starting`() {
         // Given
         val state = BookEpisodesSectionUiState.Loaded(
+            bookId = BookId.GEN,
             coverUrl = "https://example.com/gen.webp",
+            areCoverAnimationsEnabled = true,
             episodeCount = 4,
             listenedCount = 1,
             percent = 25,
@@ -61,7 +64,9 @@ internal class BookSeriesMapperTest {
                 isVisible = true,
                 isComingSoon = false,
                 loaded = LoadedBookSeriesState(
+                    bookId = "GEN",
                     imageUrl = "https://example.com/gen.webp",
+                    areCoverAnimationsEnabled = true,
                     finishedCount = 1,
                     episodeCount = 4,
                     percent = 25,
@@ -81,7 +86,9 @@ internal class BookSeriesMapperTest {
     fun `GIVEN a completed series with nothing to continue WHEN mapping it THEN it is finished and not starting`() {
         // Given
         val state = BookEpisodesSectionUiState.Loaded(
+            bookId = BookId.OBA,
             coverUrl = null,
+            areCoverAnimationsEnabled = false,
             episodeCount = 4,
             listenedCount = 4,
             percent = 100,
@@ -96,7 +103,9 @@ internal class BookSeriesMapperTest {
         // Then
         assertEquals(
             LoadedBookSeriesState(
+                bookId = "OBA",
                 imageUrl = null,
+                areCoverAnimationsEnabled = false,
                 finishedCount = 4,
                 episodeCount = 4,
                 percent = 100,

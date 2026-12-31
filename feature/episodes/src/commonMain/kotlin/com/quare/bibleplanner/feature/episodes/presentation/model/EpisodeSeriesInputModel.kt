@@ -12,4 +12,5 @@ internal data class EpisodeSeriesInputModel(
     val downloads: EpisodeDownloadsModel,
     val celebratedEpisodeCount: Int?,
     val isPlayerShown: Boolean,
+    val areCoverAnimationsEnabled: Boolean,
 )

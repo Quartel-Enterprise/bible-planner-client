@@ -110,6 +110,7 @@ internal class EpisodesStateTest {
                 filters = listOf(EpisodeFilterType.OldTestament, EpisodeFilterType.Downloaded),
                 sortOrder = NameSortOrder.AlphabeticalDescending,
                 hasFailedSeries = true,
+                areCoverAnimationsEnabled = true,
             ),
         )
 

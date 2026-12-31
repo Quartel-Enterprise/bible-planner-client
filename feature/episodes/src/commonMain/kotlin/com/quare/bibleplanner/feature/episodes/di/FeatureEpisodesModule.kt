@@ -5,8 +5,10 @@ import com.quare.bibleplanner.core.chapterlistening.domain.episode.IsEpisodePlay
 import com.quare.bibleplanner.core.presentation.di.getSavedStateHandleOrEmpty
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSavedFirstBookSeries
+import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSeriesCoverAnimationsEnabled
 import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveBookSeriesUseCase
 import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveSavedFirstBookSeriesUseCase
+import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveSeriesCoverAnimationsEnabledUseCase
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogFilter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
@@ -61,6 +63,7 @@ import org.koin.dsl.module
 val featureEpisodesModule = module {
     factoryOf(::ObserveBookSeriesUseCase).bind<ObserveBookSeries>()
     factoryOf(::ObserveSavedFirstBookSeriesUseCase).bind<ObserveSavedFirstBookSeries>()
+    factoryOf(::ObserveSeriesCoverAnimationsEnabledUseCase).bind<ObserveSeriesCoverAnimationsEnabled>()
     factory { LoadEpisodeBookNames { language -> getBookNames(language) } }
     factoryOf(::EpisodeLocaleObserver)
     factoryOf(::EpisodePlayerSavedSettings)

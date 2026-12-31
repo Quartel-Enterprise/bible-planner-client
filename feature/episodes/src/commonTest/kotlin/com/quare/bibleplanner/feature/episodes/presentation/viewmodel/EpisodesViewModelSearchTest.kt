@@ -1130,6 +1130,7 @@ internal class EpisodesViewModelSearchTest {
                     getAppLanguageFlow = { appLanguage },
                     loadEpisodeBookNames = { language -> namesByLanguage.getValue(language) },
                 ),
+                observeSeriesCoverAnimationsEnabled = { MutableStateFlow(false) },
             )
         }
         backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }

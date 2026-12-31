@@ -161,6 +161,11 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
 - The list of books has both in its state: `BookPresentationModel.cover` (null while the flag is off: keep the icon) and
   `BooksUiState.Success.areCoverAnimationsEnabled`, kept by `BooksCovers`. The switch is in the theme's sheet,
   `ThemeSelectionUiState.isCoverAnimationsToggleOn`, null while the flag is off.
+- The series' covers have one field on the three screens that show them, `areCoverAnimationsEnabled` in
+  `EpisodesUiState.Loaded`, `EpisodeSeriesUiState.Loaded` and `BookEpisodesSectionUiState.Loaded`: the flag and the switch
+  together (`ObserveSeriesCoverAnimationsEnabled`), beside the `bookId` that `CoverKind.SERIES` is read with. False is the
+  picture at `coverUrl`, whatever the reason, so a screen asks for a series' files only while it is true. Coming soon and
+  a null `coverUrl` have no cover to move.
 - Android draws a cover with `CoverImage` (`android/designsystem`), in any of the three shapes: it takes the files from
   `rememberCoverCompositions`, the share read and the `CoverSegment` to play, and does the coloring, the finale's order and
   the stills. `CoverCompositionStore` keeps the last covers parsed, so a list come back to doesn't blink.

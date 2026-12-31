@@ -829,6 +829,7 @@ public sealed class ContractTests
         var episodes = state.Loaded!;
 
         Assert.Equal((EpisodesContent.Loaded, "genese 1", true), (state.Content, episodes.SearchQuery, episodes.HasFailedSeries));
+        Assert.True(episodes.AreCoverAnimationsEnabled);
         Assert.Equal(new SearchSuggestionState("JOB", "Job"), Assert.Single(episodes.SearchCorrection!.Suggestions));
         Assert.Equal(new ReferenceNoticeState("Genesis", 99, null, 50), episodes.ReferenceNotice);
         Assert.Equal(
@@ -869,6 +870,7 @@ public sealed class ContractTests
         var series = Read<SeriesState>("series-state.json").Loaded!;
 
         Assert.Equal(("GEN", "Genesis", "https://example.com/gen.webp"), (series.BookId, series.Name, series.ImageUrl));
+        Assert.True(series.AreCoverAnimationsEnabled);
         Assert.Equal((2, 2, 100, true, 2), (series.FinishedCount, series.EpisodeCount, series.Percent, series.IsFinished, series.CelebratedCount));
         Assert.Equal(new ContinueActionState(1, ContinueEpisodeKind.LISTEN_AGAIN), series.ContinueAction);
         Assert.Equal(12_582_912, series.Downloads!.TotalBytes);
@@ -878,7 +880,7 @@ public sealed class ContractTests
             new(1, "Introduction to Genesis", "https://example.com/1.webp", null, null, 8, 100, true, false, EpisodePlayback.PLAYING, EpisodeDownload.Downloaded, 0),
             Assert.Single(series.Parts[0].Episodes));
         Assert.Equal(
-            new BookSeriesState(true, false, new("https://example.com/gen.webp", 0, 4, 0, false, new(1, ContinueEpisodeKind.START), true)),
+            new BookSeriesState(true, false, new("GEN", "https://example.com/gen.webp", true, 0, 4, 0, false, new(1, ContinueEpisodeKind.START), true)),
             Read<BookSeriesState>("book-series-state.json"));
         Assert.Equal(
             new EpisodePlayingState("The creation", "Genesis", 1, EpisodePlayerStatus.PLAYING, 12.5f),

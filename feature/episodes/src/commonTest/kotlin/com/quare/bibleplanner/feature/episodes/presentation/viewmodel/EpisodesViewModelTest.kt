@@ -442,6 +442,7 @@ internal class EpisodesViewModelTest {
                     },
                     isFilterMenuVisible = false,
                     hasFailedSeries = false,
+                    areCoverAnimationsEnabled = false,
                     voiceSearch = BookVoiceSearchState.Hidden,
                     microphonePicker = null,
                 ),
@@ -1312,6 +1313,7 @@ internal class EpisodesViewModelTest {
                     getAppLanguageFlow = { appLanguage },
                     loadEpisodeBookNames = { language -> namesByLanguage.getValue(language) },
                 ),
+                observeSeriesCoverAnimationsEnabled = { MutableStateFlow(false) },
             )
         }
         backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }

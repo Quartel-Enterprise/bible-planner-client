@@ -32,6 +32,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.search.presentation.DelayedSearchTracker
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSeriesCoverAnimationsEnabled
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogFilter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListOptions
@@ -88,6 +89,7 @@ class EpisodesViewModel internal constructor(
     observeEpisodeCatalog: ObserveEpisodeCatalog,
     observeEpisodeDownloadedBooks: ObserveEpisodeDownloadedBooks,
     localeObserver: EpisodeLocaleObserver,
+    observeSeriesCoverAnimationsEnabled: ObserveSeriesCoverAnimationsEnabled,
 ) : TrackedViewModel<EpisodesUiEvent>(trackEvent) {
     val uiState: StateFlow<EpisodesUiState>
         field = MutableStateFlow<EpisodesUiState>(EpisodesUiState.Loading)
@@ -146,15 +148,17 @@ class EpisodesViewModel internal constructor(
                 session = session,
             )
         }
-        // Why: opening or closing a menu changes only its flag, so it skips the catalog's search, filters and groups.
+        // Why: a menu or the covers' animations change only a flag, so they skip the catalog's search, filters and groups.
         observe(
             combine(
                 catalogState,
                 listOptions.state,
-            ) { state, options ->
+                observeSeriesCoverAnimationsEnabled(),
+            ) { state, options, areCoverAnimationsEnabled ->
                 (state as? EpisodesUiState.Loaded)?.copy(
                     isSortMenuVisible = options.isSortMenuVisible,
                     isFilterMenuVisible = options.isFilterMenuVisible,
+                    areCoverAnimationsEnabled = areCoverAnimationsEnabled,
                 ) ?: state
             },
         ) { state -> uiState.value = state }
@@ -348,6 +352,7 @@ class EpisodesViewModel internal constructor(
                 filterOptions = filterOptions,
                 isFilterMenuVisible = options.isFilterMenuVisible,
                 hasFailedSeries = catalog.hasFailedSeries,
+                areCoverAnimationsEnabled = false,
                 voiceSearch = voiceSearch.state,
                 microphonePicker = voiceSearch.microphonePicker,
             )

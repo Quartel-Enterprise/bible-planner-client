@@ -35,6 +35,7 @@ class JsEpisodeSeries internal constructor(
     val bookId: String,
     val bookName: String,
     val coverUrl: String?,
+    val areCoverAnimationsEnabled: Boolean,
     val listenedCount: Int,
     val episodeCount: Int,
     val percent: Int,

@@ -65,6 +65,7 @@ internal fun EpisodesUiState.toJs(): JsEpisodesState = when (this) {
                 )
             }.toTypedArray(),
         hasFailedSeries = hasFailedSeries,
+        areCoverAnimationsEnabled = areCoverAnimationsEnabled,
         voiceSearch = voiceSearch.toJsKey(),
         voiceTranscript = voiceSearch.toJsTranscript(),
         microphonePicker = microphonePicker?.toJs(),
@@ -85,6 +86,7 @@ private fun createEmptyEpisodesState(status: String): JsEpisodesState = JsEpisod
     sortedBooks = emptyArray(),
     filters = emptyArray(),
     hasFailedSeries = false,
+    areCoverAnimationsEnabled = false,
     voiceSearch = BookVoiceSearchState.Hidden.toJsKey(),
     voiceTranscript = "",
     microphonePicker = null,
@@ -166,6 +168,7 @@ internal fun EpisodeSeriesUiState.toJs(): JsEpisodeSeriesState = when (this) {
             bookId = bookId.name,
             bookName = bookName,
             coverUrl = coverUrl,
+            areCoverAnimationsEnabled = areCoverAnimationsEnabled,
             listenedCount = listenedCount,
             episodeCount = episodeCount,
             percent = percent,
@@ -219,7 +222,9 @@ internal fun BookEpisodesSectionUiState.toJs(): JsBookEpisodesSectionState = whe
 
     is BookEpisodesSectionUiState.Loaded -> JsBookEpisodesSectionState(
         status = "loaded",
+        bookId = bookId.name,
         coverUrl = coverUrl,
+        areCoverAnimationsEnabled = areCoverAnimationsEnabled,
         episodeCount = episodeCount,
         listenedCount = listenedCount,
         percent = percent,
@@ -231,7 +236,9 @@ internal fun BookEpisodesSectionUiState.toJs(): JsBookEpisodesSectionState = whe
 
 private fun createEmptySectionState(status: String): JsBookEpisodesSectionState = JsBookEpisodesSectionState(
     status = status,
+    bookId = null,
     coverUrl = null,
+    areCoverAnimationsEnabled = false,
     episodeCount = 0,
     listenedCount = 0,
     percent = 0,

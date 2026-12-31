@@ -306,7 +306,9 @@ internal class BookEpisodesSectionViewModelTest {
             // Then
             assertEquals(
                 BookEpisodesSectionUiState.Loaded(
+                    bookId = BookId.GEN,
                     coverUrl = null,
+                    areCoverAnimationsEnabled = false,
                     episodeCount = 4,
                     listenedCount = 1,
                     percent = 25,
@@ -674,6 +676,7 @@ internal class BookEpisodesSectionViewModelTest {
                     loadEpisodeBookNames = { mapOf(BookId.GEN to "Genesis") },
                 ),
                 observeIsProUser = { isProFlow },
+                observeSeriesCoverAnimationsEnabled = { MutableStateFlow(false) },
             )
         }
         backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }

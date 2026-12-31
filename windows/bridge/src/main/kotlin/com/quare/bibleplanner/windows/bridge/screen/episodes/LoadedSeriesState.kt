@@ -11,6 +11,7 @@ internal data class LoadedSeriesState(
     val bookId: String,
     val name: String,
     val imageUrl: String?,
+    val areCoverAnimationsEnabled: Boolean,
     val finishedCount: Int,
     val episodeCount: Int,
     val percent: Int,

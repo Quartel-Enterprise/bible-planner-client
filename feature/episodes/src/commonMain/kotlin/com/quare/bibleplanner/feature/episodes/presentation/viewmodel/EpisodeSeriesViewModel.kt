@@ -27,6 +27,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
+import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSeriesCoverAnimationsEnabled
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePartGrouper
@@ -82,6 +83,7 @@ class EpisodeSeriesViewModel internal constructor(
     observeEpisodeDownloads: ObserveEpisodeDownloads,
     observeEpisodeDownloadEvents: ObserveEpisodeDownloadEvents,
     shownEpisodePlayers: ShownEpisodePlayers,
+    observeSeriesCoverAnimationsEnabled: ObserveSeriesCoverAnimationsEnabled,
 ) : TrackedViewModel<EpisodeSeriesUiEvent>(trackEvent) {
     val uiState: StateFlow<EpisodeSeriesUiState>
         field = MutableStateFlow<EpisodeSeriesUiState>(EpisodeSeriesUiState.Loading)
@@ -104,14 +106,19 @@ class EpisodeSeriesViewModel internal constructor(
                 combine(
                     retryCount.flatMapLatest { observeBookSeries(bookId) },
                     celebrator.observeCelebratedCount(bookId),
-                    shownEpisodePlayers.observeIsAnyShown(),
+                    combine(
+                        shownEpisodePlayers.observeIsAnyShown(),
+                        observeSeriesCoverAnimationsEnabled(),
+                        ::Pair,
+                    ),
                     ::Triple,
                 ),
                 localeObserver.observeLocale(),
                 observeIsProUser(),
                 observeSessionWithoutPosition(playbackController),
                 observeEpisodeDownloads(),
-            ) { (bookSeries, celebratedCount, isPlayerShown), locale, isPro, session, downloads ->
+            ) { (bookSeries, celebratedCount, screen), locale, isPro, session, downloads ->
+                val (isPlayerShown, areCoverAnimationsEnabled) = screen
                 EpisodeSeriesInputModel(
                     bookSeries = bookSeries,
                     locale = locale,
@@ -120,6 +127,7 @@ class EpisodeSeriesViewModel internal constructor(
                     downloads = downloads,
                     celebratedEpisodeCount = celebratedCount,
                     isPlayerShown = isPlayerShown,
+                    areCoverAnimationsEnabled = areCoverAnimationsEnabled,
                 )
             },
         ) { latestInput ->
@@ -307,6 +315,7 @@ class EpisodeSeriesViewModel internal constructor(
                     series = seriesProgress.series,
                     appLanguage = input.locale.language,
                 ),
+                areCoverAnimationsEnabled = input.areCoverAnimationsEnabled,
                 listenedCount = summary.listenedCount,
                 episodeCount = summary.episodeCount,
                 percent = summary.percent,

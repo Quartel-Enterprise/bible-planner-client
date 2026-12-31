@@ -231,6 +231,7 @@ internal class EpisodeSeriesViewModelTest {
                     bookId = BookId.GEN,
                     bookName = "Genesis",
                     coverUrl = null,
+                    areCoverAnimationsEnabled = false,
                     listenedCount = 1,
                     episodeCount = 3,
                     percent = 33,
@@ -1987,6 +1988,7 @@ internal class EpisodeSeriesViewModelTest {
                     markSeriesCelebrated = { _, episodeCount -> celebratedCount.value = episodeCount },
                     trackEvent = trackEvent,
                 ),
+                observeSeriesCoverAnimationsEnabled = { MutableStateFlow(false) },
             )
         }
         backgroundScope.launch { viewModel.uiAction.collect { action -> actions += action } }
