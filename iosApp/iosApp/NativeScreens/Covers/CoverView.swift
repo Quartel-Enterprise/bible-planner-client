@@ -13,6 +13,8 @@ struct CoverView: View {
     var playback = CoverPlayback.loop
     /// The app's own switch; the system's Reduce Motion is followed here.
     let isAnimated: Bool
+    /// Holds the frame it is at, where a cover drawn small stops moving. The finale's moment goes on to its end.
+    var isPaused = false
     var onFinaleEnd: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -27,7 +29,8 @@ struct CoverView: View {
                 share: share,
                 playback: playback,
                 isMoving: isAnimated && !reduceMotion,
-                isShown: isVisible && !isPageCovered
+                isShown: isVisible && !isPageCovered,
+                isPaused: isPaused
             ),
             scroll: scroll,
             onFinaleEnd: onFinaleEnd
@@ -41,13 +44,15 @@ struct CoverView: View {
 /// Draws nothing: stands beside what a screen shows without a cover, and lets `CoverAvailability` know when its files come.
 struct CoverAwaiter: View {
     let cover: CoverKey
+    /// Told of each read of the files: whether there is a cover to draw.
+    var onRead: (Bool) -> Void = { _ in }
 
     @State private var watch: CoverArtWatch?
 
     var body: some View {
         Color.clear
             .onAppear {
-                watch = CoverArtWatch(cover) { _ in }
+                watch = CoverArtWatch(cover) { art in onRead(art != nil) }
             }
             .onDisappear {
                 watch?.cancel()

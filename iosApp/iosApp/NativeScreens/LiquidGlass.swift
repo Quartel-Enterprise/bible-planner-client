@@ -99,6 +99,42 @@ extension View {
     }
 }
 
+extension View {
+    /// A round background for a bar's button over a picture that draws the bar itself, such as a book's cover, in its
+    /// label so all of it can be pressed. Liquid Glass gives a navigation bar's buttons theirs.
+    @ViewBuilder
+    func floatsOverCover(_ isOverCover: Bool) -> some View {
+        #if os(iOS)
+        if #available(iOS 26.0, *) {
+            self
+        } else if isOverCover {
+            frame(width: 36, height: 36)
+                .floatingBarBackground(in: Circle())
+        } else {
+            self
+        }
+        #else
+        if isOverCover {
+            frame(width: 28, height: 28)
+                .floatingBarBackground(in: Circle())
+                .contentShape(Circle())
+        } else {
+            self
+        }
+        #endif
+    }
+
+    /// Liquid Glass fades what goes under a bar, which would show under a bar a screen draws itself.
+    @ViewBuilder
+    func hidesTopScrollEdgeEffect(_ isHidden: Bool) -> some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            scrollEdgeEffectHidden(isHidden, for: .top)
+        } else {
+            self
+        }
+    }
+}
+
 @available(iOS 26.0, macOS 26.0, *)
 private struct TintedGlassButtonStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -216,6 +252,22 @@ enum GroupedCard {
         }
         #else
         10
+        #endif
+    }
+}
+
+extension ToolbarContent {
+    /// Leaves out the glass a Mac's toolbar puts behind each item, for one that isn't a button.
+    @ToolbarContentBuilder
+    func withoutToolbarGlass() -> some ToolbarContent {
+        #if os(macOS)
+        if #available(macOS 26.0, *) {
+            sharedBackgroundVisibility(.hidden)
+        } else {
+            self
+        }
+        #else
+        self
         #endif
     }
 }

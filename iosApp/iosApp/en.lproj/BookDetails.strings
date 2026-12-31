@@ -17,3 +17,7 @@
 "unmark_all_confirm" = "Unmark";
 "cancel" = "Cancel";
 "close" = "Close";
+"cover_read_count" = "%1$ld of %2$ld read";
+"cover_passages_1" = "Inspired by %1$@";
+"cover_passages_2" = "Inspired by %1$@ and %2$@";
+"cover_passages_3" = "Inspired by %1$@, %2$@ and %3$@";
