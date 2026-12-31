@@ -84,17 +84,12 @@ function renderScreen(route: JsRoute, controls: ScreenControls<JsRoute>) {
   if (route.kind === 'release_notes') return <ReleaseNotesScreen />
   if (route.kind === 'annotations') return <AnnotationsScreen />
   if (route.kind === 'book_details' && route.bookDetails) {
-    /*
-     * Why: a book is laid out for the main screen's padded frame, which draws it as a panel. Should one ever sit
-     * anywhere but right above the main screen, the host draws it here, so it gets the same frame.
-     */
     return (
-      <main className="mx-auto w-full max-w-6xl p-4 md:p-6 lg:px-8">
-        <BookDetailsScreen
-          route={route.bookDetails}
-          episodes={<BookEpisodesSection route={route.bookDetails} />}
-        />
-      </main>
+      <BookDetailsScreen
+        route={route.bookDetails}
+        isPanel={controls.isPanel ?? false}
+        episodes={<BookEpisodesSection route={route.bookDetails} />}
+      />
     )
   }
   if (route.kind === 'episode_series' && route.episodeSeries) {
