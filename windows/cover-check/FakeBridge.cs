@@ -5,10 +5,11 @@ using BiblePlanner.Client.Covers;
 
 namespace BiblePlanner.CoverCheck;
 
-/// <summary>Stands for the shared code's process: it has the same cover for every book but one.</summary>
+/// <summary>Stands for the shared code's process: it has the same cover for every book but two.</summary>
 internal sealed class FakeBridge : IBridgeTransport
 {
     public const string BookWithoutCover = "AMO";
+    public const string BookWithBrokenCover = "NAM";
 
     private static readonly string Colored = Drawing.Create(isGrey: false);
     private static readonly string Grey = Drawing.Create(isGrey: true);
@@ -48,6 +49,7 @@ internal sealed class FakeBridge : IBridgeTransport
                     nameof(CoverKind.SERIES) => (Series, null),
                     _ => (Colored, Grey),
                 };
+                if (book == BookWithBrokenCover) (colored, grey) = ("no animation", "no animation");
                 _lines.Writer.TryWrite(JsonSerializer.Serialize(new
                 {
                     type = "state",

@@ -5,6 +5,7 @@ namespace BiblePlanner.Client.Books;
 /// <summary>A book that was just finished: draws nothing, only turns the shared state into what the dialog shows.</summary>
 public sealed class BookFinaleModel(AppTexts texts, Func<object, Task> send)
 {
+    private readonly FinaleNotDrawn _notDrawn = new(() => send(BookFinaleEvents.FailCover));
     private LoadedBookFinaleState? _state;
 
     public bool IsLoaded => _state is not null;
@@ -37,6 +38,9 @@ public sealed class BookFinaleModel(AppTexts texts, Func<object, Task> send)
         { IsFinalePlaying: true } finale when moves && !isDrawn => finale.InitialReadShare,
         var finale => finale.Cover.ReadShare,
     };
+
+    /// <summary>Follows whether the cover's files can't be drawn, which leaves its finale for the next visit.</summary>
+    public Task FollowCoverAsync(bool hasFailed) => _notDrawn.FollowAsync(IsFinalePlaying, hasFailed);
 
     public Task EndFinaleAsync() => send(BookFinaleEvents.EndFinale);
 

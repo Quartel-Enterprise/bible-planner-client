@@ -117,6 +117,7 @@ public sealed partial class CoverView : Panel
         EffectiveViewportChanged += OnViewportChanged;
     }
 
+    /// <summary>What <see cref="IsAvailable"/> or <see cref="HasFailed"/> says is another.</summary>
     public event Action? AvailabilityChanged;
 
     /// <summary>
@@ -150,6 +151,18 @@ public sealed partial class CoverView : Panel
 
     /// <summary>Whether there is such a cover: true once it was drawn, and null until it is known.</summary>
     public bool? IsAvailable
+    {
+        get;
+        private set
+        {
+            if (field == value) return;
+            field = value;
+            AvailabilityChanged?.Invoke();
+        }
+    }
+
+    /// <summary>Whether its files are there and can't be drawn. False while they are only on their way, or there are none.</summary>
+    public bool HasFailed
     {
         get;
         private set
@@ -281,8 +294,7 @@ public sealed partial class CoverView : Panel
             if (version != _version) return;
             if (!isDrawable)
             {
-                Clear();
-                ShowMissing(true);
+                Fail();
                 return;
             }
             if (before.ColoredShare < 1)
@@ -393,6 +405,7 @@ public sealed partial class CoverView : Panel
         Clear();
         // What was asked for is asked of this one now.
         _isFinaleDue = IsFinalePlaying;
+        HasFailed = false;
         IsAvailable = null;
         InvalidateMeasure();
         Update();
@@ -420,6 +433,8 @@ public sealed partial class CoverView : Panel
         if (files == _files) return;
         Clear();
         _files = files;
+        // Not once they are drawn: a finale asked for meanwhile waits for them, as they may be good.
+        HasFailed = false;
         ShowMissing(files.Colored is null);
         _ = DrawAsync();
     }
@@ -453,8 +468,7 @@ public sealed partial class CoverView : Panel
         if (version != _version) return;
         if (!isDrawable)
         {
-            Clear();
-            ShowMissing(true);
+            Fail();
             return;
         }
         var before = _drawn;
@@ -530,12 +544,21 @@ public sealed partial class CoverView : Panel
         if (Fallback is not null) Fallback.Visibility = Visible.When(isMissing);
     }
 
+    private void Fail()
+    {
+        Clear();
+        ShowMissing(true);
+        // Last, so who hears it finds the cover gone already.
+        HasFailed = true;
+    }
+
     private void Release()
     {
         if (_feed is null) return;
         Clear();
         _ = _feed.CloseAsync();
         _feed = null;
+        // HasFailed stays as last read: a card far from the view has no files, and a finale asked for there would wait unseen.
     }
 
     private void Clear()

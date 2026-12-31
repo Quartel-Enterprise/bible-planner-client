@@ -9,6 +9,7 @@ public sealed class BookPageModel(Func<object, Task> send) : Observable
     private LoadedBookDetailsState? _state;
     private AppTexts? _texts;
     private readonly LeaveOnce _leave = new(send, BookDetailsEvents.Back, TimeProvider.System);
+    private readonly FinaleNotDrawn _notDrawn = new(() => send(BookDetailsEvents.FailCover));
     private bool _isLoaded;
     private bool _isFavorite;
     private bool _isSynopsisExpanded;
@@ -99,6 +100,9 @@ public sealed class BookPageModel(Func<object, Task> send) : Observable
     public Task OpenChapterAsync(ChapterModel chapter) => send(BookDetailsEvents.OpenChapter(chapter.Number));
 
     public Task OpenCoverPassageAsync(string reference) => send(BookDetailsEvents.OpenCoverPassage(reference));
+
+    /// <summary>Follows whether the cover's files can't be drawn, which leaves its finale for the next visit.</summary>
+    public Task FollowCoverAsync(bool hasFailed) => _notDrawn.FollowAsync(IsFinalePlaying, hasFailed);
 
     public Task EndFinaleAsync() => send(BookDetailsEvents.EndFinale);
 

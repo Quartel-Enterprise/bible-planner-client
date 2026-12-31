@@ -148,6 +148,15 @@ internal sealed partial class CoverChecks(string folder)
         (cover.ReadShare, cover.IsFinalePlaying) = (1, true);
         await Task.Delay(500);
         Tell("Without a cover, no finale ends", ends == 4, WindowPicture.Take(Handle));
+        Tell("And none failed, since its files may still come", !cover.HasFailed, WindowPicture.Take(Handle));
+        cover.Book = FakeBridge.BookWithBrokenCover;
+        await ExpectAsync("Files that can't be drawn show what the page has for no cover, and say that they failed", picture =>
+            cover.HasFailed && cover.IsAvailable == false && picture[200, 300].IsLike(NoCover));
+        await Task.Delay(500);
+        Tell("And no finale ends", ends == 4, WindowPicture.Take(Handle));
+        cover.Book = "RUT";
+        await ExpectAsync("A cover that can be drawn takes its place, and its finale ends", picture =>
+            !cover.HasFailed && ends == 5 && IsAfterFinale(picture));
         _page.Children.Clear();
         await ExpectScreensAsync("It lets its screen go as it leaves", count => count == 0);
     }

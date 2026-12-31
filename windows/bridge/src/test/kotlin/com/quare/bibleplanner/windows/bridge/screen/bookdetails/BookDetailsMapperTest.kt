@@ -210,6 +210,7 @@ internal class BookDetailsMapperTest {
             BookDetailsEvent.OpenChapter(chapterNumber = 3),
             BookDetailsEvent.OpenCoverPassage(reference = "1:4–5"),
             BookDetailsEvent.EndFinale,
+            BookDetailsEvent.FailCover,
             BookDetailsEvent.ReplayFinale,
             BookDetailsEvent.Back,
         )
@@ -228,6 +229,7 @@ internal class BookDetailsMapperTest {
                 BookDetailsUiEvent.OnChapterClick(chapterNumber = 3),
                 BookDetailsUiEvent.OnCoverPassageClick(reference = "1:4–5"),
                 BookDetailsUiEvent.OnFinaleEnd,
+                BookDetailsUiEvent.OnCoverFail,
                 BookDetailsUiEvent.OnCoverClick,
                 BookDetailsUiEvent.OnBackClick,
             ),

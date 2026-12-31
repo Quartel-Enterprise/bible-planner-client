@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.quare.bibleplanner.android.designsystem.cover.DeviceCover
+import com.quare.bibleplanner.android.designsystem.cover.FinaleNotDrawnEffect
 import com.quare.bibleplanner.android.designsystem.cover.WideCoverImage
 import com.quare.bibleplanner.android.designsystem.cover.canReplayFinale
+import com.quare.bibleplanner.android.designsystem.cover.compositionsOrNull
 import com.quare.bibleplanner.android.designsystem.cover.rememberAreCoversMoving
-import com.quare.bibleplanner.android.designsystem.cover.rememberCoverCompositions
+import com.quare.bibleplanner.android.designsystem.cover.rememberDeviceCover
 import com.quare.bibleplanner.android.designsystem.cover.replayFinaleOnClick
 import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.covers.domain.model.CoverKind
@@ -26,10 +29,15 @@ internal fun BookFinaleCoverImage(
     onEvent: (BookFinaleUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val compositions = rememberCoverCompositions(
+    val cover = rememberDeviceCover(
         bookId = bookId,
         kind = CoverKind.BOOK_HEADER,
     ).valueOrNull()
+    val compositions = cover?.compositionsOrNull
+    FinaleNotDrawnEffect(
+        isNotDrawn = state?.isFinalePlaying == true && cover == DeviceCover.Unreadable,
+        onCoverFail = { onEvent(BookFinaleUiEvent.OnCoverFail) },
+    )
     Box(modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
         if (state == null || compositions == null) return@Box
         val isMoving = rememberAreCoversMoving(state.areCoverAnimationsEnabled)

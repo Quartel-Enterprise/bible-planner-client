@@ -17,6 +17,8 @@ struct CoverView: View {
     /// Holds the frame it is at, where a cover drawn small stops moving. The finale's moment goes on to its end.
     var isPaused = false
     var onFinaleEnd: () -> Void = {}
+    /// Told whether its files turned out to be no drawing, each time they are read.
+    var onUnreadableChange: (Bool) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isPageCovered) private var isPageCovered
@@ -34,7 +36,8 @@ struct CoverView: View {
                 isPaused: isPaused
             ),
             scroll: scroll,
-            onFinaleEnd: onFinaleEnd
+            onFinaleEnd: onFinaleEnd,
+            onUnreadableChange: onUnreadableChange
         )
         .background {
             if cover.kind != .series { Rectangle().fill(.fill.tertiary) }
@@ -47,15 +50,14 @@ struct CoverView: View {
 /// Draws nothing: stands beside what a screen shows without a cover, and lets `CoverAvailability` know when its files come.
 struct CoverAwaiter: View {
     let cover: CoverKey
-    /// Told of each read of the files: whether there is a cover to draw.
-    var onRead: (Bool) -> Void = { _ in }
+    var onRead: (CoverRead) -> Void = { _ in }
 
     @State private var watch: CoverArtWatch?
 
     var body: some View {
         Color.clear
             .onAppear {
-                watch = CoverArtWatch(cover) { art in onRead(art != nil) }
+                watch = CoverArtWatch(cover, onChange: onRead)
             }
             .onDisappear {
                 watch?.cancel()
@@ -69,6 +71,7 @@ private struct CoverCanvasView: UIViewRepresentable {
     let content: CoverCanvas.Content
     let scroll: CoverScroll?
     let onFinaleEnd: () -> Void
+    let onUnreadableChange: (Bool) -> Void
 
     func makeUIView(context: Context) -> CoverCanvas {
         CoverCanvas(frame: .zero)
@@ -83,6 +86,7 @@ private struct CoverCanvasView: NSViewRepresentable {
     let content: CoverCanvas.Content
     let scroll: CoverScroll?
     let onFinaleEnd: () -> Void
+    let onUnreadableChange: (Bool) -> Void
 
     func makeNSView(context: Context) -> CoverCanvas {
         CoverCanvas(frame: .zero)
@@ -98,6 +102,7 @@ private extension CoverCanvasView {
     func update(_ view: CoverCanvas) {
         view.scroll = scroll
         view.onFinaleEnd = onFinaleEnd
+        view.onUnreadableChange = onUnreadableChange
         view.update(content)
     }
 }

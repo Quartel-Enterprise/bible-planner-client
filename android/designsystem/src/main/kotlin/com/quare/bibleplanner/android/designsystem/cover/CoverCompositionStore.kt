@@ -45,15 +45,17 @@ class CoverCompositionStore(
     internal fun observe(
         bookId: BookId,
         kind: CoverKind,
-    ): Flow<CoverCompositions?> = observeCover(
+    ): Flow<DeviceCover> = observeCover(
         bookId = bookId,
         kind = kind,
     ).map { animation ->
-        animation?.let {
+        if (animation == null) {
+            DeviceCover.Missing
+        } else {
             getOrParse(
                 key = bookId to kind,
-                animation = it,
-            )
+                animation = animation,
+            )?.let(DeviceCover::Drawable) ?: DeviceCover.Unreadable
         }
     }.flowOn(dispatcher)
 
@@ -95,12 +97,16 @@ class CoverCompositionStore(
         )
     }
 
-    // Why: a null cache key keeps Lottie's own cache out, which would hold the same files a second time.
+    /*
+     * Why: a null cache key keeps Lottie's own cache out, which would hold the same files a second time. It reads any JSON
+     * object without a complaint, so one that is no animation comes out with no size or length.
+     */
     private fun parseOrNull(json: String): LottieComposition? = LottieCompositionFactory
         .fromJsonStringSync(
             json,
             null,
         ).value
+        ?.takeIf { composition -> !composition.bounds.isEmpty && composition.durationFrames > 0f }
 
     private class ParsedCover(
         val fingerprint: List<Int?>,

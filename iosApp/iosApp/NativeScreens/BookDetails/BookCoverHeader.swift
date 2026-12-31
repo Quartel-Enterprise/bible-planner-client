@@ -173,6 +173,7 @@ struct BookCoverPicture {
     let isAnimated: Bool
     /// Set on the one cover of a screen that plays the finale, while the shared state asks for it.
     var finale: BookCoverFinale?
+    var onUnreadableChange: (Bool) -> Void = { _ in }
 
     /// What a book's page has behind its content.
     static var pageColor: Color {
@@ -197,7 +198,8 @@ struct BookCoverPicture {
             ),
             isAnimated: isAnimated,
             isPaused: isPaused,
-            onFinaleEnd: finale?.onEnd ?? {}
+            onFinaleEnd: finale?.onEnd ?? {},
+            onUnreadableChange: onUnreadableChange
         )
     }
 

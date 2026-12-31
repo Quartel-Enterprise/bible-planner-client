@@ -14,9 +14,9 @@ struct BookDetailsView: View {
     /// Whether the page has its cover at the top. Its files may come while the person already reads further down, where
     /// a cover pushing everything would lose their place: it waits for them to be back at the top.
     @State private var showsCover = false
-    /// Whether the cover has files on the device, nil until they were looked for. The page waits for that moment with its
+    /// What the cover's files on the device are, nil until they were looked for. The page waits for that moment with its
     /// skeleton, unless it is already on screen: it would open one way and turn into the other.
-    @State private var hasArt: Bool?
+    @State private var coverRead: CoverRead?
     @State private var isPageShown = false
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -44,7 +44,7 @@ struct BookDetailsView: View {
         let strings = BookDetailsText(localization: localization, bookName: bookName, groupTitle: groupTitle)
         let success = model.state as? BookDetailsUiStateSuccess
         let picture = success.flatMap(coverPicture)
-        let hasCover = picture.map { hasArt == true && !CoverAvailability.shared.isMissing($0.key) } ?? false
+        let hasCover = picture.map { coverRead?.art != nil && !CoverAvailability.shared.isMissing($0.key) } ?? false
         // A finale takes the page back to its top anyway, so its cover comes in wherever the page is.
         let isFinalePlaying = success?.isFinalePlaying == true
         let isCoverShown = hasCover && (showsCover || coverScroll.isAtTop || isFinalePlaying)
@@ -53,7 +53,7 @@ struct BookDetailsView: View {
         // toolbar never has it under.
         let isCoverOverBar = shownPicture != nil && !isShort && coverBar != .window
         Group {
-            if let success, picture == nil || hasArt != nil || isPageShown {
+            if let success, picture == nil || coverRead != nil || isPageShown {
                 BookDetailsList(
                     state: success,
                     synopsis: synopsis,
@@ -72,7 +72,7 @@ struct BookDetailsView: View {
         }
         .background {
             if let picture, !hasCover {
-                CoverAwaiter(cover: picture.key) { hasArt = $0 }
+                CoverAwaiter(cover: picture.key) { coverRead = $0 }
             }
         }
         #if os(macOS)
@@ -88,6 +88,9 @@ struct BookDetailsView: View {
             }
         }
         #endif
+        .tellsFinaleNotDrawn(isFinalePlaying && coverRead?.isUnreadable == true) {
+            model.send(BookDetailsUiEventOnCoverFail.shared)
+        }
         .onChange(of: isCoverShown, initial: true) { _, isCoverShown in
             showsCover = isCoverShown
         }

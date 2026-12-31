@@ -74,6 +74,23 @@ final class CoverArt: Sendable {
     }
 }
 
+/// What a read of a cover's files found.
+enum CoverRead {
+    /// Not on the device, at least not yet.
+    case missing
+    /// On the device, and no drawing comes out of them.
+    case unreadable
+    case drawable(CoverArt)
+
+    var art: CoverArt? {
+        if case let .drawable(art) = self { art } else { nil }
+    }
+
+    var isUnreadable: Bool {
+        if case .unreadable = self { true } else { false }
+    }
+}
+
 /// Follows the files of one cover while something near the screen draws it.
 final class CoverArtWatch {
     private var cover: NativeCover?
@@ -84,13 +101,13 @@ final class CoverArtWatch {
     /// One file at a time: a screen of covers read together would take every core from the scroll that brings them.
     private static let queue = DispatchQueue(label: "covers.files", qos: .userInitiated)
 
-    /// `onChange` gets the cover on the main thread, or nil while there is none to draw.
-    init(_ key: CoverKey, onChange: @escaping @MainActor (CoverArt?) -> Void) {
+    /// `onChange` gets each read of the files, on the main thread.
+    init(_ key: CoverKey, onChange: @escaping @MainActor (CoverRead) -> Void) {
         // Koin only fails here on a wiring bug; the screen then shows its icon.
         guard let cover = try? NativeCover(bookId: key.book, kind: key.kind) else {
             Task { @MainActor in
                 CoverAvailability.shared.update(key, isAvailable: false)
-                onChange(nil)
+                onChange(.missing)
             }
             return
         }
@@ -103,16 +120,21 @@ final class CoverArtWatch {
             let coloredJson = files.coloredJson
             let greyJson = files.greyJson
             let work = DispatchWorkItem { [weak self] in
-                let art = coloredJson.flatMap { CoverArt.read(coloredJson: $0, greyJson: greyJson) }
+                let read = Self.read(coloredJson: coloredJson, greyJson: greyJson)
                 DispatchQueue.main.async {
                     guard self?.revision == revision else { return }
-                    CoverAvailability.shared.update(key, isAvailable: art != nil)
-                    onChange(art)
+                    CoverAvailability.shared.update(key, isAvailable: read.art != nil)
+                    onChange(read)
                 }
             }
             parsing = work
             Self.queue.async(execute: work)
         }
+    }
+
+    private static func read(coloredJson: String?, greyJson: String?) -> CoverRead {
+        guard let coloredJson else { return .missing }
+        return CoverArt.read(coloredJson: coloredJson, greyJson: greyJson).map(CoverRead.drawable) ?? .unreadable
     }
 
     func cancel() {

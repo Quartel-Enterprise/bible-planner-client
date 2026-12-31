@@ -1601,7 +1601,9 @@ plays it carries: the Mac's toolbar thumbnail never does. On the page, `startsFi
 `isFinalePlaying` turns true and starts the finale once the cover is open there; until then the cover keeps the share it had, so
 the color rises in front of the person. Away from the page it is a sheet (`BookFinale/BookFinaleView`, `BookFinaleNavRoute`),
 as large as its content on the Mac. `OnFinaleEnd` counts the finale as seen, so `CoverCanvas` calls `onFinaleEnd` only for a cover
-it drew: with nothing moving, once the last picture shows, and never while the files are missing. `replaysFinale` makes the cover a
+it drew: with nothing moving, once the last picture shows, and never while the files are missing. Files that are there and
+are no drawing (`CoverRead.unreadable`) send `OnCoverFail` instead (`tellsFinaleNotDrawn`), on the page and in the sheet, or
+closing it would count as seen. `replaysFinale` makes the cover a
 button once the finale was seen; before that nothing says there is one, VoiceOver included.
 
 Handwriting (`NativeScreens/NoteDrawing`): `NoteDrawingView` draws the shared strokes read-only on every Apple platform,

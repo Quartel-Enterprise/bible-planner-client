@@ -12,6 +12,6 @@
     <string name="theme_selection_contrast_medium">Medio</string>
     <string name="theme_selection_contrast_high">Alto</string>
     <string name="theme_selection_cover_animations">Animaciones de las portadas</string>
-    <string name="theme_selection_cover_animations_description">Desactívalas para dejar quietas las portadas de los libros</string>
+    <string name="theme_selection_cover_animations_description">Desactívalas para dejar quietas las portadas</string>
     <string name="theme_selection_sync_description">Guarda tu tema en tu cuenta y lo aplica en todos tus dispositivos</string>
 </resources>

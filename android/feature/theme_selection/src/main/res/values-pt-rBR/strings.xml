@@ -12,6 +12,6 @@
     <string name="theme_selection_contrast_medium">Médio</string>
     <string name="theme_selection_contrast_high">Alto</string>
     <string name="theme_selection_cover_animations">Animações das capas</string>
-    <string name="theme_selection_cover_animations_description">Desative para deixar as capas dos livros paradas</string>
+    <string name="theme_selection_cover_animations_description">Desative para deixar as capas paradas</string>
     <string name="theme_selection_sync_description">Salva seu tema na conta e aplica em todos os dispositivos</string>
 </resources>

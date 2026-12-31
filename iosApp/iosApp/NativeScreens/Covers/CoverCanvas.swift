@@ -35,6 +35,8 @@ final class CoverCanvas: PlatformView {
     }
     /// The finale ended, or its last picture is drawn where nothing moves. Never before there is a cover to see.
     var onFinaleEnd: (() -> Void)?
+    /// Whether the files last read are no drawing, which no finale comes from.
+    var onUnreadableChange: ((Bool) -> Void)?
 
     private var content: Content?
     private var artWatch: CoverArtWatch?
@@ -310,10 +312,11 @@ final class CoverCanvas: PlatformView {
     /// Reads the files, for a still to draw or a segment to play.
     private func watchArt() {
         guard artWatch == nil, let cover = content?.cover else { return }
-        artWatch = CoverArtWatch(cover) { [weak self] art in
+        artWatch = CoverArtWatch(cover) { [weak self] read in
             guard let self, content?.cover == cover, self.art == nil else { return }
-            // The watch goes on: a finale waits for the files.
-            guard let art else { return }
+            onUnreadableChange?(read.isUnreadable)
+            // The watch goes on: a finale waits for the files, and newer ones may be good.
+            guard let art = read.art else { return }
             self.art = art
             isGreyUnreadable = false
             artWatch?.cancel()

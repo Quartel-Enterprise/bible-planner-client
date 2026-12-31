@@ -9,23 +9,43 @@ import com.quare.bibleplanner.core.model.book.BookId
 import software.quare.loadable.Loadable
 
 /*
- * Why: null once loaded is a cover the device doesn't have, where the screen keeps its icon. While it loads the screen
- * leaves the place empty, or the icon would blink before every cover. It holds the cover only while composed, so a lazy
- * list lets go of the ones that are far.
+ * Why: null once loaded is a cover there is none of to draw, where the screen keeps its icon. While it loads the screen
+ * leaves the place empty, or the icon would blink before every cover.
  */
 @Composable
 fun rememberCoverCompositions(
     bookId: BookId,
     kind: CoverKind,
 ): Loadable<CoverCompositions?> {
-    val store = LocalCoverCompositionStore.current ?: return Loadable.Loaded(null)
+    val cover = rememberDeviceCover(
+        bookId = bookId,
+        kind = kind,
+    )
+    return when (cover) {
+        Loadable.Loading -> Loadable.Loading
+        is Loadable.Loaded -> Loadable.Loaded(cover.value.compositionsOrNull)
+    }
+}
+
+/*
+ * Why: for a screen that plays the finale, which has to tell a cover that can't be drawn from one still to come. It holds
+ * the cover only while composed, so a lazy list lets go of the ones that are far.
+ */
+@Composable
+fun rememberDeviceCover(
+    bookId: BookId,
+    kind: CoverKind,
+): Loadable<DeviceCover> {
+    val store = LocalCoverCompositionStore.current ?: return Loadable.Loaded(DeviceCover.Missing)
     return key(bookId to kind) {
-        val compositions by produceState<Loadable<CoverCompositions?>>(
+        val cover by produceState<Loadable<DeviceCover>>(
             initialValue = store
                 .getParsedOrNull(
                     bookId = bookId,
                     kind = kind,
-                )?.let { Loadable.Loaded(it) } ?: Loadable.Loading,
+                )?.let { compositions ->
+                    Loadable.Loaded(DeviceCover.Drawable(compositions))
+                } ?: Loadable.Loading,
         ) {
             store
                 .observe(
@@ -33,6 +53,6 @@ fun rememberCoverCompositions(
                     kind = kind,
                 ).collect { value = Loadable.Loaded(it) }
         }
-        compositions
+        cover
     }
 }

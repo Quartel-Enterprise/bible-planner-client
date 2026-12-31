@@ -21,6 +21,9 @@ public static class BookFinaleEvents
     /// <summary>The drawing ended, or nothing may move. Never for a cover that isn't drawn yet.</summary>
     public static readonly object EndFinale = new { type = "endFinale" };
 
+    /// <summary>The cover's files are there and can't be drawn, so its finale stays unseen for the next visit.</summary>
+    public static readonly object FailCover = new { type = "failCover" };
+
     /// <summary>A press on the cover, which does nothing before the finale was seen.</summary>
     public static readonly object ReplayFinale = new { type = "replayFinale" };
 

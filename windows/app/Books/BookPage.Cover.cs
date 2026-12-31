@@ -38,7 +38,11 @@ public sealed partial class BookPage
         var overlay = ElementCompositionPreview.GetElementVisual(Overlay);
         overlay.Clip = overlay.Compositor.CreateInsetClip();
         Scroller.Loaded += (_, _) => PutOverContent();
-        WideCover.AvailabilityChanged += ShowCover;
+        WideCover.AvailabilityChanged += () =>
+        {
+            ShowCover();
+            FollowCover();
+        };
         WideCover.FinaleEnded += async () => await Model.EndFinaleAsync();
         SizeChanged += (_, _) => PlaceCover();
         foreach (var measured in new FrameworkElement[] { Bar, LongestWord, CardFavorite }) measured.SizeChanged += (_, _) => PlaceCover();
@@ -56,6 +60,7 @@ public sealed partial class BookPage
                     FollowFinale();
                     // Not for a cover that can't be drawn, which plays nothing.
                     if (Model.IsFinalePlaying && WideCover.IsAvailable != false) GoToTop();
+                    FollowCover();
                     break;
                 case nameof(Model.CoverPassages):
                     WritePassages();
@@ -174,6 +179,8 @@ public sealed partial class BookPage
     // From the top of the page, where the whole cover is. Once it plays, the person may scroll as they like.
     private void FollowFinale() =>
         WideCover.IsFinalePlaying = Model.IsFinalePlaying && (WideCover.IsFinalePlaying || Scroller.VerticalOffset == 0);
+
+    private async void FollowCover() => await Model.FollowCoverAsync(WideCover.HasFailed);
 
     private void GoToTop() => Scroller.ChangeView(null, 0, null, disableAnimation: !Covers.Moves);
 

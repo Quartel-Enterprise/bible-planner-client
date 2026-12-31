@@ -51,6 +51,7 @@ internal class BookDetailsMapper(
         is BookDetailsEvent.OpenChapter -> BookDetailsUiEvent.OnChapterClick(event.chapterNumber)
         is BookDetailsEvent.OpenCoverPassage -> BookDetailsUiEvent.OnCoverPassageClick(event.reference)
         BookDetailsEvent.EndFinale -> BookDetailsUiEvent.OnFinaleEnd
+        BookDetailsEvent.FailCover -> BookDetailsUiEvent.OnCoverFail
         BookDetailsEvent.ReplayFinale -> BookDetailsUiEvent.OnCoverClick
         BookDetailsEvent.Back -> BookDetailsUiEvent.OnBackClick
     }

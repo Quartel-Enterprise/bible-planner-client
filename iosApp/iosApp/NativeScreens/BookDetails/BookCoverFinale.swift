@@ -25,6 +25,14 @@ extension BookCoverPicture {
 }
 
 extension View {
+    /// Tells the shared state that the finale it plays can't be drawn, or closing the screen would count it as seen. By the
+    /// state and not as the files are read: they may have failed long before their finale was asked for.
+    func tellsFinaleNotDrawn(_ isNotDrawn: Bool, onCoverFail: @escaping () -> Void) -> some View {
+        onChange(of: isNotDrawn, initial: true) { _, isNotDrawn in
+            if isNotDrawn { onCoverFail() }
+        }
+    }
+
     /// Takes the page back to its top when a finale is asked for, and starts it once the cover is open there. A person
     /// who scrolls away meanwhile finds it waiting at the top.
     func startsFinale(
