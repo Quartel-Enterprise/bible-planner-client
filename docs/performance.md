@@ -55,7 +55,9 @@ runs the app with no profile at all, and with `CompilationMode.Partial(BaselineP
 which installs the shipped profile (the libraries' and the app's) first. Ten iterations each.
 
 **Device:** a Samsung Galaxy A56 (SM-A566E, Exynos 1580, 8 cores) on Android 16, clocks not locked,
-signed in and with a Bible version downloaded. Measured on 2026-10-04.
+signed in and with a Bible version downloaded. Measured on 2026-10-04, when the screens were still
+the shared Compose ones: the native screens that replaced them are not measured yet. A run of the
+benchmarks replaces the numbers of this section, and this caveat with them.
 
 ### Cold start
 
@@ -152,6 +154,9 @@ a pull request's diff collapses them. It takes about 40 minutes:
 ```bash
 ANDROID_SERIAL=<device> ./gradlew :androidApp:generateBaselineProfile -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
 ```
+
+The committed profile was last generated on 2026-12-31, on the Galaxy A56 of [Measured](#measured),
+by then on Android 17. Each generation changes this line.
 
 Between two generations, a rule that names a class that no longer exists is skipped when the profile
 is compiled, without an error: a class that changes package stops being compiled ahead of time.
