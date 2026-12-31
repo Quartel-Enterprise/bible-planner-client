@@ -52,8 +52,7 @@ final class CoverCanvas: PlatformView {
 
     private let greyLayer = CoverCopyLayer()
     private let coloredLayer = CoverCopyLayer()
-    /// Anchored to the bottom, so only its bounds grow with the share and `coloredLayer` stays in place inside it.
-    private let colorClip = CALayer()
+    private let colorClip = CoverColorClip()
 
     /// The segment playing or about to, whose players `playing` builds and starts.
     private var segment: CoverSegment?
@@ -61,8 +60,6 @@ final class CoverCanvas: PlatformView {
     /// Of the files in `art`.
     private var isGreyUnreadable = false
     private var artAwaited: CheckedContinuation<CoverArt?, Never>?
-    /// When the color gets to the share drawn.
-    private var riseEnd: CFTimeInterval = 0
     /// Takes the grey copy's player away once a rise to the top ends.
     private var greyDrop: Task<Void, Never>?
     private var hasFinaleEnded = false
@@ -85,8 +82,6 @@ final class CoverCanvas: PlatformView {
         let root = layer!
         #endif
         root.masksToBounds = true
-        colorClip.masksToBounds = true
-        colorClip.anchorPoint = CGPoint(x: 0.5, y: 1)
         root.addSublayer(greyLayer)
         root.addSublayer(colorClip)
         colorClip.addSublayer(coloredLayer)
@@ -271,8 +266,7 @@ final class CoverCanvas: PlatformView {
         // The rise of the cover this view drew before must not go on over the new one.
         greyDrop?.cancel()
         greyDrop = nil
-        colorClip.removeAnimation(forKey: Self.riseKey)
-        riseEnd = 0
+        colorClip.set(share: 0)
         hasFinaleEnded = false
         greyLayer.still = nil
         coloredLayer.still = nil
@@ -374,8 +368,9 @@ final class CoverCanvas: PlatformView {
         if drawnShare == nil {
             // A cover that opens on its finale raises the color from the share it was given.
             let isRising = content.playback == .finale && content.isMoving && !isAlwaysColored
-            drawnShare = isRising ? min(max(content.share, 0), 1) : share
-            layoutColor()
+            let first = isRising ? min(max(content.share, 0), 1) : share
+            drawnShare = first
+            colorClip.set(share: first)
         }
         guard let previous = drawnShare, share != previous else { return }
         // Off screen it waits, so a chapter read on another page raises the color on the way back.
@@ -387,24 +382,13 @@ final class CoverCanvas: PlatformView {
         greyDrop = nil
         guard content.isMoving else {
             // A rise still running would otherwise take the color to the share it was going to.
-            colorClip.removeAnimation(forKey: Self.riseKey)
-            riseEnd = 0
-            layoutColor()
+            colorClip.set(share: share)
             return
         }
-        let from = colorClip.presentation()?.bounds ?? colorClip.bounds
-        layoutColor()
-        let rise = CABasicAnimation(keyPath: "bounds")
-        rise.fromValue = from
-        rise.toValue = colorClip.bounds
-        rise.duration = Self.riseDuration(from: previous, to: share)
-        rise.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        colorClip.add(rise, forKey: Self.riseKey)
-        riseEnd = CACurrentMediaTime() + rise.duration
-        if share >= 1 { dropCoveredGrey(after: rise.duration) }
+        let duration = Self.riseDuration(from: previous, to: share)
+        colorClip.move(to: share, duration: duration)
+        if share >= 1 { dropCoveredGrey(after: duration) }
     }
-
-    private static let riseKey = "share"
 
     /// Nothing of the grey copy shows once the color got to the top. A later rise or another cover cancels it.
     private func dropCoveredGrey(after duration: TimeInterval) {
@@ -466,7 +450,7 @@ final class CoverCanvas: PlatformView {
     }
 
     private var needsGrey: Bool {
-        art?.hasGrey == true && !isGreyUnreadable && ((drawnShare ?? 0) < 1 || riseEnd > CACurrentMediaTime())
+        art?.hasGrey == true && !isGreyUnreadable && ((drawnShare ?? 0) < 1 || colorClip.riseEnd > CACurrentMediaTime())
     }
 
     /// Always both copies, shown together so they are at the same frame: from where the colored one is, if it plays.
@@ -510,7 +494,7 @@ final class CoverCanvas: PlatformView {
             await startLoop(art)
         }
         guard !Task.isCancelled else { return }
-        let riseEnd = riseEnd
+        let riseEnd = colorClip.riseEnd
         let finale = await CoverPlayers.shared.player(.colored, of: art, segment: .finale, scale: displayScale)
         if !skipsLoop {
             try? await Task.sleep(for: .seconds(max(riseEnd - CACurrentMediaTime(), 0)))
@@ -585,16 +569,8 @@ final class CoverCanvas: PlatformView {
             greyLayer.frame = frame
             coloredLayer.frame = frame
         }
-        layoutColor()
+        colorClip.layout(in: bounds.size)
         refresh()
-    }
-
-    private func layoutColor() {
-        let height = bounds.height * (drawnShare ?? 0)
-        CATransaction.withoutActions {
-            colorClip.position = CGPoint(x: bounds.midX, y: bounds.maxY)
-            colorClip.bounds = CGRect(x: 0, y: bounds.height - height, width: bounds.width, height: height)
-        }
     }
 }
 
