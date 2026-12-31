@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 
 import { useIsNearScreen } from '@/lib/useIsNearScreen'
-import { useIsScrolling } from '@/lib/useIsScrolling'
+import { useIsScrolling, waitForScrollEnd } from '@/lib/useIsScrolling'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { CoverPlayer } from './CoverPlayer'
@@ -36,6 +36,8 @@ export interface CoverAppearance {
 
 interface Props extends CoverAppearance {
   cover: DrawableCover
+  /** Waits for the page to stop scrolling before it is first drawn, for one with a picture under it. */
+  isDrawnAtRest?: boolean
   /** Drawn instead when the cover can't be: its player didn't download, or its file can't be read. */
   fallback?: ReactNode
   /** The cover can't be drawn, for a page that looks different without it. */
@@ -55,6 +57,7 @@ export function CoverDrawing({
   canMove,
   isOneOfMany = false,
   isHeld = false,
+  isDrawnAtRest = false,
   onFinaleEnd,
   fallback,
   onFail,
@@ -95,7 +98,8 @@ export function CoverDrawing({
     let created: CoverPlayer | null = null
     let isGone = false
     loadLottie()
-      .then((lottie) => {
+      .then(async (lottie) => {
+        if (isDrawnAtRest) await waitForScrollEnd()
         if (isGone) return
         created = createPlayer(lottie)
         setPlayer(created)
@@ -109,7 +113,7 @@ export function CoverDrawing({
       created?.destroy()
       setPlayer(null)
     }
-  }, [coloredJson, greyJson, attempt])
+  }, [coloredJson, greyJson, attempt, isDrawnAtRest])
 
   // Why: a page opened offline may have the files and not their player, which comes with the network.
   useEffect(() => {
