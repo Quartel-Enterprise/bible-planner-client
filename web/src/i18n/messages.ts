@@ -1949,6 +1949,12 @@ export const messages: Record<Locale, Messages> = {
       favorite: 'Favorite',
       readingProgress: 'Reading Progress',
       readCount: (read, total) => `${String(read)} / ${String(total)} read`,
+      coverReadCount: (read, total) => `${String(read)} of ${String(total)} read`,
+      coverPassages: (first, second, third) => {
+        if (second === undefined) return `Inspired by ${first}`
+        if (third === undefined) return `Inspired by ${first} and ${second}`
+        return `Inspired by ${first}, ${second} and ${third}`
+      },
       synopsis: 'Synopsis',
       showMore: 'Show More',
       showLess: 'Show Less',
@@ -3609,6 +3615,17 @@ export const messages: Record<Locale, Messages> = {
       favorite: 'Favorito',
       readingProgress: 'Progresso de leitura',
       readCount: (read, total) => `${String(read)} / ${String(total)} lidos`,
+      coverReadCount: (read, total) =>
+        plural(
+          'pt-BR',
+          (n) => `${String(n)} de ${String(total)} lido`,
+          (n) => `${String(n)} de ${String(total)} lidos`,
+        )(read),
+      coverPassages: (first, second, third) => {
+        if (second === undefined) return `Inspirada em ${first}`
+        if (third === undefined) return `Inspirada em ${first} e ${second}`
+        return `Inspirada em ${first}, ${second} e ${third}`
+      },
       synopsis: 'Sinopse',
       showMore: 'Ver mais',
       showLess: 'Ver menos',
@@ -5273,6 +5290,17 @@ export const messages: Record<Locale, Messages> = {
       favorite: 'Favorito',
       readingProgress: 'Progreso de Lectura',
       readCount: (read, total) => `${String(read)} / ${String(total)} leídos`,
+      coverReadCount: (read, total) =>
+        plural(
+          'es',
+          (n) => `${String(n)} de ${String(total)} leído`,
+          (n) => `${String(n)} de ${String(total)} leídos`,
+        )(read),
+      coverPassages: (first, second, third) => {
+        if (second === undefined) return `Inspirada en ${first}`
+        if (third === undefined) return `Inspirada en ${first} y ${second}`
+        return `Inspirada en ${first}, ${second} y ${third}`
+      },
       synopsis: 'Sinopsis',
       showMore: 'Ver Más',
       showLess: 'Ver Menos',
@@ -5858,6 +5886,10 @@ export interface BookDetailsMessages {
   favorite: string
   readingProgress: string
   readCount: (read: number, total: number) => string
+  /** The chapters read under the book's cover: "2 of 4 read". */
+  coverReadCount: (read: number, total: number) => string
+  /** The line under the cover, with the passages that inspired it: one to three, the first with the book's name. */
+  coverPassages: (first: string, second?: string, third?: string) => string
   synopsis: string
   showMore: string
   showLess: string

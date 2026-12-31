@@ -5,6 +5,9 @@ export interface Cover {
   readonly greyJson: string | null | undefined
 }
 
+/** A cover there is something to draw of. */
+export type DrawableCover = Cover & { readonly coloredJson: string }
+
 /** CoverKind's names: the upright cover of a book, its wide one, and the cover of its series of episodes. */
 export type CoverKind = 'BOOK' | 'BOOK_HEADER' | 'SERIES'
 
