@@ -53,11 +53,6 @@ internal sealed partial class CoverChecks(string folder)
 
         await ExpectAsync("A book nobody started is grey", picture =>
             GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground.Grey) && GroundAt(picture, Drawing.BottomRow).IsLike(Drawing.Ground.Grey));
-        _page.Children.Remove(cover);
-        _page.Children.Add(cover);
-        await Task.Delay(500);
-        await ExpectAsync("It is still there after being taken out and put back", picture =>
-            GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground.Grey));
         cover.ReadShare = 0.5;
         await ExpectAsync("Half read, its lower half has its colors", picture =>
             GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground.Grey) && GroundAt(picture, Drawing.BottomRow).IsLike(Drawing.Ground));
@@ -102,11 +97,18 @@ internal sealed partial class CoverChecks(string folder)
     private async Task CheckManyAsync()
     {
         const int count = 40;
-        var list = new StackPanel { Width = 200 };
-        for (var i = 0; i < count; i++) list.Children.Add(new CoverView { Book = "RUT", ReadShare = 0.5 });
+        // As the list of books has them. It takes its first cell out and puts it back, which hears that it left after it is back.
+        var list = new ItemsRepeater
+        {
+            Width = 200,
+            ItemsSource = Enumerable.Range(0, count).ToArray(),
+            ItemTemplate = new CoverFactory(),
+            Layout = new UniformGridLayout { MinItemWidth = 200 },
+        };
         var scroller = new ScrollViewer { Content = list };
         _page.Children.Add(scroller);
 
+        await ExpectAsync("The first cover of a list is drawn", picture => picture[180, 280].IsLike(Drawing.Ground));
         await ExpectScreensAsync("Only the covers near the screen have files", open => open is >= 2 and <= 5);
         var closed = _process.ClosedScreens;
         scroller.ChangeView(null, 300 * count, null, disableAnimation: true);
