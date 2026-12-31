@@ -20,11 +20,6 @@ final class CoverScroll {
             await withCheckedContinuation { waiting.append($0) }
         }
     }
-
-    // The covers still waiting when the list goes away.
-    isolated deinit {
-        waiting.forEach { $0.resume() }
-    }
 }
 
 extension EnvironmentValues {
@@ -48,5 +43,7 @@ private struct ScrollsCovers: ViewModifier {
             .onScrollPhaseChange { _, phase in
                 scroll.setScrolling(phase.isScrolling)
             }
+            // A list that leaves while it scrolls never says that it stopped.
+            .onDisappear { scroll.setScrolling(false) }
     }
 }

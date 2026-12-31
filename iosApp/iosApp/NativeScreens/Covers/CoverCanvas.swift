@@ -276,6 +276,16 @@ final class CoverCanvas: PlatformView {
         rise.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         colorClip.add(rise, forKey: "share")
         riseEnd = CACurrentMediaTime() + rise.duration
+        if share >= 1 { dropCoveredGrey(after: rise.duration) }
+    }
+
+    /// Nothing of the grey copy shows once the color got to the top.
+    private func dropCoveredGrey(after duration: TimeInterval) {
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(duration))
+            guard let self, drawnShare == 1, segment == .loop else { return }
+            greyLayer.removePlayer()
+        }
     }
 
     /// About two seconds for a whole book, less for less, and never so quick that one chapter goes unnoticed.
