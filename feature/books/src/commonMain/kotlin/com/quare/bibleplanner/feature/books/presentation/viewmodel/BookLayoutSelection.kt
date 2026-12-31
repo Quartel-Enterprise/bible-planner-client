@@ -7,7 +7,8 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
  * zooms in a row, or the books changing during the write). Applying it would snap the grid back a step.
  */
 internal class BookLayoutSelection {
-    var current: BookLayoutFormat = BookLayoutFormat.List
+    // Why: whoever never picked a format sees the default, and nothing saves it as a pick.
+    var current: BookLayoutFormat = BookLayoutFormat.GridMedium
         private set
 
     private var pending: BookLayoutFormat? = null

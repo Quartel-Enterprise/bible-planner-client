@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -155,6 +156,7 @@ private fun LayoutFormatToggle(
     isWide: Boolean,
     onEvent: (BooksUiEvent) -> Unit,
 ) {
+    val hasFixedColumns = !isWide && !isLargeBooksFont(LocalDensity.current.fontScale)
     Row(
         modifier = Modifier
             .background(
@@ -167,7 +169,7 @@ private fun LayoutFormatToggle(
         BookLayoutFormat.entries.forEach { format ->
             LayoutFormatOption(
                 format = format,
-                label = format.toLabel(isWide),
+                label = format.toLabel(hasFixedColumns),
                 isSelected = selectedLayoutFormat == format,
                 onClick = {
                     if (format != selectedLayoutFormat) onEvent(BooksUiEvent.OnLayoutFormatSelect(format))
@@ -219,26 +221,31 @@ private fun BookLayoutFormat.toPainter(): Painter = when (this) {
     BookLayoutFormat.GridDense -> painterResource(R.drawable.ic_books_grid_dense)
 }
 
-// Why: a phone's columns are fixed, so its options name them; wider screens change the count with the width.
+/*
+ * Why: a phone's columns are fixed, so its options name them; a wider screen or a large font changes the count, so
+ * there they name the density.
+ */
 @Composable
-private fun BookLayoutFormat.toLabel(isWide: Boolean): String = when (this) {
+private fun BookLayoutFormat.toLabel(hasFixedColumns: Boolean): String = when (this) {
     BookLayoutFormat.List -> stringResource(R.string.books_layout_list)
 
     BookLayoutFormat.Grid,
     BookLayoutFormat.GridMedium,
     BookLayoutFormat.GridDense,
-    -> if (isWide) {
-        stringResource(toDensityLabelRes())
-    } else {
+    -> if (hasFixedColumns) {
         stringResource(
             R.string.books_layout_grid_columns,
             getBooksColumnCount(
                 layoutFormat = this,
                 isWide = false,
                 foldColumns = null,
+                contentWidth = 0.dp,
                 gridSpacing = 0.dp,
+                fontScale = 1f,
             ),
         )
+    } else {
+        stringResource(toDensityLabelRes())
     }
 }
 

@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -135,11 +136,14 @@ private fun BooksGrid(
 ) {
     BoxWithConstraints(modifier = modifier) {
         val isWide = maxWidth > wideMinWidth
+        val fontScale = LocalDensity.current.fontScale
         val columnCount = getBooksColumnCount(
             layoutFormat = state.layoutFormat,
             isWide = isWide,
             foldColumns = foldColumns,
+            contentWidth = maxWidth.coerceAtMost(contentMaxWidth) - foldListSidePadding * 2,
             gridSpacing = gridSpacing,
+            fontScale = fontScale,
         )
         val isGrid = state.layoutFormat.isGrid
         val currentOnEvent by rememberUpdatedState(onEvent)
@@ -302,11 +306,14 @@ private fun LazyGridScope.bookItems(
     onEvent: (BooksUiEvent) -> Unit,
 ) {
     if (state.layoutFormat.isGrid) {
-        val cardStyle = getBookGridCardStyle(state.layoutFormat)
         items(
             items = books,
             key = { book -> "book-${book.id.name}" },
         ) { book ->
+            val cardStyle = getBookGridCardStyle(
+                layoutFormat = state.layoutFormat,
+                hasLargeFont = isLargeBooksFont(LocalDensity.current.fontScale),
+            )
             Box(modifier = Modifier.columnSectionItemTraversal(sectionIndex)) {
                 BookGridItem(
                     book = book,
