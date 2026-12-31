@@ -13,6 +13,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Core
+            implementation(projects.core.covers)
             implementation(projects.core.preferences.materialYou)
             implementation(projects.core.preferences.themeSelection)
             implementation(projects.core.provider.analytics)

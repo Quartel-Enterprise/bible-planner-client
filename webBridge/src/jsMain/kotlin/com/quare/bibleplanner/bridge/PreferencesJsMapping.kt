@@ -49,6 +49,7 @@ internal fun ThemeSelectionUiState.toJs(): JsThemeSelectionState? {
         selectedContrast = selectedContrast.toKey(),
         isSyncEnabled = isSyncEnabled,
         isLoggedIn = isLoggedIn,
+        isCoverAnimationsOn = isCoverAnimationsToggleOn,
     )
 }
 

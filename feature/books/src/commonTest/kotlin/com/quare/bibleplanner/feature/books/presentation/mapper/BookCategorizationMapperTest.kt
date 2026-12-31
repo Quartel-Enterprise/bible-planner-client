@@ -100,5 +100,6 @@ internal class BookCategorizationMapperTest {
         percentageText = "0%",
         isCompleted = false,
         isFavorite = false,
+        cover = null,
     )
 }

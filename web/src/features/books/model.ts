@@ -14,6 +14,14 @@ import type {
 export type BookSuggestion = SearchSuggestion
 export type BookReferenceNotice = ReferenceNotice
 
+/** A book's cover. The finale stays out of it until it was seen. */
+export interface BookCover {
+  /** How much of it is colored, from the bottom: 0 to 1. */
+  readonly readShare: number
+  readonly isCheckVisible: boolean
+  readonly isFinaleVisible: boolean
+}
+
 export interface Book {
   readonly id: string
   readonly name: string
@@ -22,6 +30,8 @@ export interface Book {
   readonly percentageText: string
   readonly isCompleted: boolean
   readonly isFavorite: boolean
+  /** null while the covers are off, and the book keeps its icon. */
+  readonly cover: BookCover | null | undefined
 }
 
 export interface BookGroup {
@@ -64,6 +74,8 @@ export interface BooksState extends VoiceSearchState {
   readonly filters: readonly BookFilter[]
   readonly sortOrder: string | null | undefined
   readonly layout: string
+  /** The person's switch; the system's reduced motion is for the page to add. */
+  readonly areCoverAnimationsEnabled: boolean
 }
 
 /** The events the screen sends: BooksPresenter's handle methods, or a test's fake. */

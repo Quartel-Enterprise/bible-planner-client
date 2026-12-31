@@ -20,6 +20,12 @@ internal sealed interface ThemeEvent {
     ) : ThemeEvent
 
     @Serializable
+    @SerialName("setCoverAnimations")
+    data class SetCoverAnimations(
+        val isOn: Boolean,
+    ) : ThemeEvent
+
+    @Serializable
     @SerialName("setSync")
     data class SetSync(
         val isOn: Boolean,

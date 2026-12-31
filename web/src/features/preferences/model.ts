@@ -19,6 +19,8 @@ export interface ThemeSelection {
   readonly selectedContrast: string
   readonly isSyncEnabled: boolean
   readonly isLoggedIn: boolean
+  /** null while the covers are off, and the sheet has no switch for them. */
+  readonly isCoverAnimationsOn: boolean | null | undefined
 }
 
 /** The events the theme sheet sends: ThemeSelectionPresenter's handle methods, or a test's fake. */
@@ -27,6 +29,7 @@ export interface ThemeSelectionEvents extends SyncEvents {
   handleContrastSelect(contrast: string): void
   handleDynamicColorsToggle(isOn: boolean): void
   handleDynamicColorsInfoClick(): void
+  handleCoverAnimationsToggle(isOn: boolean): void
   handleDismiss(): void
 }
 

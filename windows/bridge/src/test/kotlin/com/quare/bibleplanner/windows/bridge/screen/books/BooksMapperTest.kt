@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
 import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
+import com.quare.bibleplanner.feature.books.presentation.model.BookCoverPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookGroupPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
@@ -35,6 +36,7 @@ internal class BooksMapperTest {
         percentageText = "50%",
         isCompleted = false,
         isFavorite = true,
+        cover = null,
     )
     private val obadiah = BookPresentationModel(
         id = BookId.OBA,
@@ -44,6 +46,11 @@ internal class BooksMapperTest {
         percentageText = "100%",
         isCompleted = true,
         isFavorite = false,
+        cover = BookCoverPresentationModel(
+            readShare = 1f,
+            isCheckVisible = true,
+            isFinaleVisible = false,
+        ),
     )
     private val genesisState = BookState(
         id = "GEN",
@@ -53,6 +60,7 @@ internal class BooksMapperTest {
         percentageText = "50%",
         isCompleted = false,
         isFavorite = true,
+        cover = null,
     )
     private val obadiahState = BookState(
         id = "OBA",
@@ -62,6 +70,11 @@ internal class BooksMapperTest {
         percentageText = "100%",
         isCompleted = true,
         isFavorite = false,
+        cover = BookCoverState(
+            readShare = 1f,
+            isCheckVisible = true,
+            isFinaleVisible = false,
+        ),
     )
     private val jobSuggestion = SearchSuggestionModel(
         id = BookId.JOB,
@@ -171,6 +184,7 @@ internal class BooksMapperTest {
                 filters = emptyList(),
                 sortOrder = NameSortOrder.AlphabeticalDescending,
                 layout = BookLayoutFormat.GridMedium,
+                areCoverAnimationsEnabled = true,
             ),
             screenState.loaded,
         )
@@ -614,5 +628,6 @@ internal class BooksMapperTest {
         isTestamentMenuVisible = false,
         sortOrder = sortOrder,
         layoutFormat = layoutFormat,
+        areCoverAnimationsEnabled = true,
     )
 }

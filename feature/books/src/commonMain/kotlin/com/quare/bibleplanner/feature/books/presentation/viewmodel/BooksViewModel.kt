@@ -64,6 +64,7 @@ class BooksViewModel internal constructor(
     private val bookReferenceSearcher: BookReferenceSearcher,
     private val bookPresentationMapper: BookPresentationMapper,
     private val voiceSearch: BooksVoiceSearch,
+    private val covers: BooksCovers,
     trackEvent: TrackEvent,
     observeBooksScreenPreferences: ObserveBooksScreenPreferencesUseCase,
     getAppLanguageFlow: GetAppLanguageFlow,
@@ -119,6 +120,7 @@ class BooksViewModel internal constructor(
             bookReferenceSearcher.setTextSource(textSource)
             if (uiState.value is BooksUiState.Success) updateState()
         }
+        observe(covers.observeChanges()) { if (uiState.value is BooksUiState.Success) updateState() }
     }
 
     private fun reloadBookNames() {
@@ -471,12 +473,11 @@ class BooksViewModel internal constructor(
         val isFavoritesOnly = BookFilterType.Favorites in filterSelection
         val sortOrder = sortSelection.sortOrder
 
-        val presentationModels = allBooks.map { book ->
-            bookPresentationMapper.map(
-                book = book,
-                name = bookNames[book.id] ?: book.id.name,
-            )
-        }
+        val presentationModels = bookPresentationMapper.map(
+            books = allBooks,
+            names = bookNames,
+            getCoverOrNull = covers::getCoverOrNull,
+        )
 
         val namesById = presentationModels.associate { book -> book.id to book.name }
         val searchResult = bookSearch.search(
@@ -577,6 +578,7 @@ class BooksViewModel internal constructor(
                     categorizedBooks[currentTestament].orEmpty()
                 },
                 layoutFormat = layoutSelection.current,
+                areCoverAnimationsEnabled = covers.areAnimationsEnabled,
             )
         }
     }

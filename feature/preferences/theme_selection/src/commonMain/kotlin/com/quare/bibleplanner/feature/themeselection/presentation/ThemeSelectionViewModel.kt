@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.themeselection.presentation
 
 import androidx.lifecycle.viewModelScope
+import com.quare.bibleplanner.core.covers.domain.usecase.SetCoverAnimationsEnabled
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
@@ -27,6 +28,7 @@ class ThemeSelectionViewModel internal constructor(
     private val setDynamicColorsEnabledFlow: SetIsDynamicColorsEnabled,
     private val setContrastType: SetContrastType,
     private val setThemeSyncEnabled: SetThemeSyncEnabled,
+    private val setCoverAnimationsEnabled: SetCoverAnimationsEnabled,
     private val navigator: Navigator,
     trackEvent: TrackEvent,
     factory: ThemeSelectionUiStateFactory,
@@ -40,6 +42,7 @@ class ThemeSelectionViewModel internal constructor(
             selectedContrast = ContrastType.Standard,
             isSyncEnabled = false,
             isLoggedIn = false,
+            isCoverAnimationsToggleOn = null,
         ),
     )
 
@@ -61,6 +64,12 @@ class ThemeSelectionViewModel internal constructor(
             is ThemeSelectionUiEvent.OnThemeSelected -> setTheme(event.theme)
 
             is ThemeSelectionUiEvent.OnContrastSelected -> setContrast(event.contrastType)
+
+            is ThemeSelectionUiEvent.CoverAnimationsToggleClicked -> {
+                viewModelScope.launch {
+                    setCoverAnimationsEnabled(event.isNewValueOn)
+                }
+            }
 
             is ThemeSelectionUiEvent.SyncToggleClicked -> {
                 viewModelScope.launch {

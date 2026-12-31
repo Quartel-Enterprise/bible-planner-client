@@ -59,6 +59,11 @@ internal class BooksStateTest {
                                 percentageText = "50%",
                                 isCompleted = false,
                                 isFavorite = true,
+                                cover = BookCoverState(
+                                    readShare = 0.5f,
+                                    isCheckVisible = false,
+                                    isFinaleVisible = false,
+                                ),
                             ),
                         ),
                     ),
@@ -72,11 +77,13 @@ internal class BooksStateTest {
                         percentageText = "100%",
                         isCompleted = true,
                         isFavorite = false,
+                        cover = null,
                     ),
                 ),
                 filters = listOf(BookFilterType.OnlyRead, BookFilterType.Favorites),
                 sortOrder = NameSortOrder.AlphabeticalDescending,
                 layout = BookLayoutFormat.GridMedium,
+                areCoverAnimationsEnabled = true,
             ),
         )
 

@@ -19,6 +19,7 @@ internal val genesis = BookPresentationModel(
     percentageText = "100%",
     isCompleted = true,
     isFavorite = true,
+    cover = null,
 )
 
 internal val exodus = BookPresentationModel(
@@ -29,6 +30,7 @@ internal val exodus = BookPresentationModel(
     percentageText = "50%",
     isCompleted = false,
     isFavorite = false,
+    cover = null,
 )
 
 internal val joshua = BookPresentationModel(
@@ -39,6 +41,7 @@ internal val joshua = BookPresentationModel(
     percentageText = "0%",
     isCompleted = false,
     isFavorite = false,
+    cover = null,
 )
 
 internal val booksFilterOptions = listOf(
@@ -87,5 +90,6 @@ internal fun booksUiState(): BooksUiState.Success {
         isTestamentMenuVisible = false,
         sortOrder = null,
         layoutFormat = BookLayoutFormat.List,
+        areCoverAnimationsEnabled = false,
     )
 }

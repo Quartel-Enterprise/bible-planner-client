@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 import com.quare.bibleplanner.core.search.presentation.model.toAnalyticsValue
+import com.quare.bibleplanner.feature.books.presentation.model.BookCoverPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookGroupPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
@@ -42,6 +43,7 @@ private fun BooksUiState.Success.toJsState(): JsBooksState = JsBooksState(
     filters = filterOptions.map { it.toJs() }.toTypedArray(),
     sortOrder = sortOrder?.toJsKey(),
     layout = layoutFormat.toJsKey(),
+    areCoverAnimationsEnabled = areCoverAnimationsEnabled,
 )
 
 private fun BookPassageModel.toJs(): JsBookPassage = JsBookPassage(
@@ -75,8 +77,15 @@ private fun List<BookPresentationModel>.toJs(): Array<JsBook> = map { book ->
         percentageText = book.percentageText,
         isCompleted = book.isCompleted,
         isFavorite = book.isFavorite,
+        cover = book.cover?.toJs(),
     )
 }.toTypedArray()
+
+private fun BookCoverPresentationModel.toJs(): JsBookCover = JsBookCover(
+    readShare = readShare.toDouble(),
+    isCheckVisible = isCheckVisible,
+    isFinaleVisible = isFinaleVisible,
+)
 
 private fun FilterOptionModel<BookFilterType>.toJs(): JsFilterOption = JsFilterOption(
     type = type.toJsKey(),

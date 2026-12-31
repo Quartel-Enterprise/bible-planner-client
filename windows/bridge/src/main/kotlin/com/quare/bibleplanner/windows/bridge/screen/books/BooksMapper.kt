@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.screen.books
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.core.books.presentation.model.key
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.feature.books.presentation.model.BookCoverPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPassageVerseText
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
@@ -94,6 +95,7 @@ internal class BooksMapper {
         filters = state.filterOptions.filter { option -> option.isSelected }.map { option -> option.type },
         sortOrder = state.sortOrder,
         layout = state.layoutFormat,
+        areCoverAnimationsEnabled = state.areCoverAnimationsEnabled,
     )
 
     private fun mapBook(book: BookPresentationModel): BookState = BookState(
@@ -104,6 +106,13 @@ internal class BooksMapper {
         percentageText = book.percentageText,
         isCompleted = book.isCompleted,
         isFavorite = book.isFavorite,
+        cover = book.cover?.let(::mapCover),
+    )
+
+    private fun mapCover(cover: BookCoverPresentationModel): BookCoverState = BookCoverState(
+        readShare = cover.readShare,
+        isCheckVisible = cover.isCheckVisible,
+        isFinaleVisible = cover.isFinaleVisible,
     )
 
     private fun mapPassage(passage: BookPassageModel): BookPassageState = BookPassageState(

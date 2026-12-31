@@ -14,6 +14,7 @@ export function aBook(overrides: Partial<Book> = {}): Book {
     percentageText: '6%',
     isCompleted: false,
     isFavorite: false,
+    cover: null,
     ...overrides,
   }
 }
@@ -65,6 +66,7 @@ export function aState(overrides: Partial<BooksState> = {}): BooksState {
     ],
     sortOrder: null,
     layout: 'list',
+    areCoverAnimationsEnabled: false,
     ...overrides,
   }
 }

@@ -36,6 +36,7 @@ class JsBooksState internal constructor(
     val filters: Array<JsFilterOption>,
     val sortOrder: String?,
     val layout: String,
+    val areCoverAnimationsEnabled: Boolean,
 )
 
 // Why: null unless there is more than one input to choose from; selectedId is the one voice search listens on.
@@ -72,6 +73,17 @@ class JsBook internal constructor(
     val percentageText: String,
     val isCompleted: Boolean,
     val isFavorite: Boolean,
+    val cover: JsBookCover?,
+)
+
+/*
+ * Why: null while the covers are off, and the book keeps its icon. readShare, from 0 to 1, is how much of the cover is
+ * colored, and isFinaleVisible is only true once the finale was seen. CoverPresenter has the files.
+ */
+class JsBookCover internal constructor(
+    val readShare: Double,
+    val isCheckVisible: Boolean,
+    val isFinaleVisible: Boolean,
 )
 
 /*

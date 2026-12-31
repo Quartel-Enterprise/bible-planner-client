@@ -10,7 +10,8 @@ import org.koin.mp.KoinPlatform
 /*
  * Why: the theme sheet as plain values: themes are "light", "dark" and "system" in the ViewModel's order with the
  * active one marked, selectedContrast is "standard", "medium" or "high", and isDynamicColorsOn is null where the
- * platform has no dynamic colors (the web among them), so the sheet leaves the toggle out.
+ * platform has no dynamic colors (the web among them), so the sheet leaves the toggle out. isCoverAnimationsOn is null
+ * while the covers are off, which leaves its toggle out too.
  */
 class JsThemeSelectionState internal constructor(
     val themes: Array<JsThemeOption>,
@@ -18,6 +19,7 @@ class JsThemeSelectionState internal constructor(
     val selectedContrast: String,
     val isSyncEnabled: Boolean,
     val isLoggedIn: Boolean,
+    val isCoverAnimationsOn: Boolean?,
 )
 
 class JsThemeOption internal constructor(
@@ -55,6 +57,10 @@ class ThemeSelectionPresenter {
 
     fun handleDynamicColorsInfoClick() {
         send(ThemeSelectionUiEvent.MaterialYouInfoClicked)
+    }
+
+    fun handleCoverAnimationsToggle(isOn: Boolean) {
+        send(ThemeSelectionUiEvent.CoverAnimationsToggleClicked(isOn))
     }
 
     fun handleSyncToggle(isOn: Boolean) {

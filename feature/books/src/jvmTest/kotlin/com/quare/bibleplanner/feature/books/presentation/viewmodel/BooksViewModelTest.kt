@@ -33,6 +33,7 @@ import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
 import com.quare.bibleplanner.core.search.presentation.model.SearchSuggestionModel
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.feature.books.fixture.FakeBookFinaleRepository
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizationMapper
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookPresentationMapper
 import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
@@ -51,6 +52,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -243,6 +245,7 @@ internal class BooksViewModelTest {
                     percentageText = "100%",
                     isCompleted = true,
                     isFavorite = false,
+                    cover = null,
                 ),
                 BookPresentationModel(
                     id = BookId.EXO,
@@ -252,6 +255,7 @@ internal class BooksViewModelTest {
                     percentageText = "50%",
                     isCompleted = false,
                     isFavorite = false,
+                    cover = null,
                 ),
             ),
             state.filteredBooks,
@@ -3566,6 +3570,12 @@ internal class BooksViewModelTest {
             voiceSearch = BooksVoiceSearch(
                 booksRepository = booksRepository,
                 trackEvent = { name, params -> recordedEvents += name to params },
+            ),
+            covers = BooksCovers(
+                observeCoversEnabled = { flowOf(false) },
+                observeCoverAnimationsEnabled = { flowOf(true) },
+                finaleRepository = FakeBookFinaleRepository(),
+                getBookCoverState = { _, _ -> error("Unexpected call") },
             ),
             trackEvent = { name, params -> recordedEvents += name to params },
             observeBooksScreenPreferences = ObserveBooksScreenPreferencesUseCase(repository),

@@ -34,6 +34,7 @@ internal class ThemeSelectionViewModelTest {
     private lateinit var viewModel: ThemeSelectionViewModel
     private lateinit var repository: FakeThemeSelectionRepository
     private lateinit var dynamicColorsEnabled: MutableStateFlow<Boolean>
+    private lateinit var coverAnimationsEnabled: MutableStateFlow<Boolean>
     private lateinit var commands: List<NavigationCommand>
     private lateinit var trackedEvents: List<Pair<String, Map<String, Any>>>
 
@@ -122,6 +123,23 @@ internal class ThemeSelectionViewModelTest {
     }
 
     @Test
+    fun `GIVEN the cover animations on WHEN turning them off THEN stores it and tracks the change`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+
+            // When
+            viewModel.onEvent(ThemeSelectionUiEvent.CoverAnimationsToggleClicked(isNewValueOn = false))
+
+            // Then
+            assertEquals(false, viewModel.uiState.value.isCoverAnimationsToggleOn)
+            assertEquals(
+                AnalyticsEventNames.COVER_ANIMATIONS_TOGGLED to mapOf<String, Any>(AnalyticsParams.IS_ENABLED to false),
+                trackedEvents.single(),
+            )
+        }
+
+    @Test
     fun `GIVEN sync off WHEN turning it on THEN enables the theme sync`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
@@ -193,6 +211,7 @@ internal class ThemeSelectionViewModelTest {
         val recordedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
         trackedEvents = recordedEvents
         dynamicColorsEnabled = MutableStateFlow(false)
+        coverAnimationsEnabled = MutableStateFlow(true)
         repository = FakeThemeSelectionRepository(
             initialTheme = Theme.SYSTEM,
             initialContrast = ContrastType.Standard,
@@ -206,6 +225,7 @@ internal class ThemeSelectionViewModelTest {
             setDynamicColorsEnabledFlow = { isEnabled -> dynamicColorsEnabled.value = isEnabled },
             setContrastType = repository::setContrastType,
             setThemeSyncEnabled = repository::setThemeSyncEnabled,
+            setCoverAnimationsEnabled = { isEnabled -> coverAnimationsEnabled.value = isEnabled },
             navigator = navigator,
             trackEvent = { name, params -> recordedEvents += name to params },
             factory = ThemeSelectionUiStateFactory(
@@ -215,6 +235,8 @@ internal class ThemeSelectionViewModelTest {
                 isDynamicColorSupported = { true },
                 getThemeSyncEnabledFlow = repository::getThemeSyncEnabledFlow,
                 observeAuthenticatedUserId = { flowOf("user-1") },
+                observeCoversEnabled = { flowOf(true) },
+                observeCoverAnimationsEnabled = { coverAnimationsEnabled },
             ),
         )
         backgroundScope.launch { viewModel.uiState.collect {} }

@@ -25,4 +25,5 @@ internal data class LoadedBooksState(
     val filters: List<BookFilterType>,
     val sortOrder: NameSortOrder?,
     val layout: BookLayoutFormat,
+    val areCoverAnimationsEnabled: Boolean,
 )
