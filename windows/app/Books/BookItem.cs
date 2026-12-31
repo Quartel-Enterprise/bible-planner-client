@@ -46,6 +46,9 @@ public sealed class BookItem
 
     public static Visibility WhenGrid(BookLayout layout) => Visible.When(layout != BookLayout.List);
 
+    /// <summary>Over a cover, the heart stands inside its corner.</summary>
+    public static Thickness HeartMargin(bool hasCover) => new(hasCover ? 16 : 4);
+
     /// <summary>The narrowest a card gets, which decides how many fit side by side.</summary>
     public static double CardWidth(BookLayout layout) => layout switch
     {

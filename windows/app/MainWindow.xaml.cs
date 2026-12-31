@@ -477,7 +477,7 @@ public sealed partial class MainWindow : Window
         _booksScreen = OpenTab<BooksState>(
             bridge,
             "books",
-            send => BooksPage.Connect(send).Update,
+            send => BooksPage.Connect(bridge, send).Update,
             action => BooksPage.Handle(action.Deserialize<BooksAction>(BridgeJson.Options)!));
     }
 
