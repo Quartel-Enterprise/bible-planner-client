@@ -110,6 +110,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -1294,7 +1295,7 @@ internal class ReadViewModelTest {
             prepareScenario(
                 isVerticalReadingEnabled = true,
                 getNextChapter = nextGenesisChapter,
-                isWholeChapterRead = { chapterNumber, _ -> chapterNumber == 4 },
+                content = genesisChapterFourRead,
             )
             scrollToNextChapter()
             val readCount = observeReadData.readCount
@@ -1358,7 +1359,6 @@ internal class ReadViewModelTest {
             prepareScenario(
                 isVerticalReadingEnabled = true,
                 getNextChapter = nextGenesisChapter,
-                isWholeChapterRead = { _, _ -> false },
             )
             scrollToNextChapter()
             viewModel.onEvent(
@@ -1392,7 +1392,6 @@ internal class ReadViewModelTest {
             prepareScenario(
                 isVerticalReadingEnabled = true,
                 getNextChapter = nextGenesisChapter,
-                isWholeChapterRead = { _, _ -> false },
             )
             scrollToNextChapter()
             viewModel.onEvent(ReadUiEvent.OnShownChange(isShown = false))
@@ -1409,6 +1408,28 @@ internal class ReadViewModelTest {
             assertEquals(
                 expected = listOf(openNextChapterCommand),
                 actual = commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN a chapter that was not opened in place WHEN the wait ends THEN goes on with its own chapter alone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                isVerticalReadingEnabled = true,
+                getNextChapter = nextGenesisChapter,
+            )
+            scrollToNextChapter()
+            readerSettings.update { it.copy(isVerticalReadingEnabled = false) }
+            runCurrent()
+
+            // When
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                expected = emptyList(),
+                actual = observeReadData.appendedChapters,
             )
         }
 
@@ -3152,6 +3173,16 @@ internal class ReadViewModelTest {
             assertNull(selectionStore.selection.value)
             assertTrue(commands.isEmpty())
         }
+
+    private val genesisChapterFourRead = ReadContentUiState.Success(
+        chapters = listOf(
+            ReadChapterUiModel(
+                chapter = testChapter.copy(chapterNumber = 4),
+                isRead = true,
+                verses = emptyList(),
+            ),
+        ),
+    )
 
     private val openNextChapterCommand: NavigationCommand = NavigationCommand.NavigateReplacing(
         current = genesisRoute(

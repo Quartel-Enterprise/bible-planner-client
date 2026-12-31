@@ -7,7 +7,6 @@ import com.quare.bibleplanner.core.loginnudge.domain.usecase.RequestLoginNudgeIf
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
-import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.navigation.StudyPaneSupport
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
@@ -48,7 +47,7 @@ import com.quare.bibleplanner.feature.read.presentation.study.ReadStudyPane
 import com.quare.bibleplanner.feature.read.presentation.vertical.ReadVerticalChaptersFactory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -61,6 +60,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReadViewModel internal constructor(
@@ -84,10 +85,9 @@ class ReadViewModel internal constructor(
     trackEvent: TrackEvent,
 ) : TrackedViewModel<ReadUiEvent>(trackEvent) {
     private val bookId = BookId.valueOf(route.bookId)
-    private val routeChapter = ChapterLocationModel(
-        bookId = bookId,
-        chapterNumber = route.chapterNumber,
-    )
+
+    // Why: long enough for a replaced reader to be cleared, its leaving animation included.
+    private val replacementTimeout: Duration = 2.seconds
     private val retryCount = MutableStateFlow(0)
 
     private val verticalChapters = verticalChaptersFactory.create(
@@ -115,15 +115,10 @@ class ReadViewModel internal constructor(
         studyUseCases = studyUseCases,
     )
     private val visibleChapter = MutableStateFlow<ChapterLocationModel?>(null)
-    private val shownChapters: Flow<List<ChapterLocationModel>> = combine(
-        verticalChapters.prepended,
-        verticalChapters.appended,
-        transform = ::getShownChapters,
-    ).distinctUntilChanged()
     private val chapterStudyBadges = chapterStudyBadgeLoader.observe(
         isStudyBeside = studyPane.isBeside,
         visibleChapter = visibleChapter,
-        shownChapters = shownChapters,
+        shownChapters = verticalChapters.shown,
     )
 
     private val verseFocus = MutableStateFlow(
@@ -141,7 +136,7 @@ class ReadViewModel internal constructor(
      * rather than on the tap that ends the day.
      */
     private val dayCompletionCandidates: StateFlow<Map<ChapterLocationModel, PlanDayLocationModel>> =
-        shownChapters
+        verticalChapters.shown
             .flatMapLatest(observeDayCompletionCandidates::invoke)
             .stateIn(
                 scope = viewModelScope,
@@ -244,7 +239,7 @@ class ReadViewModel internal constructor(
          */
         observe(
             verseSelection
-                .map { selection -> selection != null && isShowingChapter(selection.chapter) }
+                .map { selection -> selection != null && verticalChapters.isShowing(selection.chapter) }
                 .distinctUntilChanged()
                 .filter { hasOwnSelection -> hasOwnSelection },
         ) {
@@ -303,8 +298,9 @@ class ReadViewModel internal constructor(
             combine(
                 observeReaderSettings().map { it.isVerticalReadingEnabled },
                 studyPane.isReaderShown,
-            ) { isEnabled, isShown -> isEnabled.takeIf { isEnabled || isShown } }
-                .filterNotNull()
+                transform = ::Pair,
+            ).filter { (isEnabled, isShown) -> isEnabled || isShown }
+                .map { (isEnabled, _) -> isEnabled }
                 .distinctUntilChanged(),
         ) { isEnabled ->
             if (isEnabled) verticalChapters.enable() else keepOnlyChapterInView()
@@ -316,11 +312,16 @@ class ReadViewModel internal constructor(
      * around it meanwhile, or the route's chapter would show while it leaves.
      */
     private suspend fun keepOnlyChapterInView() {
-        val chapterInView = visibleChapter.value ?: routeChapter
-        if (chapterInView == routeChapter) {
-            verticalChapters.disable()
-            return
+        val chapterInView = visibleChapter.value ?: verticalChapters.routeChapter
+        if (chapterInView != verticalChapters.routeChapter) {
+            openInPlace(chapterInView)
+            // Why: a chapter already open under this one isn't opened again, and this reader, still here, goes on alone.
+            delay(replacementTimeout)
         }
+        verticalChapters.disable()
+    }
+
+    private fun openInPlace(chapter: ChapterLocationModel) {
         // Why: the new reader opens before this one is cleared, and would open the panel of its selection again.
         if (hasOwnSelection()) {
             selectionHandler.clear()
@@ -328,7 +329,10 @@ class ReadViewModel internal constructor(
         }
         navigator.navigateReplacing(
             current = route,
-            route = createReaderRoute(chapterInView),
+            route = createReaderRoute(
+                chapter = chapter,
+                isRead = isCurrentlyRead(chapter),
+            ),
         )
     }
 
@@ -341,22 +345,8 @@ class ReadViewModel internal constructor(
         super.onCleared()
     }
 
-    private fun hasOwnSelection(): Boolean = verseSelection.value?.let { isShowingChapter(it.chapter) } == true
-
-    // Why: top to bottom, since the study badges are watched for the chapters next to the visible one.
-    private fun getShownChapters(
-        prepended: List<ReadNavigationSuggestionModel>,
-        appended: List<ReadNavigationSuggestionModel>,
-    ): List<ChapterLocationModel> = prepended.map(ReadNavigationSuggestionModel::toChapterLocation) + routeChapter +
-        appended.map(ReadNavigationSuggestionModel::toChapterLocation)
-
-    private fun isShowingChapter(chapter: ChapterRef): Boolean = ChapterLocationModel(
-        bookId = chapter.bookId,
-        chapterNumber = chapter.chapterNumber,
-    ) in getShownChapters(
-        prepended = verticalChapters.prepended.value,
-        appended = verticalChapters.appended.value,
-    )
+    private fun hasOwnSelection(): Boolean =
+        verseSelection.value?.let { verticalChapters.isShowing(it.chapter) } == true
 
     override fun handleEvent(event: ReadUiEvent) {
         when (event) {
@@ -554,17 +544,25 @@ class ReadViewModel internal constructor(
          */
         selectionHandler.clear()
         viewModelScope.launch {
-            navigator.navigateReplacingTop(createReaderRoute(suggestion.toChapterLocation()))
+            navigator.navigateReplacingTop(
+                createReaderRoute(
+                    chapter = suggestion.toChapterLocation(),
+                    isRead = chapterUseCases.isWholeChapterRead(
+                        chapterNumber = suggestion.chapterNumber,
+                        bookId = suggestion.bookId,
+                    ),
+                ),
+            )
         }
     }
 
-    private suspend fun createReaderRoute(chapter: ChapterLocationModel): ReadNavRoute = ReadNavRoute(
+    private fun createReaderRoute(
+        chapter: ChapterLocationModel,
+        isRead: Boolean,
+    ): ReadNavRoute = ReadNavRoute(
         bookId = chapter.bookId.name,
         chapterNumber = chapter.chapterNumber,
-        isChapterRead = chapterUseCases.isWholeChapterRead(
-            chapterNumber = chapter.chapterNumber,
-            bookId = chapter.bookId,
-        ),
+        isChapterRead = isRead,
         isFromBookDetails = route.isFromBookDetails,
         targetVerseNumbers = emptyList(),
     )

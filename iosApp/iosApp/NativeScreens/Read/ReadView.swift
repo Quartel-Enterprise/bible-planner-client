@@ -605,13 +605,11 @@ private struct ReadContent: View {
     /// The badge of the study card of `chapter`. The reader knows it for the chapter in view and its neighbours, so
     /// the cards on screen in vertical reading each keep their own; a chapter with nothing known has none.
     private func studyBadge(for chapter: ReadChapterUiModel) -> StudyBadgeText? {
-        studyBadgeModel(for: ReadChapterKey(chapter)).flatMap(studyStrings.chapterBadge)
-    }
-
-    private func studyBadgeModel(for key: ReadChapterKey) -> (any ChapterStudyBadgeModel)? {
-        state.chapterStudyBadges.first { badge in
+        let key = ReadChapterKey(chapter)
+        let model = state.chapterStudyBadges.first { badge in
             ReadChapterKey(bookId: badge.chapter.bookId, chapterNumber: badge.chapter.chapterNumber) == key
-        }?.badge
+        }
+        return model.flatMap { studyStrings.chapterBadge($0.badge) }
     }
 
     /// Opens on the route's chapter, then brings a verse to focus (a note or study link's target) to the top and
@@ -656,7 +654,8 @@ private struct ReadContent: View {
     private var visibleChapter: ReadChapterKey {
         switch scroll.place {
         case let .header(chapter), let .text(chapter):
-            return chapter
+            // Until the next scroll the place may be of a chapter no longer here, once vertical reading is off.
+            if isStillLoaded(chapter) { return chapter }
         case .loadingPrevious:
             // The loading row above the text belongs to its first chapter.
             if let first = (state.content as? ReadContentUiStateSuccess)?.chapters.first {
@@ -666,6 +665,11 @@ private struct ReadContent: View {
             break
         }
         return ReadChapterKey(bookId: state.header.bookId, chapterNumber: state.header.chapterNumber)
+    }
+
+    private func isStillLoaded(_ chapter: ReadChapterKey) -> Bool {
+        guard let success = state.content as? ReadContentUiStateSuccess else { return true }
+        return success.chapters.contains { ReadChapterKey($0) == chapter }
     }
 
     private var visibleChapterTitle: String {
@@ -886,7 +890,6 @@ private struct ReadContent: View {
                     systemImage: "sparkles",
                     font: .subheadline.weight(.semibold)
                 )
-                .tintedGlassLabel()
             }
             .accessibilityLabel(studyButtonName)
             #if os(macOS)
@@ -901,8 +904,8 @@ private struct ReadContent: View {
     /// The study's name and, for who pays with one, how many free studies are left: a tap spends one right away.
     private var studyButtonName: String {
         let name = strings.text("chapter_study")
-        guard let badge = studyBadgeModel(for: visibleChapter), badge is ChapterStudyBadgeModelFree,
-              let freeLeft = studyStrings.chapterBadge(badge) else { return name }
+        guard let free = state.chapterStudyBadge?.badge as? ChapterStudyBadgeModelFree,
+              let freeLeft = studyStrings.chapterBadge(free) else { return name }
         return "\(name), \(freeLeft.text)"
     }
 

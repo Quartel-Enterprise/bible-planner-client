@@ -12,6 +12,8 @@ internal class FakeObserveReadData(
 ) : ObserveReadData {
     var readCount = 0
         private set
+    var appendedChapters: List<ReadNavigationSuggestionModel> = emptyList()
+        private set
 
     override fun invoke(
         bookId: BookId,
@@ -22,6 +24,7 @@ internal class FakeObserveReadData(
         appendedChapters: List<ReadNavigationSuggestionModel>,
     ): Flow<ReadDataUiModel> {
         readCount++
+        this.appendedChapters = appendedChapters
         return data
     }
 }
