@@ -31,8 +31,16 @@
                             <FontIcon
                                 FontSize="16"
                                 Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                Glyph="{x:Bind local:BookItem.StatusGlyph(IsCompleted), Mode=OneWay}" />
-                            <StackPanel Grid.Column="1" Spacing="4">
+                                Glyph="{x:Bind local:BookItem.StatusGlyph(IsCompleted), Mode=OneWay}"
+                                Visibility="{x:Bind app:Visible.WhenNot(HasCover), Mode=OneWay}" />
+                            <local:BookCover
+                                Width="48"
+                                Book="{x:Bind}"
+                                Visibility="{x:Bind app:Visible.When(HasCover), Mode=OneWay}" />
+                            <StackPanel
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Spacing="4">
                                 <TextBlock
                                     local:BookItem.MarkBrush="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                     local:BookItem.Match="{x:Bind local:BookItem.Boxed(Match), Mode=OneWay}"
@@ -84,7 +92,11 @@
                                 HorizontalAlignment="Left"
                                 FontSize="16"
                                 Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                Glyph="{x:Bind local:BookItem.StatusGlyph(IsCompleted), Mode=OneWay}" />
+                                Glyph="{x:Bind local:BookItem.StatusGlyph(IsCompleted), Mode=OneWay}"
+                                Visibility="{x:Bind app:Visible.WhenNot(HasCover), Mode=OneWay}" />
+                            <local:BookCover
+                                Book="{x:Bind}"
+                                Visibility="{x:Bind app:Visible.When(HasCover), Mode=OneWay}" />
                             <TextBlock
                                 local:BookItem.MarkBrush="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                 local:BookItem.Match="{x:Bind local:BookItem.Boxed(Match), Mode=OneWay}"
@@ -106,8 +118,20 @@
                             </Grid>
                         </StackPanel>
                     </Button>
+                    <!-- So the heart is seen over any cover. -->
+                    <Border
+                        Width="36"
+                        Height="36"
+                        Margin="16"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                        CornerRadius="18"
+                        IsHitTestVisible="False"
+                        Opacity="0.85"
+                        Visibility="{x:Bind app:Visible.When(HasCover), Mode=OneWay}" />
                     <local:FavoriteButton
-                        Margin="4"
+                        Margin="{x:Bind local:BookItem.HeartMargin(HasCover), Mode=OneWay}"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Top"
                         Click="OnFavoriteClick"

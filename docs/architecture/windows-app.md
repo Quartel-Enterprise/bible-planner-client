@@ -11,6 +11,7 @@ a JVM process the app starts, `:windows:bridge`. Why this way, and the options l
 | `windows/app` | The WinUI 3 app: windows, pages and nothing a test could check without one |
 | `windows/client` | What the app shows and says, with no UI: the bridge's client, the screens' models and the texts |
 | `windows/client.tests` | Its tests, on xUnit |
+| `windows/cover-check` | A window with [the covers' control](#the-covers) in it, whose pixels CI looks at |
 | `windows/bridge` | The JVM process, a Gradle module |
 | `windows/contract` | The JSON the Kotlin and the C# tests both read, so the two sides can't disagree about a name |
 
@@ -266,6 +267,30 @@ The text goes along with the voice while its verse is in view. A scroll that lea
 
 An automated run (`BIBLE_PLANNER_TEST_AREA`) is muted and leaves the media controls alone. It still spends the account's free
 chapter: to look at the screens, put a made-up session in place of the bridge's.
+
+### The covers
+
+`CoverView` (`windows/app/Covers`) draws the animated cover of a book or a series: two copies of its Lottie file, the grey one
+under the colored one, which is cut from the bottom at the share read. `CoverPicture` and `CoverSegment`, in the client, say
+what it shows and are where the numbers of the files' markers are. The page it is in is an `ICoverHost`, whose `CoverStage`
+has the bridge the files come from and whether they may move. Windows' own setting for animations is added there.
+
+- It is as wide as it is told and as tall as its drawing. A lower one is cut at the top, where the wide covers have only ground.
+- Each has a `cover` screen of its own on the bridge (`CoverFeed`), only while it is near the screen. The state names its book,
+  so a cell reused for another leaves out what was on its way.
+- A share that changes under another page only rises once the covers' page is back.
+- `PlayFinaleAsync` colors the whole cover, runs the loop to its end and plays the finale once. The rest follows the properties.
+- `Fallback` shows where there is no such cover.
+
+[Lottie-Windows](https://github.com/CommunityToolkit/Lottie-Windows) reads the files as they come and turns them into
+Windows' own drawing, with [Win2D](https://github.com/microsoft/Win2D) for the shapes. On WinUI 3 it draws every feature the
+covers use on all the Windows versions the app runs on, path keyframes included. Its package asks for the whole Windows App SDK, whose AI
+libraries the app leaves out, so `Covers/Lottie.props` takes only its library.
+
+`windows/cover-check` puts the control in a window and looks at the pixels: the grey and the colors, both copies on the same
+picture, the finale and what it hides before, Windows' animations off, and the files let go far from the screen. It draws an
+invented cover (`Drawing.cs`), since the real ones can't be in this repository. It changes Windows' settings, so only CI runs it, through
+`run.ps1`, and keeps the picture of every step when one is wrong. A new segment or property of the control gets its step there.
 
 ### The first reading
 

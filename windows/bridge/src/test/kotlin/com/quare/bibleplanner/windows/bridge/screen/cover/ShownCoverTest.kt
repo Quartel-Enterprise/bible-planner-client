@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.screen.cover
 import com.quare.bibleplanner.core.covers.domain.model.CoverAnimation
 import com.quare.bibleplanner.core.covers.domain.model.CoverKind
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.windows.bridge.contract.readContractLines
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -66,7 +67,7 @@ internal class ShownCoverTest {
         // When
         val event = Json.decodeFromString(
             deserializer = CoverEvent.serializer(),
-            string = """{"type":"show","book":"RUT","kind":"BOOK_HEADER"}""",
+            string = readContractLines("cover-events.jsonl").single(),
         )
 
         // Then
@@ -76,6 +77,26 @@ internal class ShownCoverTest {
                 kind = CoverKind.BOOK_HEADER,
             ),
             actual = event,
+        )
+    }
+
+    @Test
+    fun `GIVEN the files of a cover WHEN encoding them THEN writes the names the app reads`() {
+        // Given
+        val state = CoverState(
+            book = BookId.RUT,
+            kind = CoverKind.BOOK_HEADER,
+            colored = "colored",
+            grey = null,
+        )
+
+        // When
+        val json = Json.encodeToString(CoverState.serializer(), state)
+
+        // Then
+        assertEquals(
+            expected = readContractLines("cover-state.json").single(),
+            actual = json,
         )
     }
 

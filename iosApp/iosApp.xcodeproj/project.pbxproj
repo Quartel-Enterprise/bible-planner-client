@@ -12,6 +12,8 @@
 		A3A7C0000000000000000071 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000070 /* FirebaseCore */; };
 		A3A7C0000000000000000073 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000072 /* FirebaseAppCheck */; };
 		A3A7C0000000000000000075 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C0000000000000000074 /* FirebaseCrashlytics */; };
+		C0E1C0C00000000000000003 /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = C0E1C0C00000000000000002 /* Lottie */; };
+		C0E1C0C00000000000000005 /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = C0E1C0C00000000000000004 /* Lottie */; };
 		A3A7C00000000000000000F3 /* libwebp in Frameworks */ = {isa = PBXBuildFile; productRef = A3A7C00000000000000000F2 /* libwebp */; };
 		DD3E0F000000000000000011 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F000000000000000010 /* FirebaseCore */; };
 		DD3E0F00000000000000001D /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = DD3E0F00000000000000001C /* RevenueCat */; };
@@ -284,6 +286,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AAA1B0C00000000000000003 /* GoogleSignIn in Frameworks */,
+				C0E1C0C00000000000000003 /* Lottie in Frameworks */,
 				AAA1B0C00000000000000004 /* exportedNativeBridge in Frameworks */,
 				CBAC93D92F09F72D005AB4B5 /* FirebaseRemoteConfig in Frameworks */,
 				CBAC93D12F09F72D005AB4B5 /* FirebaseAppDistribution-Beta in Frameworks */,
@@ -303,6 +306,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DD3E0F00000000000000000D /* GoogleSignIn in Frameworks */,
+				C0E1C0C00000000000000005 /* Lottie in Frameworks */,
 				DD3E0F000000000000000011 /* FirebaseCore in Frameworks */,
 				DD3E0F00000000000000001D /* RevenueCat in Frameworks */,
 				DD3E0F000000000000000013 /* FirebaseCrashlytics in Frameworks */,
@@ -416,6 +420,7 @@
 				CBAC93D62F09F72D005AB4B5 /* FirebasePerformance */,
 				CBAC93D82F09F72D005AB4B5 /* FirebaseRemoteConfig */,
 				BBB2C0D00000000000000001 /* GoogleMobileAds */,
+				C0E1C0C00000000000000002 /* Lottie */,
 			);
 			productName = iosApp;
 			productReference = 7EDE84642348A1E60E5BAA36 /* BiblePlanner.app */;
@@ -471,6 +476,7 @@
 				DD3E0F000000000000000017 /* FirebaseRemoteConfig */,
 				DD3E0F00000000000000001A /* FirebaseAppCheck */,
 				DD3E0F00000000000000001C /* RevenueCat */,
+				C0E1C0C00000000000000004 /* Lottie */,
 			);
 			productName = macosApp;
 			productReference = DD3E0F000000000000000002 /* BiblePlanner.app */;
@@ -601,6 +607,7 @@
 				BBB2C0D00000000000000002 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 				DD3E0F00000000000000001B /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 				A3A7C00000000000000000F1 /* XCRemoteSwiftPackageReference "libwebp-Xcode" */,
+				C0E1C0C00000000000000001 /* XCRemoteSwiftPackageReference "lottie-spm" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 60DAEEE332E57B6736AFBE21 /* Products */;
@@ -1508,6 +1515,14 @@
 				minimumVersion = 1.6.0;
 			};
 		};
+		C0E1C0C00000000000000001 /* XCRemoteSwiftPackageReference "lottie-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/airbnb/lottie-spm.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.6.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1625,6 +1640,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = BBB2C0D00000000000000002 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
 			productName = GoogleMobileAds;
+		};
+		C0E1C0C00000000000000002 /* Lottie */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0E1C0C00000000000000001 /* XCRemoteSwiftPackageReference "lottie-spm" */;
+			productName = Lottie;
+		};
+		C0E1C0C00000000000000004 /* Lottie */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0E1C0C00000000000000001 /* XCRemoteSwiftPackageReference "lottie-spm" */;
+			productName = Lottie;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

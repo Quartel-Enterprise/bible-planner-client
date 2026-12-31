@@ -79,6 +79,10 @@ private struct ThemeSelectionForm: View {
             if state.isMaterialYouToggleOn?.boolValue != true {
                 contrastSection
             }
+            // Only while the books have covers.
+            if let areCoverAnimationsOn = state.isCoverAnimationsToggleOn?.boolValue {
+                coverAnimationsSection(isOn: areCoverAnimationsOn)
+            }
             Section {
                 SyncAcrossDevicesToggle(
                     title: strings.text("sync_title"),
@@ -109,6 +113,18 @@ private struct ThemeSelectionForm: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel(strings.text("dynamic_colors_info"))
             }
+        }
+    }
+
+    private func coverAnimationsSection(isOn: Bool) -> some View {
+        Section {
+            Toggle(strings.text("cover_animations"), isOn: Binding(
+                get: { isOn },
+                set: { onEvent(ThemeSelectionUiEventCoverAnimationsToggleClicked(isNewValueOn: $0)) }
+            ))
+            .tint(.accentColor)
+        } footer: {
+            Text(strings.text("cover_animations_description"))
         }
     }
 
