@@ -207,6 +207,7 @@ internal class EpisodePlayerSavedSettingsTest {
         saved?.let(savedKeys::tryEmit)
         states = mutableListOf()
         settings = EpisodePlayerSavedSettings(
+            audioOnlyChoice = EpisodeAudioOnlyChoice(),
             shortcutEditor = EpisodePlayerShortcutEditor(
                 observeEpisodeShortcutKeys = { savedKeys },
                 setEpisodeShortcutKeys = savedKeys::emit,

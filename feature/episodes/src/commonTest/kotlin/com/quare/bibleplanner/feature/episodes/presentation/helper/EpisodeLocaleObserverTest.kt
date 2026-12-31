@@ -19,7 +19,7 @@ internal class EpisodeLocaleObserverTest {
     private val portugueseNames = mapOf(BookId.GEN to "Genesis em portugues")
     private lateinit var appLanguage: MutableSharedFlow<Language>
     private lateinit var emissions: MutableList<EpisodeLocaleModel>
-    private var loadCount = 0
+    private lateinit var loadedLanguages: MutableList<Language>
 
     @Test
     fun `GIVEN the app language WHEN observing THEN emits it with the book names`() = runTest(testDispatcher) {
@@ -42,7 +42,7 @@ internal class EpisodeLocaleObserverTest {
     }
 
     @Test
-    fun `GIVEN an observed language WHEN the app language changes THEN reloads the book names`() =
+    fun `GIVEN an observed language WHEN the app language changes THEN reloads the book names in it`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(loadedNames = listOf(englishNames, portugueseNames))
@@ -59,7 +59,7 @@ internal class EpisodeLocaleObserverTest {
                 ),
                 emissions.last(),
             )
-            assertEquals(2, loadCount)
+            assertEquals(listOf(Language.ENGLISH, Language.PORTUGUESE_BRAZIL), loadedLanguages)
         }
 
     @Test
@@ -74,16 +74,19 @@ internal class EpisodeLocaleObserverTest {
 
             // Then
             assertEquals(1, emissions.size)
-            assertEquals(1, loadCount)
+            assertEquals(listOf(Language.ENGLISH), loadedLanguages)
         }
 
     private fun TestScope.prepareScenario(loadedNames: List<Map<BookId, String>>) {
         appLanguage = MutableSharedFlow()
         emissions = mutableListOf()
-        loadCount = 0
+        loadedLanguages = mutableListOf()
         val observer = EpisodeLocaleObserver(
             getAppLanguageFlow = { appLanguage },
-            loadEpisodeBookNames = { loadedNames[loadCount++] },
+            loadEpisodeBookNames = { language ->
+                loadedLanguages += language
+                loadedNames[loadedLanguages.lastIndex]
+            },
         )
         backgroundScope.launch { observer.observeLocale().collect { locale -> emissions += locale } }
     }

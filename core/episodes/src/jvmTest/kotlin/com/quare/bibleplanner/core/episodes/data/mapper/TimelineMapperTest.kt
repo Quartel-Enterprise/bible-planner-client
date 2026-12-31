@@ -281,6 +281,21 @@ internal class TimelineMapperTest {
     }
 
     @Test
+    fun `GIVEN a quote that comes with its quotation marks WHEN mapping THEN leaves them to the app`() {
+        // Given
+        val dto = timeline(
+            elements = """{"type": "quote", "text": "“In the beginning”", "from": {"line": 1}, "to": {"line": 2}}""",
+        )
+
+        // When
+        val timeline = map(dto)
+
+        // Then
+        val quote = assertIs<TimelineElementModel.Quote>(timeline.elements.single())
+        assertEquals("In the beginning", quote.text)
+    }
+
+    @Test
     fun `GIVEN an element pointing at a missing line WHEN mapping THEN skips only that element`() {
         // Given
         val dto = timeline(

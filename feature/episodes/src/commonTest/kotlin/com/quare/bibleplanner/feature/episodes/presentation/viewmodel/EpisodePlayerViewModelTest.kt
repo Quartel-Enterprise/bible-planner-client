@@ -50,6 +50,7 @@ import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAudioOnlyChoice
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLinkShareFeedback
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
@@ -638,6 +639,22 @@ internal class EpisodePlayerViewModelTest {
         // Then
         assertTrue(loadedState().isAudioOnly)
     }
+
+    @Test
+    fun `GIVEN audio only turned on in an earlier player WHEN opening it again THEN plays audio only`() =
+        viewModelStore.runTest {
+            // Given
+            val earlierChoice = EpisodeAudioOnlyChoice()
+            prepareScenario(audioOnlyChoice = earlierChoice)
+            viewModel.onEvent(EpisodePlayerUiEvent.OnAudioOnlyToggle(isEnabled = true))
+            prepareScenario(audioOnlyChoice = earlierChoice)
+
+            // When
+            val state = loadedState()
+
+            // Then
+            assertTrue(state.isAudioOnly)
+        }
 
     @Test
     fun `GIVEN subtitles on WHEN turning them off THEN shows no subtitle`() = viewModelStore.runTest {
@@ -4247,6 +4264,7 @@ internal class EpisodePlayerViewModelTest {
         isAutoPlaySaveHanging: Boolean = false,
         isTheaterModeEnabled: Boolean = false,
         votes: Map<Int, EpisodeVoteModel?> = emptyMap(),
+        audioOnlyChoice: EpisodeAudioOnlyChoice = EpisodeAudioOnlyChoice(),
     ) {
         bookSeries = MutableStateFlow(series)
         savedStateHandle = savedState
@@ -4366,6 +4384,7 @@ internal class EpisodePlayerViewModelTest {
                 ),
                 linkShareFeedback = EpisodeLinkShareFeedback(AppSnackbarController()),
                 savedSettings = EpisodePlayerSavedSettings(
+                    audioOnlyChoice = audioOnlyChoice,
                     observeEpisodeAutoPlayEnabled = { isAutoPlaySaved },
                     setEpisodeAutoPlayEnabled = { isEnabled ->
                         if (isAutoPlaySaveHanging) awaitCancellation()

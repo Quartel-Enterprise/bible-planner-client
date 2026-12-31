@@ -688,7 +688,7 @@ with the SwiftUI screens, without Compose:
   book at a time: the list pops the open book before it opens another (`ListSidePane.closeOpenItem`), and a tab
   switch or the Mac's Back command pops it too. The list marks the open book's row or card
   (`ListSidePane.shownBookId`) with `GroupedCard.selectedRowBackground`, the fill Profile and the chat's history mark
-  their open row with too; the Episodes list marks none. A page pushed from the book (the reader) covers both.
+  their open row with too; the Episodes list marks its open series the same way (`ListSidePane.shownSeriesId`). A page pushed from the book (the reader) covers both.
 - The Episodes tab (`Episodes/`) shows in the SwiftUI root's `TabView` where `MainScreenViewModel`'s tab list holds
   it (`NativeRootTabsModel.tabs`), which is every Apple platform. A series opened from it is a
   `BesideListScreen` too, so it shows beside the list on a wide window as a book does beside Books; the list hands
@@ -725,7 +725,9 @@ with the SwiftUI screens, without Compose:
   under it, all in one scroll; the stage's button, its menu and its key turn it on and off. It follows the shared
   `EpisodePlayerUiState.isTheaterModeEnabled`, which says what the person chose, not what shows: a page of one
   column, or audio only, draws as usual and theater comes back with the room or the video. Android does the same on a
-  tablet on its side (`EpisodeWatchTheaterLayout`), with the button and the key, and never on a fold. The gear opens the settings root
+  tablet on its side (`EpisodeWatchTheaterLayout`), with the button and the key, and never on a fold. On the Mac and the
+  iPad the words over the picture and the subtitle grow with the stage's width (`EpisodeStageScale`), as the web's do, and
+  the picture darkens under the scene's words; an iPhone keeps the system's sizes. The gear opens the settings root
   (`EpisodePlayerSheet.SETTINGS`), whose rows open the other sheets; all of them follow
   `EpisodePlayerUiState.Loaded.openSheet`, so a swipe down sends `OnSheetDismiss` and a pick lets the ViewModel close
   them. Its `actionWatcher` shows a download's failure with the series screen's notice.

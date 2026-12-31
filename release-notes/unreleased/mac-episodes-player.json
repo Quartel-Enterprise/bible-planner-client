@@ -1,0 +1,58 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["ios"],
+      "text": {
+        "en": "On iPad, the words over an episode's picture and the subtitles grow with the video and are easier to read.",
+        "pt": "No iPad, os textos sobre a imagem do episódio e as legendas crescem com o vídeo e ficaram mais fáceis de ler.",
+        "es": "En iPad, los textos sobre la imagen del episodio y los subtítulos crecen con el video y se leen mejor."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["mac"],
+      "text": {
+        "en": "The words over an episode's picture and the subtitles now grow with the video and are easier to read.",
+        "pt": "Os textos sobre a imagem do episódio e as legendas agora crescem com o vídeo e ficaram mais fáceis de ler.",
+        "es": "Los textos sobre la imagen del episodio y los subtítulos ahora crecen con el video y se leen mejor."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "Fixed a problem where \"Audio only\" turned itself off when you minimized an episode and opened it again.",
+        "pt": "Corrigido um problema em que \"Só áudio\" se desligava ao minimizar um episódio e abri-lo de novo.",
+        "es": "Se corrigió un problema por el que \"Solo audio\" se desactivaba al minimizar un episodio y volver a abrirlo."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "Fixed a problem where the Episodes tab kept the book names in the previous language after you changed the app's language.",
+        "pt": "Corrigido um problema em que a aba Episódios mantinha os nomes dos livros no idioma anterior depois de trocar o idioma do app.",
+        "es": "Se corrigió un problema por el que la pestaña Episodios mantenía los nombres de los libros en el idioma anterior después de cambiar el idioma de la app."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "Verses shown over an episode's picture no longer have their quotation marks twice.",
+        "pt": "Os versículos mostrados sobre a imagem do episódio não aparecem mais com aspas duplicadas.",
+        "es": "Los versículos que se muestran sobre la imagen del episodio ya no aparecen con las comillas dobles repetidas."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["mac"],
+      "text": {
+        "en": "In a narrow window, the menu with the player's hidden buttons now shows their names.",
+        "pt": "Em uma janela estreita, o menu com os botões do player que não cabem agora mostra o nome de cada um.",
+        "es": "En una ventana estrecha, el menú con los botones del reproductor que no caben ahora muestra el nombre de cada uno."
+      }
+    }
+  ]
+}

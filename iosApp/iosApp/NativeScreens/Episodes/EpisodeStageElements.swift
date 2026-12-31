@@ -7,9 +7,10 @@ struct EpisodeStageElements: View {
     let elements: [ActiveElementModel]
     let strings: EpisodePlayerText
     let onReferenceClick: (String) -> Void
+    @Environment(\.episodeStageScale) private var scale
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 12 * scale) {
             ForEach(StageElement.of(elements)) { element in
                 StageElementContent(active: element.model, strings: strings, onReferenceClick: onReferenceClick)
                     .transition(.opacity)
@@ -36,6 +37,7 @@ private struct StageElementContent: View {
     let active: ActiveElementModel
     let strings: EpisodePlayerText
     let onReferenceClick: (String) -> Void
+    @Environment(\.episodeStageScale) private var scale
 
     var body: some View {
         switch active.element {
@@ -59,14 +61,14 @@ private struct StageElementContent: View {
 
     @ViewBuilder
     private func titleContent(_ element: TimelineElementModelTitle) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 6 * scale) {
             if let kicker = element.kicker {
                 Text(kicker.uppercased(with: strings.locale))
-                    .font(.caption.weight(.semibold))
+                    .episodeStageFont(.caption, weight: .semibold)
                     .foregroundStyle(EpisodeStageColors.accent)
             }
             Text(element.title)
-                .font(.system(.title, design: .serif).weight(.semibold))
+                .episodeStageFont(.title, design: .serif, weight: .semibold)
                 .foregroundStyle(EpisodeStageColors.text)
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
@@ -78,9 +80,10 @@ private struct StageElementContent: View {
 
     @ViewBuilder
     private func quoteContent(_ element: TimelineElementModelQuote) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 6 * scale) {
             Text(strings.format("quote", element.text))
-                .font(.system(.title3, design: .serif).italic())
+                .italic()
+                .episodeStageFont(.title3, design: .serif)
                 .foregroundStyle(EpisodeStageColors.text)
                 .multilineTextAlignment(.center)
             if let reference = element.reference {
@@ -95,34 +98,43 @@ private struct StageElementContent: View {
             onReferenceClick(reference)
         } label: {
             Text(reference)
-                .font(.subheadline.weight(.semibold))
+                .episodeStageFont(.subheadline, weight: .semibold)
                 .foregroundStyle(EpisodeStageColors.accent)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
+                .padding(.horizontal, 10 * scale)
+                .padding(.vertical, 6 * scale)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(strings.format("open_reference", reference))
     }
 
+    /// The weight the system's headline has on each platform.
+    private static var headingWeight: Font.Weight {
+        #if os(macOS)
+        .bold
+        #else
+        .semibold
+        #endif
+    }
+
     private func listContent(_ element: TimelineElementModelItemList) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 6 * scale) {
             if let heading = element.heading {
                 Text(heading)
-                    .font(.system(.headline, design: .serif))
+                    .episodeStageFont(.headline, design: .serif, weight: Self.headingWeight)
                     .foregroundStyle(EpisodeStageColors.text)
                     .accessibilityAddTraits(.isHeader)
             }
             ForEach(Array(element.items.prefix(Int(active.visibleParts)).enumerated()), id: \.offset) { _, item in
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 2 * scale) {
                     Text(strings.format("list_item", item.text))
-                        .font(.subheadline.weight(.medium))
+                        .episodeStageFont(.subheadline, weight: .medium)
                         .foregroundStyle(EpisodeStageColors.text)
                     if let caption = item.caption {
                         Text(caption)
-                            .font(.caption)
+                            .episodeStageFont(.caption)
                             .foregroundStyle(EpisodeStageColors.mutedText)
-                            .padding(.leading, 14)
+                            .padding(.leading, 14 * scale)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -134,14 +146,14 @@ private struct StageElementContent: View {
     }
 
     private func endCardContent(_ element: TimelineElementModelEndCard) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 6 * scale) {
             Text(element.title)
-                .font(.system(.title2, design: .serif).weight(.semibold))
+                .episodeStageFont(.title2, design: .serif, weight: .semibold)
                 .foregroundStyle(EpisodeStageColors.text)
                 .multilineTextAlignment(.center)
             if let subtitle = element.subtitle {
                 Text(subtitle)
-                    .font(.subheadline)
+                    .episodeStageFont(.subheadline)
                     .foregroundStyle(EpisodeStageColors.mutedText)
                     .multilineTextAlignment(.center)
             }
@@ -153,16 +165,17 @@ private struct StageElementContent: View {
 private struct StageGrid: View {
     let rows: [TimelineGridRowModel]
     let highlightedColumns: Set<Int>
+    @Environment(\.episodeStageScale) private var scale
 
     var body: some View {
         // A row without a label keeps an empty cell where the others have one, so the columns stay aligned.
         let hasLabels = rows.contains { $0.label != nil }
-        Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+        Grid(horizontalSpacing: 6 * scale, verticalSpacing: 6 * scale) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 GridRow(alignment: .center) {
                     if let label = row.label {
                         Text(label)
-                            .font(.caption.weight(.medium))
+                            .episodeStageFont(.caption, weight: .medium)
                             .foregroundStyle(EpisodeStageColors.mutedText)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     } else if hasLabels {
@@ -182,21 +195,21 @@ private struct StageGrid: View {
     }
 
     private func cellView(_ cell: TimelineGridCellModel, isHighlighted: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 2 * scale) {
             if let kicker = cell.kicker {
                 Text(kicker)
-                    .font(.caption2.weight(.semibold))
+                    .episodeStageFont(.caption2, weight: .semibold)
                     .foregroundStyle(EpisodeStageColors.accent)
             }
             Text(cell.text)
-                .font(.caption)
+                .episodeStageFont(.caption)
                 .foregroundStyle(EpisodeStageColors.text)
         }
-        .padding(6)
+        .padding(6 * scale)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             isHighlighted ? Color.white.opacity(0.16) : Color.clear,
-            in: RoundedRectangle(cornerRadius: 8)
+            in: RoundedRectangle(cornerRadius: 8 * scale)
         )
     }
 }

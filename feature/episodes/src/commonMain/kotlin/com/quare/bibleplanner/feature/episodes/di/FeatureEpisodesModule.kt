@@ -8,6 +8,7 @@ import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveSavedFirstB
 import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveBookSeriesUseCase
 import com.quare.bibleplanner.feature.episodes.domain.usecase.impl.ObserveSavedFirstBookSeriesUseCase
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
+import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAudioOnlyChoice
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogFilter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
@@ -60,7 +61,7 @@ import org.koin.dsl.module
 val featureEpisodesModule = module {
     factoryOf(::ObserveBookSeriesUseCase).bind<ObserveBookSeries>()
     factoryOf(::ObserveSavedFirstBookSeriesUseCase).bind<ObserveSavedFirstBookSeries>()
-    factory { LoadEpisodeBookNames { getBookNames() } }
+    factory { LoadEpisodeBookNames { language -> getBookNames(language) } }
     factoryOf(::EpisodeLocaleObserver)
     factoryOf(::EpisodePlayerSavedSettings)
     factoryOf(::EpisodePlayerShortcutEditor)
@@ -96,6 +97,8 @@ val featureEpisodesModule = module {
     factoryOf(::EpisodeLinkShareFeedback)
     // Why: one opener for the app, so a newer link cancels what an older one still waits for.
     singleOf(::EpisodeShareLinkOpener)
+    // Why: one choice for every player screen, since each one opened from the mini player is a new one.
+    singleOf(::EpisodeAudioOnlyChoice)
     // Why: one count for every player screen and the root's mini player, which reads it.
     singleOf(::ShownEpisodePlayers)
     // Why: the celebrations closed on one screen, read by every other until their synced save lands.

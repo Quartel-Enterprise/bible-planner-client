@@ -20,5 +20,5 @@ Tap on Audio only in the player's settings (the gear). Until the watch page ship
 
 ## Notes
 
-- Off by default; the choice lasts while the player is open.
+- Off by default; the choice lasts until it is turned off or the app closes, and isn't saved on the device.
 - Replaces `episode_player_mode_changed` (Video | Podcast), which never reached production.

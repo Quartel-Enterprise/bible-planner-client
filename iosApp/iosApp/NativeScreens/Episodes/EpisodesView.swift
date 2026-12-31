@@ -150,9 +150,7 @@ private struct EpisodesContent: View {
             ForEach(state.groups, id: \.groupKey) { group in
                 Section(strings.groupTitle(group.group)) {
                     ForEach(group.books, id: \.bookId) { book in
-                        EpisodesBookRow(book: book, strings: strings) {
-                            onBookClick(book.bookId)
-                        }
+                        bookRow(book)
                     }
                 }
             }
@@ -160,9 +158,7 @@ private struct EpisodesContent: View {
             if !state.sortedBooks.isEmpty {
                 Section {
                     ForEach(state.sortedBooks, id: \.bookId) { book in
-                        EpisodesBookRow(book: book, strings: strings) {
-                            onBookClick(book.bookId)
-                        }
+                        bookRow(book)
                     }
                 }
             }
@@ -204,6 +200,15 @@ private struct EpisodesContent: View {
                 }
             }
         }
+    }
+
+    private func bookRow(_ book: EpisodeBookUiModel) -> some View {
+        let isOpen = ListSidePane.shared.shownSeriesId == book.bookId.name
+        return EpisodesBookRow(book: book, strings: strings) {
+            onBookClick(book.bookId)
+        }
+        .listRowBackground(isOpen ? GroupedCard.selectedRowBackground : nil)
+        .accessibilityAddTraits(isOpen ? .isSelected : [])
     }
 
     /// A testament, how far the person got and the downloads; the ViewModel keeps one testament and one progress on.

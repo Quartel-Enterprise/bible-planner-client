@@ -61,9 +61,12 @@ struct EpisodeSeriesView: View {
                         if showsBarItems {
                             ToolbarItem(placement: .leadingBar) {
                                 Button(action: model.leave) {
-                                    Image(systemName: model.isBesideList ? "xmark" : "chevron.backward")
+                                    // Labels, not images: the Mac's overflow menu shows their texts.
+                                    Label(
+                                        strings.text(model.isBesideList ? "close" : "back"),
+                                        systemImage: model.isBesideList ? "xmark" : "chevron.backward"
+                                    )
                                 }
-                                .accessibilityLabel(strings.text(model.isBesideList ? "close" : "back"))
                             }
                             if loaded?.downloads != nil {
                                 ToolbarItem(placement: .trailingBar) {
@@ -106,9 +109,8 @@ private struct EpisodeDownloadsButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "arrow.down.circle")
+            Label(strings.text("downloads"), systemImage: "arrow.down.circle")
         }
-        .accessibilityLabel(strings.text("downloads"))
         .help(strings.text("downloads"))
     }
 }
@@ -130,6 +132,7 @@ private struct EpisodeSeriesPaneHeader: View {
             Spacer(minLength: 8)
             if let onDownloads {
                 EpisodeDownloadsButton(strings: strings, action: onDownloads)
+                    .labelStyle(.iconOnly)
             }
             Button(action: onClose) {
                 Image(systemName: "xmark")
