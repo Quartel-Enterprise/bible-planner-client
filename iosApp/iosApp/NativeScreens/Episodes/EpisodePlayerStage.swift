@@ -8,6 +8,8 @@ enum EpisodeStageColors {
     static let mutedText = Color.white.opacity(0.72)
     static let accent = Color(red: 1, green: 215 / 255, blue: 0)
     static let scrim = Color.black.opacity(0.62)
+    /// What darkens the picture under the scene's words on a large stage.
+    static let wordsScrim = Color.black.opacity(0.4)
     /// The circles behind play and the previous and next episodes over the stage.
     static let buttonSurface = Color(red: 17 / 255, green: 19 / 255, blue: 27 / 255)
     /// The played part of the stage's bar and the audio only mark: state is drawn in the tint, its dark value here since
@@ -38,39 +40,80 @@ struct EpisodeStageView: View {
         }
     }
 
+    /// Animated apart from the picture, whose scenes fade at their own pace.
+    private var overlays: some View {
+        ZStack {
+            if isShowingElements, EpisodeStageScale.hasLargeStage {
+                // The words lie on whatever the picture has there, so it steps back while they show.
+                EpisodeStageColors.wordsScrim
+                    .ignoresSafeArea(edges: isFullScreen ? .all : [])
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            }
+            if !state.isShowingStatusOverlay {
+                EpisodeStageScaled { words }
+                    .transition(.opacity)
+            } else {
+                EpisodeStatusOverlay(state: state, strings: strings, isFullScreen: isFullScreen, onEvent: onEvent)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: isShowingElements)
+        .animation(.easeInOut(duration: 0.3), value: state.isShowingStatusOverlay)
+    }
+
+    private var isShowingElements: Bool {
+        !state.isShowingStatusOverlay && state.frame?.elements.isEmpty == false
+    }
+
     private var picture: some View {
         EpisodeStagePicture(scenes: state.frame?.scenes ?? [])
     }
 
-    private var overlays: some View {
+    /// The scene's elements, who speaks and the subtitle.
+    private var words: some View {
         ZStack {
-            if let elements = state.frame?.elements, !elements.isEmpty, !state.isShowingStatusOverlay {
-                StageFit {
+            if isShowingElements, let elements = state.frame?.elements {
+                StageElementsArea {
                     EpisodeStageElements(elements: elements, strings: strings) { reference in
                         onEvent(EpisodePlayerUiEventOnReferenceClick(reference: reference))
                     }
                 }
-                .padding(20)
                 .transition(.opacity)
             }
-            if let speakerName = state.speakerName, areCaptionsShown, !state.isShowingStatusOverlay {
+            if let speakerName = state.speakerName, areCaptionsShown {
                 StageSpeakerChip(name: speakerName, strings: strings)
                     .padding(12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            if let subtitle = state.subtitle, areCaptionsShown, !state.isShowingStatusOverlay {
+            if let subtitle = state.subtitle, areCaptionsShown {
                 StageSubtitle(subtitle: subtitle, strings: strings)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
-            if state.isShowingStatusOverlay {
-                EpisodeStatusOverlay(state: state, strings: strings, isFullScreen: isFullScreen, onEvent: onEvent)
-                    .transition(.opacity)
+        }
+    }
+}
+
+/// Where the scene's words lie, which leaves room for the subtitle under them as both grow with the stage.
+private struct StageElementsArea<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.episodeStageScale) private var scale
+
+    var body: some View {
+        Group {
+            // An iPhone draws no shadow at all, rather than an invisible one on every frame.
+            if EpisodeStageScale.hasLargeStage {
+                StageFit { content }
+                    .shadow(color: .black.opacity(0.6), radius: 4 * scale)
+            } else {
+                StageFit { content }
             }
         }
-        .animation(.easeInOut(duration: 0.3), value: state.frame?.elements.isEmpty ?? true)
-        .animation(.easeInOut(duration: 0.3), value: state.isShowingStatusOverlay)
+        .padding(.horizontal, 20 * scale)
+        .padding(.vertical, 20 + 60 * (scale - 1))
     }
 }
 
@@ -196,21 +239,22 @@ struct StageFit<Content: View>: View {
 private struct StageSpeakerChip: View {
     let name: String
     let strings: EpisodePlayerText
+    @Environment(\.episodeStageScale) private var scale
 
     var body: some View {
         Label {
             // The wave already says who speaks, so the chip shows the name alone; VoiceOver still reads "speaking".
             Text(name)
-                .font(.caption.weight(.medium))
+                .episodeStageFont(.caption, weight: .medium)
                 .foregroundStyle(EpisodeStageColors.text)
                 .accessibilityLabel(strings.format("speaking", name))
         } icon: {
             Image(systemName: "waveform")
-                .font(.caption)
+                .episodeStageFont(.caption)
                 .foregroundStyle(EpisodeStageColors.accent)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
+        .padding(.horizontal, 10 * scale)
+        .padding(.vertical, 4 * scale)
         .background(.black.opacity(0.45), in: Capsule())
     }
 }
@@ -218,29 +262,24 @@ private struct StageSpeakerChip: View {
 private struct StageSubtitle: View {
     let subtitle: EpisodeSubtitleUiModel
     let strings: EpisodePlayerText
+    @Environment(\.episodeStageScale) private var scale
 
     var body: some View {
-        Text(text)
-            .font(.subheadline)
+        text
+            .episodeStageFont(.subheadline)
             .foregroundStyle(EpisodeStageColors.text)
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 6))
+            .padding(.horizontal, 10 * scale)
+            .padding(.vertical, 4 * scale)
+            .background(.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 6 * scale))
             .accessibilityAddTraits(.updatesFrequently)
     }
 
     /// The speaker's name in bold before the line, when the person asked to see who speaks.
-    private var text: AttributedString {
-        var text = AttributedString()
-        if let speakerName = subtitle.speakerName {
-            var label = AttributedString(strings.format("subtitle_speaker", speakerName))
-            label.font = .subheadline.bold()
-            text.append(label)
-            text.append(AttributedString(" "))
-        }
-        text.append(AttributedString(subtitle.text))
-        return text
+    private var text: Text {
+        let line = Text(subtitle.text)
+        guard let speakerName = subtitle.speakerName else { return line }
+        return Text("\(Text(strings.format("subtitle_speaker", speakerName)).bold()) \(line)")
     }
 }
 

@@ -1310,7 +1310,7 @@ internal class EpisodesViewModelTest {
                 },
                 localeObserver = EpisodeLocaleObserver(
                     getAppLanguageFlow = { appLanguage },
-                    loadEpisodeBookNames = { namesByLanguage.getValue(appLanguage.value) },
+                    loadEpisodeBookNames = { language -> namesByLanguage.getValue(language) },
                 ),
             )
         }

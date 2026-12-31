@@ -117,8 +117,8 @@ sealed interface EpisodePlayerUiEvent : UiEvent {
 
     // Why: "Só áudio" in the settings; the transcript opens and closes on its own, whichever this is.
     data class OnAudioOnlyToggle(
-        val isEnabled: Boolean,
-    ) : EpisodePlayerUiEvent {
+        override val isEnabled: Boolean,
+    ) : EpisodePlayerSavedSwitchUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.EPISODE_PLAYER_AUDIO_ONLY_TOGGLED,
             params = mapOf(AnalyticsParams.IS_ENABLED to isEnabled),

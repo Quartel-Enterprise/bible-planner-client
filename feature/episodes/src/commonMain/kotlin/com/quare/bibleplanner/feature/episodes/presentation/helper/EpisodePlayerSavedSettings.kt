@@ -16,10 +16,11 @@ import kotlinx.coroutines.flow.combine
 /*
  * Why: autoplay, the theater mode and the player's keys, the device's saved choices. The local state waits for them, so
  * a countdown never starts on the default while autoplay is saved off, and the page never opens in one layout to jump
- * to the other.
+ * to the other. Audio only is kept with them, though only while the app runs.
  */
 internal class EpisodePlayerSavedSettings(
     private val shortcutEditor: EpisodePlayerShortcutEditor,
+    private val audioOnlyChoice: EpisodeAudioOnlyChoice,
     observeEpisodeAutoPlayEnabled: ObserveEpisodeAutoPlayEnabled,
     setEpisodeAutoPlayEnabled: SetEpisodeAutoPlayEnabled,
     observeEpisodeTheaterModeEnabled: ObserveEpisodeTheaterModeEnabled,
@@ -35,7 +36,7 @@ internal class EpisodePlayerSavedSettings(
     )
 
     fun applyTo(local: Flow<EpisodePlayerLocalStateModel>): Flow<EpisodePlayerLocalStateModel> = combine(
-        local,
+        applyAudioOnlyTo(local),
         autoPlay.observe(),
         theaterMode.observe(),
         shortcutEditor.observeShortcuts(),
@@ -52,6 +53,12 @@ internal class EpisodePlayerSavedSettings(
         )
     }
 
+    private fun applyAudioOnlyTo(local: Flow<EpisodePlayerLocalStateModel>): Flow<EpisodePlayerLocalStateModel> =
+        combine(
+            local,
+            audioOnlyChoice.isEnabled,
+        ) { latestLocal, isAudioOnly -> latestLocal.copy(isAudioOnly = isAudioOnly) }
+
     suspend fun onEvent(event: EpisodePlayerSavedUiEvent) {
         when (event) {
             is EpisodePlayerSavedSwitchUiEvent -> set(event)
@@ -60,10 +67,10 @@ internal class EpisodePlayerSavedSettings(
     }
 
     private suspend fun set(event: EpisodePlayerSavedSwitchUiEvent) {
-        val switch = when (event) {
-            is EpisodePlayerUiEvent.OnAutoPlayNextToggle -> autoPlay
-            is EpisodePlayerUiEvent.OnTheaterModeToggle -> theaterMode
+        when (event) {
+            is EpisodePlayerUiEvent.OnAudioOnlyToggle -> audioOnlyChoice.set(event.isEnabled)
+            is EpisodePlayerUiEvent.OnAutoPlayNextToggle -> autoPlay.set(event.isEnabled)
+            is EpisodePlayerUiEvent.OnTheaterModeToggle -> theaterMode.set(event.isEnabled)
         }
-        switch.set(event.isEnabled)
     }
 }

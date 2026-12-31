@@ -166,9 +166,9 @@ struct EpisodePlayerView: View {
                     .toolbar {
                         ToolbarItem(placement: .leadingBar) {
                             Button(action: model.close) {
-                                Image(systemName: "chevron.backward")
+                                // Labels, not images: the Mac's overflow menu shows their texts.
+                                Label(strings.text("close"), systemImage: "chevron.backward")
                             }
-                            .accessibilityLabel(strings.text("close"))
                         }
                         #if os(macOS)
                         // The Mac's window carries the player's subtitles and settings, as its toolbar does elsewhere.
@@ -177,16 +177,18 @@ struct EpisodePlayerView: View {
                                 Button {
                                     model.send(EpisodePlayerUiEventOnSubtitlesToggle(isEnabled: !loaded.isSubtitlesEnabled))
                                 } label: {
-                                    Image(systemName: loaded.isSubtitlesEnabled ? "captions.bubble.fill" : "captions.bubble")
+                                    Label(
+                                        strings.text(loaded.isSubtitlesEnabled ? "hide_subtitles" : "show_subtitles"),
+                                        systemImage: loaded.isSubtitlesEnabled ? "captions.bubble.fill" : "captions.bubble"
+                                    )
                                 }
                                 .accessibilityLabel(strings.text(loaded.isSubtitlesEnabled ? "subtitles_on" : "subtitles_off"))
                                 .help(strings.text(loaded.isSubtitlesEnabled ? "hide_subtitles" : "show_subtitles"))
                                 Button {
                                     model.send(EpisodePlayerUiEventOnSheetOpen(sheet: .settings))
                                 } label: {
-                                    Image(systemName: "gearshape")
+                                    Label(strings.text("settings"), systemImage: "gearshape")
                                 }
-                                .accessibilityLabel(strings.text("settings"))
                                 .help(strings.text("settings"))
                             }
                         }

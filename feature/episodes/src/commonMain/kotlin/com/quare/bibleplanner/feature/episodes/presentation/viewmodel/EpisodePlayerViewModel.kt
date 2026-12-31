@@ -267,8 +267,6 @@ class EpisodePlayerViewModel internal constructor(
 
             EpisodePlayerUiEvent.OnReplayClick -> replay()
 
-            is EpisodePlayerUiEvent.OnAudioOnlyToggle -> localState.update { it.copy(isAudioOnly = event.isEnabled) }
-
             EpisodePlayerUiEvent.OnTranscriptOpen -> localState.update { it.copy(isTranscriptOpen = true) }
 
             EpisodePlayerUiEvent.OnTranscriptClose -> localState.update { it.copy(isTranscriptOpen = false) }

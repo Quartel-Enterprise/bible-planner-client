@@ -172,7 +172,7 @@ internal class TimelineMapper(
             )
 
             is QuoteElementDto -> TimelineElementModel.Quote(
-                text = dto.text,
+                text = dto.text.toUnquotedText(),
                 reference = dto.reference,
                 fromSeconds = from,
                 toSeconds = to,

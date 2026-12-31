@@ -319,6 +319,7 @@ final class NativeRootController: PlatformViewController {
         ListSidePane.shared.closeOpenItem = nil
         ListSidePane.shared.openItemId = nil
         ListSidePane.shared.shownBookId = nil
+        ListSidePane.shared.shownSeriesId = nil
         ProfileSidePane.shared.closeOpenPane = nil
         ProfileSidePane.shared.openKind = nil
         navigation.dispose()
@@ -511,6 +512,10 @@ final class NativeRootController: PlatformViewController {
         // Only on a change: every render passes here, and each write redraws the observing list.
         if ListSidePane.shared.shownBookId != shownBookId {
             ListSidePane.shared.shownBookId = shownBookId
+        }
+        let shownSeriesId = (bookBeside?.record.screen as? SwiftUIEpisodeSeriesScreen)?.listItemId
+        if ListSidePane.shared.shownSeriesId != shownSeriesId {
+            ListSidePane.shared.shownSeriesId = shownSeriesId
         }
         for record in records.values {
             (record.screen as? BesideListScreen)?.setBesideList(record === bookBeside?.record)

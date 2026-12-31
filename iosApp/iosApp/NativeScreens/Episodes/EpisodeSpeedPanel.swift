@@ -91,6 +91,8 @@ struct EpisodeSpeedPanel: View {
                 onEvent(EpisodePlayerUiEventOnSpeedChange(speed: speed, source: .slider))
             }
         }
+        // The Mac draws the slider's label beside it; VoiceOver still reads it.
+        .labelsHidden()
         .accessibilityValue(strings.speed(shownSpeed))
     }
 
