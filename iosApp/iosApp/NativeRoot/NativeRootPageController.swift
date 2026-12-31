@@ -84,6 +84,11 @@ final class NativeRootPageController: PlatformViewController {
     }
 
     #if os(macOS)
+    /// The page's title for the window, nil for the tabs, which have one each.
+    var windowTitle: PageWindowTitle? {
+        (mainController as? PageHostingController)?.windowTitle
+    }
+
     /// Takes the page's bar away while another page covers it, and hides the page, without taking it out of the
     /// window (`PageCover`). The study and the verse selection never feed the window's bar. A book beside the list
     /// doesn't either (`isBarSuppressed`): the list's title and items hold the bar, and its own header closes it. It is

@@ -413,10 +413,15 @@ func makePageController(
         return controller
     }
     let cover = PageCover()
+    let windowTitle = PageWindowTitle()
     let controller = PageHostingController(
         // A Mac Form defaults to columns, centered in the page; grouped lays it out from the top as Settings does.
-        rootView: AnyView(CoverableContent(cover: cover) { NavigationStack { rootView } }.formStyle(.grouped)),
-        cover: cover
+        rootView: AnyView(
+            CoverableContent(cover: cover, windowTitle: windowTitle) { NavigationStack { rootView } }
+                .formStyle(.grouped)
+        ),
+        cover: cover,
+        windowTitle: windowTitle
     )
     controller.sceneBridgingOptions = [.title, .toolbars]
     return controller
@@ -454,9 +459,11 @@ final class PageCover {
 /// A page's hosting controller, with the switch that takes its bar away while another page covers it.
 final class PageHostingController: NSHostingController<AnyView> {
     let cover: PageCover
+    let windowTitle: PageWindowTitle
 
-    init(rootView: AnyView, cover: PageCover) {
+    init(rootView: AnyView, cover: PageCover, windowTitle: PageWindowTitle) {
         self.cover = cover
+        self.windowTitle = windowTitle
         super.init(rootView: rootView)
     }
 
@@ -469,24 +476,39 @@ final class PageHostingController: NSHostingController<AnyView> {
 /// The page's content, told whether another page covers it, so its `pageBar` leaves the window's bar meanwhile.
 private struct CoverableContent<Content: View>: View {
     let cover: PageCover
+    let windowTitle: PageWindowTitle
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         content()
             .environment(\.isPageCovered, cover.isCovered)
             .environment(\.isPageBarSuppressed, cover.isBarSuppressed)
-            .environment(\.keepsWindowTitle, true)
+            .environment(\.pageWindowTitle, windowTitle)
+    }
+}
+
+/// The title a page or a tab gives the window, which the root reads from the one on screen
+/// (`NativeRootController.restoreWindowTitle`). Nil until its bar names it, and for a page without a title.
+final class PageWindowTitle {
+    var onChange: (() -> Void)?
+
+    fileprivate(set) var text: String? {
+        didSet {
+            if text != oldValue {
+                onChange?()
+            }
+        }
     }
 }
 
 extension EnvironmentValues {
-    /// Whether the screen's title is the window's while its bar is there: a page the root shows, or the selected tab.
-    /// The tab view may keep the tabs it hides, and each would claim the title.
-    @Entry var keepsWindowTitle = false
+    /// Where the bar of the page or the tab the screen is in writes its title, nil outside them (a sheet).
+    @Entry var pageWindowTitle: PageWindowTitle?
 }
 
 extension PageBarBase {
-    /// Stands in for SwiftUI's own on a page's bar, so the page keeps the window's title (`WindowTitleKeeper`).
+    /// Stands in for SwiftUI's own on a page's bar, so the root knows the title too. Call it on the bar itself, before
+    /// any other modifier, which would leave only SwiftUI's.
     func navigationTitle(_ title: String) -> some View {
         modifier(PageTitle(title: title))
     }
@@ -494,59 +516,12 @@ extension PageBarBase {
 
 private struct PageTitle: ViewModifier {
     let title: String
-    @Environment(\.keepsWindowTitle) private var keepsWindowTitle
+    @Environment(\.pageWindowTitle) private var pageWindowTitle
 
     func body(content: Content) -> some View {
         content
             .navigationTitle(title)
-            .background {
-                if keepsWindowTitle {
-                    WindowTitleKeeper(title: title)
-                }
-            }
-    }
-}
-
-/// Puts the page's title back when the window takes another one. SwiftUI remembers the title of a `.sheet` that closed
-/// through its own buttons, and gives it to the window over the title of every page that opens after it.
-private struct WindowTitleKeeper: NSViewRepresentable {
-    let title: String
-
-    func makeNSView(context _: Context) -> KeeperView {
-        KeeperView()
-    }
-
-    func updateNSView(_ view: KeeperView, context _: Context) {
-        view.title = title
-    }
-
-    final class KeeperView: NSView {
-        var title = "" {
-            didSet {
-                if title != oldValue {
-                    restoreTitleOnNextTurn()
-                }
-            }
-        }
-
-        private var observation: NSKeyValueObservation?
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            observation = window?.observe(\.title) { [weak self] _, _ in self?.restoreTitleOnNextTurn() }
-            restoreTitleOnNextTurn()
-        }
-
-        /// Not at once: SwiftUI sets the title in a few steps, and only the last one counts.
-        private func restoreTitleOnNextTurn() {
-            DispatchQueue.main.async { [weak self] in
-                // A page on its way out is hidden first, and the title is already another page's.
-                guard let self, !self.isHiddenOrHasHiddenAncestor,
-                      let window = self.window, window.title != self.title
-                else { return }
-                window.title = self.title
-            }
-        }
+            .onChange(of: title, initial: true) { pageWindowTitle?.text = title }
     }
 }
 #endif

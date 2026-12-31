@@ -70,7 +70,8 @@ struct ReadingPlanWeekRow: View {
         }
         .padding(.vertical, 4)
         #if os(macOS)
-        // The Mac's list doesn't always leave the triangle room of its own, and then draws it over the text.
+        // Always, though the Mac's list leaves the triangle some room of its own most times: when it doesn't, it draws
+        // the triangle over the text, and nothing tells the row which one it got.
         .padding(.leading, 9)
         #endif
     }

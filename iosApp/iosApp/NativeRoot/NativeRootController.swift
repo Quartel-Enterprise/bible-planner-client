@@ -102,6 +102,10 @@ final class NativeRootController: PlatformViewController {
     private var theme: Theme?
     private var hasForegrounded = false
     private var lifecycleObservers: [NSObjectProtocol] = []
+    #if os(macOS)
+    private var windowTitleObservation: NSKeyValueObservation?
+    private var isWindowTitleRestoreScheduled = false
+    #endif
 
     init(screenFactory: SwiftUINativeScreenFactory) {
         self.screenFactory = screenFactory
@@ -194,6 +198,7 @@ final class NativeRootController: PlatformViewController {
     override func viewDidAppear() {
         super.viewDidAppear()
         didAppear()
+        windowTitleObservation = view.window?.observe(\.title) { [weak self] _, _ in self?.restoreWindowTitle() }
     }
 
     override func viewDidLayout() {
@@ -326,6 +331,7 @@ final class NativeRootController: PlatformViewController {
         navigation.dispose()
         session.clear()
         #if os(macOS)
+        windowTitleObservation = nil
         // A render still scheduled has nothing left to draw.
         stateAfterLayout = nil
         lastState = nil
@@ -617,6 +623,8 @@ final class NativeRootController: PlatformViewController {
                 embed(top, in: pagesView, below: panePageView)
             }
             top.setCovered(false, isHidden: false)
+            top.windowTitle?.onChange = { [weak self] in self?.restoreWindowTitle() }
+            restoreWindowTitle()
         }
         // Only once the tabs under it are in the window, so it lands over them.
         if let newPanePage, newPanePage.parent !== self, !isMainCovered {
@@ -642,6 +650,23 @@ final class NativeRootController: PlatformViewController {
             }
             self.pendingPageRemovals -= 1
             self.disposeLeavingRecordsIfSettled()
+        }
+    }
+
+    /// Puts the title of the page on top, or of the tab on screen, back when the window has another one. SwiftUI
+    /// remembers the title of a `.sheet` that closed through its own buttons, and gives it to the window over the title
+    /// of every page that opens after it. On the next turn, since SwiftUI sets a title in a few steps.
+    private func restoreWindowTitle() {
+        guard !isWindowTitleRestoreScheduled else { return }
+        isWindowTitleRestoreScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            isWindowTitleRestoreScheduled = false
+            guard let top = pages.last, let window = view.window,
+                  let title = (top.main.entry.isMain ? tabsModel?.shownWindowTitle : top.windowTitle)?.text,
+                  window.title != title
+            else { return }
+            window.title = title
         }
     }
 
@@ -727,6 +752,7 @@ final class NativeRootController: PlatformViewController {
         model.miniPlayer = (overlays?.miniPlayer as? SwiftUIListeningMiniPlayerScreen)?.model
         #if os(macOS)
         model.onSelectWhileCovered = { [weak self] in self?.showTabs() }
+        model.onWindowTitleChange = { [weak self] in self?.restoreWindowTitle() }
         #endif
         let controller = PlatformHostingController(rootView: NativeRootTabsView(model: model))
         tabsModel = model
@@ -1582,21 +1608,28 @@ struct NativeRootView: UIViewControllerRepresentable {
 final class RootSidebar {
     static let shared = RootSidebar()
 
+    /// How long a width has to last: the sidebar passes through many as it slides in or out.
+    private static let settlingTime = DispatchTimeInterval.milliseconds(150)
+
     private(set) var width: CGFloat = 0
     @ObservationIgnored private var reported: CGFloat = 0
+    @ObservationIgnored private var pendingUpdate: DispatchWorkItem?
 
     private init() {}
 
-    /// Called from the root's layout, so the window hears of it on the next turn: a new smallest size can resize it.
+    /// Called from the root's layout, so the window never hears of it there: a new smallest size can resize it.
     fileprivate func report(width newWidth: CGFloat) {
         let rounded = newWidth.rounded()
         guard rounded != reported else { return }
         reported = rounded
-        DispatchQueue.main.async { [self] in
-            if width != reported {
-                width = reported
+        pendingUpdate?.cancel()
+        let update = DispatchWorkItem { [self] in
+            if width != rounded {
+                width = rounded
             }
         }
+        pendingUpdate = update
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.settlingTime, execute: update)
     }
 }
 

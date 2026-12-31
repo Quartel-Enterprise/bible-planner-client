@@ -17,14 +17,15 @@ internal class WeekExpansion(
         plan: ReadingPlanType,
         storedWeeks: List<WeekPlanModel>,
         shownWeeks: List<WeekPlanModel>,
+        isUnmarking: Boolean,
     ): Int? {
         val readDayCount = storedWeeks.sumOf { week -> week.days.count { it.isRead } }
         val isFirstLoad = lastPlan == null
         /*
          * Why: the read days of two plans say nothing about a reset, so switching plans must not look like one. Neither
-         * must unmarking the only read day, which takes one day where a reset takes all of them at once.
+         * must the user unmarking the last read day in the plan.
          */
-        val wasReset = lastPlan == plan && lastReadDayCount > 1 && readDayCount == 0
+        val wasReset = lastPlan == plan && lastReadDayCount > 0 && readDayCount == 0 && !isUnmarking
         lastPlan = plan
         lastReadDayCount = readDayCount
         if (!isFirstLoad && !wasReset) return null

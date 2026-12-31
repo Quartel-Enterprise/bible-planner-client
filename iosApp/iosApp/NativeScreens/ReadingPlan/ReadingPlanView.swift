@@ -51,12 +51,45 @@ private extension WeekPlanPresentationModel {
     }
 }
 
+#if os(macOS)
+/// Scrolls the Mac's list to a week. More than once: the list only guesses the height of the rows it hasn't drawn yet,
+/// so the first scroll to a week far away stops short of it. Each one after a pause starts from the real heights of the
+/// rows drawn meanwhile, and moves nothing once the week is in place.
+@MainActor
+private final class MacWeekScroll {
+    private let correctionCount = 3
+    private let correctionPause = Duration.milliseconds(100)
+    /// Below the section's header, which stays over the top of the list. A share of the row's height too, which is small:
+    /// the row is the week's title, and each of its days is a row of its own.
+    private let belowHeader = UnitPoint(x: 0.5, y: 0.06)
+    private var corrections: Task<Void, Never>?
+
+    func scroll(toWeek weekNumber: Int32, proxy: ScrollViewProxy) {
+        // A scroll to another week replaces the one still being corrected.
+        stopCorrecting()
+        proxy.scrollTo(RowID.weekRow(weekNumber), anchor: belowHeader)
+        corrections = Task {
+            for _ in 0..<correctionCount {
+                try? await Task.sleep(for: correctionPause)
+                guard !Task.isCancelled else { return }
+                proxy.scrollTo(RowID.weekRow(weekNumber), anchor: belowHeader)
+            }
+        }
+    }
+
+    func stopCorrecting() {
+        corrections?.cancel()
+        corrections = nil
+    }
+}
+#endif
+
 private struct ReadingPlanContent: View {
     /// Keeps the overview column readable beside the weeks on an iPad.
     private let overviewMaxWidth: CGFloat = 440
     #if os(macOS)
-    private let macScrollCorrections = 3
-    @State private var macScrollTask: Task<Void, Never>?
+    /// Never replaced, so a scroll doesn't redraw the screen.
+    @State private var macScroll = MacWeekScroll()
     #endif
     let state: (any ReadingPlanUiState)?
     let strings: ReadingPlanText
@@ -146,7 +179,11 @@ private struct ReadingPlanContent: View {
             lists
                 #if os(macOS)
                 .readsRegularWidth($isWideWindow)
-                .onDisappear { macScrollTask?.cancel() }
+                .onDisappear { macScroll.stopCorrecting() }
+                // The user's own scroll wins over the corrections of the last one asked for.
+                .onReceive(NotificationCenter.default.publisher(for: NSScrollView.didLiveScrollNotification)) { _ in
+                    macScroll.stopCorrecting()
+                }
                 #endif
                 .onChange(of: state?.scrollToWeekNumber ?? 0, initial: true) { _, weekNumber in
                     scrollToWeek(weekNumber, proxy: proxy)
@@ -414,32 +451,12 @@ private struct ReadingPlanContent: View {
                     proxy.scrollTo(RowID.week(weekNumber), anchor: .top)
                 }
                 #else
-                scrollMacList(toWeek: weekNumber, proxy: proxy)
+                macScroll.scroll(toWeek: weekNumber, proxy: proxy)
                 #endif
             }
             onEvent(ReadingPlanUiEventOnScrollToWeekCompleted.shared)
         }
     }
-
-    #if os(macOS)
-    /// More than once: the Mac's list only guesses the height of the rows it hasn't drawn yet, so the first scroll to a
-    /// week far away stops short of it. Each one after a pause starts from the real heights of the rows drawn meanwhile,
-    /// and moves nothing once the week is in place.
-    private func scrollMacList(toWeek weekNumber: Int32, proxy: ScrollViewProxy) {
-        // Below the section's header, which stays over the top of the list.
-        let belowHeader = UnitPoint(x: 0.5, y: 0.06)
-        proxy.scrollTo(RowID.weekRow(weekNumber), anchor: belowHeader)
-        // A later scroll, to another week, replaces the one still being corrected.
-        macScrollTask?.cancel()
-        macScrollTask = Task { @MainActor in
-            for _ in 0..<macScrollCorrections {
-                try? await Task.sleep(for: .milliseconds(100))
-                guard !Task.isCancelled else { return }
-                proxy.scrollTo(RowID.weekRow(weekNumber), anchor: belowHeader)
-            }
-        }
-    }
-    #endif
 }
 
 private extension View {
