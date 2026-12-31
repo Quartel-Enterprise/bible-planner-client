@@ -12,6 +12,7 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -59,7 +60,7 @@ internal class EpisodeSeriesTileTest {
     }
 
     @get:Rule
-    val compose = createComposeRule(effectContext = motion)
+    val compose = createComposeRule(ComposeUiTestConfig(effectContext = motion))
 
     private val pictureColor = Color(0xFF00FF00)
     private val animationColor = Color(0xFFFF0000)
