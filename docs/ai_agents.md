@@ -27,6 +27,7 @@ This document describes the architecture conventions of this project. Follow the
 - [docs/microsoft-store.md](microsoft-store.md), for the Windows app's listing and submission
 - [@docs/getting-started.md](getting-started.md)
 - [@docs/agent-cli.md](agent-cli.md)
+- [docs/mac-app-driver.md](mac-app-driver.md), to look at and drive the Debug Mac app
 - [@docs/code-quality.md](code-quality.md)
 - [@docs/ci.md](ci.md)
 - [@docs/release-notes.md](release-notes.md)
@@ -63,9 +64,13 @@ to ask the user:
     have what you needed.
   - The user's app and data may be on it: install over the app, and never uninstall it or erase the simulator.
   - When the user declines a request or leaves it unanswered, don't reach the simulator another way.
-- **Mac**: photograph the app's window alone with `screencapture -x -o -l <window number>`, as
-  [capture-mac.sh](../scripts/store-screenshots/capture-mac.sh) does. `CGWindowListCopyWindowInfo` gives the
-  number of the window of the process you launched.
+- **Mac**: drive copies of the Debug build with `scripts/mac-app-driver/mac.sh`, as
+  [mac-app-driver.md](mac-app-driver.md) says: it reads the accessibility tree, presses, types and takes pictures
+  of the app's window from inside the app, signed out or in a test account, without the mouse, the keyboard or the
+  screen. Read there what the driver itself causes and what never to press before calling something a bug. To only
+  photograph a window of an app you launched another way, `screencapture -x -o -l <window number>` does it, as in
+  [capture-mac.sh](../scripts/store-screenshots/capture-mac.sh): `CGWindowListCopyWindowInfo` gives the number of
+  the window of the process you launched.
 - **Web**: use the browser tools on the dev server.
 
 Run every heavy build (`./gradlew`, `xcodebuild`, `scripts/readme-hero/generate.sh`) through
