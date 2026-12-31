@@ -1,7 +1,7 @@
 import { Check, CloudOff, LoaderCircle, Lock, LockOpen, RefreshCw, Sparkles, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { SkeletonText } from '@/components/SkeletonText'
+import { SkeletonBlock } from '@/components/SkeletonBlock'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { StudyHints } from '@/i18n/messages'
@@ -33,7 +33,7 @@ function HeroBadge({ hero }: { hero: StudyHero }) {
   if (hero.badge === 'loading') {
     return (
       <span role="status" aria-label={loading} className="h-5 w-11">
-        <SkeletonText className="size-full rounded-md" />
+        <SkeletonBlock as="span" className="size-full rounded-md" />
       </span>
     )
   }
