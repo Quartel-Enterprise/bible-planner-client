@@ -39,6 +39,8 @@ final class CoverColorClip: CALayer {
 
     /// Fills `size`, the cover's.
     func layout(in size: CGSize) {
+        // A layout that keeps the size has nothing to place again, and a rise doesn't start over.
+        guard size != self.size else { return }
         self.size = size
         place()
     }
@@ -58,7 +60,7 @@ final class CoverColorClip: CALayer {
     }
 
     /// The share on screen, in the middle of a movement too.
-    private var shownShare: Double {
+    var shownShare: Double {
         guard rise != nil, let shown = presentation()?.bounds, shown.maxY > 0 else { return share }
         return shown.height / shown.maxY
     }

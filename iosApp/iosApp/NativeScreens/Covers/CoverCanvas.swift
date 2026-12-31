@@ -385,7 +385,8 @@ final class CoverCanvas: PlatformView {
             colorClip.set(share: share)
             return
         }
-        let duration = Self.riseDuration(from: previous, to: share)
+        // From the share on screen: a rise turned back in its middle has less to go.
+        let duration = Self.riseDuration(from: colorClip.shownShare, to: share)
         colorClip.move(to: share, duration: duration)
         if share >= 1 { dropCoveredGrey(after: duration) }
     }
