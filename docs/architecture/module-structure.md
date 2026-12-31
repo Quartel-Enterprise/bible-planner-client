@@ -4,7 +4,7 @@ The project uses a multi-module Gradle setup. Every new feature gets its own mod
 kinds of modules, with an example of each, not a list: `settings.gradle.kts` has every module.
 
 ```
-shared/              # The umbrella each app starts from, with no screen of its own: it starts Koin around the platform's modules (commonMain, and webMain for webBridge/), links the Shared framework of the iOS and Mac apps and holds the Native* bridges SwiftUI calls (appleMain), and holds the Android root, MainActivity and NativeAppRoot, with the download workers (androidMain). Its jvm target is what windows/bridge/ and tools/agent-cli/ run, and its *StoreScreenshots source sets are the store captures' seed (see store-listing-screenshots.md)
+shared/              # The umbrella each app starts from, with no screen of its own: it starts Koin around the platform's modules (commonMain, with an entry point in iosMain, macosMain, and webMain for webBridge/), links the Shared framework of the iOS and Mac apps and holds the Native* bridges SwiftUI calls (appleMain), and holds MainActivity, NativeAppRoot (the interface of the native Android root, which :androidApp binds, since :shared can't see android/) and the download workers (androidMain). Its jvm target is what windows/bridge/ and tools/agent-cli/ run, and its *StoreScreenshots source sets are the store captures' seed (see store-listing-screenshots.md)
 └── testing/         # The end-to-end harness (E2eApp and its fakes) :androidApp's flows run on (test-only dependency)
 androidApp/          # Android application module
 wearApp/             # Wear OS application module, on core/ alone (see wear-app.md)
@@ -41,22 +41,24 @@ core/
     ├── measurement_protocol/ # GA4 by HTTP, for the apps Google's Analytics SDK has no version for: Windows and the Apple Watch
     ├── room/        # Room database, DAOs, entities
     └── data_store/  # DataStore setup
-feature/             # One module per screen, sheet or dialog that has a shared ViewModel
+feature/             # The shared ViewModels, one module per screen, sheet or dialog, or per group of them on one domain (read/ has the reader's sheets and dialogs)
 ├── reading_plan/    # A screen: presentation/, and the domain/ only it uses
 ├── delete_progress/ # A dialog: presentation/ alone
-├── preferences/     # A group of modules, one per setting: theme_selection/, app_language/, bible_version/… Their domain and data are in core/preferences/ when another feature reads them
+├── preferences/     # A group of modules, one per setting: theme_selection/, app_language/, bible_version/… (Material You's sits at feature/material_you/). Their domain and data are in core/preferences/ when another feature reads them
 ├── verse/           # A group of the same kind, for a verse's actions and notes: share/, add_note/, selection_menu/, annotations/
 └── donation/        # A module with one nested in it, pix_qr/
 tools/               # Modules no app ships
 ├── agent-cli/       # Drives the real ViewModels from a terminal, on shared/ (see agent-cli.md)
 └── baseline-profile/ # Generates :androidApp's baseline profile (see performance.md)
-build-logic/         # The convention plugins the modules apply: bibleplanner.kotlin.multiplatform, its watchOS targets, the bundled files and strings
+build-logic/         # The convention plugins the modules apply: bibleplanner.kotlin.multiplatform, its watchOS targets, the bundled files and strings, and bibleplanner.android.compose for android/
 ```
 
 ## Dependency rules
 
 - A feature never depends on another feature. `assertModuleGraph` fails the build on the first
-  `:feature:* -> :feature:*` edge in a production source set, the only ones it reads.
+  `:feature:* -> :feature:*` edge in the production configurations the root `build.gradle.kts` lists, the only
+  ones it reads: each source set's `implementation`, but of the `api` ones only `commonMain`'s (and a plain Android or
+  JVM module's), not `appleMain`'s or another source set's.
 - No `core` module depends on a feature but the composition root, `:core:provider:koin`, and nothing in `core` or
   `feature` depends on it. Above them, what depends on features is what starts or draws the app: `:shared`,
   `:androidApp`, the web's and the Windows app's bridges (`:webBridge` and `:windows:bridge`), and each
