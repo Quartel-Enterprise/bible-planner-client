@@ -168,7 +168,8 @@ struct EpisodeSeriesTile: View {
             EmptyView()
         }
         .overlay {
-            // Not there at all while it can't move, since the view alone downloads the animations.
+            // Not there at all while it can't move: `CoverView` follows Reduce Motion too, but asks for the files first.
+            // Over a picture that failed to load as well: the cover says more than the tile's icon.
             if let movingCover, imageUrl != nil, !reduceMotion {
                 CoverView(cover: CoverKey(book: movingCover, kind: .series), isAnimated: true)
                     .clipShape(tileShape)

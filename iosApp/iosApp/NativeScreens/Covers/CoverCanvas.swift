@@ -173,7 +173,10 @@ final class CoverCanvas: PlatformView {
 
     /// A List of the Mac builds rows below the window and tells SwiftUI that all of them are visible.
     private var isInScrollAreaNow: Bool {
-        !isHiddenOrHasHiddenAncestor && (enclosingScrollView == nil || !visibleRect.isEmpty)
+        guard !isHiddenOrHasHiddenAncestor else { return false }
+        guard enclosingScrollView != nil else { return true }
+        // The same share of it as `CoverView` asks for elsewhere.
+        return visibleRect.width * visibleRect.height >= bounds.width * bounds.height * 0.1
     }
 
     /// A row also comes into sight with no scroll: the window grows, or the rows above it change. So the frames of all that
