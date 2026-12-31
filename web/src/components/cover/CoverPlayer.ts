@@ -88,7 +88,8 @@ export class CoverPlayer {
   private goal: CoverGoal
   private moment: CoverMoment
   private isMoving = false
-  private isBroken = false
+  /** Let go of, on purpose or because a copy couldn't be drawn: it neither draws nor moves again. */
+  private isDestroyed = false
   /** Whether the finale was asked for and its end not told yet. */
   private isFinaleAwaited: boolean
   private request: number | null = null
@@ -142,6 +143,8 @@ export class CoverPlayer {
   }
 
   destroy() {
+    // Why: an effect may still reach the player its cleanup let go of in the same commit, and drawing would remake it.
+    this.isDestroyed = true
     this.setMoving(false)
     this.grey?.destroy()
     this.colored.destroy()
@@ -153,7 +156,7 @@ export class CoverPlayer {
   }
 
   private follow() {
-    const shouldRun = this.isMoving && !this.isBroken && !isAtRest(this.moment, this.goal)
+    const shouldRun = this.isMoving && !this.isDestroyed && !isAtRest(this.moment, this.goal)
     if (shouldRun && this.request === null) {
       this.request = requestAnimationFrame(this.tick)
     } else if (!shouldRun && this.request !== null) {
@@ -175,11 +178,10 @@ export class CoverPlayer {
   }
 
   private drawOrFail() {
-    if (this.isBroken) return
+    if (this.isDestroyed) return
     try {
       this.draw()
     } catch (error) {
-      this.isBroken = true
       this.destroy()
       this.events.onError(error)
     }

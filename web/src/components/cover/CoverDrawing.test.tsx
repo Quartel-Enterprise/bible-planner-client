@@ -59,6 +59,7 @@ describe('CoverDrawing', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   it('cuts the colored copy at the share read, over the grey one at the same frame', async () => {
@@ -185,7 +186,6 @@ describe('CoverDrawing', () => {
     tell(true)
 
     expect(onFinaleEnd).toHaveBeenCalledOnce()
-    vi.unstubAllGlobals()
   })
 
   it('draws the fallback when the copy that only shows later cannot be read', async () => {
@@ -200,6 +200,17 @@ describe('CoverDrawing', () => {
 
     expect(screen.getByTestId('icon')).toBeTruthy()
     expect(copies.get('colored')?.isDestroyed).toBe(true)
+  })
+
+  it('never draws again the copies it let go of for new files', async () => {
+    const { rerender } = render(<CoverDrawing cover={cover} share={0.5} canMove />)
+    await pass(100)
+    const newFiles = { coloredJson: file('new colored'), greyJson: file('new grey') }
+    rerender(<CoverDrawing cover={newFiles} share={0.6} canMove={false} />)
+    await pass(100)
+
+    expect(copies.get('colored')?.isDestroyed).toBe(true)
+    expect(copies.get('grey')?.isDestroyed).toBe(true)
   })
 
   it('lets go of the player when it leaves', async () => {
