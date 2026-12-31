@@ -157,23 +157,21 @@ final class CoverCanvas: PlatformView {
         enclosingScrollView == nil || !visibleRect.isEmpty
     }
 
-    /// The rows also move when the window grows or the rows above them change, with no scroll.
+    /// A row also comes into sight with no scroll: the window grows, or the rows above it change. So the frames of all that
+    /// is between the cover and the scroll view are followed too.
     private func followScrollArea() {
         let center = NotificationCenter.default
         scrollObservers.forEach(center.removeObserver)
         scrollObservers = []
         guard window != nil, let clipView = enclosingScrollView?.contentView else { return }
         clipView.postsBoundsChangedNotifications = true
-        clipView.postsFrameChangedNotifications = true
-        clipView.documentView?.postsFrameChangedNotifications = true
-        let changes: [(Notification.Name, NSView?)] = [
-            (NSView.boundsDidChangeNotification, clipView),
-            (NSView.frameDidChangeNotification, clipView),
-            (NSView.frameDidChangeNotification, clipView.documentView),
-        ]
-        scrollObservers = changes.compactMap { name, view in
-            guard let view else { return nil }
-            return center.addObserver(forName: name, object: view, queue: .main) { [weak self] _ in
+        var changes: [(Notification.Name, NSView)] = [(NSView.boundsDidChangeNotification, clipView)]
+        for view in sequence(first: self as NSView, next: { $0 === clipView ? nil : $0.superview }) {
+            view.postsFrameChangedNotifications = true
+            changes.append((NSView.frameDidChangeNotification, view))
+        }
+        scrollObservers = changes.map { name, view in
+            center.addObserver(forName: name, object: view, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.refreshInScrollArea() }
             }
         }
