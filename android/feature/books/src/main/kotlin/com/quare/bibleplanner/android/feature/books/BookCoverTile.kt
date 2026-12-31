@@ -18,7 +18,7 @@ import com.quare.bibleplanner.android.designsystem.cover.CoverSegment
 import com.quare.bibleplanner.android.designsystem.cover.rememberCoverCompositions
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.core.covers.domain.model.CoverKind
-import com.quare.bibleplanner.feature.books.presentation.model.BookCoverPresentationModel
+import com.quare.bibleplanner.core.covers.presentation.model.BookCoverPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
 import software.quare.loadable.Loadable
 
