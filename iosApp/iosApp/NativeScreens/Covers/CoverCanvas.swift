@@ -10,7 +10,7 @@ import AppKit
 /// Draws a cover: the grey copy and, over it, the colored one cut from the bottom at the share of the book read.
 ///
 /// It fills its bounds anchored to the bottom, where the files keep the scene. A still stands for the cover until it is
-/// on screen and moves; only then the players are built, and they go as soon as it leaves the screen.
+/// on screen and moves, except for a series' (see `CoverView`); only then the players are built, and they go as soon as it leaves the screen.
 final class CoverCanvas: PlatformView {
     struct Content: Equatable {
         let cover: CoverKey
@@ -25,7 +25,14 @@ final class CoverCanvas: PlatformView {
     }
 
     /// The scroll the cover is in, which it never slows down by starting to play.
-    var scroll: CoverScroll?
+    var scroll: CoverScroll? {
+        didSet {
+            #if os(macOS)
+            // Set after the cover went into its window, it still hands its scroll view over.
+            if scroll !== oldValue, let scrollView = enclosingScrollView, window != nil { scroll?.follow(scrollView) }
+            #endif
+        }
+    }
     /// The finale ended, or its last picture is drawn where nothing moves. Never before there is a cover to see.
     var onFinaleEnd: (() -> Void)?
 
@@ -59,6 +66,11 @@ final class CoverCanvas: PlatformView {
     private var hasFinaleEnded = false
     private var backgroundObservers: [any NSObjectProtocol] = []
     private var isInBackground = false
+    #if os(macOS)
+    private var scrollObservers: [any NSObjectProtocol] = []
+    /// As of the last `refresh`.
+    private var isInScrollArea = true
+    #endif
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -85,6 +97,9 @@ final class CoverCanvas: PlatformView {
 
     deinit {
         backgroundObservers.forEach(NotificationCenter.default.removeObserver)
+        #if os(macOS)
+        scrollObservers.forEach(NotificationCenter.default.removeObserver)
+        #endif
         artWatch?.cancel()
     }
 
@@ -135,6 +150,59 @@ final class CoverCanvas: PlatformView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        followScrollArea()
+        refresh()
+    }
+
+    /// A row the list moves keeps its window, so the views between the cover and its scroll view are followed again.
+    override func viewDidMoveToSuperview() {
+        super.viewDidMoveToSuperview()
+        followScrollArea()
+        refresh()
+    }
+
+    override func viewDidHide() {
+        super.viewDidHide()
+        refresh()
+    }
+
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
+        refresh()
+    }
+
+    /// A List of the Mac builds rows below the window and tells SwiftUI that all of them are visible.
+    private var isInScrollAreaNow: Bool {
+        guard !isHiddenOrHasHiddenAncestor else { return false }
+        guard enclosingScrollView != nil else { return true }
+        // The same share of it as `CoverView` asks for elsewhere.
+        return visibleRect.width * visibleRect.height >= bounds.width * bounds.height * 0.1
+    }
+
+    /// A row also comes into sight with no scroll: the window grows, or the rows above it change. So the frames of all that
+    /// is between the cover and the scroll view are followed too.
+    private func followScrollArea() {
+        let center = NotificationCenter.default
+        scrollObservers.forEach(center.removeObserver)
+        scrollObservers = []
+        guard window != nil, let scrollView = enclosingScrollView else { return }
+        scroll?.follow(scrollView)
+        let clipView = scrollView.contentView
+        clipView.postsBoundsChangedNotifications = true
+        var changes: [(Notification.Name, NSView)] = [(NSView.boundsDidChangeNotification, clipView)]
+        for view in sequence(first: self as NSView, next: { $0 === clipView ? nil : $0.superview }) {
+            view.postsFrameChangedNotifications = true
+            changes.append((NSView.frameDidChangeNotification, view))
+        }
+        scrollObservers = changes.map { name, view in
+            center.addObserver(forName: name, object: view, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refreshInScrollArea() }
+            }
+        }
+    }
+
+    private func refreshInScrollArea() {
+        guard isInScrollAreaNow != isInScrollArea else { return }
         refresh()
     }
 
@@ -157,9 +225,18 @@ final class CoverCanvas: PlatformView {
         #endif
     }
 
+    private var isOnScreen: Bool {
+        guard let content, content.isShown else { return false }
+        #if os(macOS)
+        return isInScrollArea
+        #else
+        return true
+        #endif
+    }
+
     /// What the cover plays, or nil while it rests on its still.
     private var wantedPlayback: CoverPlayback? {
-        guard let content, content.isMoving, content.isShown, window != nil, !isInBackground, !bounds.isEmpty else {
+        guard let content, content.isMoving, isOnScreen, window != nil, !isInBackground, !bounds.isEmpty else {
             return nil
         }
         // Paused before it ever played, it stays on its still.
@@ -208,6 +285,9 @@ final class CoverCanvas: PlatformView {
             art = nil
             return
         }
+        #if os(macOS)
+        isInScrollArea = isInScrollAreaNow
+        #endif
         refreshStill()
         let playback = wantedPlayback
         refreshShare()
@@ -245,7 +325,8 @@ final class CoverCanvas: PlatformView {
     // MARK: Still
 
     private func refreshStill() {
-        guard let content, let size = pictureSize else { return }
+        // A series' cover is over a picture of the same drawing, so a scroll that only passes by it reads no file.
+        guard let content, content.cover.kind != .series, let size = pictureSize else { return }
         let isBeforeFinale = content.playback == .finale && content.isMoving && !hasFinaleEnded
         let request = CoverStills.Request(
             cover: content.cover,
@@ -295,7 +376,7 @@ final class CoverCanvas: PlatformView {
         }
         guard let previous = drawnShare, share != previous else { return }
         // Off screen it waits, so a chapter read on another page raises the color on the way back.
-        guard content.isShown || !content.isMoving else { return }
+        guard isOnScreen || !content.isMoving else { return }
         // Nothing drawn yet: a cover that opens on its finale would raise the color before anyone sees it.
         guard !content.isMoving || coloredLayer.still != nil || coloredLayer.player != nil else { return }
         drawnShare = share
@@ -457,7 +538,7 @@ final class CoverCanvas: PlatformView {
 
     /// Where nothing moves the finale is its last picture, and it ends once that one shows.
     private func endStillFinale() {
-        guard let content, content.playback == .finale, !content.isMoving, content.isShown, window != nil,
+        guard let content, content.playback == .finale, !content.isMoving, isOnScreen, window != nil,
               stillRequest != nil, stillRequest == wantedStill
         else { return }
         endFinale()

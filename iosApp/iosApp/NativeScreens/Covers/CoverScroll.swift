@@ -15,6 +15,42 @@ final class CoverScroll {
         waiting.forEach { $0.resume() }
     }
 
+    #if os(macOS)
+    private weak var followed: NSScrollView?
+    private var follower: (any NSObjectProtocol)?
+    private var stop: Task<Void, Never>?
+
+    /// A List of the Mac never tells SwiftUI that it scrolls, so a cover in it hands its scroll view over. The scroll is
+    /// over a moment after its last move: a mouse wheel doesn't say that it stopped, and a cover may only come after a
+    /// trackpad said that it started.
+    func follow(_ scrollView: NSScrollView) {
+        guard followed !== scrollView else { return }
+        follower.map(NotificationCenter.default.removeObserver)
+        followed = scrollView
+        follower = NotificationCenter.default.addObserver(
+            forName: NSScrollView.didLiveScrollNotification,
+            object: scrollView,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.keepScrolling() }
+        }
+    }
+
+    private func keepScrolling() {
+        setScrolling(true)
+        stop?.cancel()
+        stop = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled else { return }
+            self?.setScrolling(false)
+        }
+    }
+
+    deinit {
+        follower.map(NotificationCenter.default.removeObserver)
+    }
+    #endif
+
     func waitUntilStopped() async {
         while isScrolling {
             await withCheckedContinuation { waiting.append($0) }

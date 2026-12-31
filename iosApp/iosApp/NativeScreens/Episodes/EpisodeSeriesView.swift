@@ -183,6 +183,7 @@ private struct EpisodeSeriesContent: View {
                 }
             }
         }
+        .scrollsCovers()
         .groupedList()
         .readableColumn(maxWidth: episodesMaxWidth)
     }
@@ -200,8 +201,11 @@ private struct EpisodeSeriesHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 16) {
-                EpisodeSeriesTile(imageUrl: state.coverUrl)
-                    .frame(width: tileWidth)
+                EpisodeSeriesTile(
+                    imageUrl: state.coverUrl,
+                    movingCover: state.areCoverAnimationsEnabled ? state.bookId : nil
+                )
+                .frame(width: tileWidth)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(strings.episodesCount(state.episodeCount))
                         .font(.headline)

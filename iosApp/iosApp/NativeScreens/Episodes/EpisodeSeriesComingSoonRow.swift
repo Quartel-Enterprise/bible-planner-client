@@ -9,7 +9,7 @@ struct EpisodeSeriesComingSoonRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            EpisodeSeriesTile(imageUrl: nil)
+            EpisodeSeriesTile(imageUrl: nil, movingCover: nil)
                 .frame(width: tileWidth)
                 .opacity(0.5)
             VStack(alignment: .leading, spacing: 4) {

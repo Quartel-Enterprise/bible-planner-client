@@ -2,7 +2,8 @@ import Shared
 import SwiftUI
 
 /// The illustrated cover of a book or of its series, filling the space it gets from the bottom up. Where there is none
-/// (`CoverAvailability`) it is an empty tile: show something else, with a `CoverAwaiter` beside it.
+/// (`CoverAvailability`) it is an empty tile: show something else, with a `CoverAwaiter` beside it. A series' cover goes
+/// over its picture instead: it is clear until it moves, and whenever it doesn't.
 ///
 /// Decorative: the book's name beside it is what VoiceOver reads.
 struct CoverView: View {
@@ -35,7 +36,9 @@ struct CoverView: View {
             scroll: scroll,
             onFinaleEnd: onFinaleEnd
         )
-        .background(.fill.tertiary)
+        .background {
+            if cover.kind != .series { Rectangle().fill(.fill.tertiary) }
+        }
         .onScrollVisibilityChange(threshold: 0.1) { isVisible = $0 }
         .accessibilityHidden(true)
     }

@@ -150,7 +150,7 @@ private struct EpisodesContent: View {
             ForEach(state.groups, id: \.groupKey) { group in
                 Section(strings.groupTitle(group.group)) {
                     ForEach(group.books, id: \.bookId) { book in
-                        bookRow(book)
+                        bookRow(book, areCoversMoving: state.areCoverAnimationsEnabled)
                     }
                 }
             }
@@ -158,7 +158,7 @@ private struct EpisodesContent: View {
             if !state.sortedBooks.isEmpty {
                 Section {
                     ForEach(state.sortedBooks, id: \.bookId) { book in
-                        bookRow(book)
+                        bookRow(book, areCoversMoving: state.areCoverAnimationsEnabled)
                     }
                 }
             }
@@ -172,6 +172,7 @@ private struct EpisodesContent: View {
                 }
             }
         }
+        .scrollsCovers()
         .groupedList()
         .readableColumn(maxWidth: episodesMaxWidth)
         .overlay {
@@ -202,9 +203,9 @@ private struct EpisodesContent: View {
         }
     }
 
-    private func bookRow(_ book: EpisodeBookUiModel) -> some View {
+    private func bookRow(_ book: EpisodeBookUiModel, areCoversMoving: Bool) -> some View {
         let isOpen = ListSidePane.shared.shownSeriesId == book.bookId.name
-        return EpisodesBookRow(book: book, strings: strings) {
+        return EpisodesBookRow(book: book, areCoversMoving: areCoversMoving, strings: strings) {
             onBookClick(book.bookId)
         }
         .listRowBackground(isOpen ? GroupedCard.selectedRowBackground : nil)
@@ -404,6 +405,7 @@ private struct EpisodesProContinuationRow: View {
 /// it isn't published, a note that it is coming.
 private struct EpisodesBookRow: View {
     let book: EpisodeBookUiModel
+    let areCoversMoving: Bool
     let strings: EpisodesText
     let action: () -> Void
 
@@ -425,6 +427,7 @@ private struct EpisodesBookRow: View {
             progress: strings.bookDetails(book),
             tileWidth: tileWidth,
             imageUrl: book.coverUrl,
+            movingCover: areCoversMoving ? book.bookId : nil,
             accessibilityStatus: completed,
             action: action
         ) {
