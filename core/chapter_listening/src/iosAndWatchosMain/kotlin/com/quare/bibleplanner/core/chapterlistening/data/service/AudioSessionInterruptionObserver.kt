@@ -19,7 +19,6 @@ import platform.Foundation.NSOperationQueue
 import platform.darwin.NSObjectProtocol
 
 // Why: the iPhone and the watch report a call or lost headphones alike; only activating the session differs.
-@OptIn(UnsafeNumber::class)
 internal class AudioSessionInterruptionObserver(
     private val onInterruption: (AudioInterruptionModel) -> Unit,
 ) {
@@ -54,6 +53,7 @@ internal class AudioSessionInterruptionObserver(
         )
     }
 
+    @OptIn(UnsafeNumber::class)
     private fun onInterruptionNotification(notification: NSNotification?) {
         val type = notification.readNumber(AVAudioSessionInterruptionTypeKey)
         val options = notification.readNumber(AVAudioSessionInterruptionOptionKey) ?: 0uL
@@ -67,6 +67,7 @@ internal class AudioSessionInterruptionObserver(
     }
 
     // Why: unplugging headphones or losing Bluetooth must pause instead of reading out loud.
+    @OptIn(UnsafeNumber::class)
     private fun onRouteChange(notification: NSNotification?) {
         val reason = notification.readNumber(AVAudioSessionRouteChangeReasonKey)
         if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable.toULong()) {

@@ -33,7 +33,7 @@ import kotlin.coroutines.resume
  * player and the screens that wait for an output share this session, and it is given back once none of them needs it.
  * Main thread only.
  */
-@OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
+@OptIn(ExperimentalForeignApi::class)
 class WatchosAudioSession {
     private val scope = MainScope()
     private val interruptionChannel = Channel<AudioInterruptionModel>(Channel.UNLIMITED)
@@ -81,6 +81,7 @@ class WatchosAudioSession {
         releaseIfUnused()
     }
 
+    @OptIn(UnsafeNumber::class)
     private suspend fun requestLongFormActivation(): Boolean {
         val audioSession = AVAudioSession.sharedInstance()
         audioSession.setCategory(
@@ -123,6 +124,7 @@ class WatchosAudioSession {
         interruptionChannel.trySend(interruption)
     }
 
+    @OptIn(UnsafeNumber::class)
     private fun releaseIfUnused() {
         if (isHeldByPlayer || outputObserverCount > 0) return
         hasOutput.value = null

@@ -206,9 +206,9 @@ compiles them and nothing else:
 
 A module's shared source sets are compiled against those of the modules it depends on, so its task compiles theirs
 too. The `watchos` job of `build-and-test` relies on that: it runs `:watchShared:compileSharedSourceSets`, which covers
-the 32 modules the watch framework is made of. Those are the modules with Apple targets of both widths (the `:testing`
+the 31 modules the watch framework is made of. Those are the modules with Apple targets of both widths (the `:testing`
 modules aside, which have `commonMain` alone), so a number of two widths can't break anywhere else; a function declared
-per platform can, in the other 89 modules, and only the task for every module tells. It isn't in CI for its cost,
+per platform can, in the other 90 modules, and only the task for every module tells. It isn't in CI for its cost,
 measured on `ubuntu-latest` in December 2026, starting from nothing as that job does:
 
 | | Time it adds to the `watchos` job |

@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
-
 package com.quare.bibleplanner.core.utils
 
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -17,12 +15,16 @@ import platform.Foundation.NSUserDomainMask
  * Watch arm64_32 slice and 64 on the other Apple targets, which a source set shared by both only compiles with the
  * UnsafeNumber opt-in. It stays in this file.
  */
+@OptIn(UnsafeNumber::class)
 fun resolveUserDocumentsDirectory(): String = resolveUserDirectory(NSDocumentDirectory)
 
+@OptIn(UnsafeNumber::class)
 fun resolveUserCachesDirectory(): String = resolveUserDirectory(NSCachesDirectory)
 
+@OptIn(UnsafeNumber::class)
 fun resolveUserApplicationSupportDirectory(): String = resolveUserDirectory(NSApplicationSupportDirectory)
 
+@OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
 private fun resolveUserDirectory(directory: NSSearchPathDirectory): String {
     val url = NSFileManager.defaultManager.URLForDirectory(
         directory = directory,
