@@ -7,11 +7,10 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeProgressModel
 import com.quare.bibleplanner.core.episodes.domain.model.calculateMinutes
-import com.quare.bibleplanner.core.episodes.domain.model.isAtEndOf
 import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
+import com.quare.bibleplanner.core.episodes.domain.resolver.findStartedOrNull
 import com.quare.bibleplanner.core.model.book.BookId
-import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowContextModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowDownload
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
@@ -40,7 +39,6 @@ internal class EpisodeRowMapper(
             progressPercent = calculateProgressPercent(
                 episode = episode,
                 progress = context.progress,
-                language = language,
             ),
             isFinished = isFinished,
             isLocked = episode.isLocked(context.isPro),
@@ -61,7 +59,7 @@ internal class EpisodeRowMapper(
         )
     }
 
-    // Why: an episode downloads in the language its row plays, the one its title is shown in.
+    // Why: an episode downloads in the language its row is shown in, even when it goes on in the one it was heard in.
     private fun toDownload(
         key: EpisodeDownloadKeyModel?,
         downloads: EpisodeDownloadsModel,
@@ -77,19 +75,15 @@ internal class EpisodeRowMapper(
         }
     }
 
-    // Why: progress in the language that plays goes first; otherwise the latest saved in any language stands in.
+    // Why: the place the episode goes on from when it is opened, in whichever language it was last heard.
     fun calculateProgressPercent(
         episode: EpisodeModel,
         progress: List<EpisodeProgressModel>,
-        language: Language?,
     ): Int {
-        val episodeProgress = progress.filter { saved -> saved.episode == episode.number }
-        if (episodeProgress.any(EpisodeProgressModel::isFinished)) return FULL_PERCENT
-        val saved = episodeProgress.find { entry -> entry.language == language }
-            ?: episodeProgress.maxByOrNull(EpisodeProgressModel::updatedAtEpochMillis)
-            ?: return 0
+        if (progress.any { saved -> saved.episode == episode.number && saved.isFinished }) return FULL_PERCENT
+        val saved = progress.findStartedOrNull(episode) ?: return 0
         val durationSeconds = episode.languages[saved.language]?.durationSeconds ?: return 0
-        if (durationSeconds <= 0 || saved.isAtEndOf(episode)) return 0
+        if (durationSeconds <= 0) return 0
         return (saved.positionSeconds * FULL_PERCENT / durationSeconds).toInt().coerceIn(0, FULL_PERCENT)
     }
 

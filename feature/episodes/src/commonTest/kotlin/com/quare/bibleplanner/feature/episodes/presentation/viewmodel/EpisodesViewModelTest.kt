@@ -301,7 +301,7 @@ internal class EpisodesViewModelTest {
         }
 
     @Test
-    fun `GIVEN an episode heard partway in English WHEN opening the tab in Portuguese THEN continues it in English`() =
+    fun `GIVEN an episode heard partway in English WHEN opening the tab in Portuguese THEN names it in Portuguese`() =
         viewModelStore.runTest {
             // Given
             val language = Language.PORTUGUESE_BRAZIL
@@ -319,10 +319,10 @@ internal class EpisodesViewModelTest {
                     bookId = BookId.GEN,
                     bookName = "Gênesis",
                     episodeNumber = 1,
-                    title = "Episode 1",
+                    title = "Episodio 1",
                     thumbnailUrl = null,
                     progressPercent = 50,
-                    durationMinutes = 10,
+                    durationMinutes = 20,
                     kind = ContinueEpisodeKind.CONTINUE,
                     reason = EpisodeSuggestionReason.CONTINUE,
                     isTabIntroduced = true,
@@ -336,7 +336,7 @@ internal class EpisodesViewModelTest {
         }
 
     @Test
-    fun `GIVEN an episode heard partway in Portuguese WHEN the app is in English THEN shows it in Portuguese`() =
+    fun `GIVEN an episode heard partway in Portuguese WHEN the app is in English THEN shows its progress in English`() =
         viewModelStore.runTest {
             // Given
             val heardInPortuguese = genesis.copy(
@@ -362,7 +362,7 @@ internal class EpisodesViewModelTest {
             val continueListening = getLoadedState().continueListening
 
             // Then
-            assertEquals("Episodio 1", continueListening?.title)
+            assertEquals("Episode 1", continueListening?.title)
             assertEquals(25, continueListening?.progressPercent)
         }
 
@@ -1133,7 +1133,7 @@ internal class EpisodesViewModelTest {
         }
 
     @Test
-    fun `GIVEN an episode heard in English WHEN opening the tab in Portuguese THEN shows its English thumbnail`() =
+    fun `GIVEN an episode heard in English WHEN opening the tab in Portuguese THEN shows its Portuguese thumbnail`() =
         viewModelStore.runTest {
             // Given
             prepareScenario(
@@ -1149,7 +1149,7 @@ internal class EpisodesViewModelTest {
             assertEquals(
                 thumbnailUrl(
                     episode = 1,
-                    language = Language.ENGLISH,
+                    language = Language.PORTUGUESE_BRAZIL,
                 ),
                 continueListening?.thumbnailUrl,
             )
@@ -1295,6 +1295,7 @@ internal class EpisodesViewModelTest {
                 listOptions = EpisodeListOptions(trackEvent),
                 catalogFilter = EpisodeCatalogFilter(BookGroupMapper()),
                 trackEvent = trackEvent,
+                observeEpisodeDownloads = { downloads },
                 observeEpisodeDownloadedBooks = {
                     (downloads).map { model ->
                         EpisodeDownloadedBooksModel(

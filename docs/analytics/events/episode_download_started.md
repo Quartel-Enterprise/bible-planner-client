@@ -18,7 +18,7 @@ The download button of an episode's row is tapped on the series screen, or Downl
 |---|---|---|---|
 | `book_id` | string | `gen` | The book of the series, its `BookId` lowercased |
 | `episode_number` | int | `3` | The episode downloaded |
-| `language` | string | `pt-BR` | The language downloaded: the one the row plays in, the app's language when the episode has it, English otherwise |
+| `language` | string | `pt-BR` | The language downloaded: the one the row is shown in, the app's language when the episode has it, English otherwise |
 
 ## Notes
 

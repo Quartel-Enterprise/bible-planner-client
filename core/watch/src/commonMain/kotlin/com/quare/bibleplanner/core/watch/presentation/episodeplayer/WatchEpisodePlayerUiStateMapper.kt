@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.findEpisodeAfterOrNull
 import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
+import com.quare.bibleplanner.core.episodes.domain.resolver.findHeardLanguageOrNull
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.watch.domain.model.WatchAudioDeviceModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchEpisodesModel

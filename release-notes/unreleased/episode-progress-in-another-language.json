@@ -1,0 +1,26 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "Opening from the list an episode you started in another language now goes on from where you stopped, in the language you were hearing.",
+        "pt": "Abrir pela lista um episódio que você começou em outro idioma agora continua de onde você parou, no idioma em que estava ouvindo.",
+        "es": "Abrir desde la lista un episodio que empezaste en otro idioma ahora continúa desde donde lo dejaste, en el idioma en que lo escuchabas."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "The Continue listening card now shows the episode's title in the app's language.",
+        "pt": "O cartão Continue ouvindo agora mostra o título do episódio no idioma do app.",
+        "es": "La tarjeta Sigue escuchando ahora muestra el título del episodio en el idioma de la app."
+      }
+    }
+  ]
+}

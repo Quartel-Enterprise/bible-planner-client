@@ -21,6 +21,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeOrNull
+import com.quare.bibleplanner.feature.episodes.presentation.helper.findLanguageToOpenOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findNextEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findPreviousEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.loadedSeries
@@ -346,8 +347,8 @@ internal class EpisodePlayerUiStateMapper(
     }
 
     /*
-     * Why: the next episode reads in the language this one plays in, when it is recorded in it, and otherwise in the
-     * one it will play in, picked from the app's language as playing it does.
+     * Why: the next episode reads in the language it will play in: the one it was heard in partway, or else the one this
+     * one plays in, when it is recorded in it, or else the one picked from the app's language, as playing it does.
      */
     private fun toNextUiModel(
         next: EpisodeModel,
@@ -356,7 +357,7 @@ internal class EpisodePlayerUiStateMapper(
     ): EpisodeNextUiModel {
         val language = languagePicker.findPlaybackLanguageOrNull(
             episode = next,
-            preferredLanguage = session.language,
+            preferredLanguage = input.findLanguageToOpenOrNull(next.number) ?: session.language,
             appLanguage = input.locale.language,
         )
         val details = language?.let(next.languages::get)

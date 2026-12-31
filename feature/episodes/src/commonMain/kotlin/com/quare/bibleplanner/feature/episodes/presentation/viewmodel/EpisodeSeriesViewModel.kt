@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
+import com.quare.bibleplanner.core.episodes.domain.resolver.findLanguageToOpenOrNull
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadEvents
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
 import com.quare.bibleplanner.core.model.Navigator
@@ -200,7 +201,7 @@ class EpisodeSeriesViewModel internal constructor(
         isListened: Boolean,
     ) {
         if (isListened) {
-            // Why: marked in the language the row plays, as hearing it to the end would.
+            // Why: marked in the language the row is shown in; heard to the end in one language counts for all.
             val language = findDownloadKeyOrNull(episodeNumber)?.language ?: return
             viewModelScope.launch {
                 listenedActions.markListened(
@@ -389,7 +390,13 @@ class EpisodeSeriesViewModel internal constructor(
                 episode = episode,
                 isPro = input.isPro,
                 locale = input.locale,
-                preferredLanguage = null,
+                preferredLanguage = (input.bookSeries as? BookSeriesModel.Loaded)
+                    ?.seriesProgress
+                    ?.findLanguageToOpenOrNull(
+                        episodeNumber = episode.number,
+                        appLanguage = input.locale.language,
+                        downloads = input.downloads.downloads,
+                    ),
             )
             if (isStarted) {
                 failureWatcher.watch(
