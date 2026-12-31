@@ -239,8 +239,9 @@ private fun BookLayoutFormat.toLabel(hasFixedColumns: Boolean): String = when (t
                 layoutFormat = this,
                 isWide = false,
                 foldColumns = null,
+                contentWidth = 0.dp,
                 gridSpacing = 0.dp,
-                hasLargeFont = false,
+                fontScale = 1f,
             ),
         )
     } else {

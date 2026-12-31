@@ -119,7 +119,7 @@ class BooksColumnCountTest {
     }
 
     @Test
-    fun `GIVEN a wide screen with a large font WHEN counting columns THEN every grid has 3`() {
+    fun `GIVEN a wide screen with a large font WHEN counting columns THEN the grids have at most the cards that fit`() {
         // Given
         val fontScale = 1.5f
 
@@ -132,7 +132,7 @@ class BooksColumnCountTest {
 
         // Then
         assertEquals(
-            expected = listOf(2, 3, 3, 3),
+            expected = listOf(2, 3, 4, 4),
             actual = counts,
         )
     }
@@ -172,8 +172,9 @@ class BooksColumnCountTest {
                     gap = 0.dp,
                 )
             },
+            contentWidth = if (isWide) 768.dp else 328.dp,
             gridSpacing = 8.dp,
-            hasLargeFont = isLargeBooksFont(fontScale),
+            fontScale = fontScale,
         )
     }
 }

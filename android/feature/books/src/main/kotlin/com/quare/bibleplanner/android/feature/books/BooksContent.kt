@@ -136,12 +136,14 @@ private fun BooksGrid(
 ) {
     BoxWithConstraints(modifier = modifier) {
         val isWide = maxWidth > wideMinWidth
+        val fontScale = LocalDensity.current.fontScale
         val columnCount = getBooksColumnCount(
             layoutFormat = state.layoutFormat,
             isWide = isWide,
             foldColumns = foldColumns,
+            contentWidth = maxWidth.coerceAtMost(contentMaxWidth) - foldListSidePadding * 2,
             gridSpacing = gridSpacing,
-            hasLargeFont = isLargeBooksFont(LocalDensity.current.fontScale),
+            fontScale = fontScale,
         )
         val isGrid = state.layoutFormat.isGrid
         val currentOnEvent by rememberUpdatedState(onEvent)
@@ -304,11 +306,14 @@ private fun LazyGridScope.bookItems(
     onEvent: (BooksUiEvent) -> Unit,
 ) {
     if (state.layoutFormat.isGrid) {
-        val cardStyle = getBookGridCardStyle(state.layoutFormat)
         items(
             items = books,
             key = { book -> "book-${book.id.name}" },
         ) { book ->
+            val cardStyle = getBookGridCardStyle(
+                layoutFormat = state.layoutFormat,
+                hasLargeFont = isLargeBooksFont(LocalDensity.current.fontScale),
+            )
             Box(modifier = Modifier.columnSectionItemTraversal(sectionIndex)) {
                 BookGridItem(
                     book = book,

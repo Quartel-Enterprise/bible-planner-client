@@ -818,15 +818,18 @@ internal class BooksViewModelTest {
     }
 
     @Test
-    fun `GIVEN a persisted medium grid WHEN opening THEN restores it`() = runTest(testDispatcher) {
+    fun `GIVEN a persisted list WHEN the medium grid is saved THEN follows it`() = runTest(testDispatcher) {
         // Given
-        prepareScenario(layoutFormat = BookLayoutFormat.GridMedium.name)
+        prepareScenario(layoutFormat = BookLayoutFormat.List.name)
+        val initialFormat = successState().layoutFormat
 
         // When
-        val state = successState()
+        repository.layoutFormat.value = BookLayoutFormat.GridMedium.name
+        runCurrent()
 
         // Then
-        assertEquals(BookLayoutFormat.GridMedium, state.layoutFormat)
+        assertEquals(BookLayoutFormat.List, initialFormat)
+        assertEquals(BookLayoutFormat.GridMedium, successState().layoutFormat)
     }
 
     @Test
