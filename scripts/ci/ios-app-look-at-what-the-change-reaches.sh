@@ -47,7 +47,7 @@ embedded='^iosApp/(watchApp|watchWidgets)/Info\.plist$'
 watch_shared='^iosApp/(iosApp\.xcodeproj|Configuration)/|^iosApp/iosApp/(NativeScreens/(NativeLocalization|UserClock|Listening/ListeningSpeedNumber)\.swift|Services/(AppCheck/AppCheckConfiguration|Crashlytics/IosCrashReporter)\.swift|Fonts/lora\.ttf)$|^watchShared/|^shared/src/(storeScreenshotsReading|appleStoreScreenshotsStorage)/|^core/(watch|presentation|provider/(app_check|crashlytics))/'
 # Markdown, and the source sets it isn't built from: the ones below, but for its own, and the tests, which its job doesn't compile.
 not_watch='\.md$|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest|webMain|commonTest|appleTest|watchosTest)/'
-# Markdown, the folders of the modules no Apple target depends on, whose build scripts build-and-test configures on
+# Markdown, the folders of the modules no Apple target is built from, whose build scripts build-and-test configures on
 # Linux, and the source sets neither macOS job compiles: the watch's own is compiled on Linux, by
 # build-and-test's watchos job. Each is named, so one added later counts as compiled until someone
 # lists it here. `paths` in ios-app.yml leaves out the same folders' build scripts, but not the source sets: GitHub

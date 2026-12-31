@@ -784,9 +784,10 @@ Gradle script reads), the workflow itself or its scripts (`scripts/ci/ios-app-*.
 start it, nor do the build scripts of the modules no Apple target is built from: `android/`,
 `androidApp/`, `wearApp/`, `tools/`, `windows/` and `webBridge/`. The filter's last matching pattern
 decides, so their exclusions come after `**/*.gradle.kts`. A module added elsewhere starts it until
-someone lists it there and in the script's `not_apple`. The watch app's folders do, though `watch-app` never runs there: `xcode-build` builds the
-watch app inside the iPhone's, and no job built a change to it on an unlabeled pull request. Such a
-push runs `macos-app` too, for nothing: `main` has no `changes` job to tell. A pull request starts it whatever it changes, with no `paths`: a
+someone lists it there and in the script's `not_apple`. The watch app's folders do start it, though
+`watch-app` never runs there: `xcode-build` builds the watch app inside the iPhone's, and no job built
+a change to it on an unlabeled pull request. Such a push runs `macos-app` too, for nothing: `main` has
+no `changes` job to tell. A pull request starts it whatever it changes, with no `paths`: a
 labeled one then always has a run for `merge-when-green` to wait for, and the `changes` job below
 leaves out what the list above does. On a labeled pull request the run
 starts with the `review-gate` job. It is not a required check.
