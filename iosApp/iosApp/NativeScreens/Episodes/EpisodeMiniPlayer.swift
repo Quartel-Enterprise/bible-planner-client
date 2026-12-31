@@ -34,7 +34,7 @@ struct EpisodeMiniPlayer: View {
             Button {
                 onEvent(EpisodeMiniPlayerUiEventOnClick.shared)
             } label: {
-                EpisodeStagePicture(scenes: player.scenes)
+                picture
                     .overlay {
                         LinearGradient(
                             stops: [
@@ -74,6 +74,17 @@ struct EpisodeMiniPlayer: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
         .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
+    }
+
+    /// Audio only shows the page's mark in place of the scenes.
+    @ViewBuilder
+    private var picture: some View {
+        if player.isAudioOnly {
+            EpisodeStageColors.background
+                .overlay { EpisodeAudioOnlySymbol() }
+        } else {
+            EpisodeStagePicture(scenes: player.scenes)
+        }
     }
 
     private var status: EpisodePlayerStatusKind {

@@ -19,6 +19,7 @@ internal class EpisodeBarMapperTest {
         title = "The creation",
         seriesTitle = "Genesis",
         scenes = emptyList(),
+        isAudioOnly = false,
         status = EpisodePlayerStatus.PLAYING,
         progress = 0.125f,
     )

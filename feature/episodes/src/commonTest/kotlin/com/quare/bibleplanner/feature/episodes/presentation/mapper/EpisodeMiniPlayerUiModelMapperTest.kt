@@ -44,6 +44,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = position,
+            isAudioOnly = false,
         )
 
         // Then
@@ -59,6 +60,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
                         progress = 0.5,
                     ),
                 ),
+                isAudioOnly = false,
                 status = EpisodePlayerStatus.PLAYING,
                 progress = 0.25f,
             ),
@@ -76,6 +78,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = livePosition,
+            isAudioOnly = false,
         )
 
         // Then
@@ -101,6 +104,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = position,
+            isAudioOnly = false,
         )
 
         // Then
@@ -120,6 +124,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = position,
+            isAudioOnly = false,
         )
 
         // Then
@@ -145,6 +150,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = position,
+            isAudioOnly = false,
         )
 
         // Then
@@ -170,6 +176,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = position,
+            isAudioOnly = false,
         )
 
         // Then
@@ -187,6 +194,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = position,
+            isAudioOnly = false,
         )
 
         // Then
@@ -204,6 +212,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         val uiModel = mapper.map(
             session = session,
             position = position,
+            isAudioOnly = false,
         )
 
         // Then

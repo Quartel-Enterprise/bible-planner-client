@@ -277,14 +277,6 @@ class EpisodePlayerViewModel internal constructor(
 
             EpisodePlayerUiEvent.OnSheetDismiss -> onSheetDismiss()
 
-            is EpisodePlayerUiEvent.OnSubtitlesToggle -> localState.update {
-                it.copy(isSubtitlesEnabled = event.isEnabled)
-            }
-
-            is EpisodePlayerUiEvent.OnSpeakerNameToggle -> localState.update {
-                it.copy(isSpeakerNameShown = event.isEnabled)
-            }
-
             is EpisodePlayerUiEvent.OnLanguageClick -> switchLanguage(event.language)
 
             is EpisodePlayerUiEvent.OnSpeedChange -> playbackController.setSpeed(event.speed)

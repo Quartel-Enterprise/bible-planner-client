@@ -14,6 +14,7 @@ internal class EpisodeMiniPlayerUiModelMapper(
     fun map(
         session: EpisodePlaybackSessionModel,
         position: Duration,
+        isAudioOnly: Boolean,
     ): EpisodeMiniPlayerUiModel {
         val shownPosition = position.coerceIn(Duration.ZERO, session.duration)
         val status = session.status.toPlayerStatus()
@@ -30,6 +31,7 @@ internal class EpisodeMiniPlayerUiModelMapper(
                         seconds = shownPosition.toDouble(DurationUnit.SECONDS),
                     )
                 }.orEmpty(),
+            isAudioOnly = isAudioOnly,
             status = status,
             progress = when {
                 status == EpisodePlayerStatus.FAILED -> null

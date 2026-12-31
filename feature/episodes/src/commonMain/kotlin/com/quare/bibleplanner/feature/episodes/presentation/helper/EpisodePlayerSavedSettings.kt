@@ -14,13 +14,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
 /*
- * Why: autoplay, the theater mode and the player's keys, the device's saved choices. The local state waits for them, so
- * a countdown never starts on the default while autoplay is saved off, and the page never opens in one layout to jump
- * to the other. Audio only is kept with them, though only while the app runs.
+ * Why: autoplay, the theater mode and the player's keys, the device's saved choices. The local state waits for them,
+ * so a countdown never starts on the default while autoplay is saved off, and the page never opens in one layout to
+ * jump to the other. The stage's choices are kept with them, though only while the app runs.
  */
 internal class EpisodePlayerSavedSettings(
     private val shortcutEditor: EpisodePlayerShortcutEditor,
-    private val audioOnlyChoice: EpisodeAudioOnlyChoice,
+    private val stageChoices: EpisodeStageChoices,
     observeEpisodeAutoPlayEnabled: ObserveEpisodeAutoPlayEnabled,
     setEpisodeAutoPlayEnabled: SetEpisodeAutoPlayEnabled,
     observeEpisodeTheaterModeEnabled: ObserveEpisodeTheaterModeEnabled,
@@ -36,7 +36,7 @@ internal class EpisodePlayerSavedSettings(
     )
 
     fun applyTo(local: Flow<EpisodePlayerLocalStateModel>): Flow<EpisodePlayerLocalStateModel> = combine(
-        applyAudioOnlyTo(local),
+        applyStageChoicesTo(local),
         autoPlay.observe(),
         theaterMode.observe(),
         shortcutEditor.observeShortcuts(),
@@ -53,11 +53,17 @@ internal class EpisodePlayerSavedSettings(
         )
     }
 
-    private fun applyAudioOnlyTo(local: Flow<EpisodePlayerLocalStateModel>): Flow<EpisodePlayerLocalStateModel> =
+    private fun applyStageChoicesTo(local: Flow<EpisodePlayerLocalStateModel>): Flow<EpisodePlayerLocalStateModel> =
         combine(
             local,
-            audioOnlyChoice.isEnabled,
-        ) { latestLocal, isAudioOnly -> latestLocal.copy(isAudioOnly = isAudioOnly) }
+            stageChoices.state,
+        ) { latestLocal, choices ->
+            latestLocal.copy(
+                isAudioOnly = choices.isAudioOnly,
+                isSubtitlesEnabled = choices.isSubtitlesEnabled,
+                isSpeakerNameShown = choices.isSpeakerNameShown,
+            )
+        }
 
     suspend fun onEvent(event: EpisodePlayerSavedUiEvent) {
         when (event) {
@@ -68,7 +74,9 @@ internal class EpisodePlayerSavedSettings(
 
     private suspend fun set(event: EpisodePlayerSavedSwitchUiEvent) {
         when (event) {
-            is EpisodePlayerUiEvent.OnAudioOnlyToggle -> audioOnlyChoice.set(event.isEnabled)
+            is EpisodePlayerUiEvent.OnAudioOnlyToggle -> stageChoices.setAudioOnly(event.isEnabled)
+            is EpisodePlayerUiEvent.OnSubtitlesToggle -> stageChoices.setSubtitles(event.isEnabled)
+            is EpisodePlayerUiEvent.OnSpeakerNameToggle -> stageChoices.setSpeakerName(event.isEnabled)
             is EpisodePlayerUiEvent.OnAutoPlayNextToggle -> autoPlay.set(event.isEnabled)
             is EpisodePlayerUiEvent.OnTheaterModeToggle -> theaterMode.set(event.isEnabled)
         }

@@ -20,4 +20,4 @@ Tap on the Show who is speaking switch in the gear's Player settings sheet.
 
 ## Notes
 
-- Off by default; the choice lasts while the player is open.
+- Off by default; the choice lasts until it is changed or the app closes, and isn't saved on the device.

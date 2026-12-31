@@ -49,24 +49,35 @@ struct PixQrView: View {
             .sheetNavigationTitle(strings.text("pix_qr_title"))
             .inlineNavigationTitle()
             .toolbar {
+                #if os(macOS)
+                // Before the X, which keeps the corner every sheet of the Mac closes from.
+                ToolbarItem(placement: .cancellationAction) {
+                    shareButton(label: strings.text("share"))
+                }
+                #endif
                 ToolbarItem(placement: .cancellationAction) {
                     SheetCloseButton(label: strings.text("close")) {
                         onEvent(PixQrUiEventDismiss.shared)
                     }
                 }
+                #if os(iOS)
                 ToolbarItem(placement: .trailingBar) {
-                    Button {
-                        onEvent(PixQrUiEventShare.shared)
-                    } label: {
-                        Image(systemName: "square.and.arrow.up")
-                    }
-                    .accessibilityLabel(strings.text("share"))
+                    shareButton(label: strings.text("share"))
                 }
+                #endif
             }
         }
         .environment(\.locale, localization.locale)
         .task {
             await qrImage.load()
+        }
+    }
+
+    private func shareButton(label: String) -> some View {
+        Button {
+            onEvent(PixQrUiEventShare.shared)
+        } label: {
+            Label(label, systemImage: "square.and.arrow.up")
         }
     }
 }
