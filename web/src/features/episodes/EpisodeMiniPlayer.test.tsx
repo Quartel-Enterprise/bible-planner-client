@@ -25,6 +25,8 @@ function anEpisode(overrides: Partial<EpisodeMiniPlayerModel> = {}): EpisodeMini
         progress: 0.5,
       },
     ],
+    isAudioOnly: false,
+    thumbnailUrl: 'https://example.test/drawing.webp',
     status: 'playing',
     progress: 0.4,
     ...overrides,
@@ -48,6 +50,23 @@ describe('EpisodeMiniPlayer', () => {
 
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('40')
     expect(container.querySelector('img')?.getAttribute('src')).toBe('https://example.test/garden.webp?grant=abc')
+    expect(container.querySelectorAll('img')).toHaveLength(1)
+    expect(screen.queryByText('Audio only')).toBeNull()
+  })
+
+  it('with audio only on, shows the cover under the words saying so, as the stage does', () => {
+    const { container } = renderMiniPlayer(anEpisode({ scenes: [], isAudioOnly: true }))
+
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('https://example.test/drawing.webp')
+    expect(screen.getByText('Audio only')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Open the episode player, The garden' })).toBeTruthy()
+  })
+
+  it('with audio only on and no cover yet, still says so', () => {
+    const { container } = renderMiniPlayer(anEpisode({ scenes: [], isAudioOnly: true, thumbnailUrl: null }))
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByText('Audio only')).toBeTruthy()
   })
 
   it('draws no picture before the episode files load, and a spinner instead of play', () => {

@@ -10,7 +10,7 @@ import { StageBar, TouchStageControls, TouchStageProgress } from './EpisodeStage
 import { EpisodeStageElements } from './EpisodeStageElements'
 import { EpisodeStageMenu } from './EpisodeStageMenu'
 import { EpisodeStagePanel } from './EpisodeStagePanel'
-import { SceneImage, StageFit, StageSubtitle } from './EpisodeStagePicture'
+import { AudioOnlyCover, SceneImage, StageFit, StageSubtitle } from './EpisodeStagePicture'
 import { EpisodeStatusCard } from './EpisodeStageStatus'
 import { exitFullScreen } from './fullScreen'
 import type { EpisodePlayer, EpisodePlayerEvents } from './model'
@@ -59,21 +59,6 @@ function useStageControls(isPlaying: boolean, isHeld: boolean) {
 
 /** How long the "Autoplay is on" of the switch stays over the picture. */
 const AUTOPLAY_FEEDBACK_MS = 1500
-
-/** What the stage shows with "Audio only" on: the episode's cover, dimmed, and the words saying so. */
-function AudioOnlyCover({ player }: { player: EpisodePlayer }) {
-  const { episodePlayer: strings } = useMessages()
-  const cover = player.episodes.find((row) => row.number === player.episodeNumber)?.thumbnailUrl
-  return (
-    <div className="absolute inset-0">
-      {cover && <img src={cover} alt="" draggable={false} className="absolute inset-0 size-full object-cover opacity-40" />}
-      <p className="absolute top-[22%] inset-x-0 flex items-center justify-center gap-2 text-sm font-semibold text-white">
-        <AudioLines aria-hidden className="size-4 text-episode-stage-accent" />
-        {strings.audioOnly}
-      </p>
-    </div>
-  )
-}
 
 const SKIP_SECONDS = 10
 
@@ -273,7 +258,11 @@ export function EpisodePlayerStage({
         >
           <div aria-hidden data-stage-surface className="absolute inset-0 overflow-hidden">
             {player.isAudioOnly ? (
-              <AudioOnlyCover player={player} />
+              // Why: above the middle, which the controls and the cards take.
+              <AudioOnlyCover
+                coverUrl={player.episodes.find((row) => row.number === player.episodeNumber)?.thumbnailUrl}
+                className="inset-x-0 top-[22%] text-sm"
+              />
             ) : (
               player.frame?.scenes.map((scene) => (
                 <SceneImage key={sceneKey(scene)} scene={scene} isMotionReduced={isMotionReduced} />

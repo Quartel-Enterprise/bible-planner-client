@@ -5,7 +5,7 @@ import { useMessages } from '@/i18n/I18nProvider'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { PlaybackActionIcon } from './EpisodeStageButtons'
-import { SceneImage } from './EpisodeStagePicture'
+import { AudioOnlyCover, SceneImage } from './EpisodeStagePicture'
 import { getEpisodeVolume, saveEpisodeVolume, useEpisodeVolume, withMuteToggled } from './episodeVolume'
 import { dockedRectsIn, MINI_VIDEO_GAP, miniVideoArea, miniVideoRectIn, rememberMiniVideoCorner } from './miniVideo'
 import type {
@@ -81,7 +81,7 @@ function translate(x: number, y: number, offset: MiniVideoOffset | null): string
  * player. Dragged with the mouse or a finger, it settles in the corner it was heading to; flung past a side it docks
  * there as a small tab that brings it back. Only the card and the tab take clicks, so the page around stays usable. In a
  * bottom corner it keeps its height in the slot, which the pages keep clear of. A loading episode shows a spinner where
- * its play button goes.
+ * its play button goes, and "Audio only" the stage's cover in place of the scenes.
  */
 export function EpisodeMiniPlayer({ player, placement, onEvent, onDragEnd }: Props) {
   const { episodeMiniPlayer: strings } = useMessages()
@@ -176,9 +176,13 @@ export function EpisodeMiniPlayer({ player, placement, onEvent, onDragEnd }: Pro
             className="absolute inset-0 outline-none focus-visible:ring-[3px] focus-visible:ring-white/60 focus-visible:ring-inset"
             onClick={send('open')}
           >
-            {player.scenes.map((scene) => (
-              <SceneImage key={sceneKey(scene)} scene={scene} isMotionReduced={isMotionReduced} />
-            ))}
+            {player.isAudioOnly ? (
+              <AudioOnlyCover coverUrl={player.thumbnailUrl} className="inset-0 text-xs" />
+            ) : (
+              player.scenes.map((scene) => (
+                <SceneImage key={sceneKey(scene)} scene={scene} isMotionReduced={isMotionReduced} />
+              ))
+            )}
             <span className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgb(0_0_0/0.55)_100%)]" />
             <span className="absolute inset-0 bg-gradient-to-b from-black/50 to-transparent to-60%" />
           </button>

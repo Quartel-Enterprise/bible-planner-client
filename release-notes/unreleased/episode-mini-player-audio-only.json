@@ -1,0 +1,24 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["android"],
+      "betaOnly": true,
+      "text": {
+        "en": "With \"Audio only\" on, a minimized episode now shows the headphones instead of an empty dark card.",
+        "pt": "Com \"Só áudio\" ligado, um episódio minimizado agora mostra os fones de ouvido em vez de um cartão escuro vazio.",
+        "es": "Con \"Solo audio\" activado, un episodio minimizado ahora muestra los auriculares en lugar de una tarjeta oscura vacía."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["web"],
+      "betaOnly": true,
+      "text": {
+        "en": "With \"Audio only\" on, a minimized episode now shows its cover and \"Audio only\" instead of an empty dark card.",
+        "pt": "Com \"Só áudio\" ligado, um episódio minimizado agora mostra a capa e \"Só áudio\" em vez de um cartão escuro vazio.",
+        "es": "Con \"Solo audio\" activado, un episodio minimizado ahora muestra su portada y \"Solo audio\" en lugar de una tarjeta oscura vacía."
+      }
+    }
+  ]
+}

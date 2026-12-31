@@ -12,7 +12,7 @@ internal class EpisodeMiniPlayerUiModelMapper(
 ) {
     /*
      * Why: position is the player's live one, which moves between the session's own, coarser updates. Audio only
-     * draws no picture, so no scene is looked up for it, and every UI shows the bare stage.
+     * draws no picture, so no scene is looked up for it, and each UI draws its stage's audio-only mark instead.
      */
     fun map(
         session: EpisodePlaybackSessionModel,
@@ -36,6 +36,9 @@ internal class EpisodeMiniPlayerUiModelMapper(
                     )
                 }.orEmpty(),
             isAudioOnly = isAudioOnly,
+            thumbnailUrl = session.media
+                ?.thumbnail
+                ?.url,
             status = status,
             progress = when {
                 status == EpisodePlayerStatus.FAILED -> null

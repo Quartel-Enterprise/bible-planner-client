@@ -45,6 +45,7 @@ private val controlScrim = Brush.verticalGradient(
 /*
  * Why: the episode's mini player is the stage itself, playing in a small card as YouTube's does: play or pause and stop
  * over the video, a thin line for the progress, and a tap anywhere else opens the player. The overlay sizes and moves it.
+ * Audio only draws no scene, so the card shows the stage's headphones in their place.
  */
 @Composable
 internal fun EpisodeMiniPlayerCard(
@@ -64,10 +65,14 @@ internal fun EpisodeMiniPlayerCard(
                 .clickable(onClickLabel = openLabel) { onEvent(EpisodeMiniPlayerUiEvent.OnClick) }
                 .semantics { contentDescription = "${player.title}, ${player.seriesTitle}" },
         ) {
-            EpisodeStageImage(
-                scenes = player.scenes,
-                modifier = Modifier.matchParentSize(),
-            )
+            if (player.isAudioOnly) {
+                StageAudioOnlyIcon(modifier = Modifier.align(Alignment.Center))
+            } else {
+                EpisodeStageImage(
+                    scenes = player.scenes,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
             Box(
                 modifier = Modifier
                     .matchParentSize()
