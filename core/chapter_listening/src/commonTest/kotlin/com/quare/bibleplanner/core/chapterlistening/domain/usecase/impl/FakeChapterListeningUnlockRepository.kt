@@ -32,6 +32,7 @@ internal class FakeChapterListeningUnlockRepository(
         source: ListeningUnlockSource,
     ) {
         checkWrite()
+        forgetRecordState(chapter)
         unlocks = unlocks + ListeningUnlockModel(
             chapter = chapter,
             source = source,
@@ -49,13 +50,15 @@ internal class FakeChapterListeningUnlockRepository(
 
     override suspend fun removeUnlock(chapter: ChapterLocationModel) {
         checkWrite()
+        forgetRecordState(chapter)
         unlocks = unlocks.filterNot { unlock -> unlock.chapter == chapter }
     }
 
+    // Why: like the real repository, only a chapter with an unlock stored here can be marked as played.
     override suspend fun markUnlockPlayed(chapter: ChapterLocationModel) {
         checkWrite()
         restoreGivenBackUnlock(chapter)
-        playedChapters += chapter
+        if (unlocks.any { unlock -> unlock.chapter == chapter }) playedChapters += chapter
     }
 
     override suspend fun giveBackFreeUnlock(chapter: ChapterLocationModel) {
@@ -77,6 +80,12 @@ internal class FakeChapterListeningUnlockRepository(
         val restored = givenBackUnlocks.filter { unlock -> unlock.chapter == chapter }
         givenBackUnlocks -= restored.toSet()
         unlocks = unlocks + restored
+    }
+
+    // Why: the real repository drops or replaces the whole record, so what was played or given back goes with it.
+    private fun forgetRecordState(chapter: ChapterLocationModel) {
+        playedChapters -= chapter
+        givenBackUnlocks.removeAll { unlock -> unlock.chapter == chapter }
     }
 
     private fun checkWrite() {

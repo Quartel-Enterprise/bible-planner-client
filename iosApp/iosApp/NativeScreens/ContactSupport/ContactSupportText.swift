@@ -11,6 +11,7 @@ struct ContactSupportText: Equatable, LocalizedStringTable {
         case is PlatformAndroid: text("platform_android")
         case is PlatformIos: text("platform_ios")
         case is PlatformWeb: text("platform_web")
+        case is PlatformDesktopMacOs: text("platform_macos")
         default: text("platform_desktop")
         }
     }

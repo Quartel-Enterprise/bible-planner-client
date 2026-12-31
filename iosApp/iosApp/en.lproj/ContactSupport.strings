@@ -15,6 +15,7 @@
 "platform_android" = "Android";
 "platform_ios" = "iOS";
 "platform_desktop" = "Desktop";
+"platform_macos" = "macOS";
 "platform_web" = "Web";
 "open_email" = "Open email";
 "copy_email" = "Copy email address";
