@@ -84,6 +84,30 @@ internal class CoverCompositionStoreTest {
         assertNull(compositions)
     }
 
+    @Test
+    fun `GIVEN a cover of a book shown WHEN every series shows its own THEN that of the book is there`() = runTest {
+        // Given
+        val store = createStore()
+        val shown = store.observeRuth()
+
+        // When
+        BookId.entries.forEach { bookId ->
+            store
+                .observe(
+                    bookId = bookId,
+                    kind = CoverKind.SERIES,
+                ).first()
+        }
+
+        // Then
+        val parsed = store.getParsedOrNull(
+            bookId = BookId.RUT,
+            kind = CoverKind.BOOK,
+        )
+        assertNotNull(shown)
+        assertSame(shown, parsed)
+    }
+
     private fun TestScope.createStore(): CoverCompositionStore = CoverCompositionStore(
         observeCover = { _, _ -> cover },
         dispatcher = StandardTestDispatcher(testScheduler),

@@ -254,7 +254,7 @@ private fun LazyListScope.episodesItems(
         onEvent = onEvent,
     )
     sortedBooks(
-        books = state.sortedBooks,
+        state = state,
         openBookId = openBookId,
         foldColumns = foldColumns,
         onEvent = onEvent,
@@ -283,6 +283,7 @@ private fun LazyListScope.bookGroups(
         bookRows(
             keyPrefix = GROUP_ROW_KEY_PREFIX,
             books = group.books,
+            areCoverAnimationsEnabled = state.areCoverAnimationsEnabled,
             sectionIndex = sectionIndex,
             foldColumns = foldColumns,
             openBookId = openBookId,
@@ -293,18 +294,19 @@ private fun LazyListScope.bookGroups(
 
 // Why: sorted by name, the series leave the Bible's groups for one list.
 private fun LazyListScope.sortedBooks(
-    books: List<EpisodeBookUiModel>,
+    state: EpisodesUiState.Loaded,
     openBookId: BookId?,
     foldColumns: FoldListColumns?,
     onEvent: (EpisodesUiEvent) -> Unit,
 ) {
-    if (books.isEmpty()) return
+    if (state.sortedBooks.isEmpty()) return
     item(key = "sorted_spacer") {
         Spacer(modifier = Modifier.height(sectionTopSpacing))
     }
     bookRows(
         keyPrefix = SORTED_ROW_KEY_PREFIX,
-        books = books,
+        books = state.sortedBooks,
+        areCoverAnimationsEnabled = state.areCoverAnimationsEnabled,
         sectionIndex = 1,
         foldColumns = foldColumns,
         openBookId = openBookId,
@@ -315,6 +317,7 @@ private fun LazyListScope.sortedBooks(
 private fun LazyListScope.bookRows(
     keyPrefix: String,
     books: List<EpisodeBookUiModel>,
+    areCoverAnimationsEnabled: Boolean,
     sectionIndex: Int,
     openBookId: BookId?,
     foldColumns: FoldListColumns?,
@@ -329,6 +332,7 @@ private fun LazyListScope.bookRows(
         EpisodesBookRow(
             book = book,
             isOpen = book.bookId == openBookId,
+            areCoverAnimationsEnabled = areCoverAnimationsEnabled,
             shape = shape,
             modifier = modifier,
             onClick = {

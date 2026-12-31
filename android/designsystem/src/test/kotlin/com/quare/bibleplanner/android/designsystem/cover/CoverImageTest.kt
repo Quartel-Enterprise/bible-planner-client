@@ -18,11 +18,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -387,29 +385,13 @@ internal class CoverImageTest {
         bottom: Color,
     ) {
         val pixels = compose.onRoot().captureToImage().toPixelMap()
-        assertColor(
+        assertSimilarColor(
             expected = top,
             actual = pixels[100, 30],
         )
-        assertColor(
+        assertSimilarColor(
             expected = bottom,
             actual = pixels[100, 270],
         )
-    }
-
-    private fun assertColor(
-        expected: Color,
-        actual: Color,
-    ) {
-        assertTrue(
-            abs(expected.red - actual.red) < COLOR_TOLERANCE &&
-                abs(expected.green - actual.green) < COLOR_TOLERANCE &&
-                abs(expected.blue - actual.blue) < COLOR_TOLERANCE,
-            "expected $expected, drew $actual",
-        )
-    }
-
-    private companion object {
-        const val COLOR_TOLERANCE = 0.02f
     }
 }

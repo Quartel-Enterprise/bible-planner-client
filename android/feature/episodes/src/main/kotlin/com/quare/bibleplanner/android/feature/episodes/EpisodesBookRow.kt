@@ -39,6 +39,7 @@ private val thumbnailWidth = 88.dp
 internal fun EpisodesBookRow(
     book: EpisodeBookUiModel,
     isOpen: Boolean,
+    areCoverAnimationsEnabled: Boolean,
     shape: Shape,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -52,7 +53,10 @@ internal fun EpisodesBookRow(
             shape = shape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            EpisodesBookRowContent(book = book)
+            EpisodesBookRowContent(
+                book = book,
+                areCoverAnimationsEnabled = false,
+            )
         }
     } else {
         Surface(
@@ -66,13 +70,19 @@ internal fun EpisodesBookRow(
                 MaterialTheme.colorScheme.surfaceContainerLow
             },
         ) {
-            EpisodesBookRowContent(book = book)
+            EpisodesBookRowContent(
+                book = book,
+                areCoverAnimationsEnabled = areCoverAnimationsEnabled,
+            )
         }
     }
 }
 
 @Composable
-private fun EpisodesBookRowContent(book: EpisodeBookUiModel) {
+private fun EpisodesBookRowContent(
+    book: EpisodeBookUiModel,
+    areCoverAnimationsEnabled: Boolean,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -88,6 +98,7 @@ private fun EpisodesBookRowContent(book: EpisodeBookUiModel) {
     ) {
         EpisodeSeriesTile(
             imageUrl = book.coverUrl,
+            movingBookId = book.bookId.takeIf { areCoverAnimationsEnabled },
             modifier = Modifier
                 .width(thumbnailWidth)
                 .alpha(if (book.isComingSoon) COMING_SOON_ALPHA else 1f),

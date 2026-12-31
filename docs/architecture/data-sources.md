@@ -169,6 +169,7 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
 - Android draws a cover with `CoverImage` (`android/designsystem`), in any of the three shapes: it takes the files from
   `rememberCoverCompositions`, the share read and the `CoverSegment` to play, and does the coloring, the finale's order and
   the stills. `CoverCompositionStore` keeps the last covers parsed, so a list come back to doesn't blink.
+  A series' cover is `EpisodeSeriesTile`: the picture, until its animation can take its place.
 - At the top of Android's page of a book (`android/feature/book_details`), `BookCoverGeometry` has the measures,
   `BookCoverScrollState` the scroll and the fold, and `BookDetailsCoverHeader` draws both over the list. The upright cover
   of the list grows into it through `sharedCoverBoundsOf`. While `rememberBookPageCover` is null the page keeps its own bar
