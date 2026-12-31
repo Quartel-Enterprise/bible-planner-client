@@ -171,6 +171,8 @@ struct BookCoverPicture {
     let key: CoverKey
     let state: BookCoverPresentationModel
     let isAnimated: Bool
+    /// Set on the one cover of a screen that plays the finale, while the shared state asks for it.
+    var finale: BookCoverFinale?
 
     /// What a book's page has behind its content.
     static var pageColor: Color {
@@ -188,11 +190,23 @@ struct BookCoverPicture {
     func cover(isPaused: Bool = false) -> some View {
         CoverView(
             cover: key,
-            share: Double(state.readShare),
-            playback: state.isFinaleVisible ? .finished : .loop,
+            share: finale?.share ?? Double(state.readShare),
+            playback: CoverPlayback(
+                isFinalePlaying: finale?.isStarted == true,
+                isFinaleVisible: state.isFinaleVisible
+            ),
             isAnimated: isAnimated,
-            isPaused: isPaused
+            isPaused: isPaused,
+            onFinaleEnd: finale?.onEnd ?? {}
         )
+    }
+
+    /// The cover as a card of its own, with its check.
+    func card() -> some View {
+        cover()
+            .aspectRatio(BookCoverGeometry.cardRatio, contentMode: .fit)
+            .overlay(alignment: .bottomTrailing) { check(size: 28, padding: 10) }
+            .clipShape(RoundedRectangle(cornerRadius: BookCoverGeometry.cardCornerRadius, style: .continuous))
     }
 
     func check(size: CGFloat, padding: CGFloat) -> some View {

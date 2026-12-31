@@ -1,0 +1,5 @@
+/* Strings of the sheet of a book just finished. */
+
+"title" = "You finished %1$@";
+"continue" = "Continue";
+"close" = "Close";

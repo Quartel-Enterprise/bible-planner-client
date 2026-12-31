@@ -99,7 +99,7 @@ struct BookPicture: View {
         CoverView(
             cover: book.coverKey,
             share: Double(cover.readShare),
-            playback: cover.isFinaleVisible ? .finished : .loop,
+            playback: CoverPlayback(isFinalePlaying: false, isFinaleVisible: cover.isFinaleVisible),
             isAnimated: areAnimationsEnabled && place.isWorthMoving
         )
     }

@@ -39,6 +39,7 @@ public sealed partial class BookPage
         overlay.Clip = overlay.Compositor.CreateInsetClip();
         Scroller.Loaded += (_, _) => PutOverContent();
         WideCover.AvailabilityChanged += ShowCover;
+        WideCover.FinaleEnded += async () => await Model.EndFinaleAsync();
         SizeChanged += (_, _) => PlaceCover();
         foreach (var measured in new FrameworkElement[] { Bar, LongestWord, CardFavorite }) measured.SizeChanged += (_, _) => PlaceCover();
         Model.PropertyChanged += (_, change) =>
@@ -50,6 +51,11 @@ public sealed partial class BookPage
                     break;
                 case nameof(Model.MovesCover):
                     Covers.CanMove = Model.MovesCover;
+                    break;
+                case nameof(Model.IsFinalePlaying):
+                    FollowFinale();
+                    // Not for a cover that can't be drawn, which plays nothing.
+                    if (Model.IsFinalePlaying && WideCover.IsAvailable != false) GoToTop();
                     break;
                 case nameof(Model.CoverPassages):
                     WritePassages();
@@ -78,6 +84,8 @@ public sealed partial class BookPage
     private void ShowCover()
     {
         var hasCover = Model.Cover is not null && WideCover.IsAvailable == true;
+        // Not before the finale was seen, or it would say that there is one.
+        ReplayButton.Visibility = Visible.When(hasCover && Model.Cover is { IsFinaleVisible: true });
         if (hasCover == _hasCover) return;
         _hasCover = hasCover;
         var height = Body.ActualHeight;
@@ -86,6 +94,11 @@ public sealed partial class BookPage
         PlainHead.Visibility = Visible.WhenNot(hasCover);
         PlaceCover();
         if (Scroller.VerticalOffset == 0) return;
+        if (Model.IsFinalePlaying)
+        {
+            GoToTop();
+            return;
+        }
         // It may come after the person scrolled, and what they are reading stays where it is.
         Scroller.UpdateLayout();
         Scroller.ChangeView(null, Scroller.VerticalOffset + Body.ActualHeight - height, null, disableAnimation: true);
@@ -98,6 +111,8 @@ public sealed partial class BookPage
         CardFavorite.Visibility = CardRoom.Visibility = Visible.When(IsWide);
         if (IsWide) PlaceCard();
         else SpreadCover();
+        (ReplayButton.Width, ReplayButton.Height, ReplayButton.Margin) = (CoverPlace.Width, CoverPlace.Height, CoverPlace.Margin);
+        ReplayOutline.CornerRadius = new CornerRadius(WideCover.Rounding);
         FollowScroll();
     }
 
@@ -146,12 +161,21 @@ public sealed partial class BookPage
         WideCover.IsPaused = _fold.IsFolded;
         WideCover.DistanceFromView = IsWide ? offset - CoverHeader.Margin - CoverPlace.Height : 0;
         BarGround.IsHitTestVisible = _fold.IsFolded;
+        // Until then it is just where the cover shows, which is cut from above as the page goes up under the bar.
+        ReplayButton.IsHitTestVisible = !_fold.IsFolded;
+        FollowFinale();
         var isNameInBar = _hasCover && !IsWide && CoverTitle.TransformToVisual(this).TransformPoint(new Point(0, CoverTitle.ActualHeight)).Y < Bar.ActualHeight;
         if (isNameInBar == _isNameInBar) return;
         _isNameInBar = isNameInBar;
         BarName.OpacityTransition = Covers.Moves ? _nameTransition : null;
         BarName.Opacity = isNameInBar ? 1 : 0;
     }
+
+    // From the top of the page, where the whole cover is. Once it plays, the person may scroll as they like.
+    private void FollowFinale() =>
+        WideCover.IsFinalePlaying = Model.IsFinalePlaying && (WideCover.IsFinalePlaying || Scroller.VerticalOffset == 0);
+
+    private void GoToTop() => Scroller.ChangeView(null, 0, null, disableAnimation: !Covers.Moves);
 
     private void WritePassages()
     {
@@ -172,6 +196,11 @@ public sealed partial class BookPage
         link.Click += async (_, _) => await Model.OpenCoverPassageAsync(reference);
         return link;
     }
+
+    private async void OnReplayClick(object sender, RoutedEventArgs e) => await Model.ReplayFinaleAsync();
+
+    private void OnReplayFocusChanged(object sender, RoutedEventArgs e) =>
+        ReplayOutline.Visibility = Visible.When(ReplayButton.FocusState == FocusState.Keyboard);
 
     private void OnScrolled(object sender, ScrollViewerViewChangedEventArgs e) => FollowScroll();
 

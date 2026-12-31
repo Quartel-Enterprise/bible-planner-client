@@ -33,6 +33,8 @@ enum NativePresentationStyle {
         .sheet(detents: [.large()])
     }
 
+    static var contentSheet: NativePresentationStyle { .fittedSheet }
+
     /// Only a phone's or an iPad's sheet has another shape for writing by hand; a Mac has no pen.
     static var writingSheet: NativePresentationStyle { .fullHeightSheet }
 

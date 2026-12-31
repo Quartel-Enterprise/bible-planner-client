@@ -86,13 +86,17 @@
                     IsFinaleVisible="{x:Bind Model.Cover.IsFinaleVisible, Mode=OneWay, FallbackValue=False}"
                     Kind="BOOK_HEADER"
                     ReadShare="{x:Bind Model.Cover.ReadShare, Mode=OneWay, FallbackValue=0}" />
+                <!-- The outline of ReplayButton, which the cover hides. -->
+                <Border
+                    x:Name="ReplayOutline"
+                    BorderBrush="{ThemeResource FocusStrokeColorOuterBrush}"
+                    BorderThickness="3"
+                    Visibility="Collapsed">
+                    <Border BorderBrush="{ThemeResource FocusStrokeColorInnerBrush}" BorderThickness="1" />
+                </Border>
                 <Viewbox
                     x:Name="WideCoverCheck"
-                    Width="34"
-                    Height="34"
-                    Margin="14"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Bottom"
+                    Style="{StaticResource WideCoverCheckStyle}"
                     Visibility="{x:Bind app:Visible.When(Model.Cover.IsCheckVisible), Mode=OneWay, FallbackValue=Collapsed}">
                     <ContentControl Style="{StaticResource CoverCheckStyle}" />
                 </Viewbox>
@@ -161,6 +165,17 @@
             Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
             <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->
             <Grid>
+                <!-- Under the cover, which takes no clicks, and scrolled with the page as it is. -->
+                <Button
+                    x:Name="ReplayButton"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Click="OnReplayClick"
+                    GotFocus="OnReplayFocusChanged"
+                    LostFocus="OnReplayFocusChanged"
+                    Style="{StaticResource RowButtonStyle}"
+                    UseSystemFocusVisuals="False"
+                    Visibility="Collapsed" />
                 <StackPanel
                     x:Name="Body"
                     MaxWidth="900"

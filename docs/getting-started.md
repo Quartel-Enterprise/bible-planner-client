@@ -168,7 +168,7 @@ start already signed in:
 | --- | --- | --- |
 | Android | yes | `adb -s <device> shell am start -n com.quare.bibleplanner/.MainActivity --es test_account pro` |
 | iOS and iPadOS | yes | `xcrun simctl launch <simulator> com.quare.bibleplanner.BiblePlanner -TestAccount pro` |
-| Mac | yes | `open -n iosApp/build/DerivedData/Build/Products/Debug/BiblePlanner.app --args -TestAccount pro` |
+| Mac | yes | `open -n iosApp/build/DerivedData/Build/Products/Debug/BiblePlanner.app --args -TestAccount pro`, for a person at the Mac. A session that looks at the app starts a copy of its own instead: `scripts/mac-app-driver/mac.sh launch pro` ([the Mac app driver](mac-app-driver.md)) |
 | Wear OS | yes, on Connect | `adb -s <device> shell am start -n com.quare.bibleplanner/com.quare.bibleplanner.wear.WearActivity --es test_account pro` |
 | Apple Watch | yes, on Connect | `xcrun simctl launch <simulator> com.quare.bibleplanner.BiblePlanner.watchkitapp -TestAccount pro` |
 | Web | yes, on the dev server (`npm run dev`), which alone gets the key: no build does. A `VITE_DEV_SIGN_IN_SECRET` in `web/.env.development.local` or the shell overrides it. The server hands the key to the page it serves, so don't open it to the network (`vite --host`) | open `http://localhost:5173/?test_account=pro`: the page takes the parameter out of its address |
@@ -255,6 +255,10 @@ checkout (`xcodebuild -derivedDataPath iosApp/build/DerivedData`, which git igno
 `scripts/close-task-apps.sh` quits the ones launched from the checkout it is run in, and `--all` those of
 every worktree too; `--dry-run` only lists them. A build in Xcode's default `~/Library/Developer` is not
 the checkout's, so the script leaves it running.
+
+To look at that build without taking the mouse or the screen, `scripts/mac-app-driver/mac.sh` makes copies of it,
+signed out or in a test account, and reads, presses and photographs them from inside the app: see
+[the Mac app driver](mac-app-driver.md).
 
 The klibs compile on Linux too (`./gradlew :shared:compileKotlinMacosArm64`), which catches a missing
 or broken macOS actual without a Mac; only the link and the Swift build need Xcode.

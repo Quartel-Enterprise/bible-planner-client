@@ -44,6 +44,7 @@ public sealed partial class BookPage : UserControl, IRoutePage, ICoverHost
         AutomationProperties.SetName(LoadingRing, strings.Get("windows_loading"));
         foreach (var favorite in new[] { Favorite, BarFavorite, CardFavorite }) favorite.Label = strings.Get("book_details_favorite");
         Labels.Set(BackButton, strings.Get("book_details_back"));
+        Labels.Set(ReplayButton, strings.Get("windows_cover_replay"));
         ProgressTitle.Text = strings.Get("book_details_reading_progress");
         foreach (var progress in new[] { BookProgress, CoverProgress }) AutomationProperties.SetName(progress, ProgressTitle.Text);
         SynopsisTitle.Text = strings.Get("book_details_synopsis");

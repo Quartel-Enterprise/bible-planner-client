@@ -7,6 +7,5 @@ import org.koin.dsl.module
 
 internal actual val platformCoversModule: Module = module {
     single { createAppleCoverStore(resolveAppDataDirectory()) }
-    // Why: the iPhone and iPad app has no screen for it yet, and the route of its sheet would have nothing to open.
-    single { BookFinaleSupport(isDrawn = false) }
+    single { BookFinaleSupport(isDrawn = true) }
 }

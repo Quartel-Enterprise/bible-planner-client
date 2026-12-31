@@ -20,7 +20,7 @@ internal sealed partial class CoverChecks(string folder)
     private static readonly Rgb NoCover = new(255, 0, 255);
 
     private readonly FakeBridge _process = new();
-    private readonly CoverPage _page = new() { Background = new SolidColorBrush(Colors.White) };
+    private readonly CoverFrame _page = new() { Background = new SolidColorBrush(Colors.White) };
     private readonly Window _window = new();
     private int _step;
     private bool _hasFailed;
@@ -81,33 +81,72 @@ internal sealed partial class CoverChecks(string folder)
         await ExpectMovingAsync("It moves again with them on");
 
         // As marking the last chapter does.
+        var ends = 0;
+        cover.FinaleEnded += () => ends++;
+        bool HasFinale(WindowPicture picture) => picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale);
         cover.ReadShare = 1;
         await Task.Delay(100);
-        var finale = cover.PlayFinaleAsync();
+        cover.IsFinalePlaying = true;
         await Task.Delay(100);
         var rising = WindowPicture.Take(Handle);
         Tell("The grey copy stays under the colors while they rise", GroundAt(rising, 10).IsLike(Drawing.Ground.Grey), rising);
         await ExpectAsync("The colors reach the top before the finale", picture =>
-            GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground) && !picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale));
-        await ExpectAsync("The finale plays", picture => picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale));
-        Tell("The finale goes on after it starts", !finale.IsCompleted, WindowPicture.Take(Handle));
-        await Task.WhenAny(finale, Task.Delay(Longest));
-        Tell("The finale ends", finale.IsCompleted, WindowPicture.Take(Handle));
+            GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground) && !HasFinale(picture));
+        await ExpectAsync("The finale plays", HasFinale);
+        Tell("The finale goes on after it starts", ends == 0, WindowPicture.Take(Handle));
+        await ExpectAsync("The finale ends", _ => ends == 1);
         await ExpectAsync("It stays as finished", IsAfterFinale);
         await ExpectMovingAsync("And goes on moving");
+        cover.IsFinaleVisible = true;
+        cover.IsFinalePlaying = false;
+        await Task.Delay(500);
+        cover.IsFinalePlaying = true;
+        // The finale's block is there from its first picture, and the form only gets to its place near the last one.
+        await ExpectAsync("Asked again, it plays from its start", picture => HasFinale(picture) && !IsAfterFinale(picture));
+        await ExpectAsync("And ends again", picture => ends == 2 && IsAfterFinale(picture));
+        cover.IsFinalePlaying = false;
+        await Task.Delay(100);
+        cover.IsFinalePlaying = true;
+        await Task.Delay(1000);
+        cover.IsFinalePlaying = false;
+        // Longer than what is left of it, after which it would stand still.
+        await Task.Delay(5000);
+        await ExpectMovingAsync("Cut short while it plays again, it goes on as finished");
 
-        cover.ReadShare = 0.5;
+        (cover.IsFinalePlaying, cover.IsFinaleVisible, cover.ReadShare) = (false, false, 0.5);
         await ExpectAsync("Unmarking a chapter hides what the finale brought", picture =>
             GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground.Grey) && IsBeforeFinale(picture));
         cover.ReadShare = 1;
-        finale = cover.PlayFinaleAsync();
-        await ExpectAsync("Another finale plays", picture => picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale));
+        cover.IsPaused = true;
+        cover.IsFinalePlaying = true;
+        await Task.Delay(5000);
+        var paused = WindowPicture.Take(Handle);
+        Tell("Paused, the finale waits", ends == 2 && !HasFinale(paused), paused);
+        cover.IsPaused = false;
+        await ExpectAsync("And plays once it isn't", HasFinale);
+        cover.IsFinalePlaying = false;
+        await ExpectAsync("No longer asked for, it goes to its last picture", IsAfterFinale);
+        Tell("Which isn't having ended", ends == 2, WindowPicture.Take(Handle));
+
+        cover.ReadShare = 0.5;
+        cover.ReadShare = 1;
+        cover.IsFinalePlaying = true;
+        await ExpectAsync("Another finale plays", HasFinale);
         _page.Covers.CanMove = false;
-        await ExpectAsync("Turning the animations off ends it in its last picture", picture => finale.IsCompleted && IsAfterFinale(picture));
+        await ExpectAsync("Turning the animations off ends it in its last picture", picture => ends == 3 && IsAfterFinale(picture));
         await ExpectStillAsync("And nothing moves");
 
+        (cover.IsFinalePlaying, cover.ReadShare) = (false, 0.5);
+        await ExpectAsync("It starts over with a chapter unmarked", IsBeforeFinale);
+        (cover.ReadShare, cover.IsFinalePlaying) = (1, true);
+        await ExpectAsync("Where nothing moves, a finale is its last picture at once", picture => ends == 4 && IsAfterFinale(picture));
+
+        (cover.IsFinalePlaying, cover.ReadShare) = (false, 0.5);
         cover.Book = FakeBridge.BookWithoutCover;
         await ExpectAsync("Without a cover, it shows what the page has for it", picture => picture[200, 300].IsLike(NoCover));
+        (cover.ReadShare, cover.IsFinalePlaying) = (1, true);
+        await Task.Delay(500);
+        Tell("Without a cover, no finale ends", ends == 4, WindowPicture.Take(Handle));
         _page.Children.Clear();
         await ExpectScreensAsync("It lets its screen go as it leaves", count => count == 0);
     }

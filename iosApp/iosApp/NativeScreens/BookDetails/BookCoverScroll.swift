@@ -13,6 +13,8 @@ final class BookCoverScroll {
     /// layout, where AppKit throws when the toolbar changes.
     private(set) var isFoldedInToolbar = false
     private(set) var isAtTop = true
+    /// At the top but for the margin a list keeps over its first row, which scrolling back to that row leaves out.
+    private(set) var isNearTop = true
     private(set) var geometry: BookCoverGeometry?
     /// What the passage and the big name take under the cover: once they are gone, the name shows in the bar.
     var headingHeight: CGFloat = 0
@@ -33,6 +35,8 @@ final class BookCoverScroll {
         self.scrolled = scrolled
         let isAtTop = scrolled <= 1
         if isAtTop != self.isAtTop { self.isAtTop = isAtTop }
+        let isNearTop = scrolled <= Self.topMargin
+        if isNearTop != self.isNearTop { self.isNearTop = isNearTop }
         refreshFold()
     }
 
@@ -41,6 +45,8 @@ final class BookCoverScroll {
         self.geometry = geometry
         refreshFold()
     }
+
+    private static let topMargin: CGFloat = 44
 
     private func refreshFold() {
         let isFolded = geometry.map { isRowGone || $0.isFolded(scrolled: scrolled, wasFolded: isFolded) } ?? false

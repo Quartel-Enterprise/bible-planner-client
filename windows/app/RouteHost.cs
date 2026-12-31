@@ -813,6 +813,14 @@ public sealed class RouteHost(
                     ShowCompletionNotice(notice);
                 }, Fail);
                 break;
+            case RouteKind.BookFinale:
+                var finale = new BookFinaleDialog(texts, bridge, Send);
+                screen = bridge.OpenAsync<BookFinaleState>("bookFinale", route.Id, state =>
+                {
+                    finale.Update(state);
+                    if (state.Loaded is not null) Show(finale);
+                }, _ => { }, Fail);
+                break;
             case RouteKind.ReadingReminder:
                 var reminder = new ReadingReminderDialog(strings, Send);
                 screen = bridge.OpenAsync<ReadingReminderState>("readingReminder", route.Id, state =>

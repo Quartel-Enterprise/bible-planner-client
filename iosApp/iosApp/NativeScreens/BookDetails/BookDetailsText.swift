@@ -65,6 +65,12 @@ struct BookDetailsText: Equatable, LocalizedStringTable {
         return pieces
     }
 
+    /// The same sentence as plain text. Nil where it doesn't show.
+    func coverPassagesLine(_ references: [String]) -> String? {
+        guard showsCoverPassages(references) else { return nil }
+        return coverPassages(references).map { $0.text + $0.punctuation }.joined(separator: " ")
+    }
+
     func passageName(_ reference: String) -> String {
         "\(bookName) \(reference)"
     }
