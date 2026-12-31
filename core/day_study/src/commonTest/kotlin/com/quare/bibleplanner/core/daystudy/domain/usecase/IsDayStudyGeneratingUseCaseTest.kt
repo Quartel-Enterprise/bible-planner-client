@@ -6,6 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 internal class IsDayStudyGeneratingUseCaseTest {
+    private lateinit var coordinator: FakeDayStudyGenerationCoordinator
     private lateinit var useCase: IsDayStudyGeneratingUseCase
 
     @Test
@@ -32,9 +33,21 @@ internal class IsDayStudyGeneratingUseCaseTest {
         assertFalse(isGenerating)
     }
 
+    @Test
+    fun `GIVEN any day WHEN asking THEN no day is left out of the count`() {
+        // Given
+        prepareScenario(generatingCount = 1)
+
+        // When
+        useCase()
+
+        // Then
+        assertTrue(coordinator.generatingCountExcludedKeys.isEmpty())
+    }
+
     private fun prepareScenario(generatingCount: Int) {
         // The fake keeps the count apart from the jobs, while the real coordinator derives it from them.
-        val coordinator = FakeDayStudyGenerationCoordinator(pendingOpenKey = null)
+        coordinator = FakeDayStudyGenerationCoordinator(pendingOpenKey = null)
         coordinator.generatingCount = generatingCount
         useCase = IsDayStudyGeneratingUseCase(coordinator)
     }

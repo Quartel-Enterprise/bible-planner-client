@@ -32,8 +32,8 @@ class FakeChapterStudyGenerationCoordinator : ChapterStudyGenerationCoordinator 
 
     override fun hasUnservedReward(target: ChapterStudyTargetModel): Boolean = target in unservedRewardTargets
 
-    override fun getGeneratingCount(excluding: ChapterStudyTargetModel): Int {
-        generatingCountExclusions += excluding
+    override fun getGeneratingCount(excluding: ChapterStudyTargetModel?): Int {
+        excluding?.let(generatingCountExclusions::add)
         return generatingCount
     }
 }

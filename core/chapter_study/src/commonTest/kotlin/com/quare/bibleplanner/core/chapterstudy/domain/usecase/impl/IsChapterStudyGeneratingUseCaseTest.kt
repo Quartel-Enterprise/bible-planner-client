@@ -1,27 +1,18 @@
 package com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl
 
-import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyGenerationJob
-import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyGenerationStatus
-import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyTargetModel
 import com.quare.bibleplanner.core.chapterstudy.testing.FakeChapterStudyGenerationCoordinator
-import com.quare.bibleplanner.core.chapterstudy.testing.createChapterStudy
-import com.quare.bibleplanner.core.model.book.BookId
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 internal class IsChapterStudyGeneratingUseCaseTest {
+    private lateinit var coordinator: FakeChapterStudyGenerationCoordinator
     private lateinit var useCase: IsChapterStudyGeneratingUseCase
 
     @Test
-    fun `GIVEN a chapter study being generated beside a done one WHEN asking THEN one is generating`() {
+    fun `GIVEN a chapter study being generated WHEN asking THEN one is generating`() {
         // Given
-        prepareScenario(
-            statuses = listOf(
-                ChapterStudyGenerationStatus.Done(createChapterStudy()),
-                ChapterStudyGenerationStatus.Generating,
-            ),
-        )
+        prepareScenario(generatingCount = 1)
 
         // When
         val isGenerating = useCase()
@@ -31,17 +22,9 @@ internal class IsChapterStudyGeneratingUseCaseTest {
     }
 
     @Test
-    fun `GIVEN only done and failed chapter studies WHEN asking THEN none is generating`() {
+    fun `GIVEN no chapter study being generated WHEN asking THEN none is generating`() {
         // Given
-        prepareScenario(
-            statuses = listOf(
-                ChapterStudyGenerationStatus.Done(createChapterStudy()),
-                ChapterStudyGenerationStatus.Failed(
-                    isLimitReached = false,
-                    isOffline = true,
-                ),
-            ),
-        )
+        prepareScenario(generatingCount = 0)
 
         // When
         val isGenerating = useCase()
@@ -51,32 +34,21 @@ internal class IsChapterStudyGeneratingUseCaseTest {
     }
 
     @Test
-    fun `GIVEN no chapter study WHEN asking THEN none is generating`() {
+    fun `GIVEN any chapter WHEN asking THEN no chapter is left out of the count`() {
         // Given
-        prepareScenario(statuses = emptyList())
+        prepareScenario(generatingCount = 1)
 
         // When
-        val isGenerating = useCase()
+        useCase()
 
         // Then
-        assertFalse(isGenerating)
+        assertTrue(coordinator.generatingCountExclusions.isEmpty())
     }
 
-    private fun createJob(
-        chapterNumber: Int,
-        status: ChapterStudyGenerationStatus,
-    ): ChapterStudyGenerationJob = ChapterStudyGenerationJob(
-        target = ChapterStudyTargetModel(
-            bookId = BookId.GEN,
-            chapterNumber = chapterNumber,
-        ),
-        phase = null,
-        status = status,
-    )
-
-    private fun prepareScenario(statuses: List<ChapterStudyGenerationStatus>) {
-        val coordinator = FakeChapterStudyGenerationCoordinator()
-        coordinator.jobsFlow.value = statuses.mapIndexed(::createJob)
+    private fun prepareScenario(generatingCount: Int) {
+        // The fake keeps the count apart from the jobs, while the real coordinator derives it from them.
+        coordinator = FakeChapterStudyGenerationCoordinator()
+        coordinator.generatingCount = generatingCount
         useCase = IsChapterStudyGeneratingUseCase(coordinator)
     }
 }

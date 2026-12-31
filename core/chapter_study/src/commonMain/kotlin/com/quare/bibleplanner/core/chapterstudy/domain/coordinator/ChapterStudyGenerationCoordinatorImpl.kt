@@ -88,7 +88,7 @@ internal class ChapterStudyGenerationCoordinatorImpl(
         jobs.update { currentJobs -> currentJobs.filterNot { it.target == target } }
     }
 
-    override fun getGeneratingCount(excluding: ChapterStudyTargetModel): Int = jobs.value.count { job ->
+    override fun getGeneratingCount(excluding: ChapterStudyTargetModel?): Int = jobs.value.count { job ->
         job.target != excluding && job.status == ChapterStudyGenerationStatus.Generating
     }
 
