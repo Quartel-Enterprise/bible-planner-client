@@ -1,8 +1,8 @@
 package com.quare.bibleplanner.android.feature.bookdetails.cover
 
 import androidx.compose.runtime.Composable
+import com.quare.bibleplanner.android.designsystem.cover.rememberAreCoversMoving
 import com.quare.bibleplanner.android.designsystem.cover.rememberCoverCompositions
-import com.quare.bibleplanner.android.designsystem.cover.rememberIsReducedMotion
 import com.quare.bibleplanner.core.covers.domain.model.CoverKind
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiState
 import software.quare.loadable.Loadable
@@ -23,6 +23,6 @@ internal fun rememberBookPageCover(state: BookDetailsUiState): BookPageCover? {
     return BookPageCover(
         model = model,
         compositions = (compositions as? Loadable.Loaded)?.value ?: return null,
-        isMoving = success.areCoverAnimationsEnabled && !rememberIsReducedMotion(),
+        isMoving = rememberAreCoversMoving(success.areCoverAnimationsEnabled),
     )
 }

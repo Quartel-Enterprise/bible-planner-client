@@ -19,11 +19,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.cover.WideCoverImage
 import com.quare.bibleplanner.android.designsystem.cover.replayFinaleOnClick
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.android.designsystem.transition.sharedCoverBoundsOf
 import com.quare.bibleplanner.android.feature.bookdetails.cover.BookPageCover
-import com.quare.bibleplanner.android.feature.bookdetails.cover.BookPageCoverImage
 import com.quare.bibleplanner.android.feature.bookdetails.cover.CoverPassagesLine
 import com.quare.bibleplanner.android.feature.bookdetails.cover.rememberIsFinaleStarted
 import com.quare.bibleplanner.core.books.util.getBookName
@@ -32,8 +32,6 @@ import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetails
 
 private const val CARD_ASPECT_RATIO = 16f / 9f
 private val cardShape = RoundedCornerShape(24.dp)
-private val checkSize = 34.dp
-private val checkPadding = 14.dp
 
 // Why: the upright half has little to scroll and keeps its bar, so here the cover stays a card and never folds.
 @Composable
@@ -51,12 +49,12 @@ internal fun BookDetailsTabletopCoverSection(
         scrollToTop = { scrollState.animateScrollTo(0) },
     )
     Column {
-        BookPageCoverImage(
-            cover = cover,
+        WideCoverImage(
+            cover = cover.model,
+            compositions = cover.compositions,
+            isMoving = cover.isMoving,
             isFinalePlaying = isFinaleStarted,
             isPaused = !isOnScreen,
-            getCheckSize = { checkSize },
-            getCheckPadding = { checkPadding },
             onFinaleEnd = { onEvent(BookDetailsUiEvent.OnFinaleEnd) },
             modifier = Modifier
                 .fillMaxWidth()

@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,9 +48,7 @@ internal fun BookFinaleContent(
     val onDismiss = { onEvent(BookFinaleUiEvent.OnDismiss) }
     // Why: closing it counts as seen, and the cover would jump to its finished picture while the sheet leaves.
     var shownState by remember { mutableStateOf(uiState) }
-    LaunchedEffect(uiState, sheetCloseGuard.isClosing) {
-        if (!sheetCloseGuard.isClosing) shownState = uiState
-    }
+    if (!sheetCloseGuard.isClosing) shownState = uiState
     // Why: a phone turned meanwhile moves the cover beside the text, and a new one would start the finale over.
     val cover = remember(bookId) {
         movableContentOf { state: BookFinaleUiState, modifier: Modifier ->

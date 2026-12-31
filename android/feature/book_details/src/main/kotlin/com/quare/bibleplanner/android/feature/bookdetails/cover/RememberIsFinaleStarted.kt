@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /*
- * Why: a finale can't be resumed, so it starts only with the cover open, at the top of the page, and once started it
+ * Why: a finale can't be resumed, so the page goes to its top and it starts once the cover is open, and once started it
  * goes on wherever the person scrolls. The scroll has a coroutine of its own because a finger on the page cancels it:
  * the finale then waits for the cover to be open again.
  */

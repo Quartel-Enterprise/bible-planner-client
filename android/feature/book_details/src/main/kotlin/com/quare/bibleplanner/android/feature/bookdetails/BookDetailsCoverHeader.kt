@@ -41,6 +41,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import com.quare.bibleplanner.android.designsystem.cover.WideCoverImage
+import com.quare.bibleplanner.android.designsystem.cover.wideCoverCheckPadding
+import com.quare.bibleplanner.android.designsystem.cover.wideCoverCheckSize
 import com.quare.bibleplanner.android.designsystem.statusbar.LightStatusBarIconsEffect
 import com.quare.bibleplanner.android.designsystem.transition.SHARED_COVER_CONTROL_Z_INDEX
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
@@ -49,7 +52,6 @@ import com.quare.bibleplanner.android.designsystem.transition.sharedCoverBoundsO
 import com.quare.bibleplanner.android.designsystem.transition.sharedElementWithRelayoutOf
 import com.quare.bibleplanner.android.feature.bookdetails.cover.BookCoverScrollState
 import com.quare.bibleplanner.android.feature.bookdetails.cover.BookPageCover
-import com.quare.bibleplanner.android.feature.bookdetails.cover.BookPageCoverImage
 import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiState
@@ -64,9 +66,7 @@ private val buttonsPadding = 8.dp
 private val titleStart = 140.dp
 private val titleEnd = 64.dp
 private val titleShift = 8.dp
-private val expandedCheckSize = 34.dp
 private val foldedCheckSize = 14.dp
-private val expandedCheckPadding = 14.dp
 private val foldedCheckPadding = 3.dp
 
 /*
@@ -116,20 +116,22 @@ internal fun BookDetailsCoverHeader(
                     .graphicsLayer { alpha = scrollState.barTitleAlpha },
             )
         }
-        BookPageCoverImage(
-            cover = cover,
+        WideCoverImage(
+            cover = cover.model,
+            compositions = cover.compositions,
+            isMoving = cover.isMoving,
             isFinalePlaying = isFinalePlaying,
             isPaused = scrollState.isFolded,
             getCheckSize = {
                 lerp(
-                    start = expandedCheckSize,
+                    start = wideCoverCheckSize,
                     stop = foldedCheckSize,
                     fraction = scrollState.fold,
                 )
             },
             getCheckPadding = {
                 lerp(
-                    start = expandedCheckPadding,
+                    start = wideCoverCheckPadding,
                     stop = foldedCheckPadding,
                     fraction = scrollState.fold,
                 )

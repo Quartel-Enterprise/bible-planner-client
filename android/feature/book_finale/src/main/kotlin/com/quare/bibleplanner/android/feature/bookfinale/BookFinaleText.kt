@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.cover.coverPassagesSentenceOrNull
+import com.quare.bibleplanner.android.designsystem.cover.createCoverPassageNames
 import com.quare.bibleplanner.android.designsystem.sheet.SheetActionButtonText
 import com.quare.bibleplanner.android.designsystem.sheet.sheetActionButtonMinHeight
 import com.quare.bibleplanner.core.books.util.getBookName
@@ -48,7 +49,10 @@ internal fun BookFinaleText(
         Crossfade(targetState = coverPassages) { passages ->
             Text(
                 text = coverPassagesSentenceOrNull(
-                    passages.mapIndexed { index, reference -> if (index == 0) "$bookName $reference" else reference },
+                    createCoverPassageNames(
+                        bookName = bookName,
+                        references = passages,
+                    ),
                 ).orEmpty(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
