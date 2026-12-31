@@ -30,7 +30,7 @@ import { VoiceSearchDialog } from '@/components/search/VoiceSearchDialog'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { EpisodeFilterKey } from '@/i18n/messages'
 import { cn, itemHoverTint, itemOpenTint, stretchedButton } from '@/lib/utils'
-import { EpisodeSeriesTile, EpisodeTile } from './EpisodeArt'
+import { EpisodeSeriesTile, EpisodeTile, type RenderSeriesCover } from './EpisodeArt'
 import { EpisodeSeriesCompletedBadge } from './EpisodeSeriesCompleted'
 import { EpisodeRowItem } from './EpisodeRowItem'
 import { EpisodesScreenSkeleton, EpisodesSkeleton } from './EpisodesStatus'
@@ -146,11 +146,18 @@ function PartialFailureRow({ onRetry }: { onRetry: () => void }) {
   )
 }
 
+interface BookRowProps {
+  book: EpisodeBook
+  isOpen: boolean
+  renderCover?: RenderSeriesCover
+  onClick: () => void
+}
+
 /**
  * A book's series: its tile, name, how much was heard, whether it was all heard, and a bar; the row opens it. A book
  * whose series isn't published yet shows a dimmed tile and "Coming soon", with nothing to open.
  */
-function BookRow({ book, isOpen, onClick }: { book: EpisodeBook; isOpen: boolean; onClick: () => void }) {
+function BookRow({ book, isOpen, renderCover, onClick }: BookRowProps) {
   const { episodes: strings } = useMessages()
   if (book.isComingSoon) {
     return (
@@ -170,7 +177,11 @@ function BookRow({ book, isOpen, onClick }: { book: EpisodeBook; isOpen: boolean
         isOpen ? itemOpenTint : itemHoverTint,
       )}
     >
-      <EpisodeSeriesTile imageUrl={book.coverUrl} className="w-20 sm:w-22" />
+      <EpisodeSeriesTile
+        imageUrl={book.coverUrl}
+        movingCover={renderCover?.(book.bookId)}
+        className="w-20 sm:w-22"
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="font-semibold">
           <button
@@ -196,10 +207,11 @@ function BookRow({ book, isOpen, onClick }: { book: EpisodeBook; isOpen: boolean
 interface BookListProps {
   books: readonly EpisodeBook[]
   openBookId: string | null
+  renderCover?: RenderSeriesCover
   onBookClick: (bookId: string) => void
 }
 
-function BookList({ books, openBookId, onBookClick }: BookListProps) {
+function BookList({ books, openBookId, renderCover, onBookClick }: BookListProps) {
   return (
     <ul className="flex flex-col">
       {books.map((book) => (
@@ -207,6 +219,7 @@ function BookList({ books, openBookId, onBookClick }: BookListProps) {
           key={book.bookId}
           book={book}
           isOpen={book.bookId === openBookId}
+          renderCover={renderCover}
           onClick={() => {
             onBookClick(book.bookId)
           }}
@@ -270,15 +283,15 @@ function LoadedBody({
   titles,
   events,
   openSeries,
+  renderCover,
   onSuggestionClick,
-}: {
+}: Omit<Props, 'state' | 'titles'> & {
   state: EpisodesState
   titles: BookTitles
-  events: EpisodesEvents
-  openSeries: OpenSeries | null
   onSuggestionClick: (suggestion: SearchSuggestion) => void
 }) {
   const { episodes: strings } = useMessages()
+  const renderMovingCover = state.areCoverAnimationsEnabled ? renderCover : undefined
   const openBookId = openSeries?.bookId ?? null
   // Why: the open series' own row does nothing; another one replaces it, which the ViewModel closes first.
   const onBookClick = (bookId: string) => {
@@ -325,11 +338,17 @@ function LoadedBody({
           title={titles.groups.get(group.key) ?? group.key}
           books={group.books}
           openBookId={openBookId}
+          renderCover={renderMovingCover}
           onBookClick={onBookClick}
         />
       ))}
       {state.sortedBooks.length > 0 && (
-        <BookListSection books={state.sortedBooks} openBookId={openBookId} onBookClick={onBookClick} />
+        <BookListSection
+          books={state.sortedBooks}
+          openBookId={openBookId}
+          renderCover={renderMovingCover}
+          onBookClick={onBookClick}
+        />
       )}
     </>
   )
@@ -343,6 +362,8 @@ interface Props {
   events: EpisodesEvents
   /** The series the main screen shows beside the list; null while none is open. */
   openSeries: OpenSeries | null
+  /** Draws a series' cover in movement; without it the covers are still pictures. */
+  renderCover?: RenderSeriesCover
 }
 
 /**
@@ -352,7 +373,7 @@ interface Props {
  * stack, beside the list on the desktop. It only draws the state and sends events; EpisodesScreen connects it to the
  * shared ViewModel.
  */
-export function EpisodesContent({ state, titles, events, openSeries }: Props) {
+export function EpisodesContent({ state, titles, events, openSeries, renderCover }: Props) {
   const { episodes: strings } = useMessages()
   const { replacement, replace } = useSearchFieldReplacement(state)
   if (!state) return <EpisodesScreenSkeleton />
@@ -431,6 +452,7 @@ export function EpisodesContent({ state, titles, events, openSeries }: Props) {
           titles={titles}
           events={events}
           openSeries={openSeries}
+          renderCover={renderCover}
           onSuggestionClick={onSuggestionClick}
         />
       )}

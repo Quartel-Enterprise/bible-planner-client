@@ -10,7 +10,7 @@ import { useMessages } from '@/i18n/I18nProvider'
 import { useOnce } from '@/lib/useOnce'
 import { useScreenLabel } from '@/navigation/screenPath'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
-import { EpisodeSeriesTile } from './EpisodeArt'
+import { EpisodeSeriesTile, type RenderSeriesCover } from './EpisodeArt'
 import { EpisodeRowItem } from './EpisodeRowItem'
 import { EpisodeSeriesCompletedBadge, EpisodeSeriesCompletedDialog } from './EpisodeSeriesCompleted'
 import { EpisodeSeriesSkeleton } from './EpisodesStatus'
@@ -25,13 +25,23 @@ import {
   type EpisodeSeriesState,
 } from './model'
 
+interface SeriesHeaderProps {
+  series: EpisodeSeries
+  events: EpisodeSeriesEvents
+  renderCover?: RenderSeriesCover
+}
+
 /** The series' size, how much was heard, and the button that plays where the listening goes on. */
-function SeriesHeader({ series, events }: { series: EpisodeSeries; events: EpisodeSeriesEvents }) {
+function SeriesHeader({ series, events, renderCover }: SeriesHeaderProps) {
   const { episodes: strings } = useMessages()
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-4">
-        <EpisodeSeriesTile imageUrl={series.coverUrl} className="w-32 sm:w-36" />
+        <EpisodeSeriesTile
+          imageUrl={series.coverUrl}
+          movingCover={series.areCoverAnimationsEnabled && renderCover?.(series.bookId)}
+          className="w-32 sm:w-36"
+        />
         <div className="flex min-w-0 flex-col gap-1">
           <p className="font-semibold">{strings.episodesCount(series.episodeCount)}</p>
           <p className="text-sm text-muted-foreground tabular-nums">
@@ -83,7 +93,13 @@ function PartSection({ part, events }: { part: EpisodePart; events: EpisodeSerie
   )
 }
 
-function SeriesBody({ state, events }: { state: EpisodeSeriesState | null; events: EpisodeSeriesEvents }) {
+interface SeriesBodyProps {
+  state: EpisodeSeriesState | null
+  events: EpisodeSeriesEvents
+  renderCover?: RenderSeriesCover
+}
+
+function SeriesBody({ state, events, renderCover }: SeriesBodyProps) {
   const { episodes: strings } = useMessages()
   // Why: a screen pushed over the series (the player, the paywall) keeps the celebration for when it is back on top.
   const isTop = useIsTopScreen()
@@ -102,7 +118,7 @@ function SeriesBody({ state, events }: { state: EpisodeSeriesState | null; event
   if (!series) return <EpisodeSeriesSkeleton />
   return (
     <>
-      <SeriesHeader series={series} events={events} />
+      <SeriesHeader series={series} events={events} renderCover={renderCover} />
       <EpisodeSeriesCompletedDialog
         bookName={series.bookName}
         episodeCount={isTop ? series.pendingCelebrationEpisodeCount : null}
@@ -125,6 +141,8 @@ interface Props {
   /** Whether the series is drawn inside the main screen, beside the Episodes list, rather than as a screen of its own. */
   isPanel: boolean
   events: EpisodeSeriesEvents
+  /** Draws a series' cover in movement; without it the covers are still pictures. */
+  renderCover?: RenderSeriesCover
 }
 
 /**
@@ -133,7 +151,7 @@ interface Props {
  * a close button, and in the tab's place on a tablet or a phone, under a bar with the way back. Opened from a book's
  * page it is a screen inside the frame, with the breadcrumb back to the book.
  */
-export function EpisodeSeriesContent({ state, bookName, isPanel, events }: Props) {
+export function EpisodeSeriesContent({ state, bookName, isPanel, events, renderCover }: Props) {
   const strings = useMessages()
   // Why: back pops the route once it lands, so a second click meanwhile would pop the screen below too.
   const once = useOnce()
@@ -156,7 +174,7 @@ export function EpisodeSeriesContent({ state, bookName, isPanel, events }: Props
   useScreenLabel(isPanel ? name || null : strings.tabs.episodes, isPanel ? undefined : back)
   const body = (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <SeriesBody state={state} events={events} />
+      <SeriesBody state={state} events={events} renderCover={renderCover} />
     </div>
   )
   if (!isPanel) {

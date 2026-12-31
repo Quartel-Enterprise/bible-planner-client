@@ -940,6 +940,11 @@ read, the `segment` to play, `canMove` (the person's switch, and a layout too de
 - `onFail` is for a page laid out differently without its cover. Such a page reads the files itself (`useCoverFiles`:
   undefined until the device was looked at, null while there is none) and draws `CoverDrawing`.
 
+A series' cover (`EpisodeSeriesCover`, in `features/episodes`) goes over the picture its tile already has
+(`EpisodeSeriesTile`), the same drawing as its first frame, so there is no `fallback`: the picture shows until the animation
+can be drawn and whenever it can't. It asks for neither the files nor the player where nothing moves. The screens hand it to
+their contents as `renderCover`, which these call only while `areCoverAnimationsEnabled`.
+
 The top of a book's page (`features/book-details`) is its wide cover, from edge to edge in a page under 600 pixels and a card
 beside the name from there. The width that counts is the page's own (a container query), since beside the books it is a panel.
 Open, the cover just scrolls with the page, which cuts it from above. `useCoverFold` only folds it into

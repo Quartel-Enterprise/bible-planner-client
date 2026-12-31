@@ -1,5 +1,5 @@
 import { Lock, MonitorPlay } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { CheckDot } from '@/components/CheckDot'
 import { SkeletonBlock } from '@/components/SkeletonBlock'
@@ -44,13 +44,27 @@ function useArtImage(imageUrl: string | null | undefined) {
   return { image, isAbsent }
 }
 
-/** A series' tile: its cover, or the art with a video icon. Decorative: the row beside it names the series. */
-export function EpisodeSeriesTile({ imageUrl, className }: { imageUrl?: string | null; className?: string }) {
+/** Draws a series' cover in movement, filling the tile; nothing while it can't move. */
+export type RenderSeriesCover = (bookId: string) => ReactNode
+
+interface EpisodeSeriesTileProps {
+  imageUrl?: string | null
+  /** What moves over the picture, if anything. Without a picture there is no cover, so it isn't drawn. */
+  movingCover?: ReactNode
+  className?: string
+}
+
+/**
+ * A series' tile: its cover, or the art with a video icon. Decorative: the row beside it names the series. The picture
+ * stays under the moving cover, so it shows until that one can be drawn, and whenever it can't.
+ */
+export function EpisodeSeriesTile({ imageUrl, movingCover, className }: EpisodeSeriesTileProps) {
   const { image, isAbsent } = useArtImage(imageUrl)
   return (
     <span aria-hidden className={cn(artClassName, isAbsent && artWashClassName, className)}>
       {image}
       {isAbsent && <MonitorPlay className="size-6 text-primary" />}
+      {imageUrl != null && movingCover}
     </span>
   )
 }

@@ -7,9 +7,13 @@ import { useRootSnackbar } from '@/components/RootSnackbar'
 import { useVoiceSearchActions } from '@/components/search/useVoiceSearchActions'
 import { useMessages } from '@/i18n/I18nProvider'
 import { scrollBehavior } from '@/lib/utils'
+import type { RenderSeriesCover } from './EpisodeArt'
 import { EpisodesContent } from './EpisodesContent'
+import { EpisodeSeriesCover } from './EpisodeSeriesCover'
 import { EpisodesScreenSkeleton } from './EpisodesStatus'
 import { OpenSeriesContext } from './openSeries'
+
+const renderCover: RenderSeriesCover = (bookId) => <EpisodeSeriesCover bookId={bookId} isOneOfMany />
 
 /** A new search shows its results from the top; the first query seen (coming back to the tab) keeps the scroll. */
 function useScrollToTopOnSearch(query: string | null) {
@@ -41,5 +45,13 @@ export function EpisodesScreen() {
   const openSeries = use(OpenSeriesContext)
   // Why: until the presenter exists there is nothing to send events to, and no state to draw anyway.
   if (!presenter) return <EpisodesScreenSkeleton />
-  return <EpisodesContent state={state} titles={titles} events={presenter} openSeries={openSeries} />
+  return (
+    <EpisodesContent
+      state={state}
+      titles={titles}
+      events={presenter}
+      openSeries={openSeries}
+      renderCover={renderCover}
+    />
+  )
 }

@@ -9,7 +9,11 @@ import { useBookNames } from '@/bridge/useBookNames'
 import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
 import { useRootSnackbar } from '@/components/RootSnackbar'
 import { useMessages } from '@/i18n/I18nProvider'
+import type { RenderSeriesCover } from './EpisodeArt'
 import { EpisodeSeriesContent } from './EpisodeSeriesContent'
+import { EpisodeSeriesCover } from './EpisodeSeriesCover'
+
+const renderCover: RenderSeriesCover = (bookId) => <EpisodeSeriesCover bookId={bookId} />
 
 interface Props {
   route: JsEpisodeSeriesRoute
@@ -39,6 +43,7 @@ export function EpisodeSeriesScreen({ route, isPanel }: Props) {
       bookName={bookNames.get(route.bookId) ?? ''}
       isPanel={isPanel}
       events={presenter}
+      renderCover={renderCover}
     />
   )
 }
