@@ -226,7 +226,8 @@ export interface BookEpisodesSectionEvents {
 
 /**
  * The episode playing, for the mini player over every screen (JsEpisodeMiniPlayer): status is "loading", "playing",
- * "paused", "ended" or "failed", scenes the stage's pictures on at the position, empty until the episode's files load.
+ * "paused", "ended" or "failed", scenes the stage's pictures on at the position, empty until the episode's files load
+ * and with "Audio only" on.
  */
 export interface EpisodeMiniPlayer {
   readonly bookId: string
@@ -234,6 +235,10 @@ export interface EpisodeMiniPlayer {
   readonly title: string
   readonly seriesTitle: string
   readonly scenes: readonly EpisodeScene[]
+  /** "Audio only": the card shows the cover the stage does, in place of the scenes. */
+  readonly isAudioOnly: boolean
+  /** The playing episode's picture: the lists' drawing, or else its painted thumbnail; null until its files load. */
+  readonly thumbnailUrl: string | null | undefined
   readonly status: string
   /** null while the episode can't load. */
   readonly progress: number | null | undefined

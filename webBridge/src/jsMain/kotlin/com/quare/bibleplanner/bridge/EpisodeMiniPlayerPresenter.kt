@@ -12,7 +12,9 @@ import org.koin.mp.KoinPlatform
 /*
  * Why: TypeScript can't read the player status enum or a BookId, so the episode crosses as plain values. status is the
  * EpisodePlayerStatus in lower case ("playing", "failed"), bookId the BookId name ("GEN"), and scenes the stage's
- * pictures on at the position, empty until the episode's files load; progress is null while the episode can't load.
+ * pictures on at the position, empty until the episode's files load and with isAudioOnly, the player's "Audio only",
+ * which shows thumbnailUrl (the picture the playing episode came with) instead; progress is null while the episode
+ * can't load.
  */
 class JsEpisodeMiniPlayer internal constructor(
     val bookId: String,
@@ -20,6 +22,8 @@ class JsEpisodeMiniPlayer internal constructor(
     val title: String,
     val seriesTitle: String,
     val scenes: Array<JsEpisodeScene>,
+    val isAudioOnly: Boolean,
+    val thumbnailUrl: String?,
     val status: String,
     val progress: Double?,
 )

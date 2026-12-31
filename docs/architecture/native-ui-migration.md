@@ -103,8 +103,9 @@ platform after each one.
      app in front, and every UI draws them as a small video at the window's end, YouTube's way: play or pause and a
      stop over the video, a thin progress line, half the window's width held between 184 and 320 points
      (`EpisodeMiniVideoLayout`, `EpisodeMiniPlayer.videoWidth`, `miniVideo.ts`). With audio only on
-     (`EpisodeMiniPlayerUiModel.isAudioOnly`) the scenes are empty, so every UI draws the bare stage, and the Apple apps
-     draw the watch page's headphones over it. The video can be dragged (touch, or
+     (`EpisodeMiniPlayerUiModel.isAudioOnly`) the scenes are empty, and each UI draws over the bare stage the mark its
+     watch page shows there: the headphones on Android and the Apple apps, and on the web the episode's cover
+     (`thumbnailUrl`), dimmed, under "Audio only". Windows' bar has no picture. The video can be dragged (touch, or
      the mouse on the Mac and the web): let go, it goes to the nearest corner of where it was heading, and flung past a
      side it docks there as a small tab ("Show the mini player") that brings it back, while the episode plays on. Each
      UI reports the drag in its own units as `EpisodeMiniPlayerUiEvent.OnDragEnd`; `EpisodeMiniPlayerPlacementResolver`

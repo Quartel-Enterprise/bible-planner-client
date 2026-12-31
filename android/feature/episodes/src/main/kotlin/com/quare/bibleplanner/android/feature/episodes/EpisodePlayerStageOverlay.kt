@@ -150,12 +150,7 @@ internal fun BoxScope.StageStoppedOverlay(
 @Composable
 internal fun BoxScope.StageAudioOnlyContent(onBackToVideoClick: () -> Unit) {
     CenteredOverlayColumn {
-        Icon(
-            imageVector = Icons.Rounded.Headphones,
-            contentDescription = null,
-            tint = stagePrimary,
-            modifier = Modifier.size(32.dp),
-        )
+        StageAudioOnlyIcon()
         Text(
             text = stringResource(R.string.episode_player_audio_only),
             fontWeight = FontWeight.SemiBold,
@@ -167,6 +162,16 @@ internal fun BoxScope.StageAudioOnlyContent(onBackToVideoClick: () -> Unit) {
             onClick = onBackToVideoClick,
         )
     }
+}
+
+@Composable
+internal fun StageAudioOnlyIcon(modifier: Modifier = Modifier) {
+    Icon(
+        imageVector = Icons.Rounded.Headphones,
+        contentDescription = null,
+        tint = stagePrimary,
+        modifier = modifier.size(32.dp),
+    )
 }
 
 @Composable

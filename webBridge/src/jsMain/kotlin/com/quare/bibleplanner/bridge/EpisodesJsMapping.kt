@@ -257,6 +257,8 @@ internal fun EpisodeMiniPlayerUiModel.toJs(): JsEpisodeMiniPlayer = JsEpisodeMin
     title = title,
     seriesTitle = seriesTitle,
     scenes = scenes.map { scene -> scene.toJs() }.toTypedArray(),
+    isAudioOnly = isAudioOnly,
+    thumbnailUrl = thumbnailUrl,
     status = status.name.lowercase(),
     progress = progress?.toDouble(),
 )

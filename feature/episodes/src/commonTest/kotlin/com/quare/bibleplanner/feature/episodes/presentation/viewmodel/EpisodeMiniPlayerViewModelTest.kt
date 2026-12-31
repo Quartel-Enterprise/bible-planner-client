@@ -126,6 +126,7 @@ internal class EpisodeMiniPlayerViewModelTest {
                     ),
                 ),
                 isAudioOnly = false,
+                thumbnailUrl = null,
                 status = EpisodePlayerStatus.PLAYING,
                 progress = 0.25f,
             ),

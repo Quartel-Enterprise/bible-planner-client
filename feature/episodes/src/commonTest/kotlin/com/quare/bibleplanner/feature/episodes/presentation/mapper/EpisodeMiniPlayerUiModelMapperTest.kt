@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlayback
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.chapterlistening.testing.session
 import com.quare.bibleplanner.core.episodes.domain.model.ActiveSceneModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeImageModel
 import com.quare.bibleplanner.core.episodes.domain.model.SceneMotionModel
 import com.quare.bibleplanner.core.episodes.domain.model.TimelineSceneModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.TimelineResolver
@@ -61,6 +62,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
                     ),
                 ),
                 isAudioOnly = false,
+                thumbnailUrl = null,
                 status = EpisodePlayerStatus.PLAYING,
                 progress = 0.25f,
             ),
@@ -85,6 +87,30 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
         assertEquals(emptyList(), uiModel.scenes)
         assertEquals(true, uiModel.isAudioOnly)
         assertEquals(0.25f, uiModel.progress)
+    }
+
+    @Test
+    fun `GIVEN an episode with a thumbnail WHEN mapping THEN gives its URL whether audio only is on or not`() {
+        // Given
+        val session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING)
+        val thumbnail = EpisodeImageModel(
+            url = "https://example.test/drawing.webp",
+            cacheKey = "episodes/drawing.webp",
+        )
+        val sessionWithThumbnail = session.copy(media = session.media?.copy(thumbnail = thumbnail))
+
+        // When
+        val thumbnailUrls = listOf(true, false).map { isAudioOnly ->
+            mapper
+                .map(
+                    session = sessionWithThumbnail,
+                    position = 150.seconds,
+                    isAudioOnly = isAudioOnly,
+                ).thumbnailUrl
+        }
+
+        // Then
+        assertEquals(listOf(thumbnail.url, thumbnail.url), thumbnailUrls)
     }
 
     @Test
@@ -186,7 +212,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
     }
 
     @Test
-    fun `GIVEN an episode whose files are not loaded yet WHEN mapping THEN shows no scenes`() {
+    fun `GIVEN an episode whose files are not loaded yet WHEN mapping THEN shows no scenes and no thumbnail`() {
         // Given
         val session = genesisSession(status = EpisodePlaybackStatusModel.PREPARING).copy(media = null)
         val position = 150.seconds
@@ -200,6 +226,7 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
 
         // Then
         assertEquals(emptyList(), uiModel.scenes)
+        assertNull(uiModel.thumbnailUrl)
         assertEquals(EpisodePlayerStatus.LOADING, uiModel.status)
     }
 

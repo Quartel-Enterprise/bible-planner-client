@@ -1,3 +1,4 @@
+import { AudioLines } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 import { useMessages } from '@/i18n/I18nProvider'
@@ -50,6 +51,25 @@ export function SceneImage({ scene, isMotionReduced }: { scene: EpisodeScene; is
         if (source !== scene.imageUrl) setSource(scene.imageUrl)
       }}
     />
+  )
+}
+
+/**
+ * What "Audio only" shows where the scenes would be, on the stage and in the mini player: the episode's cover, dimmed,
+ * and the words saying so, which className places and sizes. Spans, since the mini player draws it inside a button.
+ */
+export function AudioOnlyCover({ coverUrl, className }: { coverUrl: string | null | undefined; className?: string }) {
+  const { episodePlayer: strings } = useMessages()
+  return (
+    <span className="absolute inset-0">
+      {coverUrl && (
+        <img src={coverUrl} alt="" draggable={false} className="absolute inset-0 size-full object-cover opacity-40" />
+      )}
+      <span className={cn('absolute flex items-center justify-center gap-2 font-semibold text-white', className)}>
+        <AudioLines aria-hidden className="size-4 shrink-0 text-episode-stage-accent" />
+        {strings.audioOnly}
+      </span>
+    </span>
   )
 }
 
