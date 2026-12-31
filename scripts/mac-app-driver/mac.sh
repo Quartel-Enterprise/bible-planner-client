@@ -12,7 +12,8 @@
 #   mac.sh pid <account>
 #   mac.sh do <account> <command...>  runs one driver command inside the app and prints what it says
 #   mac.sh shot <account> <name> [window]   saves shots/<account>/<name>.png (1 px = 1 point) and prints its path
-#   mac.sh reset <account>            quits the copy and empties its home folder: back to a first launch
+#   mac.sh reset <account>            quits the copy and deletes its home folder and its preferences: back to a
+#                                     first launch, signed out until free and pro sign in again
 #   mac.sh clean                      quits the copies and deletes them, their folders and their preferences
 #
 # Driver commands (window 0 = the frontmost sheet, or the main window when no sheet is open):
@@ -60,7 +61,7 @@ forget_preferences() {
     rm -f "$file"
   done
 }
-# Quits the copy and waits for it to be gone, so nothing writes to what is deleted next.
+# Quits the copy and waits for it to be gone, so nothing writes to what is deleted next and nothing finds it dying.
 stop() {
   local process
   process=$(pid_of "$1")
@@ -120,8 +121,10 @@ run_driver() {
   rm -f "$dir/out"
   printf '%s\n' "$*" > "$dir/cmd.tmp"
   mv "$dir/cmd.tmp" "$dir/cmd"
+  # The driver renames the command while it runs it, so it is done once neither file is left. In this order: a
+  # command that was not there on the first look had already been renamed.
   local waited=0
-  while [ -e "$dir/cmd" ]; do
+  while [ -e "$dir/cmd" ] || [ -e "$dir/cmd.running" ]; do
     sleep 0.1
     waited=$((waited + 1))
     if [ "$waited" -gt 200 ]; then echo "the driver did not answer in 20 s (is the app hung?)" >&2; return 1; fi
@@ -182,12 +185,19 @@ case "${1:-}" in
   launch)
     check_account "${2:-}"; account=$2; shift 2
     [ -d "$(app "$account")" ] && [ -e "$DRIVER" ] || { echo "run prepare first" >&2; exit 1; }
-    [ -z "$(pid_of "$account")" ] || { echo "already running: $(pid_of "$account")"; exit 0; }
+    if [ -n "$(pid_of "$account")" ]; then
+      echo "already running: $(pid_of "$account")"
+      if [ $# -gt 0 ] || [ -n "${APP_LANGUAGE:-}" ]; then
+        echo "its arguments and APP_LANGUAGE were not applied: quit it first" >&2
+        exit 1
+      fi
+      exit 0
+    fi
     arguments=("$@")
     test_account=()
     case "$account" in free | pro) test_account=(--env "DRIVER_TEST_ACCOUNT=$account") ;; esac
     if [ -n "${APP_LANGUAGE:-}" ]; then arguments+=(-AppleLanguages "($APP_LANGUAGE)"); fi
-    rm -f "$WORK/ctl/$account/cmd" "$WORK/ctl/$account/out"
+    rm -f "$WORK/ctl/$account/cmd" "$WORK/ctl/$account/cmd.running" "$WORK/ctl/$account/out"
     open -g -n --env "DYLD_INSERT_LIBRARIES=$DRIVER" --env "DRIVER_DIR=$WORK/ctl/$account" \
       --env "CFFIXED_USER_HOME=$WORK/homes/$account" --env "DRIVER_DEFAULTS_SUFFIX=.driver-$account-$CHECKOUT" \
       "${test_account[@]+"${test_account[@]}"}" "$(app "$account")" --args "${arguments[@]+"${arguments[@]}"}"
@@ -203,7 +213,8 @@ case "${1:-}" in
   quit)
     check_account "${2:-}"
     process=$(pid_of "$2")
-    if [ -n "$process" ]; then kill "$process"; echo "quit $process"; else echo "not running"; fi
+    # Gone before this returns, so a launch or a prepare right after doesn't find it still dying.
+    if [ -n "$process" ]; then stop "$2"; echo "quit $process"; else echo "not running"; fi
     ;;
   reset)
     check_account "${2:-}"
@@ -230,7 +241,7 @@ case "${1:-}" in
     ;;
   shot)
     check_account "${2:-}"; account=$2; name=${3:?name}; window=${4:-0}
-    mkdir -p "$WORK/shots/$account"
+    mkdir -p "$(dirname "$WORK/shots/$account/$name.png")"
     run_driver "$account" shot "$window" "$WORK/shots/$account/$name.png"
     ;;
   *)

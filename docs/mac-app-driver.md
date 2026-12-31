@@ -55,8 +55,8 @@ Run `prepare` again after every build, with the copies quit. `mac.sh` alone prin
 | --- | --- |
 | Where | `iosApp/build/mac-app-driver/`, which git ignores: `apps/<account>/BiblePlanner.app`, `homes/<account>` (the copy's home folder: database, downloads), `ctl/<account>` (the command file), `shots/<account>`, the built `driver.dylib` |
 | Accounts | `free` and `pro` start signed in to the [test accounts](getting-started.md#test-accounts), which takes a build made with the `DEV_SIGN_IN_SECRET` of `local.properties`; `out` starts signed out |
-| Preferences | An app with no sandbox writes its preferences to the real `~/Library/Preferences` whatever its home folder is, and the account's session is kept there. So the driver gives every preferences file the copy opens a name of its own, ending in `.driver-<account>-<checkout>`: the copies never share a sign-in, and a worktree's copies never share one with another checkout's |
-| The user's app | The installed app is sandboxed and keeps everything in its container: nothing of it is read or written |
+| Preferences | An app with no sandbox writes its preferences to the real `~/Library/Preferences` whatever its home folder is, and the account's session is kept there. So the driver gives every preferences file the copy opens a name of its own, ending in `.driver-<account>-<checkout>`: the copies never share a sign-in, a language or a setting, and a worktree's copies never share one with another checkout's. The window's size and place, StoreKit's and Firebase's bookkeeping are in the copy's file too. Only what a framework would read or write below `NSUserDefaults` can't be renamed, and would land in `com.quare.bibleplanner.BiblePlanner.plist`, the file of every Debug build launched without the sandbox: a run of a copy was seen to leave that file untouched, and `clean` leaves it alone |
+| The user's app | The installed app is sandboxed and keeps its data, preferences and account in its container, which the copies never read or write. One thing is shared: the copies keep the app's keychain group, since App Check needs it, so Firebase's installation id and App Check token in the keychain are the same for the three copies and the installed app, and a copy can renew them. Nothing of the account is in the keychain |
 | Signing | The copies are signed again with no sandbox and no hardened runtime, which is what lets the app load the driver. The certificate and the team are read from the build's own signature, so nothing of the kind is written in the script. They keep the build's keychain group, which App Check needs (the episodes). A build signed ad hoc gives ad hoc copies: they run, but the episodes don't open |
 | `reset <account>` | Quits the copy and deletes its home folder and its preferences: the next launch is a first launch |
 | `clean` | Quits the three copies and deletes them, `iosApp/build/mac-app-driver` and their preferences. The preferences are the one thing outside the checkout, so `finish-task` runs it before it removes a worktree |
@@ -84,20 +84,20 @@ the window's top left, as in `tree`.
 | `hover <win> <x> <y>` | Moves the mouse there |
 | `drag <win> <x1> <y1> <x2> <y2>` | Presses, drags and releases |
 | `scroll <win> <x> <y> <dx> <dy>` | Scrolls what is under the point; a negative `dy` shows what is below |
-| `key <win> <name\|char> [cmd shift alt ctrl]` | A key: `return`, `tab`, `space`, `delete`, `escape`, the arrows, `pageup`, `pagedown`, `home`, `end`, or a character |
+| `key <win> <name\|char> [cmd shift alt ctrl]` | A key: `return`, `tab`, `space`, `delete`, `escape`, the arrows, `pageup`, `pagedown`, `home`, `end`, or one of `a`-`z`, `0`-`9`, `=` `-` `[` `]` `,` `.` `/`. Any other name is refused |
 | `postkey <win> <name\|char> [cmd shift alt ctrl]` | The same key, through the event queue (see below) |
 | `type <win> <text>` | Inserts the text into the field that has the focus: click the field first |
 | `responder <win>` | What has the keyboard focus |
 | `escape <win>` | Cancels the sheet or the field, as Escape does |
-| `resize <win> <w> <h>`, `minsize <win>` | Resizes the window, keeping its top left; the smallest size it takes |
+| `resize <win> <w> <h>`, `minsize <win>` | Resizes the window, keeping its top left, and never under its smallest size; that smallest size |
 | `togglesidebar` | Shows or hides the sidebar |
 | `appearance light\|dark\|system` | The app's appearance, whatever the Mac's is |
 | `menu`, `domenu <Title > Item>` | The menu bar with its shortcuts, and choosing one of its items |
-| `closewindow <win>` | Closes the window, as its red button does |
+| `closewindow <win>` | Closes the window, as its red button does. The app quits with its main window, so after that `launch` again |
 | `open <url>` | Hands the app a link, as a click on one outside it does |
 | `audio` | Each player's rate, position and length |
 | `defaults` | The keys of the copy's own preferences |
-| `reopen`, `terminate` | A click on the Dock icon; Quit |
+| `reopen`, `terminate` | The event a click on the Dock icon sends; Quit |
 | `shot <win> <path>` | What `mac.sh shot` runs |
 
 How to work with it:

@@ -5,8 +5,9 @@
 #import <objc/message.h>
 
 // Test driver for the debug Mac app, loaded with DYLD_INSERT_LIBRARIES by scripts/mac-app-driver/mac.sh
-// (docs/mac-app-driver.md). It polls $DRIVER_DIR/cmd (one command per line), runs it on the main thread inside the
-// app, writes what it has to say to $DRIVER_DIR/out and then deletes cmd, which is how the caller knows it is done.
+// (docs/mac-app-driver.md). It polls $DRIVER_DIR/cmd (one command per line), renames it to cmd.running, runs it on
+// the main thread inside the app, writes what it has to say to $DRIVER_DIR/out and then deletes cmd.running: with
+// neither file left, the caller knows it is done.
 // It never takes the user's mouse, keyboard or focus.
 
 static NSString *directory;
@@ -57,17 +58,24 @@ static void swap(Class class, SEL selector, IMP replacement, IMP *original) {
 // Each copy keeps its own preferences. An app with no sandbox writes them to the real home's
 // ~/Library/Preferences/<bundle id>.plist whatever CFFIXED_USER_HOME says, so every copy would share one sign-in
 // (the account's session is kept there) and one RevenueCat identity. Every defaults database the app opens gets
-// the copy's suffix instead, and the user's own files are never read or written.
+// the copy's suffix instead, the one opened with no name included (AppKit keeps the window's frame there, and
+// StoreKit its bookkeeping). Only what a framework would keep through CFPreferences, below NSUserDefaults, can't
+// be given one.
 static NSString *defaultsSuffix;
 static NSUserDefaults *copyDefaults;
 static id copyStandardDefaults(id self, SEL _cmd) { return copyDefaults; }
+static NSString *copyDomain;
 static id (*originalInitWithSuiteName)(id, SEL, NSString *);
 static id suffixedInitWithSuiteName(id self, SEL _cmd, NSString *suiteName) {
-    if (suiteName.length && ![suiteName hasSuffix:defaultsSuffix] && ![suiteName isEqualToString:NSGlobalDomain]) {
+    // No suite is the app's own domain, as `standardUserDefaults` is.
+    if (!suiteName.length) {
+        suiteName = copyDomain;
+    } else if (![suiteName hasSuffix:defaultsSuffix] && ![suiteName isEqualToString:NSGlobalDomain]) {
         suiteName = [suiteName stringByAppendingString:defaultsSuffix];
     }
     return originalInitWithSuiteName(self, _cmd, suiteName);
 }
+static id copyInit(id self, SEL _cmd) { return originalInitWithSuiteName(self, @selector(initWithSuiteName:), copyDomain); }
 
 static void isolateDefaults(void) {
     const char *suffix = getenv("DRIVER_DEFAULTS_SUFFIX");
@@ -76,7 +84,9 @@ static void isolateDefaults(void) {
     Method initializer = class_getInstanceMethod([NSUserDefaults class], @selector(initWithSuiteName:));
     originalInitWithSuiteName = (id (*)(id, SEL, NSString *))method_setImplementation(initializer, (IMP)suffixedInitWithSuiteName);
     NSString *bundleIdentifier = NSBundle.mainBundle.bundleIdentifier ?: @"com.quare.bibleplanner.BiblePlanner";
-    copyDefaults = originalInitWithSuiteName([NSUserDefaults alloc], @selector(initWithSuiteName:), [bundleIdentifier stringByAppendingString:defaultsSuffix]);
+    copyDomain = [bundleIdentifier stringByAppendingString:defaultsSuffix];
+    copyDefaults = originalInitWithSuiteName([NSUserDefaults alloc], @selector(initWithSuiteName:), copyDomain);
+    method_setImplementation(class_getInstanceMethod([NSUserDefaults class], @selector(init)), (IMP)copyInit);
     const char *account = getenv("DRIVER_TEST_ACCOUNT");
     if (account) [copyDefaults registerDefaults:@{@"TestAccount": [NSString stringWithUTF8String:account]}];
     method_setImplementation(class_getClassMethod([NSUserDefaults class], @selector(standardUserDefaults)), (IMP)copyStandardDefaults);
@@ -87,6 +97,7 @@ static NSWindow *windowFor(NSString *text) {
     if (number > 0) {
         NSWindow *window = [NSApp windowWithWindowNumber:number];
         if (window) return window;
+        say(@"no window %ld (see wins): using the front one", (long)number);
     }
     // 0 or anything else: the frontmost sheet of the main window, or the main window itself.
     NSWindow *window = nil;
@@ -123,11 +134,11 @@ static void sendMouse(NSWindow *window, NSEventType type, NSPoint point, NSInteg
     if (isDown) downDepth--;
 }
 
-// In the tracking mode too: the driver has to go on answering while a menu is open or a control tracks the mouse.
+// In the common modes, which on the main run loop include the tracking and the modal ones: the driver has to go on
+// answering while a menu is open, a control tracks the mouse or an alert is up.
 static void after(double milliseconds, dispatch_block_t block) {
     NSTimer *timer = [NSTimer timerWithTimeInterval:milliseconds / 1000.0 repeats:NO block:^(NSTimer *t) { block(); }];
     [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
-    [NSRunLoop.mainRunLoop addTimer:timer forMode:NSEventTrackingRunLoopMode];
 }
 
 static void click(NSWindow *window, double x, double y, NSInteger clicks, BOOL right) {
@@ -179,6 +190,9 @@ static void scroll(NSWindow *window, double x, double y, int deltaX, int deltaY)
     }
 }
 
+// What keyCodeFor answers for a name it doesn't know: no key has this code, where 0 is the A key.
+static const unsigned short unknownKey = 0xFFFF;
+
 static unsigned short keyCodeFor(NSString *name, NSString **characters) {
     NSDictionary<NSString *, NSArray *> *named = @{
         @"return": @[@36, @"\r"], @"enter": @[@36, @"\r"], @"tab": @[@48, @"\t"], @"space": @[@49, @" "],
@@ -196,7 +210,15 @@ static unsigned short keyCodeFor(NSString *name, NSString **characters) {
         @"u": @32, @"[": @33, @"i": @34, @"p": @35, @"l": @37, @"j": @38, @"k": @40, @",": @43, @"/": @44, @"n": @45,
         @"m": @46, @".": @47,
     };
-    return letters[name.lowercaseString].unsignedShortValue;
+    NSNumber *code = letters[name.lowercaseString];
+    return code ? code.unsignedShortValue : unknownKey;
+}
+
+static BOOL knownKey(NSString *name) {
+    NSString *characters = nil;
+    if (keyCodeFor(name, &characters) != unknownKey) return YES;
+    say(@"unknown key \"%@\": return, tab, space, delete, escape, an arrow, pageup, pagedown, home, end, or one of a-z 0-9 = - [ ] , . /", name);
+    return NO;
 }
 
 static NSEventModifierFlags modifierFlags(NSString *names) {
@@ -217,6 +239,7 @@ static NSEvent *keyEvent(NSWindow *window, NSEventType type, NSString *name, NSE
 }
 
 static void key(NSWindow *window, NSString *name, NSString *modifierNames) {
+    if (!knownKey(name)) return;
     NSEventModifierFlags flags = modifierFlags(modifierNames);
     [window makeKeyWindow];
     NSEvent *down = keyEvent(window, NSEventTypeKeyDown, name, flags);
@@ -230,19 +253,24 @@ static void key(NSWindow *window, NSString *name, NSString *modifierNames) {
 // Through the event queue, so NSApp.currentEvent is the key while the app handles it (a view that reads it, as the
 // multi-line fields' Return does, sees nothing with `key`).
 static void postKey(NSWindow *window, NSString *name, NSString *modifierNames) {
+    if (!knownKey(name)) return;
     NSEventModifierFlags flags = modifierFlags(modifierNames);
     // The app hands a key from the queue to its key window, whatever window the event names.
     [window makeKeyWindow];
     [window becomeKeyWindow];
     [NSApp postEvent:keyEvent(window, NSEventTypeKeyDown, name, flags) atStart:NO];
     [NSApp postEvent:keyEvent(window, NSEventTypeKeyUp, name, flags) atStart:NO];
+    say(@"posted to window %ld", (long)window.windowNumber);
 }
 
 static NSString *text(id value) {
     if (!value) return @"";
     NSString *string = [value isKindOfClass:[NSString class]] ? value : [value description];
     string = [string stringByReplacingOccurrencesOfString:@"\n" withString:@"⏎"];
-    return string.length > 160 ? [[string substringToIndex:160] stringByAppendingString:@"…"] : string;
+    if (string.length <= 160) return string;
+    // At a whole character: half of an emoji can't be written as UTF-8, and the answer's file would be lost.
+    NSRange whole = [string rangeOfComposedCharacterSequencesForRange:NSMakeRange(0, 160)];
+    return [[string substringWithRange:whole] stringByAppendingString:@"…"];
 }
 
 static id attribute(id element, SEL selector) {
@@ -329,13 +357,17 @@ static void tree(NSWindow *window, NSString *filter) {
     say(@"window %ld %.0fx%.0f \"%@\" (frames are x,y from the window's top left, in points)", (long)window.windowNumber,
         window.frame.size.width, window.frame.size.height, window.title ?: @"");
     dumpElement(window, 0, window, filter);
+    visited = nil;
     say(@"%lu elements", (unsigned long)lastElements.count);
 }
 
 static id elementNumbered(NSString *argument) {
     NSString *digits = [argument hasPrefix:@"#"] ? [argument substringFromIndex:1] : argument;
+    // integerValue reads anything that isn't a number as 0, which is an element.
+    BOOL isNumber = digits.length && [digits rangeOfCharacterFromSet:NSCharacterSet.decimalDigitCharacterSet.invertedSet].location == NSNotFound;
+    if (!isNumber) { say(@"\"%@\" is no element: give the #n of a tree line", argument); return nil; }
     NSInteger index = digits.integerValue;
-    if (index < 0 || index >= (NSInteger)lastElements.count) { say(@"no element %@: run tree first", argument); return nil; }
+    if (index >= (NSInteger)lastElements.count) { say(@"no element %@: run tree first", argument); return nil; }
     return lastElements[index];
 }
 
@@ -390,8 +422,28 @@ static void shot(NSWindow *window, NSString *path) {
     NSBitmapImageRep *bitmap = [[NSBitmapImageRep alloc] initWithCGImage:image];
     CGImageRelease(image);
     NSData *png = [bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
-    [png writeToFile:path atomically:YES];
+    if (![png writeToFile:path atomically:YES]) { say(@"could not write %@", path); return; }
     say(@"%@ %ldx%ld", path, (long)bitmap.pixelsWide, (long)bitmap.pixelsHigh);
+}
+
+// Sends the action to the first object of the window that takes it: its responder chain from what has the focus,
+// the window and its delegate, its view controllers, then the app. An action with no target would go to the window
+// AppKit holds for key, which is not this one when the copy has several, and is none when it never came to the front.
+static BOOL perform(SEL action, NSWindow *window) {
+    NSMutableArray *candidates = [NSMutableArray array];
+    for (NSResponder *responder = window.firstResponder; responder; responder = responder.nextResponder) [candidates addObject:responder];
+    [candidates addObject:window];
+    if (window.delegate) [candidates addObject:window.delegate];
+    NSMutableArray<NSViewController *> *controllers = [NSMutableArray array];
+    if (window.contentViewController) [controllers addObject:window.contentViewController];
+    for (NSUInteger index = 0; index < controllers.count; index++) [controllers addObjectsFromArray:controllers[index].childViewControllers];
+    [candidates addObjectsFromArray:controllers];
+    [candidates addObject:NSApp];
+    if (NSApp.delegate) [candidates addObject:NSApp.delegate];
+    for (id candidate in candidates) {
+        if ([candidate respondsToSelector:action]) return [NSApp sendAction:action to:candidate from:nil];
+    }
+    return NO;
 }
 
 static NSString *rest(NSArray<NSString *> *parts, NSUInteger from) {
@@ -422,17 +474,19 @@ static void run(NSString *line) {
         else say(@"it has no press: click its frame instead");
     } else if ([name isEqualToString:@"showmenu"]) {
         id element = elementNumbered(part(1));
-        after(5, ^{ if ([element respondsToSelector:@selector(accessibilityPerformShowMenu)]) [element accessibilityPerformShowMenu]; });
+        if (!element) return;
+        if (![element respondsToSelector:@selector(accessibilityPerformShowMenu)]) { say(@"it has no menu"); return; }
+        after(5, ^{ [element accessibilityPerformShowMenu]; });
         say(@"asked");
     } else if ([name isEqualToString:@"reopen"]) {
-        // What a click on the Dock icon does: the delegate is asked, then the app gets the reopen Apple event.
-        BOOL handled = [NSApp.delegate respondsToSelector:@selector(applicationShouldHandleReopen:hasVisibleWindows:)]
-            ? [NSApp.delegate applicationShouldHandleReopen:NSApp hasVisibleWindows:NO] : NO;
-        say(@"reopen %d", handled);
+        // What a click on the Dock icon sends: AppKit asks the delegate itself, with the windows as they are.
         NSAppleEventDescriptor *process = [NSAppleEventDescriptor currentProcessDescriptor];
         NSAppleEventDescriptor *event = [NSAppleEventDescriptor appleEventWithEventClass:'aevt' eventID:'rapp'
                                                                         targetDescriptor:process returnID:-1 transactionID:0];
-        [event sendEventWithOptions:NSAppleEventSendNoReply timeout:1 error:nil];
+        NSError *error = nil;
+        [event sendEventWithOptions:NSAppleEventSendNoReply timeout:1 error:&error];
+        if (error) say(@"reopen not sent: %@", error.localizedDescription);
+        else say(@"reopen sent");
     } else if ([name isEqualToString:@"terminate"]) {
         after(200, ^{ [NSApp terminate:nil]; });
         say(@"terminating");
@@ -448,10 +502,14 @@ static void run(NSString *line) {
         [menu cancelTrackingWithoutAnimation];
     } else if ([name isEqualToString:@"focus"]) {
         id element = elementNumbered(part(1));
+        if (!element) return;
         if ([element respondsToSelector:@selector(setAccessibilityFocused:)]) { [element setAccessibilityFocused:YES]; say(@"focused"); }
+        else say(@"it takes no focus");
     } else if ([name isEqualToString:@"setvalue"]) {
         id element = elementNumbered(part(1));
+        if (!element) return;
         if ([element respondsToSelector:@selector(setAccessibilityValue:)]) { [element setAccessibilityValue:rest(parts, 2)]; say(@"set"); }
+        else say(@"it takes no value");
     } else if ([name isEqualToString:@"click"] || [name isEqualToString:@"doubleclick"] || [name isEqualToString:@"rightclick"]) {
         NSWindow *window = windowFor(part(1));
         click(window, part(2).doubleValue, part(3).doubleValue, [name isEqualToString:@"doubleclick"] ? 2 : 1, [name isEqualToString:@"rightclick"]);
@@ -466,9 +524,7 @@ static void run(NSString *line) {
     } else if ([name isEqualToString:@"key"]) {
         key(windowFor(part(1)), part(2), rest(parts, 3));
     } else if ([name isEqualToString:@"postkey"]) {
-        NSWindow *window = windowFor(part(1));
-        postKey(window, part(2), rest(parts, 3));
-        say(@"posted to window %ld", (long)window.windowNumber);
+        postKey(windowFor(part(1)), part(2), rest(parts, 3));
     } else if ([name isEqualToString:@"type"]) {
         NSWindow *window = windowFor(part(1));
         id responder = window.firstResponder;
@@ -485,7 +541,10 @@ static void run(NSString *line) {
         NSWindow *window = windowFor(part(1));
         NSRect frame = window.frame;
         double top = NSMaxY(frame);
-        frame.size = NSMakeSize(part(2).doubleValue, part(3).doubleValue);
+        // setFrame takes any size: a person's drag stops at the smallest one, and a layout under it is no bug.
+        NSSize smallest = [window frameRectForContentRect:(NSRect){NSZeroPoint, window.contentMinSize}].size;
+        smallest = NSMakeSize(MAX(smallest.width, window.minSize.width), MAX(smallest.height, window.minSize.height));
+        frame.size = NSMakeSize(MAX(part(2).doubleValue, smallest.width), MAX(part(3).doubleValue, smallest.height));
         frame.origin.y = top - frame.size.height;
         [window setFrame:frame display:YES animate:NO];
         say(@"now %.0fx%.0f (min %.0fx%.0f)", window.frame.size.width, window.frame.size.height, window.minSize.width, window.minSize.height);
@@ -493,16 +552,21 @@ static void run(NSString *line) {
         NSWindow *window = windowFor(part(1));
         say(@"min %.0fx%.0f content min %.0fx%.0f", window.minSize.width, window.minSize.height, window.contentMinSize.width, window.contentMinSize.height);
     } else if ([name isEqualToString:@"togglesidebar"]) {
-        [NSApp sendAction:@selector(toggleSidebar:) to:nil from:nil];
+        // The sidebar is the main window's, whatever sheet is over it.
+        NSWindow *window = windowFor(@"0");
+        while (window.sheetParent) window = window.sheetParent;
+        if (!perform(@selector(toggleSidebar:), window)) say(@"nothing in window %ld takes toggleSidebar", (long)window.windowNumber);
     } else if ([name isEqualToString:@"appearance"]) {
         NSApp.appearance = [part(1) isEqualToString:@"system"] ? nil
             : [NSAppearance appearanceNamed:[part(1) isEqualToString:@"dark"] ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
         say(@"appearance %@", NSApp.effectiveAppearance.name);
     } else if ([name isEqualToString:@"escape"]) {
         NSWindow *window = windowFor(part(1));
-        id target = window.contentViewController ?: window.firstResponder;
-        if ([target respondsToSelector:@selector(cancelOperation:)]) [target cancelOperation:nil];
-        else [NSApp sendAction:@selector(cancelOperation:) to:nil from:nil];
+        // A sheet's own view controller first: it is what closes a sheet, where a field in it would only take the
+        // Escape for itself.
+        id controller = window.contentViewController;
+        if ([controller respondsToSelector:@selector(cancelOperation:)]) [controller cancelOperation:nil];
+        else if (!perform(@selector(cancelOperation:), window)) say(@"nothing in window %ld takes Escape", (long)window.windowNumber);
     } else if ([name isEqualToString:@"menu"]) {
         [NSApp.mainMenu update];
         dumpMenu(NSApp.mainMenu, 0);
@@ -528,7 +592,7 @@ static void run(NSString *line) {
     } else if ([name isEqualToString:@"defaults"]) {
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
         say(@"standard is the copy's own: %d", defaults == copyDefaults);
-        for (NSString *key in [[defaults persistentDomainForName:[NSBundle.mainBundle.bundleIdentifier stringByAppendingString:defaultsSuffix ?: @""]] allKeys]) say(@"  %@", key);
+        for (NSString *key in [[defaults persistentDomainForName:copyDomain ?: NSBundle.mainBundle.bundleIdentifier] allKeys]) say(@"  %@", key);
     } else if ([name isEqualToString:@"audio"]) {
         for (AVPlayer *player in players) {
             say(@"player rate %.2f muted %d volume %.2f at %.0f s of %.0f s", player.rate, player.isMuted, player.volume,
@@ -545,9 +609,13 @@ static void run(NSString *line) {
 }
 
 static void poll(void) {
-    NSString *commandPath = [directory stringByAppendingPathComponent:@"cmd"];
+    // The command is taken (renamed) before it runs, so one written while it runs is a new file, read on the next
+    // turn: deleting `cmd` afterwards would delete that one unread, and hand its caller this command's answer.
+    NSString *commandPath = [directory stringByAppendingPathComponent:@"cmd.running"];
+    NSFileManager *files = NSFileManager.defaultManager;
+    [files moveItemAtPath:[directory stringByAppendingPathComponent:@"cmd"] toPath:commandPath error:nil];
     NSString *commands = [NSString stringWithContentsOfFile:commandPath encoding:NSUTF8StringEncoding error:nil];
-    if (commands.length > 0) {
+    if (commands) {
         output = [NSMutableString string];
         for (NSString *line in [commands componentsSeparatedByString:@"\n"]) {
             NSString *trimmed = [line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
@@ -555,7 +623,7 @@ static void poll(void) {
             @try { run(trimmed); } @catch (NSException *exception) { say(@"exception: %@", exception); }
         }
         [output writeToFile:[directory stringByAppendingPathComponent:@"out"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
-        [[NSFileManager defaultManager] removeItemAtPath:commandPath error:nil];
+        [files removeItemAtPath:commandPath error:nil];
     }
     after(100, ^{ poll(); });
 }
@@ -564,6 +632,8 @@ __attribute__((constructor)) static void start(void) {
     const char *path = getenv("DRIVER_DIR");
     if (!path) return;
     directory = [NSString stringWithUTF8String:path];
+    // A command an earlier run of the copy died in the middle of is not run again.
+    [NSFileManager.defaultManager removeItemAtPath:[directory stringByAppendingPathComponent:@"cmd.running"] error:nil];
     isolateDefaults();
     // The copy opens behind the other apps and is never brought to the front. A window that isn't key or main, in
     // an app that isn't active, drops the clicks and keys it is sent, and its controls draw and behave as inactive.
