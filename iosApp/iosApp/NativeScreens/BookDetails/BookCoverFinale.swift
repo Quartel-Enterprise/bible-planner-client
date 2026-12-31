@@ -18,9 +18,9 @@ struct BookCoverFinaleStart: Equatable {
 }
 
 extension BookCoverPicture {
-    /// Only a finale already seen, and only where it moves: a tap would otherwise do nothing.
+    /// Only a finale already seen.
     func canReplay(isFinalePlaying: Bool) -> Bool {
-        isAnimated && state.isFinaleVisible && !isFinalePlaying
+        state.isFinaleVisible && !isFinalePlaying
     }
 }
 
@@ -30,24 +30,34 @@ extension View {
     func startsFinale(
         _ start: Binding<BookCoverFinaleStart>,
         isPlaying: Bool,
+        hasCover: Bool,
         share: Double?,
         isCoverOpen: Bool,
         scrollToTop: @escaping () -> Void
     ) -> some View {
         modifier(
-            StartsFinale(start: start, isPlaying: isPlaying, share: share, isCoverOpen: isCoverOpen, scrollToTop: scrollToTop)
+            StartsFinale(
+                start: start,
+                isPlaying: isPlaying,
+                hasCover: hasCover,
+                share: share,
+                isCoverOpen: isCoverOpen,
+                scrollToTop: scrollToTop
+            )
         )
     }
 
-    /// Makes the cover's place a button that plays the finale again. Without `replay` nothing says there is one.
-    func replaysFinale(_ replay: (() -> Void)?, label: String) -> some View {
-        modifier(ReplaysFinale(replay: replay, label: label))
+    /// Makes the cover's place a button that plays the finale again. Without `replay`, or where the cover doesn't move and
+    /// a tap would do nothing, nothing says there is one.
+    func replaysFinale(_ replay: (() -> Void)?, isAnimated: Bool, label: String) -> some View {
+        modifier(ReplaysFinale(replay: replay, isAnimated: isAnimated, label: label))
     }
 }
 
 private struct StartsFinale: ViewModifier {
     @Binding var start: BookCoverFinaleStart
     let isPlaying: Bool
+    let hasCover: Bool
     let share: Double?
     let isCoverOpen: Bool
     let scrollToTop: () -> Void
@@ -61,11 +71,11 @@ private struct StartsFinale: ViewModifier {
                 if let share { start.shareBefore = share }
             }
             .onChange(of: isPlaying, initial: true) { _, isPlaying in
-                guard isPlaying else {
-                    start.isStarted = false
-                    return
-                }
-                guard !isCoverOpen else { return }
+                if !isPlaying { start.isStarted = false }
+            }
+            // Its files may come after the finale was asked for, and the row to go back to comes with them.
+            .onChange(of: isPlaying && hasCover, initial: true) { _, isWaiting in
+                guard isWaiting, !isCoverOpen else { return }
                 withAnimation(reduceMotion ? nil : .default) { scrollToTop() }
             }
             .onChange(of: isPlaying && isCoverOpen, initial: true) { _, canStart in
@@ -76,12 +86,14 @@ private struct StartsFinale: ViewModifier {
 
 private struct ReplaysFinale: ViewModifier {
     let replay: (() -> Void)?
+    /// The app's own switch; the system's Reduce Motion is followed here, as `CoverView` does.
+    let isAnimated: Bool
     let label: String
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isEnabled: Bool {
-        replay != nil && !reduceMotion
+        replay != nil && isAnimated && !reduceMotion
     }
 
     func body(content: Content) -> some View {

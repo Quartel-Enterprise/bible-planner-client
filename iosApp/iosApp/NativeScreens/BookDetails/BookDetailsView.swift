@@ -45,9 +45,9 @@ struct BookDetailsView: View {
         let success = model.state as? BookDetailsUiStateSuccess
         let picture = success.flatMap(coverPicture)
         let hasCover = picture.map { hasArt == true && !CoverAvailability.shared.isMissing($0.key) } ?? false
-        // A finale takes the page back to its first row, which can stop a list's margin short of the top.
-        let isBackForFinale = success?.isFinalePlaying == true && coverScroll.isNearTop
-        let isCoverShown = hasCover && (showsCover || coverScroll.isAtTop || isBackForFinale)
+        // A finale takes the page back to its top anyway, so its cover comes in wherever the page is.
+        let isFinalePlaying = success?.isFinalePlaying == true
+        let isCoverShown = hasCover && (showsCover || coverScroll.isAtTop || isFinalePlaying)
         let shownPicture = isCoverShown ? picture : nil
         // An iPhone on its side has no height for a cover over its bar: it is a row of the page there. A Mac window's
         // toolbar never has it under.
@@ -393,6 +393,7 @@ private struct BookDetailsList: View {
             .startsFinale(
                 $finaleStart,
                 isPlaying: state.isFinalePlaying,
+                hasCover: picture != nil,
                 share: (state.cover?.readShare).map(Double.init),
                 // The scroll is read only during a finale, so a fold doesn't draw the whole page again.
                 isCoverOpen: state.isFinalePlaying && picture != nil && coverScroll.isNearTop && !coverScroll.isFolded,
@@ -482,7 +483,7 @@ private struct BookDetailsList: View {
                 Color.clear
                     .aspectRatio(BookCoverGeometry.cardRatio, contentMode: .fit)
                     .frame(maxWidth: BookCoverGeometry.cardMaxWidth)
-                    .replaysFinale(replay, label: strings.text("replay_finale"))
+                    .replaysFinale(replay, isAnimated: state.areCoverAnimationsEnabled, label: strings.text("replay_finale"))
                     .measuresRowOffset($rowOffset, page: page, scroll: coverScroll)
                     .tellsWhenGone(coverScroll)
                     .onGeometryChange(for: BookCoverCardPlace.self) { [page] proxy in
@@ -508,7 +509,7 @@ private struct BookDetailsList: View {
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear
                     .frame(height: max((geometry?.range ?? 0) - rowOffset, 0))
-                    .replaysFinale(replay, label: strings.text("replay_finale"))
+                    .replaysFinale(replay, isAnimated: state.areCoverAnimationsEnabled, label: strings.text("replay_finale"))
                     .measuresRowOffset($rowOffset, page: page, scroll: coverScroll)
                     .tellsWhenGone(coverScroll)
                 VStack(alignment: .leading, spacing: 4) {
@@ -558,7 +559,7 @@ private struct BookDetailsList: View {
         Section {
             VStack(alignment: .leading, spacing: 10) {
                 picture.card()
-                    .replaysFinale(replay, label: strings.text("replay_finale"))
+                    .replaysFinale(replay, isAnimated: state.areCoverAnimationsEnabled, label: strings.text("replay_finale"))
                 coverPassages
             }
             .padding(.bottom, Self.roundedRowRoom)

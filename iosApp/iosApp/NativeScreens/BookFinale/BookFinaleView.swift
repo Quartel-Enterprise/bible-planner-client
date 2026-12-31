@@ -126,6 +126,7 @@ private struct BookFinaleContent: View {
                     picture.canReplay(isFinalePlaying: state.isFinalePlaying)
                         ? { onEvent(BookFinaleUiEventOnCoverClick.shared) }
                         : nil,
+                    isAnimated: picture.isAnimated,
                     label: coverStrings.text("replay_finale")
                 )
         } else {
