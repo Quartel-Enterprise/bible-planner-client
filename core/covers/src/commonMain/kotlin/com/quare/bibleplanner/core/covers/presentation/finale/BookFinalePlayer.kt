@@ -94,7 +94,7 @@ class BookFinalePlayer internal constructor(
         finish(isEarly = true)
     }
 
-    // Why: the files are there and still can't be drawn (their player didn't download), and leaving then is not seeing it.
+    // Why: the files are there and can't be drawn (their player didn't download), and leaving then is not seeing it.
     fun onCoverFail() {
         if (step.value != BookFinaleStep.PLAYING) return
         isReplay = false
