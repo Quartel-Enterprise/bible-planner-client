@@ -101,8 +101,17 @@ internal sealed partial class CoverChecks(string folder)
         cover.IsFinalePlaying = false;
         await Task.Delay(500);
         cover.IsFinalePlaying = true;
-        await ExpectAsync("Asked again, it plays from its start", IsBeforeFinale);
+        // The finale's block is there from its first picture, and the form only gets to its place near the last one.
+        await ExpectAsync("Asked again, it plays from its start", picture => HasFinale(picture) && !IsAfterFinale(picture));
         await ExpectAsync("And ends again", picture => ends == 2 && IsAfterFinale(picture));
+        cover.IsFinalePlaying = false;
+        await Task.Delay(100);
+        cover.IsFinalePlaying = true;
+        await Task.Delay(1000);
+        cover.IsFinalePlaying = false;
+        // Longer than what is left of it, after which it would stand still.
+        await Task.Delay(5000);
+        await ExpectMovingAsync("Cut short while it plays again, it goes on as finished");
 
         (cover.IsFinalePlaying, cover.IsFinaleVisible, cover.ReadShare) = (false, false, 0.5);
         await ExpectAsync("Unmarking a chapter hides what the finale brought", picture =>

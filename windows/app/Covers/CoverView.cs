@@ -292,8 +292,9 @@ public sealed partial class CoverView : Panel
             await _rise;
             if (version != _version) return;
             _grey.Unload();
-            // All colored now, so ending the finale early doesn't read the grey copy again only to let it go.
-            _drawn = before with { ColoredShare = 1 };
+            // All colored now, so ending the finale early doesn't read the grey copy again only to let it go. And in the finale, or
+            // one played again and ended early would pass for finished already, and go on from there.
+            _drawn = new CoverPicture(CoverSegment.Finale, IsMoving: true, ColoredShare: 1);
             var loop = CoverSegment.Loop(Kind);
             if (before.Segment == loop)
             {
