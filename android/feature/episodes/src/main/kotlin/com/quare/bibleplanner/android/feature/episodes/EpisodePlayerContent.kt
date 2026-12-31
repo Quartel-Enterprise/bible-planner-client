@@ -22,6 +22,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
+import com.quare.bibleplanner.android.designsystem.statusbar.LightStatusBarIconsEffect
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState

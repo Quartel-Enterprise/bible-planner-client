@@ -59,6 +59,7 @@ fun Modifier.sharedBoundsOf(
 fun Modifier.sharedElementWithRelayoutOf(
     transitionScopes: TransitionScopes?,
     key: Any,
+    zIndexInOverlay: Float = 0f,
 ): Modifier = if (transitionScopes == null) {
     this
 } else {
@@ -66,5 +67,6 @@ fun Modifier.sharedElementWithRelayoutOf(
         sharedTransitionScope = transitionScopes.sharedTransitionScope,
         animatedVisibilityScope = transitionScopes.animatedVisibilityScope,
         key = key,
+        zIndexInOverlay = zIndexInOverlay,
     )
 }

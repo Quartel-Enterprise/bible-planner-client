@@ -162,6 +162,10 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
 - Android draws a cover with `CoverImage` (`android/designsystem`), in any of the three shapes: it takes the files from
   `rememberCoverCompositions`, the share read and the `CoverSegment` to play, and does the coloring, the finale's order and
   the stills. `CoverCompositionStore` keeps the last covers parsed, so a list come back to doesn't blink.
+- At the top of Android's page of a book (`android/feature/book_details`), `BookCoverGeometry` has the measures,
+  `BookCoverScrollState` the scroll and the fold, and `BookDetailsCoverHeader` draws both over the list. The upright cover
+  of the list grows into it through `sharedCoverBoundsOf`. While `rememberBookPageCover` is null the page keeps its own bar
+  and its progress card.
 - The app's start (`RefreshCovers`) brings the index and the 66 upright covers, and looks for a new version once a day.
   The series' covers and a book's wide one come when something first observes them. Offline, or without an App Check
   token, there are no covers and no error: the next one observed tries again, a minute later at the soonest.

@@ -9,4 +9,6 @@ dependencies {
     implementation(projects.core.books)
     implementation(projects.core.episodes)
     implementation(libs.compose.shimmer)
+
+    testImplementation(libs.kotlin.test.junit)
 }

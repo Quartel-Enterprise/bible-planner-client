@@ -11,14 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,10 +35,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.dialog.AppAlertDialog
+import com.quare.bibleplanner.android.designsystem.fold.WindowFold
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
 import com.quare.bibleplanner.android.designsystem.transition.SharedTransitionModifierFactory
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.android.designsystem.transition.sharedElementOf
+import com.quare.bibleplanner.android.feature.bookdetails.cover.BookPageCover
+import com.quare.bibleplanner.android.feature.bookdetails.cover.rememberBookPageCover
 import com.quare.bibleplanner.core.books.presentation.model.readGroupTitle
 import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
@@ -70,18 +72,32 @@ internal fun BookDetailsContent(
     } else {
         MaterialTheme.colorScheme.background
     }
+    val listState = rememberLazyListState()
+    /*
+     * Why: a wide cover is downloaded the first time its book is opened, and the page it changes has another list. One
+     * that comes once the person scrolled waits for the top, or they would lose their place.
+     */
+    val isAtTop by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
+    }
+    val cover = rememberBookPageCover(state).takeIf { isAtTop }
+    val tabletopFold = rememberTabletopFold(minWindowWidth = twoColumnsMinWidth).takeIf { !isInSidePanel }
+    // Why: a cover on top of the page has the bar inside it, except on the upright half of a folded phone.
+    val hasCoverHeader = cover != null && tabletopFold == null
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = containerColor,
         topBar = {
-            BookDetailsTopBar(
-                state = state,
-                isInSidePanel = isInSidePanel,
-                containerColor = containerColor,
-                transitionScopes = transitionScopes,
-                scrollBehavior = scrollBehavior,
-                onEvent = onEvent,
-            )
+            if (!hasCoverHeader) {
+                BookDetailsTopBar(
+                    state = state,
+                    isInSidePanel = isInSidePanel,
+                    containerColor = containerColor,
+                    transitionScopes = transitionScopes,
+                    scrollBehavior = scrollBehavior,
+                    onEvent = onEvent,
+                )
+            }
         },
     ) { innerPadding ->
         when (state) {
@@ -93,14 +109,16 @@ internal fun BookDetailsContent(
 
             is BookDetailsUiState.Success -> BookDetailsLoadedContent(
                 state = state,
+                cover = cover,
+                tabletopFold = tabletopFold,
+                listState = listState,
                 isInSidePanel = isInSidePanel,
+                containerColor = containerColor,
+                windowPadding = innerPadding,
                 transitionScopes = transitionScopes,
                 episodesState = episodesState,
                 onEvent = onEvent,
                 onEpisodesEvent = onEpisodesEvent,
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize(),
             )
         }
     }
@@ -136,13 +154,7 @@ private fun BookDetailsTopBar(
         },
         navigationIcon = {
             IconButton(onClick = { onEvent(BookDetailsUiEvent.OnBackClick) }) {
-                // Why: a panel beside the list is closed, not gone back from: the list never left.
-                Icon(
-                    imageVector = if (isInSidePanel) Icons.Default.Close else Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(
-                        if (isInSidePanel) R.string.book_details_close else R.string.book_details_back,
-                    ),
-                )
+                BookDetailsBackIcon(isInSidePanel = isInSidePanel)
             }
         },
         actions = {
@@ -151,14 +163,8 @@ private fun BookDetailsTopBar(
                     checked = state.isFavorite,
                     onCheckedChange = { onEvent(BookDetailsUiEvent.OnToggleFavorite) },
                 ) {
-                    Icon(
-                        imageVector = if (state.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = stringResource(R.string.book_details_favorite),
-                        tint = if (state.isFavorite) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
+                    BookDetailsFavoriteIcon(
+                        isFavorite = state.isFavorite,
                         modifier = Modifier.sharedElementOf(
                             transitionScopes = transitionScopes,
                             key = "favorite-${state.id.name}",
@@ -178,12 +184,16 @@ private fun BookDetailsTopBar(
 @Composable
 private fun BookDetailsLoadedContent(
     state: BookDetailsUiState.Success,
+    cover: BookPageCover?,
+    tabletopFold: WindowFold?,
+    listState: LazyListState,
     isInSidePanel: Boolean,
+    containerColor: Color,
+    windowPadding: PaddingValues,
     transitionScopes: TransitionScopes?,
     episodesState: BookEpisodesSectionUiState,
     onEvent: (BookDetailsUiEvent) -> Unit,
     onEpisodesEvent: (BookEpisodesSectionUiEvent) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     // Why: a book with no series to show leaves no gap between its synopsis and its chapters.
     val episodesSection: (@Composable () -> Unit)? = when (episodesState) {
@@ -255,15 +265,52 @@ private fun BookDetailsLoadedContent(
             isDestructive = true,
         )
     }
-    val tabletopFold = rememberTabletopFold(minWindowWidth = twoColumnsMinWidth).takeIf { !isInSidePanel }
+    val modifier = Modifier
+        .padding(windowPadding)
+        .fillMaxSize()
     if (tabletopFold != null) {
         BookDetailsTabletopLayout(
             modifier = modifier,
             fold = tabletopFold,
-            progressCard = progressCard,
+            startColumn = {
+                if (cover == null) {
+                    progressCard()
+                } else {
+                    BookDetailsTabletopCoverSection(
+                        state = state,
+                        cover = cover,
+                        transitionScopes = transitionScopes,
+                        onEvent = onEvent,
+                    )
+                }
+            },
+            endColumn = {
+                // Why: the bar over this half names the book already.
+                if (cover != null) {
+                    BookDetailsProgressSection(
+                        state = state,
+                        transitionScopes = transitionScopes,
+                    )
+                }
+                synopsisSection()
+                episodesSection?.invoke()
+            },
+            chaptersGrid = chaptersGrid,
+        )
+        return
+    }
+    if (cover != null) {
+        BookDetailsCoverContent(
+            state = state,
+            cover = cover,
+            isInSidePanel = isInSidePanel,
+            containerColor = containerColor,
+            windowPadding = windowPadding,
+            transitionScopes = transitionScopes,
             synopsisSection = synopsisSection,
             episodesSection = episodesSection,
             chaptersGrid = chaptersGrid,
+            onEvent = onEvent,
         )
         return
     }
@@ -272,6 +319,7 @@ private fun BookDetailsLoadedContent(
         val isTwoColumns = !isInSidePanel && maxWidth > twoColumnsMinWidth
         val itemMaxWidth = if (isInSidePanel) sidePanelContentMaxWidth else contentMaxWidth
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = 16.dp,

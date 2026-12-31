@@ -39,9 +39,10 @@ private val fullColorDuration = 2.seconds
  * Why: a cover as docs/cover-format.md of bible-planner-media asks: the grey copy, and over it the colored one cut from
  * the bottom at the share read. It fills the size it is given, cut from the top when that is wider than the drawing,
  * and says nothing to a screen reader, as the name beside it does. isMoving is false where the animations are off, the
- * system asks for less motion or the cover is too small: the finale's still then shows at once. isAtFileFrameRate
- * draws the 30 frames a second of the file instead of one for each of the screen's, for half the work or less where
- * many small covers play together.
+ * system asks for less motion or the cover is too small: the finale's still then shows at once. isPaused holds the frame
+ * a moving cover is at, for one that is only out of the way for now; the finale plays on, as it is never half seen.
+ * isAtFileFrameRate draws the 30 frames a second of the file instead of one for each of the screen's, for half the work
+ * or less where many small covers play together.
  */
 @Composable
 fun CoverImage(
@@ -50,6 +51,7 @@ fun CoverImage(
     segment: CoverSegment,
     isMoving: Boolean,
     modifier: Modifier = Modifier,
+    isPaused: Boolean = false,
     isAtFileFrameRate: Boolean = false,
     onFinaleEnd: () -> Unit = {},
 ) {
@@ -77,7 +79,8 @@ fun CoverImage(
     }
     // Why: a book unmarked as a whole keeps moving until its color is gone.
     val isUnread by remember(readShare) { derivedStateOf { readShare <= 0f && coloredShare.value <= 0f } }
-    LaunchedEffect(composition, segment, isMoving, isUnread) {
+    val isResting = isUnread || (isPaused && segment != CoverSegment.FINALE)
+    LaunchedEffect(composition, segment, isMoving, isResting) {
         when {
             !isMoving -> {
                 animatable.showStill(
@@ -87,7 +90,7 @@ fun CoverImage(
                 if (segment == CoverSegment.FINALE) currentOnFinaleEnd()
             }
 
-            isUnread -> animatable.restIn(
+            isResting -> animatable.restIn(
                 composition = composition,
                 segment = segment,
             )

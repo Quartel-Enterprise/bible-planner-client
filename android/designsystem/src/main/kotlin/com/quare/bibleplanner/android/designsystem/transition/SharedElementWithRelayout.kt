@@ -10,10 +10,12 @@ fun Modifier.sharedElementWithRelayout(
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     key: Any,
+    zIndexInOverlay: Float = 0f,
 ): Modifier = with(sharedTransitionScope) {
     relayoutAfterSharedTransition(sharedTransitionScope)
         .sharedElement(
             sharedContentState = rememberSharedContentState(key = key),
             animatedVisibilityScope = animatedVisibilityScope,
+            zIndexInOverlay = zIndexInOverlay,
         )
 }
