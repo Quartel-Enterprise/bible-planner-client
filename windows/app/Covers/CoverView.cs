@@ -138,7 +138,8 @@ public sealed partial class CoverView : Panel
 
     /// <summary>
     /// Asks for the finale, once each time it turns true: the whole cover takes its colors, the loop runs to its end and the
-    /// finale plays, after which it stays as finished. Back to false before that, it goes straight to its last picture.
+    /// finale plays, after which it stays as finished. Back to false while it plays, it goes straight to its last picture, and
+    /// one still waiting is no longer asked for.
     /// </summary>
     public bool IsFinalePlaying { get => (bool)GetValue(IsFinalePlayingProperty); set => SetValue(IsFinalePlayingProperty, value); }
 
