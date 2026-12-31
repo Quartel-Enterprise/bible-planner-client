@@ -418,7 +418,6 @@ object NativeViewModels {
             KoinPlatform.getKoin().get { parametersOf(route) }
         }
 
-    // Why: the sheet of a book just finished; BookFinaleSupport tells when the apps draw it.
     @Throws(Exception::class)
     fun createBookFinale(route: BookFinaleNavRoute): ViewModelHolder<BookFinaleViewModel> =
         ViewModelHolder(BookFinaleViewModel::class) {

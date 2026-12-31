@@ -2,6 +2,7 @@ package com.quare.bibleplanner.nativeui
 
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
+import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
@@ -137,6 +138,8 @@ interface NativeScreenFactory {
     fun createReaderAppearanceScreen(): NativeReaderAppearanceScreen
 
     fun createBookDetailsScreen(route: BookDetailsNavRoute): NativeScreen
+
+    fun createBookFinaleScreen(route: BookFinaleNavRoute): NativeSheetScreen
 
     fun createDayReadingCompleteScreen(route: DayReadingCompleteNavRoute): NativeSheetScreen
 

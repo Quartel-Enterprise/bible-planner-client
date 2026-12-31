@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.core.model.route.AccountDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
+import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
 import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
@@ -113,6 +114,8 @@ internal class NativeSheetEntries(
 
         // Why: the composer draws and renders its card in SwiftUI, so it stacks on the first step's sheet.
         is ShareVerseImageNavRoute -> { -> screenFactory.createShareVerseImageScreen(key) }
+
+        is BookFinaleNavRoute -> { -> screenFactory.createBookFinaleScreen(key) }
 
         is DayReadingCompleteNavRoute -> { -> screenFactory.createDayReadingCompleteScreen(key) }
 

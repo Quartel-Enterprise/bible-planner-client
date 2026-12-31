@@ -1431,7 +1431,7 @@ details, the donation and its PIX QR code, and any form with a field to type in)
 at half the screen and goes up when dragged, for a title, a few lines and buttons that fit there (the paywall
 teaser, Pro unlocked, the update prompt); edit profile and the photo sheet only take half. `.fittedSheet` is the
 resizable sheet on iOS and, on the Mac, a sheet as large as its content, which follows it as it grows, for a screen
-that neither scrolls nor has a toolbar there (login, which draws its own X at its top right). Below its full height the
+that neither scrolls nor has a toolbar there (login and a book's finale, which draw their own X at their top right). Below its full height the
 system draws a sheet as glass, which left dark mode's text and the blue rows over the blurred screen below, so
 `NativeSheetPresenter` gives every sheet an opaque background. On the Mac both heights are the same sheet. Contact
 support is no sheet: it is a page on an iPhone and a dialog on wide windows, as the Bible versions are (see
@@ -1524,7 +1524,7 @@ goes through the same iOS `shareContent` as Compose, and saving through the same
 (`ShareImageGallery`, with the ViewModel's file name); the composer shows its messages over itself. It can only
 capture once the logo and fonts are loaded, and the share sheet opens it once until its route is gone.
 The reader appearance, day reading complete and update prompt sheets are page sheets this way too; the day reading
-complete and update prompt routes carry values, so `NativeSheetEntries` matches them by type, like
+complete, book finale and update prompt routes carry values, so `NativeSheetEntries` matches them by type, like
 `RenameDeviceNavRoute`. The focused verse option shows only on wide layouts, so the root hands its width to a
 `NativeReaderAppearanceScreen`. Swift lists the fonts from `NativeReaderFonts.fonts` and reads the size and ruler limits from `NativeReaderAppearanceLimits`
 (constants named `MIN` and `MAX` would meet the Objective-C macros). The day reading complete's "don't show again"
@@ -1562,6 +1562,14 @@ page never stops laying itself out. The room for the cover is a row outside the 
 empty one that stays under the bar, and a wide page's passages are the next row: a row there keeps its first height. The Mac also
 keeps the height of a row that is off screen, so the list letting go of the cover's row folds it too (`tellsWhenGone`). The page
 waits with its skeleton until the cover's files were looked for, so it doesn't open one way and turn into the other.
+
+A book's finale plays in two places, both through `BookCoverPicture.finale` (`BookCoverFinale`), which only the one cover that
+plays it carries: the Mac's toolbar thumbnail never does. On the page, `startsFinale` takes the list back to its top when
+`isFinalePlaying` turns true and starts the finale once the cover is open there; until then the cover keeps the share it had, so
+the color rises in front of the person. Away from the page it is a sheet (`BookFinale/BookFinaleView`, `BookFinaleNavRoute`),
+as large as its content on the Mac. `OnFinaleEnd` counts the finale as seen, so `CoverCanvas` calls `onFinaleEnd` only for a cover
+it drew: with nothing moving, once the last picture shows, and never while the files are missing. `replaysFinale` makes the cover a
+button once the finale was seen; before that nothing says there is one, VoiceOver included.
 
 Handwriting (`NativeScreens/NoteDrawing`): `NoteDrawingView` draws the shared strokes read-only on every Apple platform,
 with no PencilKit, and `NoteDrawingPreview` adds what to show while a drawing is on its way or comes from a newer app.

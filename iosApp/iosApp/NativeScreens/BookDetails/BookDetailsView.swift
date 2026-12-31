@@ -300,6 +300,8 @@ private struct BookDetailsList: View {
     @State private var cardPlace: BookCoverCardPlace?
     /// Holds back the covers' players while the page scrolls, the one over the list too.
     @State private var playersScroll = CoverScroll()
+    @State private var listPosition = ScrollPosition(edge: .top)
+    @State private var finaleStart = BookCoverFinaleStart()
     /// The margin a list keeps over its first row, which each system sets on its own.
     @State private var rowOffset: CGFloat = 0
 
@@ -315,13 +317,14 @@ private struct BookDetailsList: View {
             if isShort {
                 HStack(spacing: 0) {
                     List {
-                        if let picture {
-                            shortCoverSection(picture)
+                        if let playingPicture {
+                            shortCoverSection(playingPicture)
                         }
                         progressSection
                         synopsisSection
                         episodes
                     }
+                    .scrollPosition($listPosition)
                     .scrollsCovers()
                     .reportsScroll(to: coverScroll)
                     List {
@@ -340,6 +343,7 @@ private struct BookDetailsList: View {
                     episodes
                     chaptersSection
                 }
+                .scrollPosition($listPosition)
                 .scrollsCovers(playersScroll)
                 .foldsCover(coverScroll, isEnabled: picture != nil, drawsBar: coverBar != .window)
             }
@@ -353,9 +357,9 @@ private struct BookDetailsList: View {
             self.page = page
         }
         .overlay {
-            if let picture, !isShort {
+            if let playingPicture, !isShort {
                 BookCoverHeader(
-                    picture: picture,
+                    picture: playingPicture,
                     bookName: strings.bookName,
                     readCount: strings.coverReadCount(read: state.readChaptersCount, total: state.totalChaptersCount),
                     scroll: coverScroll
@@ -372,6 +376,13 @@ private struct BookDetailsList: View {
         .onChange(of: geometry, initial: true) { _, geometry in
             coverScroll.update(geometry: geometry)
         }
+        .startsFinale(
+            $finaleStart,
+            isPlaying: state.isFinalePlaying,
+            share: (state.cover?.readShare).map(Double.init),
+            isCoverOpen: picture != nil && coverScroll.isAtTop && !coverScroll.isFolded,
+            position: $listPosition
+        )
         .alert(strings.text("unmark_all_title"), isPresented: unmarkAllAlertBinding) {
             Button(strings.text("cancel"), role: .cancel) {
                 onEvent(BookDetailsUiEventOnUnmarkAllDismiss.shared)
@@ -393,6 +404,19 @@ private struct BookDetailsList: View {
     }
 
     // MARK: Cover
+
+    /// The cover at the page's top, the only one of the page that plays the finale.
+    private var playingPicture: BookCoverPicture? {
+        guard var picture else { return nil }
+        if state.isFinalePlaying {
+            picture.finale = BookCoverFinale(
+                share: finaleStart.shareBefore ?? Double(picture.state.readShare),
+                isStarted: finaleStart.isStarted,
+                onEnd: { onEvent(BookDetailsUiEventOnFinaleEnd.shared) }
+            )
+        }
+        return picture
+    }
 
     private var geometry: BookCoverGeometry? {
         guard picture != nil, !isShort, page.width > 0 else { return nil }
@@ -437,6 +461,7 @@ private struct BookDetailsList: View {
                 Color.clear
                     .aspectRatio(BookCoverGeometry.cardRatio, contentMode: .fit)
                     .frame(maxWidth: BookCoverGeometry.cardMaxWidth)
+                    .replaysFinale(replay, label: strings.text("replay_finale"))
                     .measuresRowOffset($rowOffset, page: page, scroll: coverScroll)
                     .tellsWhenGone(coverScroll)
                     .onGeometryChange(for: BookCoverCardPlace.self) { [page] proxy in
@@ -461,6 +486,7 @@ private struct BookDetailsList: View {
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear
                     .frame(height: max((geometry?.range ?? 0) - rowOffset, 0))
+                    .replaysFinale(replay, label: strings.text("replay_finale"))
                     .measuresRowOffset($rowOffset, page: page, scroll: coverScroll)
                     .tellsWhenGone(coverScroll)
                 VStack(alignment: .leading, spacing: 4) {
@@ -476,6 +502,12 @@ private struct BookDetailsList: View {
             }
             .coverRow()
         }
+    }
+
+    /// A tap on the cover, once there is a finale to see again.
+    private var replay: (() -> Void)? {
+        guard let picture, picture.canReplay(isFinalePlaying: state.isFinalePlaying) else { return nil }
+        return { onEvent(BookDetailsUiEventOnCoverClick.shared) }
     }
 
     private var coverTitle: some View {
@@ -502,10 +534,8 @@ private struct BookDetailsList: View {
     private func shortCoverSection(_ picture: BookCoverPicture) -> some View {
         Section {
             VStack(alignment: .leading, spacing: 10) {
-                picture.cover()
-                    .aspectRatio(BookCoverGeometry.cardRatio, contentMode: .fit)
-                    .overlay(alignment: .bottomTrailing) { picture.check(size: 28, padding: 10) }
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                picture.card()
+                    .replaysFinale(replay, label: strings.text("replay_finale"))
                 coverPassages
             }
             .coverRow()

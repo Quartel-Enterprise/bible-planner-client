@@ -27,6 +27,7 @@ struct BookCoverGeometry: Equatable {
     static let thumbnailSize = CGSize(width: 64, height: 36)
     static let cardMaxWidth: CGFloat = 400
     static let cardRatio: CGFloat = 16 / 9
+    static let cardCornerRadius: CGFloat = 24
     private static let wideMinWidth: CGFloat = 600
     private static let edgeRatio: CGFloat = 4 / 3
     private static let navigationBarHeight: CGFloat = 44
@@ -61,7 +62,7 @@ struct BookCoverGeometry: Equatable {
     }
 
     var cornerRadius: CGFloat {
-        card == nil ? 0 : 24
+        card == nil ? 0 : Self.cardCornerRadius
     }
 
     /// How far the page scrolls until nothing of the cover is left under the bar.
