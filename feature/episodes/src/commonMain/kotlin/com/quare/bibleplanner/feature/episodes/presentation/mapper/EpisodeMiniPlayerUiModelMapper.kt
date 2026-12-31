@@ -10,7 +10,10 @@ import kotlin.time.DurationUnit
 internal class EpisodeMiniPlayerUiModelMapper(
     private val timelineResolver: TimelineResolver,
 ) {
-    // Why: position is the player's live one, which moves between the session's own, coarser updates.
+    /*
+     * Why: position is the player's live one, which moves between the session's own, coarser updates. Audio only
+     * draws no picture, so no scene is looked up for it, and every UI shows the bare stage.
+     */
     fun map(
         session: EpisodePlaybackSessionModel,
         position: Duration,
@@ -25,6 +28,7 @@ internal class EpisodeMiniPlayerUiModelMapper(
             seriesTitle = session.seriesTitle,
             scenes = session.media
                 ?.timeline
+                ?.takeUnless { isAudioOnly }
                 ?.let { timeline ->
                     timelineResolver.getScenesAt(
                         timeline = timeline,

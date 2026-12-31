@@ -6,7 +6,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 /*
  * Why: the card shows the stage's picture as it plays, so scenes are the ones on at the position (empty until the
  * episode's files load); progress is null while the episode can't load, which has no place to show. isAudioOnly is the
- * player's choice of no picture, which the card follows.
+ * player's choice of no picture, which leaves scenes empty and the card follows.
  */
 data class EpisodeMiniPlayerUiModel(
     val bookId: BookId,

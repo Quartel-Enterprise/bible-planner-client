@@ -69,6 +69,25 @@ internal class EpisodeMiniPlayerUiModelMapperTest {
     }
 
     @Test
+    fun `GIVEN audio only on WHEN mapping at a position THEN shows no scene but keeps the progress`() {
+        // Given
+        val session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING)
+        val position = 150.seconds
+
+        // When
+        val uiModel = mapper.map(
+            session = session,
+            position = position,
+            isAudioOnly = true,
+        )
+
+        // Then
+        assertEquals(emptyList(), uiModel.scenes)
+        assertEquals(true, uiModel.isAudioOnly)
+        assertEquals(0.25f, uiModel.progress)
+    }
+
+    @Test
     fun `GIVEN a live position ahead of the session position WHEN mapping THEN follows the live position`() {
         // Given
         val session = genesisSession(status = EpisodePlaybackStatusModel.PLAYING).copy(position = 10.seconds)

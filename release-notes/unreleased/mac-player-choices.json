@@ -11,7 +11,7 @@
     },
     {
       "kind": "fixed",
-      "platforms": ["ios", "mac"],
+      "platforms": ["all"],
       "text": {
         "en": "With \"Audio only\" on, a minimized episode no longer shows its pictures.",
         "pt": "Com \"Só áudio\" ligado, um episódio minimizado não mostra mais as imagens.",
