@@ -14,6 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Rect
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 /*
  * Why: read while laying out and drawing, never while composing, so a scroll moves the cover without recomposing the
@@ -85,11 +88,17 @@ internal class BookCoverScrollState(
         return (pageHeight + neededScroll.toInt() - previousHeight).coerceAtLeast(0)
     }
 
+    // Why: the fold is read and animated in here, so a fold doesn't recompose the page that holds the list.
     suspend fun followScroll() {
-        snapshotFlow { isFolded(wasFolded = isFolded) }.collect { isFoldedNow -> isFolded = isFoldedNow }
+        coroutineScope {
+            launch {
+                snapshotFlow { isFolded(wasFolded = isFolded) }.collect { isFoldedNow -> isFolded = isFoldedNow }
+            }
+            snapshotFlow { isFolded }.collectLatest { animateFold() }
+        }
     }
 
-    suspend fun animateFold() {
+    private suspend fun animateFold() {
         foldProgress.animateTo(
             targetValue = if (isFolded) 1f else 0f,
             animationSpec = tween(
@@ -124,6 +133,5 @@ internal fun rememberBookCoverScrollState(
         )
     }
     LaunchedEffect(scrollState) { scrollState.followScroll() }
-    LaunchedEffect(scrollState, scrollState.isFolded) { scrollState.animateFold() }
     return scrollState
 }

@@ -80,7 +80,7 @@ internal fun BookDetailsContent(
     val isAtTop by remember(listState) {
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
     }
-    val cover = rememberBookPageCover(state).takeIf { isAtTop }
+    val cover = rememberBookPageCover(state)?.takeIf { isAtTop }
     val tabletopFold = rememberTabletopFold(minWindowWidth = twoColumnsMinWidth).takeIf { !isInSidePanel }
     // Why: a cover on top of the page has the bar inside it, except on the upright half of a folded phone.
     val hasCoverHeader = cover != null && tabletopFold == null

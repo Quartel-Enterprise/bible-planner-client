@@ -20,6 +20,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quare.bibleplanner.android.feature.bookdetails.R
+import com.quare.bibleplanner.core.books.util.getBookName
+import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
+import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiState
 
 private const val MAX_PASSAGES = 3
 private val wordSpacing = 4.sp
@@ -31,11 +34,12 @@ private val linkVerticalPadding = 4.dp
  */
 @Composable
 internal fun CoverPassagesLine(
-    bookName: String,
-    references: List<String>,
-    onReferenceClick: (String) -> Unit,
+    state: BookDetailsUiState.Success,
+    onEvent: (BookDetailsUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val bookName = state.id.getBookName()
+    val references = state.coverPassages.map { it.reference }
     // Why: a book has three at most, and a sentence that left one out would be wrong.
     if (references.isEmpty() || references.size > MAX_PASSAGES) return
     val markedSentence = coverPassagesSentence(references.size)
@@ -65,7 +69,9 @@ internal fun CoverPassagesLine(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
-                            .clickable(role = Role.Button) { onReferenceClick(reference) }
+                            .clickable(role = Role.Button) {
+                                onEvent(BookDetailsUiEvent.OnCoverPassageClick(reference))
+                            }
                             .semantics { contentDescription = "$bookName $reference" }
                             .padding(vertical = linkVerticalPadding),
                     )

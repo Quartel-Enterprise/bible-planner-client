@@ -23,7 +23,6 @@ import com.quare.bibleplanner.android.designsystem.transition.sharedCoverBoundsO
 import com.quare.bibleplanner.android.feature.bookdetails.cover.BookPageCover
 import com.quare.bibleplanner.android.feature.bookdetails.cover.BookPageCoverImage
 import com.quare.bibleplanner.android.feature.bookdetails.cover.CoverPassagesLine
-import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiState
 
@@ -60,9 +59,8 @@ internal fun BookDetailsTabletopCoverSection(
         )
         Spacer(modifier = Modifier.height(8.dp))
         CoverPassagesLine(
-            bookName = state.id.getBookName(),
-            references = state.coverPassages.map { it.reference },
-            onReferenceClick = { reference -> onEvent(BookDetailsUiEvent.OnCoverPassageClick(reference)) },
+            state = state,
+            onEvent = onEvent,
         )
     }
 }

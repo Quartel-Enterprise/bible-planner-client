@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -72,10 +73,16 @@ internal fun BookDetailsCoverContent(
     onEvent: (BookDetailsUiEvent) -> Unit,
 ) {
     val statusBarHeight = windowPadding.calculateTopPadding()
+    val layoutDirection = LocalLayoutDirection.current
+    // Why: only the top is left to the cover, which goes behind the status bar; a side navigation bar keeps its room.
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .padding(bottom = windowPadding.calculateBottomPadding()),
+            .padding(
+                start = windowPadding.calculateStartPadding(layoutDirection),
+                end = windowPadding.calculateEndPadding(layoutDirection),
+                bottom = windowPadding.calculateBottomPadding(),
+            ),
     ) {
         val isWide = maxWidth >= twoColumnsMinWidth
         val density = LocalDensity.current
@@ -239,9 +246,8 @@ private fun BookCoverTitleSection(
     val density = LocalDensity.current
     val passagesLine: @Composable () -> Unit = {
         CoverPassagesLine(
-            bookName = bookName,
-            references = state.coverPassages.map { it.reference },
-            onReferenceClick = { reference -> onEvent(BookDetailsUiEvent.OnCoverPassageClick(reference)) },
+            state = state,
+            onEvent = onEvent,
         )
     }
     val nameAndProgress: @Composable () -> Unit = {
