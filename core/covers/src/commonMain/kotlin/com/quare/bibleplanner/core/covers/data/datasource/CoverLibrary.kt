@@ -1,0 +1,138 @@
+package com.quare.bibleplanner.core.covers.data.datasource
+
+import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.core.covers.data.dto.BookCoverVersesDto
+import com.quare.bibleplanner.core.covers.data.dto.SavedCoversDto
+import com.quare.bibleplanner.core.covers.data.mapper.COVERS_INDEX_PATH
+import com.quare.bibleplanner.core.covers.data.mapper.decodeCoversIndex
+import com.quare.bibleplanner.core.covers.data.mapper.toGreyPath
+import com.quare.bibleplanner.core.covers.data.mapper.toPath
+import com.quare.bibleplanner.core.covers.data.model.CoverKey
+import com.quare.bibleplanner.core.covers.domain.model.CoverAnimation
+import com.quare.bibleplanner.core.covers.domain.model.CoverKind
+import com.quare.bibleplanner.core.utils.suspendRunCatching
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
+
+/*
+ * Why: the covers the device has. The saved state says which version is the current one and what of it is there, so a
+ * version being downloaded beside it is never read before it is whole.
+ */
+internal class CoverLibrary(
+    private val store: CoverStore,
+    private val json: Json,
+) {
+    private val savedCovers = MutableStateFlow<SavedCoversDto?>(null)
+    private val stateMutex = Mutex()
+    private var isLoaded = false
+
+    // Why: what was saved in an earlier launch comes first, so a screen never sees an empty state it would draw.
+    fun observeSaved(): Flow<SavedCoversDto?> = flow {
+        getSaved()
+        emitAll(savedCovers)
+    }
+
+    suspend fun getSaved(): SavedCoversDto? = stateMutex.withLock {
+        if (!isLoaded) {
+            savedCovers.value = readSavedOrNull()
+            isLoaded = true
+        }
+        savedCovers.value
+    }
+
+    suspend fun save(saved: SavedCoversDto) {
+        stateMutex.withLock {
+            store.writeText(
+                path = STATE_PATH,
+                text = json.encodeToString(SavedCoversDto.serializer(), saved),
+            )
+            savedCovers.value = saved
+            isLoaded = true
+        }
+    }
+
+    suspend fun saveIndex(
+        version: String,
+        indexJson: String,
+    ) {
+        store.writeText(
+            path = "$version/$COVERS_INDEX_PATH",
+            text = indexJson,
+        )
+    }
+
+    suspend fun saveCover(
+        version: String,
+        key: CoverKey,
+        cover: CoverAnimation,
+    ) {
+        store.writeText(
+            path = "$version/${key.toPath()}",
+            text = cover.coloredJson,
+        )
+        cover.greyJson?.let { greyJson ->
+            store.writeText(
+                path = "$version/${key.toGreyPath()}",
+                text = greyJson,
+            )
+        }
+    }
+
+    suspend fun readCoverOrNull(
+        version: String,
+        key: CoverKey,
+    ): CoverAnimation? {
+        val coloredJson = store.readTextOrNull("$version/${key.toPath()}")
+        val greyJson = if (key.kind == CoverKind.SERIES) null else store.readTextOrNull("$version/${key.toGreyPath()}")
+        if (coloredJson == null || (greyJson == null && key.kind != CoverKind.SERIES)) {
+            // Why: a book the version was published without never had a file, so nothing is gone.
+            if (readIndexOrNull(version)?.contains(key.book) == true) forgetVersion(version)
+            return null
+        }
+        return CoverAnimation(
+            coloredJson = coloredJson,
+            greyJson = greyJson,
+        )
+    }
+
+    suspend fun readIndexOrNull(version: String): Map<String, BookCoverVersesDto>? {
+        val indexJson = store.readTextOrNull("$version/$COVERS_INDEX_PATH")
+        if (indexJson == null) forgetVersion(version)
+        return indexJson?.let { json.decodeCoversIndex(it) }
+    }
+
+    suspend fun deleteOtherVersions(version: String) {
+        store.deleteFoldersExcept(version)
+    }
+
+    /*
+     * Why: a file the state promises can be gone: the storage was cleared, or another tab of the browser moved to a new
+     * version. The state is read again, and forgotten when it still promises that file, so the covers download again.
+     */
+    private suspend fun forgetVersion(version: String) {
+        stateMutex.withLock {
+            if (savedCovers.value?.version == version) {
+                val stored = readSavedOrNull()?.takeIf { it.version != version }
+                savedCovers.value = stored
+                // Why: it runs when the storage may be failing as a whole, and a screen only needs to go back to its icon.
+                if (stored == null) {
+                    suspendRunCatching { store.delete(STATE_PATH) }
+                        .onFailure { error -> Logger.w(error) { "The covers' state couldn't be deleted" } }
+                }
+            }
+        }
+    }
+
+    private suspend fun readSavedOrNull(): SavedCoversDto? = suspendRunCatching {
+        store.readTextOrNull(STATE_PATH)?.let { json.decodeFromString(SavedCoversDto.serializer(), it) }
+    }.getOrNull()
+
+    private companion object {
+        const val STATE_PATH = "state.json"
+    }
+}

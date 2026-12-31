@@ -24,6 +24,9 @@ class FakeSyncedPreferenceDao(
 
     override fun observeValue(key: String): Flow<String?> = rows.map { current -> current[key]?.value }
 
+    override fun observeByPrefix(prefix: String): Flow<List<SyncedPreferenceEntity>> =
+        rows.map { current -> current.values.filter { it.key.startsWith(prefix) } }
+
     override fun getPendingFlow(): Flow<List<SyncedPreferenceEntity>> = rows.map(::pendingOf)
 
     override suspend fun getPending(): List<SyncedPreferenceEntity> = pendingOf(rows.value)

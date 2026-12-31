@@ -7,7 +7,6 @@ import com.quare.bibleplanner.core.devices.domain.usecase.ObserveCurrentDeviceRe
 import com.quare.bibleplanner.core.devices.domain.usecase.ObserveDeviceRegistration
 import com.quare.bibleplanner.core.episodes.domain.usecase.ApplyKeptEpisodeVote
 import com.quare.bibleplanner.core.installattribution.domain.usecase.ReportAppInstall
-import com.quare.bibleplanner.core.legal.domain.usecase.PrefetchLegalDocuments
 import com.quare.bibleplanner.core.plan.domain.usecase.EnsureDefaultPlanStartDateUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.MigratePlanPreferencesToSyncStoreUseCase
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.ObserveTesterUserProperty
@@ -17,6 +16,7 @@ import com.quare.bibleplanner.core.remoteconfig.domain.service.RemoteConfigServi
 import com.quare.bibleplanner.core.review.domain.usecase.ObserveReviewMoments
 import com.quare.bibleplanner.core.studyunlock.domain.usecase.GatherAdsConsentIfEnabled
 import com.quare.bibleplanner.core.sync.domain.usecase.ObserveSync
+import com.quare.bibleplanner.domain.usecase.ContentRefreshUseCases
 import com.quare.bibleplanner.domain.usecase.InitializeAppContent
 import com.quare.bibleplanner.domain.usecase.PreferenceSyncUseCases
 import com.quare.bibleplanner.feature.applanguage.domain.usecase.ObserveAppLocale
@@ -47,7 +47,7 @@ internal class InitializeAppContentUseCase(
     private val gatherAdsConsentIfEnabled: GatherAdsConsentIfEnabled,
     private val reportAppInstall: ReportAppInstall,
     private val applyKeptEpisodeVote: ApplyKeptEpisodeVote,
-    private val prefetchLegalDocuments: PrefetchLegalDocuments,
+    private val contentRefreshUseCases: ContentRefreshUseCases,
     private val readingReminderScheduler: ReadingReminderScheduler,
     private val observeReviewMoments: ObserveReviewMoments,
     // Why: unused, but injecting it initializes remote config; do not remove.
@@ -85,7 +85,8 @@ internal class InitializeAppContentUseCase(
             launch { gatherAdsConsentIfEnabled() }
             launch { reportAppInstall() }
             launch { applyKeptEpisodeVote() }
-            launch { prefetchLegalDocuments() }
+            launch { contentRefreshUseCases.prefetchLegalDocuments() }
+            launch { contentRefreshUseCases.refreshCovers() }
             launch { readingReminderScheduler.onAppOpen() }
             // Why: launched after book rows exist so remote favorites can be applied to them.
             launch { observeSync() }

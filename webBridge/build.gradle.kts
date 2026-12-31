@@ -50,6 +50,8 @@ kotlin {
                 // Why: the Profile tab and the contact support sheet it opens.
                 implementation(projects.feature.profile)
                 implementation(projects.feature.contactSupport)
+                // Why: the files of the covers the books and the episodes draw.
+                implementation(projects.core.covers)
                 // Why: the signed in user the contact support state carries.
                 implementation(projects.core.user)
                 // Why: the release notes' relative dates, and the study suggestion's settings, also a Loadable (above).

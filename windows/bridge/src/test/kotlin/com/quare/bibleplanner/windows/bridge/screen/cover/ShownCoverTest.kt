@@ -1,0 +1,97 @@
+package com.quare.bibleplanner.windows.bridge.screen.cover
+
+import com.quare.bibleplanner.core.covers.domain.model.CoverAnimation
+import com.quare.bibleplanner.core.covers.domain.model.CoverKind
+import com.quare.bibleplanner.core.model.book.BookId
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class ShownCoverTest {
+    private val noCover = CoverState(
+        colored = null,
+        grey = null,
+    )
+    private lateinit var shownCover: ShownCover
+
+    @Test
+    fun `GIVEN a cell reused for other covers WHEN observing it THEN shows the files of the one it shows now`() =
+        runTest(UnconfinedTestDispatcher()) {
+            // Given
+            val states = mutableListOf<CoverState>()
+            backgroundScope.launch { shownCover.state.collect(states::add) }
+
+            // When
+            show(BookId.RUT, CoverKind.BOOK)
+            show(BookId.AMO, CoverKind.BOOK)
+            show(BookId.RUT, CoverKind.SERIES)
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    noCover,
+                    CoverState(
+                        colored = "RUT BOOK",
+                        grey = "grey",
+                    ),
+                    noCover,
+                    CoverState(
+                        colored = "RUT SERIES",
+                        grey = null,
+                    ),
+                ),
+                actual = states,
+            )
+        }
+
+    @Test
+    fun `GIVEN what the app sends WHEN reading it THEN names the book and the kind as the shared code does`() {
+        // When
+        val event = Json.decodeFromString(
+            deserializer = CoverEvent.serializer(),
+            string = """{"type":"show","book":"RUT","kind":"BOOK_HEADER"}""",
+        )
+
+        // Then
+        assertEquals(
+            expected = CoverEvent.Show(
+                book = BookId.RUT,
+                kind = CoverKind.BOOK_HEADER,
+            ),
+            actual = event,
+        )
+    }
+
+    private fun show(
+        book: BookId,
+        kind: CoverKind,
+    ) {
+        shownCover.handle(
+            CoverEvent.Show(
+                book = book,
+                kind = kind,
+            ),
+        )
+    }
+
+    @BeforeTest
+    fun prepareScenario() {
+        shownCover = ShownCover(
+            observeCover = { bookId, kind ->
+                flowOf(
+                    CoverAnimation(
+                        coloredJson = "$bookId $kind",
+                        greyJson = "grey".takeIf { kind != CoverKind.SERIES },
+                    ).takeIf { bookId != BookId.AMO },
+                )
+            },
+        )
+    }
+}

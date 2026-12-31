@@ -25,4 +25,10 @@ object SyncedPreferenceKeys {
 
     // Why: always synced, followed by the book's slug; its value is how many episodes the series had when celebrated.
     const val EPISODE_SERIES_CELEBRATED_PREFIX = "episode_series_celebrated_"
+
+    /*
+     * Why: always synced, followed by the book's slug; its value is when the book's last chapter had been read, so
+     * finishing the book again earns its cover's finale again.
+     */
+    const val BOOK_FINALE_SEEN_PREFIX = "book_finale_seen_"
 }

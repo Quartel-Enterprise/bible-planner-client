@@ -133,6 +133,36 @@ the `note-drawings` Storage bucket, and the note's row only names the version it
 (`core/verse_annotations`) moves the files after what the rows say, on a backoff of its own, so a drawing that won't
 upload never holds the notes back. The format is in [note-drawing-format.md](note-drawing-format.md).
 
+### Book covers
+
+`core/covers` downloads the illustrated covers of the books and of their series of episodes, keeps them and says what to
+draw. The art is never in this repository. Everything is behind `book_covers_enabled` in Remote Config, off by default.
+
+| A screen needs | It asks | It gets |
+| --- | --- | --- |
+| The files of a cover | `ObserveCover(bookId, kind)` | The colored Lottie file and its grey copy, or null: keep the icon |
+| How much of it is colored, and its finale | `ObserveBookCoverStates()`, `ObserveBookCoverState(bookId)` | `readShare` (0 to 1) and `BookFinaleState` |
+| To say the finale was seen | `MarkBookFinaleSeen(bookId)` | |
+| The line under the wide cover | `ObserveCoverPassages(bookId)` | `ScripturePassage`s, the finale's only once it was seen |
+| The switch of the animations | `ObserveCoverAnimationsEnabled()`, `SetCoverAnimationsEnabled(isEnabled)` | On by default, for this device alone |
+| Whether covers are on at all | `ObserveCoversEnabled()` | The flag |
+
+- A cover's files take some 300 KB of text, so they never go in a list's `UiState`. Each cover near the screen observes
+  its own and lets go of it when it is far: Android through `ObserveCover`, Swift through `NativeCover`, React through
+  `CoverPresenter` and the Windows app through the bridge's `cover` screen, which takes
+  `{"type":"show","book":"RUT","kind":"BOOK"}`. The rest is small and goes through each screen's ViewModel.
+- The app's start (`RefreshCovers`) brings the index and the 66 upright covers, and looks for a new version once a day.
+  The series' covers and a book's wide one come when something first observes them. Offline, or without an App Check
+  token, there are no covers and no error: the next one observed tries again, a minute later at the soonest.
+- `CoverFilesSource` alone knows how the files are reached: a base address, and the grant `get-episode-access` gives.
+- `state.json`, written last, says which version is the current one and what of it is there (`CoverLibrary`). A new
+  version is downloaded beside it, with everything the device had of the old one, and only then takes its place.
+- The files are kept compressed (`CoverStore`): the 66 books in both shapes, their grey copies and the series take 46 MB as
+  they come and under 5 MB on disk. The web keeps them in the browser's Cache Storage, which needs a secure page.
+- A finale is seen for one completion of the book: `book_finale_seen_<slug>`, a synced preference, holds when the last
+  chapter had been read. A chapter unmarked and read again makes that moment newer, so the finale is unseen again without
+  anyone erasing the preference, which could undo it on a device whose chapters are still syncing.
+
 ### Reports of AI content
 
 `core/ai_content_report` sends what a person reports of the AI's texts to the `report-ai-content` edge function of the

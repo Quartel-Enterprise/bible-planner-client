@@ -346,6 +346,12 @@ internal fun createScreenFactories(
                 route = routeRegistry.requireRouteOf<RenameDeviceNavRoute>(route),
             )
         },
+        "cover" to {
+            createCoverScreen(
+                koin = koin,
+                json = json,
+            )
+        },
         "audio" to {
             createAudioScreen(
                 koin = koin,

@@ -26,6 +26,27 @@ internal class SyncedPreferenceDaoTest {
     }
 
     @Test
+    fun `GIVEN keys alike but for the underscores WHEN observing by prefix THEN leaves them out`() = runTest {
+        // Given
+        listOf("finale_seen_ruth", "finale_seen_amos", "finaleXseenXruth", "the_finale_seen_ruth").forEach { key ->
+            dao.setLocal(
+                key = key,
+                value = "1",
+                updatedAt = 10L,
+            )
+        }
+
+        // When
+        val preferences = dao.observeByPrefix("finale_seen_").first()
+
+        // Then
+        assertEquals(
+            expected = setOf("finale_seen_ruth", "finale_seen_amos"),
+            actual = preferences.map(SyncedPreferenceEntity::key).toSet(),
+        )
+    }
+
+    @Test
     fun `GIVEN no value WHEN applying a remote one THEN stores it as synced`() = runTest {
         // When
         dao.applyRemote(
