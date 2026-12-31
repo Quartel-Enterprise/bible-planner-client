@@ -25,7 +25,14 @@ final class CoverCanvas: PlatformView {
     }
 
     /// The scroll the cover is in, which it never slows down by starting to play.
-    var scroll: CoverScroll?
+    var scroll: CoverScroll? {
+        didSet {
+            #if os(macOS)
+            // Set after the cover went into its window, it still hands its scroll view over.
+            if scroll !== oldValue, let scrollView = enclosingScrollView, window != nil { scroll?.follow(scrollView) }
+            #endif
+        }
+    }
     /// The finale ended, or its last picture is drawn where nothing moves. Never before there is a cover to see.
     var onFinaleEnd: (() -> Void)?
 
@@ -147,6 +154,13 @@ final class CoverCanvas: PlatformView {
         refresh()
     }
 
+    /// A row the list moves keeps its window, so the views between the cover and its scroll view are followed again.
+    override func viewDidMoveToSuperview() {
+        super.viewDidMoveToSuperview()
+        followScrollArea()
+        refresh()
+    }
+
     override func viewDidHide() {
         super.viewDidHide()
         refresh()
@@ -159,7 +173,7 @@ final class CoverCanvas: PlatformView {
 
     /// A List of the Mac builds rows below the window and tells SwiftUI that all of them are visible.
     private var isInScrollAreaNow: Bool {
-        enclosingScrollView == nil || !visibleRect.isEmpty
+        !isHiddenOrHasHiddenAncestor && (enclosingScrollView == nil || !visibleRect.isEmpty)
     }
 
     /// A row also comes into sight with no scroll: the window grows, or the rows above it change. So the frames of all that
@@ -521,7 +535,7 @@ final class CoverCanvas: PlatformView {
 
     /// Where nothing moves the finale is its last picture, and it ends once that one shows.
     private func endStillFinale() {
-        guard let content, content.playback == .finale, !content.isMoving, content.isShown, window != nil,
+        guard let content, content.playback == .finale, !content.isMoving, isOnScreen, window != nil,
               stillRequest != nil, stillRequest == wantedStill
         else { return }
         endFinale()
