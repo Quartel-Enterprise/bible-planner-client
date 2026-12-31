@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.cover.rememberIsReducedMotion
 import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
 import com.quare.bibleplanner.android.designsystem.fold.foldListColumnSpacing
 import com.quare.bibleplanner.android.designsystem.fold.foldListSidePadding
@@ -143,6 +144,10 @@ private fun BooksGrid(
         val isGrid = state.layoutFormat.isGrid
         val currentOnEvent by rememberUpdatedState(onEvent)
         val centeringPadding = ((maxWidth - maxWidth.coerceAtMost(contentMaxWidth)) / 2).coerceAtLeast(0.dp)
+        // Why: in the densest grid the drawings are too small for their movement to be worth its cost.
+        val areCoversMoving = state.areCoverAnimationsEnabled &&
+            state.layoutFormat != BookLayoutFormat.GridDense &&
+            !rememberIsReducedMotion()
         val columnSpacing = if (isGrid) gridSpacing else foldListColumnSpacing
         LazyVerticalGrid(
             columns = GridCells.Fixed(columnCount),
@@ -176,6 +181,7 @@ private fun BooksGrid(
                 state = state,
                 columnCount = columnCount,
                 isWide = isWide || foldColumns != null,
+                areCoversMoving = areCoversMoving,
                 transitionScopes = transitionScopes,
                 onEvent = onEvent,
             )
@@ -187,6 +193,7 @@ private fun LazyGridScope.booksGridItems(
     state: BooksUiState.Success,
     columnCount: Int,
     isWide: Boolean,
+    areCoversMoving: Boolean,
     transitionScopes: TransitionScopes?,
     onEvent: (BooksUiEvent) -> Unit,
 ) {
@@ -241,6 +248,7 @@ private fun LazyGridScope.booksGridItems(
             sectionIndex = 0,
             state = state,
             columnCount = columnCount,
+            areCoversMoving = areCoversMoving,
             transitionScopes = transitionScopes,
             onEvent = onEvent,
         )
@@ -278,6 +286,7 @@ private fun LazyGridScope.booksGridItems(
             sectionIndex = sectionIndex,
             state = state,
             columnCount = columnCount,
+            areCoversMoving = areCoversMoving,
             transitionScopes = transitionScopes,
             onEvent = onEvent,
         )
@@ -289,6 +298,7 @@ private fun LazyGridScope.bookItems(
     sectionIndex: Int,
     state: BooksUiState.Success,
     columnCount: Int,
+    areCoversMoving: Boolean,
     transitionScopes: TransitionScopes?,
     onEvent: (BooksUiEvent) -> Unit,
 ) {
@@ -302,6 +312,7 @@ private fun LazyGridScope.bookItems(
                 BookGridItem(
                     book = book,
                     style = cardStyle,
+                    isCoverMoving = areCoversMoving,
                     searchQuery = state.highlightQuery,
                     transitionScopes = transitionScopes,
                     onEvent = onEvent,
@@ -325,6 +336,7 @@ private fun LazyGridScope.bookItems(
         ) {
             BookListItem(
                 book = placement.item,
+                isCoverMoving = areCoversMoving,
                 searchQuery = state.highlightQuery,
                 shape = createSegmentedListItemShape(
                     index = placement.indexInColumn,

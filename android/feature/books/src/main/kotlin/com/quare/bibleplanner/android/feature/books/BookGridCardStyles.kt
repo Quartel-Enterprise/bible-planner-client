@@ -11,11 +11,15 @@ private val spaciousCardStyle = BookGridCardStyle(
     iconAlignment = Alignment.Center,
     iconStartPadding = 0.dp,
     contentPadding = 12.dp,
+    coverCheckSize = 26.dp,
+    coverCheckPadding = 8.dp,
     isCompact = false,
 )
 private val mediumCardStyle = spaciousCardStyle.copy(
     tileHeight = 72.dp,
     iconSize = 36.dp,
+    coverCheckSize = 22.dp,
+    coverCheckPadding = 7.dp,
 )
 private val denseCardStyle = BookGridCardStyle(
     tileHeight = 48.dp,
@@ -23,6 +27,8 @@ private val denseCardStyle = BookGridCardStyle(
     iconAlignment = Alignment.CenterStart,
     iconStartPadding = 10.dp,
     contentPadding = 8.dp,
+    coverCheckSize = 18.dp,
+    coverCheckPadding = 5.dp,
     isCompact = true,
 )
 

@@ -26,6 +26,7 @@ private val gridCardShape = RoundedCornerShape(20.dp)
 internal fun BookGridItem(
     book: BookPresentationModel,
     style: BookGridCardStyle,
+    isCoverMoving: Boolean,
     searchQuery: String,
     transitionScopes: TransitionScopes?,
     onEvent: (BooksUiEvent) -> Unit,
@@ -37,21 +38,37 @@ internal fun BookGridItem(
         onClick = { onEvent(BooksUiEvent.OnBookClick(book)) },
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            BookTypeIcon(
-                book = book,
-                transitionScopes = transitionScopes,
-                iconSize = style.iconSize,
-                shape = RectangleShape,
-                iconAlpha = LARGE_ICON_ALPHA,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(style.tileHeight),
-                contentAlignment = style.iconAlignment,
-                iconModifier = Modifier.padding(start = style.iconStartPadding),
-            )
+            val cover = book.cover
+            if (cover == null) {
+                BookTypeIcon(
+                    book = book,
+                    transitionScopes = transitionScopes,
+                    iconSize = style.iconSize,
+                    shape = RectangleShape,
+                    iconAlpha = LARGE_ICON_ALPHA,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(style.tileHeight),
+                    contentAlignment = style.iconAlignment,
+                    iconModifier = Modifier.padding(start = style.iconStartPadding),
+                )
+            } else {
+                BookCoverTile(
+                    book = book,
+                    cover = cover,
+                    isMoving = isCoverMoving,
+                    transitionScopes = transitionScopes,
+                    shape = RectangleShape,
+                    checkSize = style.coverCheckSize,
+                    checkPadding = style.coverCheckPadding,
+                    fallbackIconSize = style.iconSize,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             BookFavoriteButton(
                 book = book,
                 transitionScopes = transitionScopes,
+                isOverCover = cover != null,
                 onToggle = { onEvent(BooksUiEvent.OnToggleFavorite(book.id)) },
                 modifier = Modifier.align(Alignment.TopEnd),
             )

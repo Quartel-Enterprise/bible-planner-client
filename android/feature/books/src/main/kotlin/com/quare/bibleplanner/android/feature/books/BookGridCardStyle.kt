@@ -9,5 +9,7 @@ internal data class BookGridCardStyle(
     val iconAlignment: Alignment,
     val iconStartPadding: Dp,
     val contentPadding: Dp,
+    val coverCheckSize: Dp,
+    val coverCheckPadding: Dp,
     val isCompact: Boolean,
 )
