@@ -50,3 +50,6 @@ link to the license in its own metadata.
 The Apple Watch app opens the server's WebP pictures with [libwebp](https://chromium.googlesource.com/webm/libwebp) (BSD 3-Clause,
 copyright 2010 Google Inc.), unmodified, from the [libwebp-Xcode](https://github.com/SDWebImage/libwebp-Xcode) Swift package. Its license text is in
 the app's bundle, `iosApp/watchApp/Licenses/libwebp.txt`.
+
+The web app plays the covers of the books with [lottie-web](https://github.com/airbnb/lottie-web) (MIT license, copyright 2015
+Bodymovin), its light build, unmodified, as a file of its own that the page downloads when the first cover shows.

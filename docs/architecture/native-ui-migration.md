@@ -921,6 +921,21 @@ const tabs = useWatch(presenter, (p, onChange: (tabs: JsMainTab[]) => void) => p
 reuses a cleared ViewModel; `useWatch` mirrors a flow into React state (`null` until the first value) and cancels
 its watch on unmount. The hooks are tested with a fake presenter; the Kotlin side is exercised by the app.
 
+A book's illustrated cover (see [Book covers](data-sources.md#book-covers)) is drawn by `src/components/cover`. `LoadedCover`
+takes a `bookId` and a `kind` (`BOOK`, `BOOK_HEADER` or `SERIES`) and fills the box its `className` sizes: it reads the
+files through `CoverPresenter` once the box is within a window's height of the screen, lets go of them when it is
+farther, and draws its `fallback` where there are none. `CoverDrawing` draws files already at hand. Both take the `share`
+read, the `segment` to play, `canMove` (the person's switch, and a layout too dense to move) and `onFinaleEnd`:
+
+- A new `share` rises or falls on the way, and a cover first drawn shows its share at once. To show a rise, draw the
+  old share first.
+- `segment="finale"` waits for the color to reach the top and the loop to end, plays the finale once, calls
+  `onFinaleEnd` and repeats `finished`. Going back to `"finished"` and to `"finale"` again replays it.
+- It never moves out of the window or under `prefers-reduced-motion`, where the finale counts as played at once.
+- `pausesOnScroll` is for a list: 20 covers that move while the page scrolls are too much for a slow phone.
+- `CoverPlayer` moves both copies from one clock and makes only the ones that show, so a book not started has no
+  colored copy and a finished one no grey copy. `lottie-web` loads with the first cover, in a file of its own.
+
 User-facing strings live in `src/i18n/messages.ts`, typed so every locale (en, pt-BR, es) has each one, with the
 translations the other UIs already use. `useMessages()` reads them; the locale is the app language setting, and until
 it loads the first of the browser's languages the app has, and sets `<html lang>`. The theme and language sheets only

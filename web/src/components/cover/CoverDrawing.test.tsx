@@ -1,0 +1,180 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { CoverDrawing } from './CoverDrawing'
+import { loadLottie } from './loadLottie'
+
+vi.mock('./loadLottie', () => ({ loadLottie: vi.fn() }))
+
+/** An invented file with the three segments, whose copies are told apart by their names. */
+const file = (nm: string) =>
+  JSON.stringify({
+    nm,
+    ip: 0,
+    op: 600,
+    markers: [
+      { cm: 'loop', tm: 0, dr: 240 },
+      { cm: 'finale', tm: 240, dr: 120 },
+      { cm: 'finished', tm: 360, dr: 240 },
+    ],
+  })
+const cover = { coloredJson: file('colored'), greyJson: file('grey') }
+
+/** Stands in for the player: the copies it was asked to draw, each with the frame it shows. */
+const copies = new Map<string, { frame: number; container: HTMLElement; isDestroyed: boolean }>()
+const frameOf = (name: string) => copies.get(name)?.frame
+
+function stubMotion(isReduced: boolean) {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) => ({ matches: isReduced, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as never,
+  )
+}
+
+async function pass(ms: number) {
+  // Why: act draws what changed only as it ends, so the player starts before the time that counts.
+  await act(() => vi.advanceTimersByTimeAsync(0))
+  await act(() => vi.advanceTimersByTimeAsync(ms))
+}
+
+describe('CoverDrawing', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    copies.clear()
+    vi.mocked(loadLottie).mockResolvedValue({
+      loadAnimation: ({ animationData, container }: { animationData: { nm: string }; container: HTMLElement }) => {
+        const copy = { frame: -1, container, isDestroyed: false }
+        copies.set(animationData.nm, copy)
+        return {
+          goToAndStop: (frame: number) => {
+            copy.frame = frame
+          },
+          destroy: () => {
+            copy.isDestroyed = true
+          },
+        }
+      },
+    } as never)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('cuts the colored copy at the share read, over the grey one at the same frame', async () => {
+    render(<CoverDrawing cover={cover} share={0.25} canMove />)
+    await pass(1000)
+
+    expect(copies.get('colored')?.container.style.clipPath).toBe('inset(75% 0px 0px)')
+    expect(frameOf('colored')).toBeGreaterThan(20)
+    expect(frameOf('grey')).toBe(frameOf('colored'))
+  })
+
+  it('draws a book not started in grey alone, and still', async () => {
+    render(<CoverDrawing cover={cover} share={0} canMove />)
+    await pass(1000)
+
+    expect(copies.has('colored')).toBe(false)
+    expect(frameOf('grey')).toBe(0)
+  })
+
+  it('draws a finished book in color alone', async () => {
+    render(<CoverDrawing cover={cover} share={1} canMove />)
+    await pass(100)
+
+    expect([...copies.keys()]).toEqual(['colored'])
+  })
+
+  it('draws a cover without a grey copy in full color, whatever the share', async () => {
+    render(<CoverDrawing cover={{ ...cover, greyJson: null }} share={0} canMove />)
+    await pass(1000)
+
+    expect(copies.get('colored')?.container.style.clipPath).toBe('')
+    expect(frameOf('colored')).toBeGreaterThan(20)
+  })
+
+  it('raises the color when more is read', async () => {
+    const { rerender } = render(<CoverDrawing cover={cover} share={0} canMove />)
+    await pass(100)
+    rerender(<CoverDrawing cover={cover} share={0.5} canMove />)
+    await pass(500)
+    const halfway = copies.get('colored')?.container.style.clipPath
+    await pass(1000)
+
+    expect(halfway).toMatch(/^inset\([78]\d/)
+    expect(copies.get('colored')?.container.style.clipPath).toBe('inset(50% 0px 0px)')
+  })
+
+  it.each([
+    ['its animations are off', false, false],
+    ['the system asks for less motion', true, true],
+  ])('is a still picture when %s, at the new share at once', async (_, canMove, isReduced) => {
+    stubMotion(isReduced)
+    const { rerender } = render(<CoverDrawing cover={cover} share={0.2} canMove={canMove} />)
+    await pass(1000)
+    rerender(<CoverDrawing cover={cover} share={0.5} canMove={canMove} />)
+    await pass(0)
+
+    expect(frameOf('colored')).toBe(0)
+    expect(copies.get('colored')?.container.style.clipPath).toBe('inset(50% 0px 0px)')
+  })
+
+  it('shows the picture after the finale, still, once it was seen', async () => {
+    render(<CoverDrawing cover={cover} share={1} segment="finished" canMove={false} />)
+    await pass(1000)
+
+    expect(frameOf('colored')).toBe(360)
+  })
+
+  it('says once that the finale ended, and goes on into the finished segment', async () => {
+    const onFinaleEnd = vi.fn()
+    render(<CoverDrawing cover={cover} share={1} segment="finale" canMove onFinaleEnd={onFinaleEnd} />)
+    await pass(5000)
+    expect(onFinaleEnd).not.toHaveBeenCalled()
+    await pass(10_000)
+
+    expect(onFinaleEnd).toHaveBeenCalledOnce()
+    expect(frameOf('colored')).toBeGreaterThanOrEqual(360)
+  })
+
+  it('counts the finale as played at once where nothing moves', async () => {
+    const onFinaleEnd = vi.fn()
+    render(<CoverDrawing cover={cover} share={1} segment="finale" canMove={false} onFinaleEnd={onFinaleEnd} />)
+    await pass(100)
+
+    expect(frameOf('colored')).toBe(360)
+    expect(onFinaleEnd).toHaveBeenCalledOnce()
+  })
+
+  it('holds its picture while the page scrolls, and goes on from it', async () => {
+    render(<CoverDrawing cover={cover} share={1} canMove pausesOnScroll />)
+    await pass(1000)
+    fireEvent.scroll(document)
+    const held = frameOf('colored')
+    await pass(100)
+    expect(frameOf('colored')).toBe(held)
+    await pass(1000)
+
+    expect(frameOf('colored')).toBeGreaterThan(held ?? Infinity)
+  })
+
+  it('lets go of the player when it leaves', async () => {
+    const { unmount } = render(<CoverDrawing cover={cover} share={0.5} canMove />)
+    await pass(100)
+    unmount()
+
+    expect([...copies.values()].every(({ isDestroyed }) => isDestroyed)).toBe(true)
+  })
+
+  it.each([
+    ['the player does not download', () => vi.mocked(loadLottie).mockRejectedValue(new Error('offline')), cover],
+    ['the file cannot be read', () => undefined, { ...cover, coloredJson: '<html>' }],
+  ])('draws the fallback when %s', async (_, prepare, files) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    prepare()
+    render(<CoverDrawing cover={files} share={0.5} canMove fallback={<i data-testid="icon" />} />)
+    await pass(100)
+
+    expect(screen.getByTestId('icon')).toBeTruthy()
+  })
+})

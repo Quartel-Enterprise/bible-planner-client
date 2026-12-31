@@ -438,6 +438,8 @@ export interface PreferencesMessages {
   dynamicColorsInfo: string
   contrast: string
   contrasts: Record<ContrastKey, string>
+  coverAnimations: string
+  coverAnimationsDescription: string
   themeSyncDescription: string
   languageTitle: string
   languageSyncDescription: string
@@ -1188,6 +1190,8 @@ export const messages: Record<Locale, Messages> = {
       dynamicColorsInfo: 'Information',
       contrast: 'Contrast',
       contrasts: { standard: 'Standard', medium: 'Medium', high: 'High' },
+      coverAnimations: 'Cover animations',
+      coverAnimationsDescription: 'Turn off to keep the book covers still',
       themeSyncDescription: 'Saves your theme to your account and applies it to all your devices',
       languageTitle: 'App Language',
       languageSyncDescription: 'Keep your language the same on all your devices',
@@ -2832,6 +2836,8 @@ export const messages: Record<Locale, Messages> = {
       dynamicColorsInfo: 'Informação',
       contrast: 'Contraste',
       contrasts: { standard: 'Padrão', medium: 'Médio', high: 'Alto' },
+      coverAnimations: 'Animações das capas',
+      coverAnimationsDescription: 'Desative para deixar as capas dos livros paradas',
       themeSyncDescription: 'Salva seu tema na conta e aplica em todos os dispositivos',
       languageTitle: 'Idioma do aplicativo',
       languageSyncDescription: 'Mantenha seu idioma igual em todos os seus dispositivos',
@@ -4492,6 +4498,8 @@ export const messages: Record<Locale, Messages> = {
       dynamicColorsInfo: 'Información',
       contrast: 'Contraste',
       contrasts: { standard: 'Estándar', medium: 'Medio', high: 'Alto' },
+      coverAnimations: 'Animaciones de las portadas',
+      coverAnimationsDescription: 'Desactívalas para dejar quietas las portadas de los libros',
       themeSyncDescription: 'Guarda tu tema en tu cuenta y lo aplica en todos tus dispositivos',
       languageTitle: 'Idioma de la Aplicación',
       languageSyncDescription: 'Mantén tu idioma igual en todos tus dispositivos',
