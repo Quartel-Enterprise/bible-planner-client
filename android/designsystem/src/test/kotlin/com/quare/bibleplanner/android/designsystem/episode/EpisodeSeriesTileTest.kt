@@ -93,7 +93,7 @@ internal class EpisodeSeriesTileTest {
     }
 
     @Test
-    fun `GIVEN an animation on the device WHEN showing a series that moves THEN the animation takes the picture's place`() {
+    fun `GIVEN an animation on the device WHEN showing a series that moves THEN it replaces the picture`() {
         // Given
         animation.value = seriesAnimation
 
