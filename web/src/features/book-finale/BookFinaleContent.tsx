@@ -71,6 +71,7 @@ function FinaleCover({
  */
 export function BookFinaleContent({ state, bookName, coverFiles, events }: Props) {
   const { bookFinale: strings } = useMessages()
+  // Why: not tried again here once the network is back: the finale already waits for the book's page by then.
   const [failed, setFailed] = useState<DrawableCover | null>(null)
   const hasFailed = coverFiles != null && coverFiles === failed
   const hasCover = coverFiles !== null && !hasFailed
