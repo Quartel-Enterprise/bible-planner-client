@@ -13,6 +13,10 @@ struct PaywallView: View {
         PaywallContent(state: model.state, strings: strings, onEvent: model.send)
             .pageBar { bar in
                 bar
+                    #if os(macOS)
+                    // The hero names the page on iOS; the Mac's window shows the app's name for a page without a title.
+                    .navigationTitle(strings.becomeProTitle)
+                    #endif
                     .inlineNavigationTitle()
                     .toolbar {
                         ToolbarItem(placement: .leadingBar) {
@@ -255,7 +259,7 @@ private struct PaywallHero: View {
         HStack(spacing: 12) {
             AccentIconTile(systemImage: "crown", size: isCompact ? .compact : .regular)
             VStack(alignment: .leading, spacing: 2) {
-                Text(strings.text("title_become") + " " + strings.text("title_pro"))
+                Text(strings.becomeProTitle)
                     .font(isCompact ? .title2.bold() : .largeTitle.bold())
                     .accessibilityAddTraits(.isHeader)
                 Text(strings.text("subtitle"))

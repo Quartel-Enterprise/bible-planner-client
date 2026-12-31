@@ -168,9 +168,14 @@ extension View {
         #if os(iOS)
         self
         #else
-        padding(.horizontal, 8)
+        padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .listRowBackground(RoundedRectangle(cornerRadius: 10).fill(.fill.quaternary))
+            // The background fills the list from edge to edge; the card keeps the margin of the rows' content.
+            .listRowBackground(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(.fill.quaternary)
+                    .padding(.horizontal, 16)
+            )
             .listRowSeparator(.hidden)
         #endif
     }
@@ -408,10 +413,15 @@ func makePageController(
         return controller
     }
     let cover = PageCover()
+    let windowTitle = PageWindowTitle()
     let controller = PageHostingController(
         // A Mac Form defaults to columns, centered in the page; grouped lays it out from the top as Settings does.
-        rootView: AnyView(CoverableContent(cover: cover) { NavigationStack { rootView } }.formStyle(.grouped)),
-        cover: cover
+        rootView: AnyView(
+            CoverableContent(cover: cover, windowTitle: windowTitle) { NavigationStack { rootView } }
+                .formStyle(.grouped)
+        ),
+        cover: cover,
+        windowTitle: windowTitle
     )
     controller.sceneBridgingOptions = [.title, .toolbars]
     return controller
@@ -449,9 +459,11 @@ final class PageCover {
 /// A page's hosting controller, with the switch that takes its bar away while another page covers it.
 final class PageHostingController: NSHostingController<AnyView> {
     let cover: PageCover
+    let windowTitle: PageWindowTitle
 
-    init(rootView: AnyView, cover: PageCover) {
+    init(rootView: AnyView, cover: PageCover, windowTitle: PageWindowTitle) {
         self.cover = cover
+        self.windowTitle = windowTitle
         super.init(rootView: rootView)
     }
 
@@ -464,12 +476,52 @@ final class PageHostingController: NSHostingController<AnyView> {
 /// The page's content, told whether another page covers it, so its `pageBar` leaves the window's bar meanwhile.
 private struct CoverableContent<Content: View>: View {
     let cover: PageCover
+    let windowTitle: PageWindowTitle
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         content()
             .environment(\.isPageCovered, cover.isCovered)
             .environment(\.isPageBarSuppressed, cover.isBarSuppressed)
+            .environment(\.pageWindowTitle, windowTitle)
+    }
+}
+
+/// The title a page or a tab gives the window, which the root reads from the one on screen
+/// (`NativeRootController.restoreWindowTitle`). Nil until its bar names it, and for a page without a title.
+final class PageWindowTitle {
+    var onChange: (() -> Void)?
+
+    fileprivate(set) var text: String? {
+        didSet {
+            if text != oldValue {
+                onChange?()
+            }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Where the bar of the page or the tab the screen is in writes its title, nil outside them (a sheet).
+    @Entry var pageWindowTitle: PageWindowTitle?
+}
+
+extension PageBarBase {
+    /// Stands in for SwiftUI's own on a page's bar, so the root knows the title too. Call it on the bar itself, before
+    /// any other modifier, which would leave only SwiftUI's.
+    func navigationTitle(_ title: String) -> some View {
+        modifier(PageTitle(title: title))
+    }
+}
+
+private struct PageTitle: ViewModifier {
+    let title: String
+    @Environment(\.pageWindowTitle) private var pageWindowTitle
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(title)
+            .onChange(of: title, initial: true) { pageWindowTitle?.text = title }
     }
 }
 #endif

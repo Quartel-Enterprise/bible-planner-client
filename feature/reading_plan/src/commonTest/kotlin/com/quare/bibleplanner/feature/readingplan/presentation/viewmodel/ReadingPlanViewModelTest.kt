@@ -265,6 +265,45 @@ internal class ReadingPlanViewModelTest {
         }
 
     @Test
+    fun `GIVEN a single read day WHEN progress is reset THEN only the first week stays expanded`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(initialPlans = plans(readDays = 1))
+            viewModel.onEvent(ReadingPlanUiEvent.OnWeekExpandClick(weekNumber = 3))
+
+            // When
+            plans.emit(plans(readDays = 0))
+
+            // Then
+            assertEquals(
+                expected = listOf(1),
+                actual = expandedWeekNumbers(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a single read day WHEN unmarking it THEN keeps the expanded weeks`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(initialPlans = plans(readDays = 1))
+        viewModel.onEvent(ReadingPlanUiEvent.OnWeekExpandClick(weekNumber = 3))
+
+        // When
+        viewModel.onEvent(
+            ReadingPlanUiEvent.OnDayReadClick(
+                dayNumber = 1,
+                weekNumber = 1,
+            ),
+        )
+        plans.emit(plans(readDays = 0))
+
+        // Then
+        assertEquals(
+            expected = listOf(1, 3),
+            actual = expandedWeekNumbers(),
+        )
+    }
+
+    @Test
     fun `GIVEN another plan without progress was selected WHEN the plans change THEN keeps the expanded weeks`() =
         runTest(testDispatcher) {
             // Given

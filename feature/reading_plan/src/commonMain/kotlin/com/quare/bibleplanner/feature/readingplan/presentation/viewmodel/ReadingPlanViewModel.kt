@@ -153,6 +153,8 @@ class ReadingPlanViewModel internal constructor(
         plansModel: PlansModel,
         selectedPlan: ReadingPlanType,
     ) {
+        // Why: read before the reconciliation, which drops the overrides these plans confirm.
+        val isUnmarking = pendingReadOverrides.values.any { isRead -> !isRead }
         reconcileReadOverrides(plansModel)
         currentPlansModel = plansModel
         val selectedWeeks = plansModel.withReadOverrides().weeksFor(selectedPlan)
@@ -160,6 +162,7 @@ class ReadingPlanViewModel internal constructor(
             plan = selectedPlan,
             storedWeeks = plansModel.weeksFor(selectedPlan),
             shownWeeks = selectedWeeks,
+            isUnmarking = isUnmarking,
         )
         updateState { state ->
             buildLoadedState(

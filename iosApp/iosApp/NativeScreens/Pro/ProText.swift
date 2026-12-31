@@ -80,9 +80,13 @@ struct ProText: Equatable, LocalizedStringTable {
 
     // MARK: Paywall teaser
 
+    var becomeProTitle: String {
+        text("title_become") + " " + text("title_pro")
+    }
+
     func teaserTitle(_ reason: TeaserReasonKind?) -> String {
         switch reason {
-        case nil: text("title_become") + " " + text("title_pro")
+        case nil: becomeProTitle
         case .highlightCustomColor: text("teaser_highlight_custom_color_title")
         case .chapterStudyLimit: text("teaser_chapter_study_limit_title")
         case .chapterListeningLimit, .chapterListeningFreeLimit: text("teaser_chapter_listening_limit_title")

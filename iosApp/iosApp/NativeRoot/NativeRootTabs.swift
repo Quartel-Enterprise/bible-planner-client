@@ -96,6 +96,13 @@ final class NativeRootTabsModel {
     /// the tab bar and beside the Mac's sidebar.
     @ObservationIgnored var onBottomInsetChange: (() -> Void)?
 
+    #if os(macOS)
+    /// The title each tab gives the window; the shown one's is the window's while no page covers the tabs.
+    @ObservationIgnored private var windowTitles: [RootTab: PageWindowTitle] = [:]
+    /// Runs when a tab's title or the shown tab changes.
+    @ObservationIgnored var onWindowTitleChange: (() -> Void)?
+    #endif
+
     init(screenFactory: NativeScreenFactory, onTabShown: @escaping (RootTab) -> Void) {
         self.screenFactory = screenFactory
         self.onTabShown = onTabShown
@@ -224,6 +231,20 @@ final class NativeRootTabsModel {
         }
     }
 
+    #if os(macOS)
+    var shownWindowTitle: PageWindowTitle {
+        windowTitle(for: selected)
+    }
+
+    func windowTitle(for tab: RootTab) -> PageWindowTitle {
+        if let title = windowTitles[tab] { return title }
+        let title = PageWindowTitle()
+        title.onChange = { [weak self] in self?.onWindowTitleChange?() }
+        windowTitles[tab] = title
+        return title
+    }
+    #endif
+
     func clear() {
         profilePhoto.clear()
         screens.values.forEach { $0.dispose() }
@@ -243,6 +264,9 @@ final class NativeRootTabsModel {
         selected = tab
         onTabShown(tab)
         onBottomInsetChange?()
+        #if os(macOS)
+        onWindowTitleChange?()
+        #endif
     }
 }
 
@@ -389,6 +413,7 @@ private struct NativeTabScreenView: View {
         }
         // A Mac Form defaults to columns, centered in the page; grouped lays it out from the top as Settings does.
         .formStyle(.grouped)
+        .environment(\.pageWindowTitle, model.windowTitle(for: tab))
         .safeAreaPadding(.bottom, model.miniPlayerInset)
         // The sidebar takes the leading side, so the root keeps the pages beside it.
         .onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in

@@ -37,11 +37,60 @@ private enum RowID {
     static func week(_ weekNumber: Int32) -> String {
         "week_\(weekNumber)"
     }
+
+    /// The row's own id in the list. The Mac's list scrolls only to that one: the id on a disclosure group's label is
+    /// inside the row, where it doesn't look.
+    static func weekRow(_ weekNumber: Int32) -> String {
+        "week_row_\(weekNumber)"
+    }
 }
+
+private extension WeekPlanPresentationModel {
+    var listRowID: String {
+        RowID.weekRow(weekPlan.number)
+    }
+}
+
+#if os(macOS)
+/// Scrolls the Mac's list to a week. More than once: the list only guesses the height of the rows it hasn't drawn yet,
+/// so the first scroll to a week far away stops short of it. Each one after a pause starts from the real heights of the
+/// rows drawn meanwhile, and moves nothing once the week is in place.
+@MainActor
+private final class MacWeekScroll {
+    private let correctionCount = 3
+    private let correctionPause = Duration.milliseconds(100)
+    /// Below the section's header, which stays over the top of the list. A share of the row's height too, which is small:
+    /// the row is the week's title, and each of its days is a row of its own.
+    private let belowHeader = UnitPoint(x: 0.5, y: 0.06)
+    private var corrections: Task<Void, Never>?
+
+    func scroll(toWeek weekNumber: Int32, proxy: ScrollViewProxy) {
+        // A scroll to another week replaces the one still being corrected.
+        stopCorrecting()
+        proxy.scrollTo(RowID.weekRow(weekNumber), anchor: belowHeader)
+        corrections = Task {
+            for _ in 0..<correctionCount {
+                try? await Task.sleep(for: correctionPause)
+                guard !Task.isCancelled else { return }
+                proxy.scrollTo(RowID.weekRow(weekNumber), anchor: belowHeader)
+            }
+        }
+    }
+
+    func stopCorrecting() {
+        corrections?.cancel()
+        corrections = nil
+    }
+}
+#endif
 
 private struct ReadingPlanContent: View {
     /// Keeps the overview column readable beside the weeks on an iPad.
     private let overviewMaxWidth: CGFloat = 440
+    #if os(macOS)
+    /// Never replaced, so a scroll doesn't redraw the screen.
+    @State private var macScroll = MacWeekScroll()
+    #endif
     let state: (any ReadingPlanUiState)?
     let strings: ReadingPlanText
     let onEvent: (ReadingPlanUiEvent) -> Void
@@ -130,6 +179,11 @@ private struct ReadingPlanContent: View {
             lists
                 #if os(macOS)
                 .readsRegularWidth($isWideWindow)
+                .onDisappear { macScroll.stopCorrecting() }
+                // The user's own scroll wins over the corrections of the last one asked for.
+                .onReceive(NotificationCenter.default.publisher(for: NSScrollView.didLiveScrollNotification)) { _ in
+                    macScroll.stopCorrecting()
+                }
                 #endif
                 .onChange(of: state?.scrollToWeekNumber ?? 0, initial: true) { _, weekNumber in
                     scrollToWeek(weekNumber, proxy: proxy)
@@ -250,7 +304,7 @@ private struct ReadingPlanContent: View {
             let isBehind = PlanModeKind(loaded.planStatus.mode) == .behind
             ForEach(ReadingPlanWeekSection.build(from: loaded)) { section in
                 Section(strings.sectionTitle(section.group, isBehind: isBehind)) {
-                    ForEach(section.weeks, id: \.weekPlan.number) { week in
+                    ForEach(section.weeks, id: \.listRowID) { week in
                         ReadingPlanWeekRow(
                             week: week,
                             flashTargetGlobalIndex: loaded.flashTargetGlobalIndex,
@@ -392,9 +446,13 @@ private struct ReadingPlanContent: View {
         // Next turn of the main queue, so the list has the week the same state just expanded.
         DispatchQueue.main.async {
             if scrolls {
+                #if os(iOS)
                 withAnimation {
                     proxy.scrollTo(RowID.week(weekNumber), anchor: .top)
                 }
+                #else
+                macScroll.scroll(toWeek: weekNumber, proxy: proxy)
+                #endif
             }
             onEvent(ReadingPlanUiEventOnScrollToWeekCompleted.shared)
         }

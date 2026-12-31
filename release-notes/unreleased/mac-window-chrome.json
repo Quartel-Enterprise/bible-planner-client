@@ -1,0 +1,59 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "mac"
+      ],
+      "text": {
+        "en": "Fixed the \"Skip to today\" and \"Back to Today\" buttons in Plans, which didn't take you to today's reading.",
+        "pt": "Corrigimos os botões \"Pular para hoje\" e \"Voltar para hoje\" da tela Planos, que não levavam à leitura de hoje.",
+        "es": "Corregimos los botones \"Saltar a hoy\" y \"Volver a hoy\" de la pantalla Planes, que no te llevaban a la lectura de hoy."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "mac"
+      ],
+      "text": {
+        "en": "Fixed close buttons that stayed at the top of the window after leaving Theme or Language.",
+        "pt": "Corrigimos botões de fechar que ficavam no topo da janela depois de sair de Tema ou Idioma.",
+        "es": "Corregimos botones de cerrar que se quedaban en la parte superior de la ventana al salir de Tema o Idioma."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "mac"
+      ],
+      "text": {
+        "en": "Fixed the name at the top of the window, which sometimes was that of a screen you had already closed.",
+        "pt": "Corrigimos o nome no topo da janela, que às vezes era o de uma tela já fechada.",
+        "es": "Corregimos el nombre en la parte superior de la ventana, que a veces era el de una pantalla ya cerrada."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "mac"
+      ],
+      "text": {
+        "en": "Fixed text that was cut off in the smallest window with the sidebar open.",
+        "pt": "Corrigimos textos cortados na menor janela com a barra lateral aberta.",
+        "es": "Corregimos textos cortados en la ventana más pequeña con la barra lateral abierta."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "Fixed weeks in Plans closing by themselves when you unmarked the only day you had read.",
+        "pt": "Corrigimos as semanas da tela Planos, que se fechavam sozinhas ao desmarcar o único dia lido.",
+        "es": "Corregimos las semanas de la pantalla Planes, que se cerraban solas al desmarcar el único día leído."
+      }
+    }
+  ]
+}
