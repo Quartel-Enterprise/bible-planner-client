@@ -114,6 +114,7 @@ class EpisodesViewModel internal constructor(
     private var locale: EpisodeLocaleModel? = null
     private var suggestion: EpisodeSuggestionModel? = null
     private var lastSearch: EpisodeSearchResultModel? = null
+    private var areCoverAnimationsEnabled = false
     private val noDownloadedBooks = EpisodeDownloadedBooksModel(
         isSupported = false,
         bookIds = emptySet(),
@@ -148,23 +149,23 @@ class EpisodesViewModel internal constructor(
                 session = session,
             )
         }
-        // Why: a menu or the covers' animations change only a flag, so they skip the catalog's search, filters and groups.
-        observe(
-            combine(
-                catalogState,
-                listOptions.state,
-                observeSeriesCoverAnimationsEnabled(),
-            ) { state, options, areCoverAnimationsEnabled ->
-                (state as? EpisodesUiState.Loaded)?.copy(
+        observe(catalogState) { state -> uiState.value = state }
+        /*
+         * Why: a menu or the covers' animations change only a flag of the state shown. They skip the catalog's search,
+         * filters and groups, and leave a voice search as it is, which the catalog's last state may not have.
+         */
+        observe(listOptions.state) { options ->
+            updateLoaded { state ->
+                state.copy(
                     isSortMenuVisible = options.isSortMenuVisible,
                     isFilterMenuVisible = options.isFilterMenuVisible,
-                    areCoverAnimationsEnabled = areCoverAnimationsEnabled,
-                    // Why: the sheet changes without the catalog, whose state may hold an older one.
-                    voiceSearch = voiceSearch.state,
-                    microphonePicker = voiceSearch.microphonePicker,
-                ) ?: state
-            },
-        ) { state -> uiState.value = state }
+                )
+            }
+        }
+        observe(observeSeriesCoverAnimationsEnabled()) { isEnabled ->
+            areCoverAnimationsEnabled = isEnabled
+            updateLoaded { state -> state.copy(areCoverAnimationsEnabled = isEnabled) }
+        }
         observe(failureWatcher.observeFailures()) { uiAction.emit(EpisodesUiAction.ShowPlaybackFailure) }
     }
 
@@ -351,11 +352,11 @@ class EpisodesViewModel internal constructor(
                 sortOrder = options.sortOrder,
                 // Why: the search already lists the series in the picked order.
                 sortedBooks = if (options.sortOrder == null) emptyList() else search.books,
-                isSortMenuVisible = options.isSortMenuVisible,
+                isSortMenuVisible = listOptions.state.value.isSortMenuVisible,
                 filterOptions = filterOptions,
-                isFilterMenuVisible = options.isFilterMenuVisible,
+                isFilterMenuVisible = listOptions.state.value.isFilterMenuVisible,
                 hasFailedSeries = catalog.hasFailedSeries,
-                areCoverAnimationsEnabled = false,
+                areCoverAnimationsEnabled = areCoverAnimationsEnabled,
                 voiceSearch = voiceSearch.state,
                 microphonePicker = voiceSearch.microphonePicker,
             )
@@ -526,12 +527,16 @@ class EpisodesViewModel internal constructor(
 
     // Why: the sheet changes alone, several times a second while it listens, without searching the catalog again.
     private fun updateVoiceSearchState() {
-        uiState.update { state ->
-            (state as? EpisodesUiState.Loaded)?.copy(
+        updateLoaded { state ->
+            state.copy(
                 voiceSearch = voiceSearch.state,
                 microphonePicker = voiceSearch.microphonePicker,
-            ) ?: state
+            )
         }
+    }
+
+    private fun updateLoaded(change: (EpisodesUiState.Loaded) -> EpisodesUiState.Loaded) {
+        uiState.update { state -> (state as? EpisodesUiState.Loaded)?.let(change) ?: state }
     }
 
     private fun observeDownloadedBooks(

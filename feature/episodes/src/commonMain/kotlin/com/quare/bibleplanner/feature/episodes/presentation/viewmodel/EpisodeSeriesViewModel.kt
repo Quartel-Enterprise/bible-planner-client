@@ -58,6 +58,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
@@ -99,6 +100,7 @@ class EpisodeSeriesViewModel internal constructor(
     private val bookId = BookId.valueOf(route.bookId)
     private val retryCount = MutableStateFlow(0)
     private var input: EpisodeSeriesInputModel? = null
+    private var areCoverAnimationsEnabled = false
 
     init {
         observe(
@@ -106,19 +108,14 @@ class EpisodeSeriesViewModel internal constructor(
                 combine(
                     retryCount.flatMapLatest { observeBookSeries(bookId) },
                     celebrator.observeCelebratedCount(bookId),
-                    combine(
-                        shownEpisodePlayers.observeIsAnyShown(),
-                        observeSeriesCoverAnimationsEnabled(),
-                        ::Pair,
-                    ),
+                    shownEpisodePlayers.observeIsAnyShown(),
                     ::Triple,
                 ),
                 localeObserver.observeLocale(),
                 observeIsProUser(),
                 observeSessionWithoutPosition(playbackController),
                 observeEpisodeDownloads(),
-            ) { (bookSeries, celebratedCount, screen), locale, isPro, session, downloads ->
-                val (isPlayerShown, areCoverAnimationsEnabled) = screen
+            ) { (bookSeries, celebratedCount, isPlayerShown), locale, isPro, session, downloads ->
                 EpisodeSeriesInputModel(
                     bookSeries = bookSeries,
                     locale = locale,
@@ -127,12 +124,18 @@ class EpisodeSeriesViewModel internal constructor(
                     downloads = downloads,
                     celebratedEpisodeCount = celebratedCount,
                     isPlayerShown = isPlayerShown,
-                    areCoverAnimationsEnabled = areCoverAnimationsEnabled,
                 )
             },
         ) { latestInput ->
             input = latestInput
             uiState.value = toUiState(latestInput)
+        }
+        // Why: it changes only a flag, so the episodes aren't grouped again.
+        observe(observeSeriesCoverAnimationsEnabled()) { isEnabled ->
+            areCoverAnimationsEnabled = isEnabled
+            uiState.update { state ->
+                (state as? EpisodeSeriesUiState.Loaded)?.copy(areCoverAnimationsEnabled = isEnabled) ?: state
+            }
         }
         observe(failureWatcher.observeFailures()) { uiAction.emit(EpisodeSeriesUiAction.ShowPlaybackFailure) }
         observe(observeEpisodeDownloadEvents.observeFailures(bookId)) { event ->
@@ -315,7 +318,7 @@ class EpisodeSeriesViewModel internal constructor(
                     series = seriesProgress.series,
                     appLanguage = input.locale.language,
                 ),
-                areCoverAnimationsEnabled = input.areCoverAnimationsEnabled,
+                areCoverAnimationsEnabled = areCoverAnimationsEnabled,
                 listenedCount = summary.listenedCount,
                 episodeCount = summary.episodeCount,
                 percent = summary.percent,

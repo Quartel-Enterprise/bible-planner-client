@@ -164,6 +164,29 @@ internal class ObserveSeriesCoverAnimationsEnabledUseCaseTest {
         }
 
     @Test
+    fun `GIVEN a switch that failed once WHEN the flag turns off and on THEN reads the switch again`() =
+        runTest(testDispatcher) {
+            // Given
+            val coversEnabled = MutableStateFlow(true)
+            var readCount = 0
+            prepareScenario(
+                coversEnabled = coversEnabled,
+                animationsEnabled = flow {
+                    readCount++
+                    check(readCount > 1) { "no switch yet" }
+                    emit(true)
+                },
+            )
+
+            // When
+            coversEnabled.value = false
+            coversEnabled.value = true
+
+            // Then
+            assertEquals(listOf(false, true), emissions)
+        }
+
+    @Test
     fun `GIVEN covers allowed to move WHEN the flag and the switch repeat themselves THEN emits nothing new`() =
         runTest(testDispatcher) {
             // Given

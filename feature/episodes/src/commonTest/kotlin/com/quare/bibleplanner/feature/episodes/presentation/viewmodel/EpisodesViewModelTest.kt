@@ -64,9 +64,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
@@ -1256,6 +1258,32 @@ internal class EpisodesViewModelTest {
         // Then
         assertEquals(BookVoiceSearchState.Listening(transcript = ""), getLoadedState().voiceSearch)
     }
+
+    @Test
+    fun `GIVEN a voice result not searched yet WHEN the covers may move THEN the sheet closes with the spoken text`() =
+        viewModelStore.runTest {
+            // Given
+            // Why: the result's search and the covers' answer wait their turn, as on the main thread.
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            prepareScenario()
+            advanceUntilIdle()
+            viewModel.onEvent(EpisodesUiEvent.OnVoiceSearchClick)
+            advanceUntilIdle()
+            val states = mutableListOf<EpisodesUiState.Loaded>()
+            backgroundScope.launch {
+                viewModel.uiState.collect { state -> (state as? EpisodesUiState.Loaded)?.let(states::add) }
+            }
+
+            // When
+            viewModel.onEvent(EpisodesUiEvent.OnVoiceSearchResult("genesis 3"))
+            areCoverAnimationsEnabled.value = true
+            advanceUntilIdle()
+
+            // Then
+            assertTrue(states.any { state -> state.areCoverAnimationsEnabled && state.searchQuery.isEmpty() })
+            val firstHidden = states.first { state -> state.voiceSearch == BookVoiceSearchState.Hidden }
+            assertEquals("genesis 3", firstHidden.searchQuery)
+        }
 
     @Test
     fun `GIVEN the catalog loading WHEN the covers may move THEN keeps Loading`() = viewModelStore.runTest {
