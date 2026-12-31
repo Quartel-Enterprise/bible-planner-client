@@ -75,7 +75,8 @@ fun CoverImage(
         // Why: saved once drawn, so a cover left while its color rose rises again when it comes back.
         drawnShare = readShare
     }
-    val isUnread = readShare <= 0f
+    // Why: a book unmarked as a whole keeps moving until its color is gone.
+    val isUnread by remember(readShare) { derivedStateOf { readShare <= 0f && coloredShare.value <= 0f } }
     LaunchedEffect(composition, segment, isMoving, isUnread) {
         when {
             !isMoving -> {
@@ -106,9 +107,9 @@ fun CoverImage(
             )
         }
     }
-    // Why: derived, so between two frames of the file nothing is drawn again.
     // Why: a finale about to play starts from the loop, so its first frame must not give away the end of it.
     val firstSegment = if (isMoving && segment == CoverSegment.FINALE) CoverSegment.LOOP else segment
+    // Why: derived, so between two frames of the file nothing is drawn again.
     val progress by remember(composition, firstSegment, isAtFileFrameRate) {
         derivedStateOf {
             when {

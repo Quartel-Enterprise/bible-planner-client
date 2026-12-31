@@ -20,7 +20,17 @@ class CoverCompositionStore(
     private val observeCover: ObserveCover,
     private val dispatcher: CoroutineDispatcher,
 ) {
-    private val parsedCovers = LruCache<Pair<BookId, CoverKind>, ParsedCover>(MAX_PARSED_COVERS)
+    /*
+     * Why: a parsed cover takes some 1.2 MB, so all 66 don't fit a small phone. An eighth of the app's memory holds what a
+     * phone shows and a few screens more, and on a tablet, which shows more and has more, twice as many.
+     */
+    private val parsedCovers = LruCache<Pair<BookId, CoverKind>, ParsedCover>(
+        (Runtime.getRuntime().maxMemory() / MEMORY_FRACTION / BYTES_PER_COVER)
+            .coerceIn(
+                minimumValue = MIN_PARSED_COVERS,
+                maximumValue = MAX_PARSED_COVERS,
+            ).toInt(),
+    )
 
     internal fun getParsedOrNull(
         bookId: BookId,
@@ -89,6 +99,9 @@ class CoverCompositionStore(
     )
 
     private companion object {
-        const val MAX_PARSED_COVERS = 24
+        const val MEMORY_FRACTION = 8
+        const val BYTES_PER_COVER = 1_250_000
+        const val MIN_PARSED_COVERS = 16L
+        const val MAX_PARSED_COVERS = 66L
     }
 }

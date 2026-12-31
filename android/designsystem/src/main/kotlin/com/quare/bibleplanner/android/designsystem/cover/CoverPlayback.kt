@@ -157,8 +157,9 @@ private fun LottieAnimatable.getProgressWithinOrNull(
         it < composition.endProgressOf(segment)
 }
 
+// Why: divided as LottieClipSpec.Marker does, so the bounds are the ones that are played.
 private fun LottieComposition.startProgressOf(segment: CoverSegment): Float =
-    getMarker(segment.markerName)?.let { getProgressForFrame(it.startFrame) } ?: 0f
+    getMarker(segment.markerName)?.let { it.startFrame / endFrame } ?: 0f
 
 private fun LottieComposition.endProgressOf(segment: CoverSegment): Float =
-    getMarker(segment.markerName)?.let { getProgressForFrame(it.startFrame + it.durationFrames) } ?: 1f
+    getMarker(segment.markerName)?.let { (it.startFrame + it.durationFrames) / endFrame } ?: 1f
