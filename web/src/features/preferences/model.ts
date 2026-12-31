@@ -19,7 +19,7 @@ export interface ThemeSelection {
   readonly selectedContrast: string
   readonly isSyncEnabled: boolean
   readonly isLoggedIn: boolean
-  /** null while the covers are off, and the sheet has no switch for them. */
+  /** null until the setting is read, and the sheet has no switch for it. */
   readonly isCoverAnimationsOn: boolean | null | undefined
 }
 

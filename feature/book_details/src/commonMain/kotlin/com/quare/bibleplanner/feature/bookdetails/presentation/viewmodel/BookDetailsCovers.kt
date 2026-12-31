@@ -7,7 +7,6 @@ import com.quare.bibleplanner.core.covers.domain.repository.CoverRepository
 import com.quare.bibleplanner.core.covers.domain.usecase.GetBookCoverState
 import com.quare.bibleplanner.core.covers.domain.usecase.GetCoverPassages
 import com.quare.bibleplanner.core.covers.domain.usecase.ObserveCoverAnimationsEnabled
-import com.quare.bibleplanner.core.covers.domain.usecase.ObserveCoversEnabled
 import com.quare.bibleplanner.core.covers.presentation.mapper.toPresentationModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
@@ -15,12 +14,9 @@ import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsCoverModel
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsCoverSources
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.CoverPassageModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 
@@ -29,7 +25,6 @@ import kotlinx.coroutines.flow.onStart
  * the book answer at different moments, and the finale's passage would stay a moment after a chapter was unmarked.
  */
 internal class BookDetailsCovers(
-    private val observeCoversEnabled: ObserveCoversEnabled,
     private val observeCoverAnimationsEnabled: ObserveCoverAnimationsEnabled,
     private val finaleRepository: BookFinaleRepository,
     private val coverRepository: CoverRepository,
@@ -44,13 +39,8 @@ internal class BookDetailsCovers(
         passages = emptyList(),
     )
 
-    /*
-     * Why: null while the covers are off. It starts so, since the flag may wait seconds for the first fetch of the remote
-     * config and the page must not.
-     */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun observeSources(page: BookDetailsNavRoute): Flow<BookDetailsCoverSources?> = observeCoversEnabled()
-        .flatMapLatest { areCoversEnabled -> if (areCoversEnabled) observeEnabled(page) else flowOf(null) }
+    // Why: it starts null, so the page shows before the covers' sources answer.
+    fun observeSources(page: BookDetailsNavRoute): Flow<BookDetailsCoverSources?> = observeLoaded(page)
         .onStart { emit(null) }
         .distinctUntilChanged()
 
@@ -84,7 +74,7 @@ internal class BookDetailsCovers(
         )
     }
 
-    private fun observeEnabled(page: BookDetailsNavRoute): Flow<BookDetailsCoverSources> = combine(
+    private fun observeLoaded(page: BookDetailsNavRoute): Flow<BookDetailsCoverSources?> = combine(
         flow = finaleRepository.observeSeenCompletions(),
         // Why: the cover shows, still and without its line, while the passages and the setting load.
         flow2 = coverRepository.observeVerses(BookId.valueOf(page.bookId)).onStart { emit(null) },

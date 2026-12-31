@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.StateFlow
  * a finale that finds no moment waits on the book's page.
  */
 interface BookFinales {
-    // Why: false until the flag answers, while the covers are off and in an app that doesn't draw the finale yet.
-    val areShown: StateFlow<Boolean>
+    // Why: false in an app that doesn't draw the finale.
+    val areShown: Boolean
 
     // Why: a finale about to show, or showing, right after a reading: nothing may be asked over it.
     val isPresenting: Boolean

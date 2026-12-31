@@ -24,7 +24,7 @@ internal class ReadMarkFollowUp(
      * Why: that the book ended is only known once the chapter is saved, so the day waits for it. Where no finale shows,
      * the day is celebrated on the tap.
      */
-    private val isDayPresentedOnTap = completedDay != null && !bookFinales.areShown.value
+    private val isDayPresentedOnTap = completedDay != null && !bookFinales.areShown
     var isRead = false
         private set
     private var finishedBooks: List<BookId> = emptyList()

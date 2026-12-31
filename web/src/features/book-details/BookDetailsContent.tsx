@@ -385,7 +385,7 @@ function PageBar({
  * way back, and beside the books on the desktop, where it is a panel with a close button instead.
  *
  * With a cover, the page starts with it, from edge to edge or as a card in a page from 600 wide, and the progress moves
- * under the name. Without one, the covers off or their files not there, nothing of it shows.
+ * under the name. Without one, or its files, nothing of it shows.
  */
 export function BookDetailsContent({
   state,
@@ -469,7 +469,7 @@ export function BookDetailsContent({
   return (
     /*
      * Why: without a cover a panel keeps the second padding it always had inside the main screen's, so nothing changes
-     * while the covers are off. A cover from edge to edge can't have it around.
+     * while there is no cover. A cover from edge to edge can't have it around.
      */
     <Frame className={cn(!(isPanel && hasCover) && 'mx-auto w-full max-w-6xl', !hasCover && 'p-4 md:p-6 lg:px-8')}>
       {page}

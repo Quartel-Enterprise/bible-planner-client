@@ -57,7 +57,7 @@ extension BookPresentationModel {
     }
 }
 
-/// The book's upright cover, or its status icon where there is no cover to draw: the covers are off, or their files
+/// The book's upright cover, or its status icon where there is no cover to draw: their files
 /// aren't on the device yet.
 struct BookPicture: View {
     let book: BookPresentationModel

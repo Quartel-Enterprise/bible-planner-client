@@ -31,13 +31,6 @@ internal class BookDetailsCoversTest {
     private lateinit var sources: FakeCoverSources
     private lateinit var covers: BookDetailsCovers
 
-    private val noCover = BookDetailsCoverModel(
-        cover = null,
-        finale = null,
-        areAnimationsEnabled = false,
-        passages = emptyList(),
-    )
-
     private val halfReadRuthModel = BookDetailsCoverModel(
         cover = unfinishedCover,
         finale = BookFinaleState.NOT_FINISHED,
@@ -49,76 +42,6 @@ internal class BookDetailsCoversTest {
             ),
         ),
     )
-
-    @Test
-    fun `GIVEN a flag not answered yet WHEN observing THEN says at once that there is no cover`() = runTest {
-        // Given
-        prepareScenario(areCoversEnabled = null)
-
-        // When
-        val models = observe(halfReadRuth)
-
-        // Then
-        assertEquals(listOf(noCover), models)
-    }
-
-    @Test
-    fun `GIVEN the flag off WHEN observing THEN has no cover nor animations nor passages`() = runTest {
-        // Given
-        prepareScenario(areCoversEnabled = false)
-
-        // When
-        val models = observe(halfReadRuth)
-
-        // Then
-        assertEquals(listOf(noCover), models)
-    }
-
-    @Test
-    fun `GIVEN a flag not answered yet WHEN it answers on THEN gives the cover with animations and passages`() =
-        runTest {
-            // Given
-            prepareScenario(areCoversEnabled = null)
-            val models = observe(halfReadRuth)
-
-            // When
-            sources.coversEnabled.value = true
-            runCurrent()
-
-            // Then
-            assertEquals(halfReadRuthModel, models.last())
-        }
-
-    @Test
-    fun `GIVEN the flag on WHEN it turns off THEN goes back to no cover`() = runTest {
-        // Given
-        prepareScenario()
-        val models = observe(halfReadRuth)
-
-        // When
-        sources.coversEnabled.value = false
-        runCurrent()
-
-        // Then
-        assertEquals(noCover, models.last())
-    }
-
-    @Test
-    fun `GIVEN the flag turned off WHEN the finale is seen THEN tells nothing`() = runTest {
-        // Given
-        prepareScenario()
-        val models = observe(finishedRuth)
-        sources.coversEnabled.value = false
-        runCurrent()
-        val countWhenTurnedOff = models.size
-
-        // When
-        sources.setFinaleSeen(BookId.RUT)
-        runCurrent()
-
-        // Then
-        assertEquals(countWhenTurnedOff, models.size)
-    }
 
     @Test
     fun `GIVEN the animations setting still loading WHEN observing THEN shows the cover still`() = runTest {
@@ -314,20 +237,6 @@ internal class BookDetailsCoversTest {
         assertEquals(true, answers.last())
     }
 
-    @Test
-    fun `GIVEN the flag off WHEN the page can play THEN tells nothing of a finale`() = runTest {
-        // Given
-        prepareScenario(areCoversEnabled = false)
-        val answers = observeCanPlayFinale()
-
-        // When
-        sources.bookFinales.canPlay.value = true
-        runCurrent()
-
-        // Then
-        assertEquals(listOf<Boolean?>(null), answers)
-    }
-
     private fun BookDetailsCoverModel.references(): List<String> = passages.map(CoverPassageModel::reference)
 
     // Every cover the page gets, the later ones too, as it keeps observing until the test ends.
@@ -358,13 +267,11 @@ internal class BookDetailsCoversTest {
     }
 
     private fun prepareScenario(
-        areCoversEnabled: Boolean? = true,
         areAnimationsEnabled: Boolean? = true,
         seenCompletions: Map<BookId, Long> = emptyMap(),
         verses: BookCoverVerses? = ruthVerses,
     ) {
         sources = FakeCoverSources(
-            areCoversEnabled = areCoversEnabled,
             areAnimationsEnabled = areAnimationsEnabled,
             seenCompletions = seenCompletions,
             verses = verses,

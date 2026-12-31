@@ -14,14 +14,12 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class BooksCoversTest {
     private lateinit var covers: BooksCovers
     private lateinit var finaleRepository: FakeBookFinaleRepository
-    private lateinit var coversEnabled: MutableSharedFlow<Boolean>
     private lateinit var animationsEnabled: MutableSharedFlow<Boolean>
 
     // What the finished book's cover and the animations answered as each change was told.
@@ -37,37 +35,6 @@ internal class BooksCoversTest {
         isFinaleVisible = false,
     )
     private val seenCover = unseenCover.copy(isFinaleVisible = true)
-
-    @Test
-    fun `GIVEN a flag not answered yet WHEN asking for a cover THEN has none and no animations`() = runTest {
-        // Given
-        prepareScenario(areCoversEnabled = null)
-
-        // When
-        val cover = covers.getCoverOrNull(finishedBook)
-
-        // Then
-        assertNull(cover)
-        assertFalse(covers.areAnimationsEnabled)
-        assertEquals(emptyList(), changes)
-    }
-
-    @Test
-    fun `GIVEN the flag off WHEN it answers THEN has no covers nor animations and tells no change`() = runTest {
-        // Given
-        prepareScenario(
-            areCoversEnabled = false,
-            seenCompletions = mapOf(BookId.RUT to 20L),
-        )
-
-        // When
-        val cover = covers.getCoverOrNull(finishedBook)
-
-        // Then
-        assertNull(cover)
-        assertFalse(covers.areAnimationsEnabled)
-        assertEquals(emptyList(), changes)
-    }
 
     @Test
     fun `GIVEN a book partly read WHEN asking for its cover THEN gives the share without a check`() = runTest {
@@ -180,52 +147,6 @@ internal class BooksCoversTest {
     }
 
     @Test
-    fun `GIVEN the flag off WHEN it turns on THEN tells the change with covers and animations ready`() = runTest {
-        // Given
-        prepareScenario(areCoversEnabled = false)
-
-        // When
-        coversEnabled.emit(true)
-        runCurrent()
-
-        // Then
-        assertEquals(unseenCover to true, changes.last())
-    }
-
-    @Test
-    fun `GIVEN the flag on WHEN it turns off THEN tells the change with no cover nor animations`() = runTest {
-        // Given
-        prepareScenario()
-
-        // When
-        coversEnabled.emit(false)
-        runCurrent()
-
-        // Then
-        assertEquals(null to false, changes.last())
-    }
-
-    @Test
-    fun `GIVEN the flag turned off WHEN the preferences change THEN stays without covers nor animations`() = runTest {
-        // Given
-        prepareScenario()
-        coversEnabled.emit(false)
-        runCurrent()
-
-        // When
-        animationsEnabled.emit(true)
-        finaleRepository.markSeen(
-            bookId = BookId.RUT,
-            completedAt = 20L,
-        )
-        runCurrent()
-
-        // Then
-        assertNull(covers.getCoverOrNull(finishedBook))
-        assertFalse(covers.areAnimationsEnabled)
-    }
-
-    @Test
     fun `GIVEN a finale not seen WHEN another device sees it THEN tells the change with the finale`() = runTest {
         // Given
         prepareScenario()
@@ -255,31 +176,28 @@ internal class BooksCoversTest {
     }
 
     @Test
-    fun `GIVEN the flag on WHEN the setting of the animations never answers THEN has still covers`() = runTest {
-        // Given
-        prepareScenario(areAnimationsEnabled = null)
+    fun `GIVEN a setting of the animations that never answers WHEN asking for a cover THEN has still covers`() =
+        runTest {
+            // Given
+            prepareScenario(areAnimationsEnabled = null)
 
-        // When
-        val cover = covers.getCoverOrNull(finishedBook)
+            // When
+            val cover = covers.getCoverOrNull(finishedBook)
 
-        // Then
-        assertEquals(unseenCover, cover)
-        assertFalse(covers.areAnimationsEnabled)
-    }
+            // Then
+            assertEquals(unseenCover, cover)
+            assertFalse(covers.areAnimationsEnabled)
+        }
 
     private fun TestScope.prepareScenario(
-        areCoversEnabled: Boolean? = true,
         areAnimationsEnabled: Boolean? = true,
         seenCompletions: Map<BookId, Long> = emptyMap(),
     ) {
-        coversEnabled = MutableSharedFlow(replay = 1)
-        areCoversEnabled?.let(coversEnabled::tryEmit)
         animationsEnabled = MutableSharedFlow(replay = 1)
         areAnimationsEnabled?.let(animationsEnabled::tryEmit)
         finaleRepository = FakeBookFinaleRepository()
         finaleRepository.seenCompletions.value = seenCompletions
         covers = BooksCovers(
-            observeCoversEnabled = { coversEnabled },
             observeCoverAnimationsEnabled = { animationsEnabled },
             finaleRepository = finaleRepository,
             getBookCoverState = ::getTestBookCoverState,

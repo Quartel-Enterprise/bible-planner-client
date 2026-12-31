@@ -77,8 +77,9 @@ class JsBook internal constructor(
 )
 
 /*
- * Why: null while the covers are off, and the book keeps its icon. readShare, from 0 to 1, is how much of the cover is
- * colored, and isFinaleVisible is only true once the finale was seen. CoverPresenter has the files.
+ * Why: null until the finales seen are read, and the book keeps its icon meanwhile. readShare, from 0 to 1, is how
+ * much of the cover is colored, and isFinaleVisible is only true once the finale was seen. CoverPresenter has the
+ * files.
  */
 class JsBookCover internal constructor(
     val readShare: Double,

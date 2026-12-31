@@ -25,7 +25,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -57,7 +56,6 @@ internal class BookFinalesImplTest {
     private lateinit var player: BookFinalePlayer
     private lateinit var ownReadingMarks: FakeOwnReadingMarks
     private lateinit var completionNotifier: BookCompletionNotifier
-    private lateinit var coversEnabled: MutableSharedFlow<Boolean>
     private lateinit var finaleState: MutableStateFlow<BookFinaleState?>
     private lateinit var covers: FakeCoverRepository
     private lateinit var appBackStack: AppBackStack
@@ -220,31 +218,6 @@ internal class BookFinalesImplTest {
     }
 
     @Test
-    fun `GIVEN the covers off WHEN presenting THEN returns at once and settles nothing`() = runTest {
-        // Given
-        prepareScenario(areCoversEnabled = false)
-
-        // When
-        presentRuth()
-
-        // Then
-        assertNothingPresented()
-    }
-
-    @Test
-    fun `GIVEN a flag not answered yet WHEN presenting THEN returns at once and settles nothing`() = runTest {
-        // Given
-        prepareScenario(areCoversEnabled = null)
-
-        // When
-        presentRuth()
-
-        // Then
-        assertFalse(finales.areShown.value)
-        assertNothingPresented()
-    }
-
-    @Test
     fun `GIVEN an app that does not draw finales WHEN presenting THEN returns at once and settles nothing`() = runTest {
         // Given
         prepareScenario(isDrawn = false)
@@ -253,21 +226,8 @@ internal class BookFinalesImplTest {
         presentRuth()
 
         // Then
-        assertFalse(finales.areShown.value)
+        assertFalse(finales.areShown)
         assertNothingPresented()
-    }
-
-    @Test
-    fun `GIVEN a flag not answered yet WHEN it answers on THEN the finales are shown`() = runTest {
-        // Given
-        prepareScenario(areCoversEnabled = null)
-
-        // When
-        coversEnabled.emit(true)
-        runCurrent()
-
-        // Then
-        assertTrue(finales.areShown.value)
     }
 
     @Test
@@ -549,22 +509,6 @@ internal class BookFinalesImplTest {
             assertSettledWithoutSheet()
         }
 
-    @Test
-    fun `GIVEN the covers off WHEN waiting on the page THEN returns at once and settles nothing`() = runTest {
-        // Given
-        prepareScenario(areCoversEnabled = false)
-
-        // When
-        finales.awaitOnPage(
-            finishedBooks = listOf(BookId.RUT),
-            step = player.step,
-            onOver = ::onOver,
-        )
-
-        // Then
-        assertNothingPresented()
-    }
-
     private fun TestScope.present(vararg books: BookId): Job = backgroundScope
         .launch {
             finales.presentLastOf(
@@ -616,20 +560,16 @@ internal class BookFinalesImplTest {
     }
 
     private fun TestScope.prepareScenario(
-        areCoversEnabled: Boolean? = true,
         isDrawn: Boolean = true,
         cover: CoverAnimation? = wideCover,
         finale: BookFinaleState = BookFinaleState.WAITING_TO_BE_SEEN,
     ) {
         ownReadingMarks = FakeOwnReadingMarks(hasMarked = true)
         completionNotifier = BookCompletionNotifier(ownReadingMarks)
-        coversEnabled = MutableSharedFlow(replay = 1)
-        areCoversEnabled?.let(coversEnabled::tryEmit)
         finaleState = MutableStateFlow(finale)
         covers = FakeCoverRepository().also { it.cover.value = cover }
         appBackStack = AppBackStack()
         val navigator = Navigator()
-        val applicationScope = ApplicationScope(backgroundScope)
         finales = BookFinalesImpl(
             bookCompletionNotifier = completionNotifier,
             observeBookCoverState = { bookId ->
@@ -648,14 +588,12 @@ internal class BookFinalesImplTest {
             appBackStack = appBackStack,
             navigator = navigator,
             support = BookFinaleSupport(isDrawn = isDrawn),
-            observeCoversEnabled = { coversEnabled },
-            applicationScope = applicationScope,
         )
         player = BookFinalePlayer(
             bookId = BookId.RUT,
             surface = BookFinaleSurface.PAGE,
             markBookFinaleSeen = {},
-            applicationScope = applicationScope,
+            applicationScope = ApplicationScope(backgroundScope),
             trackEvent = { _, _ -> },
         )
         settledBooks = mutableListOf()

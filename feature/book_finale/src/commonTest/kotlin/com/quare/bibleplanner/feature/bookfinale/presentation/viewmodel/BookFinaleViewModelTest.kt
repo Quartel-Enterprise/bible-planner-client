@@ -9,7 +9,6 @@ import com.quare.bibleplanner.core.covers.domain.model.CoverVerses
 import com.quare.bibleplanner.core.covers.domain.repository.BookFinaleRepository
 import com.quare.bibleplanner.core.covers.domain.repository.CoverRepository
 import com.quare.bibleplanner.core.covers.domain.usecase.ObserveCoverAnimationsEnabled
-import com.quare.bibleplanner.core.covers.domain.usecase.ObserveCoversEnabled
 import com.quare.bibleplanner.core.covers.presentation.model.BookCoverPresentationModel
 import com.quare.bibleplanner.core.covers.testing.FakeBookFinaleRepository
 import com.quare.bibleplanner.core.covers.testing.FakeCoverRepository
@@ -27,6 +26,7 @@ import com.quare.bibleplanner.feature.bookfinale.presentation.model.BookFinaleUi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -235,7 +235,7 @@ internal class BookFinaleViewModelTest {
     @Test
     fun `GIVEN passages that never answer WHEN opening THEN the finale plays without them`() = viewModelStore.runTest {
         // Given
-        prepareScenario(areCoversEnabled = null)
+        prepareScenario(areCoverVersesAnswered = false)
 
         // When
         val state = viewModel.uiState.value
@@ -532,13 +532,13 @@ internal class BookFinaleViewModelTest {
         isFavorite = false,
     )
 
-    // A null flag or animations setting hasn't answered yet. The rules of core/covers are the real ones.
+    // A null animations setting hasn't answered yet. The rules of core/covers are the real ones.
     private fun TestScope.prepareScenario(
         books: List<BookDataModel> = listOf(finishedRuth),
         bookId: BookId = BookId.RUT,
         seenCompletions: Map<BookId, Long> = emptyMap(),
         coverVerses: BookCoverVerses? = verses,
-        areCoversEnabled: Boolean? = true,
+        areCoverVersesAnswered: Boolean = true,
         areAnimationsEnabled: Boolean? = true,
         areSeenFinalesAnswered: Boolean = true,
         isMarkStoredAtOnce: Boolean = true,
@@ -560,9 +560,15 @@ internal class BookFinaleViewModelTest {
         val fakesModule = module {
             single<BooksRepository> { booksRepository }
             single<BookFinaleRepository> { finaleRepository }
-            single<CoverRepository> { coverRepository }
-            single<ObserveCoversEnabled> {
-                ObserveCoversEnabled { MutableStateFlow(areCoversEnabled).filterNotNull() }
+            single<CoverRepository> {
+                if (areCoverVersesAnswered) {
+                    coverRepository
+                } else {
+                    object : CoverRepository by coverRepository {
+                        override fun observeVerses(bookId: BookId): Flow<BookCoverVerses?> =
+                            flow { awaitCancellation() }
+                    }
+                }
             }
             single<ObserveCoverAnimationsEnabled> {
                 ObserveCoverAnimationsEnabled { animationsEnabled.filterNotNull() }

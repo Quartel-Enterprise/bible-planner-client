@@ -40,7 +40,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -137,20 +136,6 @@ internal class BookDetailsViewModelFinaleTest {
         // Then
         assertFalse(state.isFinalePlaying)
         assertEquals(seenCover, state.cover)
-        assertTrue(page.trackedEvents.isEmpty())
-    }
-
-    @Test
-    fun `GIVEN the covers off WHEN opening a finished book THEN plays nothing`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario(areCoversEnabled = false)
-
-        // When
-        val state = successState()
-
-        // Then
-        assertFalse(state.isFinalePlaying)
-        assertNull(state.cover)
         assertTrue(page.trackedEvents.isEmpty())
     }
 
@@ -278,20 +263,6 @@ internal class BookDetailsViewModelFinaleTest {
         }
 
     @Test
-    fun `GIVEN the finale playing WHEN the covers turn off THEN stops playing`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario()
-
-        // When
-        sources.coversEnabled.value = false
-        runCurrent()
-
-        // Then
-        assertFalse(successState().isFinalePlaying)
-        assertNull(successState().cover)
-    }
-
-    @Test
     fun `GIVEN a finale already seen WHEN tapping the cover THEN plays it again and tracks only the replay`() =
         runTest(testDispatcher) {
             // Given
@@ -373,23 +344,6 @@ internal class BookDetailsViewModelFinaleTest {
         assertTrue(successState().isFinalePlaying)
         assertEquals(listOf(finaleShown(reason = "first_visit")), page.trackedEvents)
     }
-
-    @Test
-    fun `GIVEN the covers off WHEN tapping where the cover was THEN plays and tracks nothing`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(
-                areCoversEnabled = false,
-                isFinaleSeen = true,
-            )
-
-            // When
-            sendEvent(BookDetailsUiEvent.OnCoverClick)
-
-            // Then
-            assertFalse(successState().isFinalePlaying)
-            assertTrue(page.trackedEvents.isEmpty())
-        }
 
     @Test
     fun `GIVEN the mark finishes the book WHEN its finale is not over THEN does not ask for the login nudge yet`() =
@@ -530,13 +484,11 @@ internal class BookDetailsViewModelFinaleTest {
 
     private fun TestScope.prepareScenario(
         books: List<BookDataModel> = listOf(finishedRuth),
-        areCoversEnabled: Boolean = true,
         areAnimationsEnabled: Boolean? = true,
         isFinaleSeen: Boolean = false,
         canPlay: Boolean = true,
     ) {
         sources = FakeCoverSources(
-            areCoversEnabled = areCoversEnabled,
             areAnimationsEnabled = areAnimationsEnabled,
             seenCompletions = if (isFinaleSeen) mapOf(BookId.RUT to COMPLETED_AT) else emptyMap(),
             verses = ruthVerses,

@@ -49,7 +49,6 @@ internal class BooksViewModelCoversTest {
     private lateinit var viewModel: BooksViewModel
     private lateinit var repository: FakeBooksRepository
     private lateinit var finaleRepository: FakeBookFinaleRepository
-    private lateinit var coversEnabled: MutableSharedFlow<Boolean>
     private lateinit var animationsEnabled: MutableSharedFlow<Boolean>
 
     private val genesis = coverBook(
@@ -79,10 +78,6 @@ internal class BooksViewModelCoversTest {
         BookId.GEN to genesisCover,
         BookId.EXO to exodusCover,
     )
-    private val noCovers = mapOf(
-        BookId.GEN to null,
-        BookId.EXO to null,
-    )
 
     @BeforeTest
     fun setUp() {
@@ -92,20 +87,6 @@ internal class BooksViewModelCoversTest {
     @AfterTest
     fun tearDown() {
         Dispatchers.resetMain()
-    }
-
-    @Test
-    fun `GIVEN a flag that never answers WHEN opening THEN shows the books without covers`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario(areCoversEnabled = null)
-
-        // When
-        runCurrent()
-
-        // Then
-        val state = successState()
-        assertEquals(noCovers, state.books.toCovers())
-        assertFalse(state.areCoverAnimationsEnabled)
     }
 
     @Test
@@ -122,21 +103,7 @@ internal class BooksViewModelCoversTest {
         }
 
     @Test
-    fun `GIVEN the flag off WHEN opening THEN has no covers and no animations`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario(areCoversEnabled = false)
-
-        // When
-        runCurrent()
-
-        // Then
-        val state = successState()
-        assertEquals(noCovers, state.books.toCovers())
-        assertFalse(state.areCoverAnimationsEnabled)
-    }
-
-    @Test
-    fun `GIVEN the flag on WHEN opening THEN every list has the covers`() = runTest(testDispatcher) {
+    fun `GIVEN the books and their covers WHEN opening THEN every list has the covers`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
 
@@ -152,70 +119,35 @@ internal class BooksViewModelCoversTest {
     }
 
     @Test
-    fun `GIVEN the flag on WHEN searching THEN the results have their covers`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario()
-        runCurrent()
-
-        // When
-        viewModel.onEvent(BooksUiEvent.OnSearchQueryChange("Gene"))
-        runCurrent()
-
-        // Then
-        val state = successState()
-        assertEquals(mapOf(BookId.GEN to genesisCover), state.filteredBooks.toCovers())
-        assertEquals(mapOf(BookId.GEN to genesisCover), state.visibleGroups.flatMap { it.books }.toCovers())
-    }
-
-    @Test
-    fun `GIVEN the flag on WHEN filtering by favorites THEN they have their covers`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario()
-        runCurrent()
-
-        // When
-        viewModel.onEvent(BooksUiEvent.OnToggleFilter(BookFilterType.Favorites))
-        runCurrent()
-
-        // Then
-        assertEquals(mapOf(BookId.EXO to exodusCover), successState().filteredBooks.toCovers())
-    }
-
-    @Test
-    fun `GIVEN a search without covers WHEN the flag turns on THEN adds them and keeps the search`() =
-        runTest(testDispatcher) {
-            // Given
-            prepareScenario(areCoversEnabled = null)
-            runCurrent()
-            viewModel.onEvent(BooksUiEvent.OnSearchQueryChange("Gene"))
-            runCurrent()
-
-            // When
-            coversEnabled.emit(true)
-            runCurrent()
-
-            // Then
-            val state = successState()
-            assertEquals("Gene", state.searchQuery)
-            assertEquals(mapOf(BookId.GEN to genesisCover), state.filteredBooks.toCovers())
-            assertTrue(state.areCoverAnimationsEnabled)
-        }
-
-    @Test
-    fun `GIVEN the covers shown WHEN the flag turns off THEN removes them and the animations`() =
+    fun `GIVEN the books and their covers WHEN searching THEN the results have their covers`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario()
             runCurrent()
 
             // When
-            coversEnabled.emit(false)
+            viewModel.onEvent(BooksUiEvent.OnSearchQueryChange("Gene"))
             runCurrent()
 
             // Then
             val state = successState()
-            assertEquals(noCovers, state.filteredBooks.toCovers())
-            assertFalse(state.areCoverAnimationsEnabled)
+            assertEquals(mapOf(BookId.GEN to genesisCover), state.filteredBooks.toCovers())
+            assertEquals(mapOf(BookId.GEN to genesisCover), state.visibleGroups.flatMap { it.books }.toCovers())
+        }
+
+    @Test
+    fun `GIVEN the books and their covers WHEN filtering by favorites THEN they have their covers`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            runCurrent()
+
+            // When
+            viewModel.onEvent(BooksUiEvent.OnToggleFilter(BookFilterType.Favorites))
+            runCurrent()
+
+            // Then
+            assertEquals(mapOf(BookId.EXO to exodusCover), successState().filteredBooks.toCovers())
         }
 
     @Test
@@ -289,13 +221,13 @@ internal class BooksViewModelCoversTest {
     fun `GIVEN the books still loading WHEN the covers change THEN keeps loading`() = runTest(testDispatcher) {
         // Given
         prepareScenario(
-            areCoversEnabled = null,
+            areAnimationsEnabled = null,
             booksFlow = MutableSharedFlow(),
         )
         runCurrent()
 
         // When
-        coversEnabled.emit(true)
+        animationsEnabled.emit(true)
         runCurrent()
 
         // Then
@@ -306,13 +238,13 @@ internal class BooksViewModelCoversTest {
     fun `GIVEN the names still loading WHEN the covers change THEN keeps loading`() = runTest(testDispatcher) {
         // Given
         prepareScenario(
-            areCoversEnabled = null,
+            areAnimationsEnabled = null,
             loadBookNames = { CompletableDeferred<Map<BookId, String>>().await() },
         )
         runCurrent()
 
         // When
-        coversEnabled.emit(true)
+        animationsEnabled.emit(true)
         runCurrent()
 
         // Then
@@ -345,13 +277,10 @@ internal class BooksViewModelCoversTest {
 
     // The ViewModel starts observing right away, but nothing runs until the test's first runCurrent.
     private fun prepareScenario(
-        areCoversEnabled: Boolean? = true,
         areAnimationsEnabled: Boolean? = true,
         loadBookNames: LoadBookNames = LoadBookNames { names },
         booksFlow: Flow<List<BookDataModel>>? = null,
     ) {
-        coversEnabled = MutableSharedFlow(replay = 1)
-        areCoversEnabled?.let(coversEnabled::tryEmit)
         animationsEnabled = MutableSharedFlow(replay = 1)
         areAnimationsEnabled?.let(animationsEnabled::tryEmit)
         finaleRepository = FakeBookFinaleRepository()
@@ -379,7 +308,6 @@ internal class BooksViewModelCoversTest {
                 trackEvent = { _, _ -> },
             ),
             covers = BooksCovers(
-                observeCoversEnabled = { coversEnabled },
                 observeCoverAnimationsEnabled = { animationsEnabled },
                 finaleRepository = finaleRepository,
                 getBookCoverState = ::getTestBookCoverState,

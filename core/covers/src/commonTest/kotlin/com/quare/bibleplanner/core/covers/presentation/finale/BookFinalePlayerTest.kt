@@ -99,7 +99,7 @@ internal class BookFinalePlayerTest {
     }
 
     @Test
-    fun `GIVEN the covers off WHEN the page updates THEN nothing starts`() {
+    fun `GIVEN no finale WHEN the page updates THEN nothing starts`() {
         // Given
         prepareScenario(BookFinaleSurface.PAGE)
 
