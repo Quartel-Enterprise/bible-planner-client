@@ -53,6 +53,11 @@ internal sealed partial class CoverChecks(string folder)
 
         await ExpectAsync("A book nobody started is grey", picture =>
             GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground.Grey) && GroundAt(picture, Drawing.BottomRow).IsLike(Drawing.Ground.Grey));
+        _page.Children.Remove(cover);
+        _page.Children.Add(cover);
+        await Task.Delay(500);
+        await ExpectAsync("It is still there after being taken out and put back", picture =>
+            GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground.Grey));
         cover.ReadShare = 0.5;
         await ExpectAsync("Half read, its lower half has its colors", picture =>
             GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground.Grey) && GroundAt(picture, Drawing.BottomRow).IsLike(Drawing.Ground));

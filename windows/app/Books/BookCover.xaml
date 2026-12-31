@@ -13,7 +13,7 @@
             IsFinaleVisible="{x:Bind Book.IsFinaleVisible, Mode=OneWay}"
             ReadShare="{x:Bind Book.CoverShare, Mode=OneWay}">
             <covers:CoverView.Fallback>
-                <Border Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                <Border Background="{ThemeResource ControlAltFillColorTertiaryBrush}">
                     <FontIcon
                         FontSize="16"
                         Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
@@ -22,13 +22,15 @@
             </covers:CoverView.Fallback>
         </covers:CoverView>
         <Border
-            Width="18"
-            Height="18"
+            Width="20"
+            Height="20"
             Margin="4"
             HorizontalAlignment="Right"
             VerticalAlignment="Bottom"
             Background="{ThemeResource AccentFillColorDefaultBrush}"
-            CornerRadius="9"
+            BorderBrush="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+            BorderThickness="1.5"
+            CornerRadius="10"
             Visibility="{x:Bind app:Visible.When(Book.IsCoverChecked), Mode=OneWay}">
             <FontIcon
                 FontSize="10"
