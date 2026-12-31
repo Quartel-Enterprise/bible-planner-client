@@ -58,12 +58,11 @@ internal fun createThemeScreen(
         encodeState = { state -> json.encodeToJsonElement(ThemeState.serializer(), preferencesMapper.mapTheme(state)) },
         watchActions = {},
         handleEvent = { event ->
-            viewModel.onEvent(
-                preferencesMapper.mapThemeEvent(
+            preferencesMapper
+                .mapThemeEventOrNull(
                     event = json.decodeFromJsonElement(ThemeEvent.serializer(), event),
                     state = viewModel.uiState.value,
-                ),
-            )
+                )?.let(viewModel::onEvent)
         },
         clear = holder::clear,
     )

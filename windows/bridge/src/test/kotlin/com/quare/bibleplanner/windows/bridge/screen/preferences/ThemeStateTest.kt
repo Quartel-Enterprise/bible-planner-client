@@ -16,6 +16,7 @@ internal class ThemeStateTest {
             themes = listOf(Theme.LIGHT, Theme.DARK, Theme.SYSTEM),
             contrast = ContrastType.Medium,
             isSyncOn = true,
+            isCoverAnimationsOn = false,
         )
 
         // When

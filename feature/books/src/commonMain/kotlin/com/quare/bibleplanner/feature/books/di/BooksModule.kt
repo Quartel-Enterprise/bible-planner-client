@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.util.getBookNames
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookCategorizationMapper
 import com.quare.bibleplanner.feature.books.presentation.mapper.BookPresentationMapper
 import com.quare.bibleplanner.feature.books.presentation.viewmodel.BookReferenceSearcher
+import com.quare.bibleplanner.feature.books.presentation.viewmodel.BooksCovers
 import com.quare.bibleplanner.feature.books.presentation.viewmodel.BooksViewModel
 import com.quare.bibleplanner.feature.books.presentation.viewmodel.BooksVoiceSearch
 import com.quare.bibleplanner.feature.books.presentation.viewmodel.LoadBookNames
@@ -18,4 +19,5 @@ val featureBooksModule = module {
     factoryOf(::BookPresentationMapper)
     factoryOf(::BookReferenceSearcher)
     factoryOf(::BooksVoiceSearch)
+    factoryOf(::BooksCovers)
 }

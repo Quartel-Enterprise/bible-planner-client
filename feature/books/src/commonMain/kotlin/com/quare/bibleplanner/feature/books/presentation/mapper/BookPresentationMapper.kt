@@ -1,14 +1,29 @@
 package com.quare.bibleplanner.feature.books.presentation.mapper
 
 import com.quare.bibleplanner.core.model.book.BookDataModel
+import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
 import com.quare.bibleplanner.core.search.presentation.sortByName
+import com.quare.bibleplanner.feature.books.presentation.model.BookCoverPresentationModel
 import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationModel
 
 internal class BookPresentationMapper {
     fun map(
+        books: List<BookDataModel>,
+        names: Map<BookId, String>,
+        getCoverOrNull: (BookDataModel) -> BookCoverPresentationModel?,
+    ): List<BookPresentationModel> = books.map { book ->
+        mapBook(
+            book = book,
+            name = names[book.id] ?: book.id.name,
+            cover = getCoverOrNull(book),
+        )
+    }
+
+    private fun mapBook(
         book: BookDataModel,
         name: String,
+        cover: BookCoverPresentationModel?,
     ): BookPresentationModel {
         val totalChapters = book.chapters.size
         val readChapters = book.chapters.count { it.isRead }
@@ -21,6 +36,7 @@ internal class BookPresentationMapper {
             percentageText = "${(progress * 100).toInt()}%",
             isCompleted = progress >= 1f,
             isFavorite = book.isFavorite,
+            cover = cover,
         )
     }
 

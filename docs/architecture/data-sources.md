@@ -142,6 +142,7 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
 | --- | --- | --- |
 | The files of a cover | `ObserveCover(bookId, kind)` | The colored Lottie file and its grey copy, or null: keep the icon |
 | How much of it is colored, and its finale | `ObserveBookCoverStates()`, `ObserveBookCoverState(bookId)` | `readShare` (0 to 1) and `BookFinaleState` |
+| The same, of books it already observes | `GetBookCoverState(book, seenCompletedAt)` | The same, without reading every book again |
 | To say the finale was seen | `MarkBookFinaleSeen(bookId)` | |
 | The line under the wide cover | `ObserveCoverPassages(bookId)` | `ScripturePassage`s, the finale's only once it was seen |
 | The switch of the animations | `ObserveCoverAnimationsEnabled()`, `SetCoverAnimationsEnabled(isEnabled)` | On by default, for this device alone |
@@ -151,6 +152,9 @@ draw. The art is never in this repository. Everything is behind `book_covers_ena
   its own and lets go of it when it is far: Android through `ObserveCover`, Swift through `NativeCover`, React through
   `CoverPresenter` and the Windows app through the bridge's `cover` screen, which takes
   `{"type":"show","book":"RUT","kind":"BOOK"}` and names both in its state. The rest is small and goes through each screen's ViewModel.
+- The list of books has both in its state: `BookPresentationModel.cover` (null while the flag is off: keep the icon) and
+  `BooksUiState.Success.areCoverAnimationsEnabled`, kept by `BooksCovers`. The switch is in the theme's sheet,
+  `ThemeSelectionUiState.isCoverAnimationsToggleOn`, null while the flag is off.
 - The app's start (`RefreshCovers`) brings the index and the 66 upright covers, and looks for a new version once a day.
   The series' covers and a book's wide one come when something first observes them. Offline, or without an App Check
   token, there are no covers and no error: the next one observed tries again, a minute later at the soonest.

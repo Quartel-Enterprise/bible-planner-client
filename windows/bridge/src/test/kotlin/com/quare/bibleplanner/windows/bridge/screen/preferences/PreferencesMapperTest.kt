@@ -52,6 +52,7 @@ internal class PreferencesMapperTest {
                 themes = emptyList(),
                 contrast = ContrastType.Standard,
                 isSyncOn = true,
+                isCoverAnimationsOn = null,
             ),
             mapped,
         )
@@ -72,6 +73,7 @@ internal class PreferencesMapperTest {
                 themes = listOf(Theme.LIGHT, Theme.DARK, Theme.SYSTEM),
                 contrast = ContrastType.Standard,
                 isSyncOn = true,
+                isCoverAnimationsOn = null,
             ),
             mapped,
         )
@@ -87,6 +89,56 @@ internal class PreferencesMapperTest {
 
         // Then
         assertEquals(listOf(ContrastType.Standard, ContrastType.Medium, ContrastType.High), contrasts)
+    }
+
+    @Test
+    fun `GIVEN the covers off and their animations on and off WHEN mapping the theme THEN tells the three apart`() {
+        // Given
+        val states = listOf(null, true, false).map { isOn -> themeState(isCoverAnimationsToggleOn = isOn) }
+
+        // When
+        val switches = states.map { state -> mapper.mapTheme(state).isCoverAnimationsOn }
+
+        // Then
+        assertEquals(listOf(null, true, false), switches)
+    }
+
+    @Test
+    fun `GIVEN the switch of the cover animations WHEN mapping its event THEN keeps its new value`() {
+        // Given
+        val events = listOf(true, false).map(ThemeEvent::SetCoverAnimations)
+
+        // When
+        val mapped = events.map { event ->
+            mapper.mapThemeEventOrNull(
+                event = event,
+                state = themeState(isCoverAnimationsToggleOn = false),
+            )
+        }
+
+        // Then
+        assertEquals(
+            listOf<ThemeSelectionUiEvent?>(
+                ThemeSelectionUiEvent.CoverAnimationsToggleClicked(isNewValueOn = true),
+                ThemeSelectionUiEvent.CoverAnimationsToggleClicked(isNewValueOn = false),
+            ),
+            mapped,
+        )
+    }
+
+    @Test
+    fun `GIVEN the covers off WHEN mapping the event of their switch THEN ignores it`() {
+        // Given
+        val state = themeState(isCoverAnimationsToggleOn = null)
+
+        // When
+        val mapped = mapper.mapThemeEventOrNull(
+            event = ThemeEvent.SetCoverAnimations(isOn = true),
+            state = state,
+        )
+
+        // Then
+        assertNull(mapped)
     }
 
     @Test
@@ -120,7 +172,7 @@ internal class PreferencesMapperTest {
 
         // When
         val mapped = events.map { event ->
-            mapper.mapThemeEvent(
+            mapper.mapThemeEventOrNull(
                 event = event,
                 state = state,
             )
@@ -128,7 +180,7 @@ internal class PreferencesMapperTest {
 
         // Then
         assertEquals(
-            listOf<ThemeSelectionUiEvent>(
+            listOf<ThemeSelectionUiEvent?>(
                 ThemeSelectionUiEvent.OnThemeSelected(Theme.LIGHT),
                 ThemeSelectionUiEvent.OnContrastSelected(ContrastType.High),
                 ThemeSelectionUiEvent.SyncToggleClicked(isNewValueOn = true),
@@ -153,7 +205,7 @@ internal class PreferencesMapperTest {
 
         // When
         val mapped = events.map { event ->
-            mapper.mapThemeEvent(
+            mapper.mapThemeEventOrNull(
                 event = event,
                 state = state,
             )
@@ -451,12 +503,14 @@ internal class PreferencesMapperTest {
         selectedContrast: ContrastType = ContrastType.Standard,
         isLoggedIn: Boolean = true,
         isSyncEnabled: Boolean = true,
+        isCoverAnimationsToggleOn: Boolean? = null,
     ): ThemeSelectionUiState = ThemeSelectionUiState(
         isMaterialYouToggleOn = null,
         options = options,
         selectedContrast = selectedContrast,
         isSyncEnabled = isSyncEnabled,
         isLoggedIn = isLoggedIn,
+        isCoverAnimationsToggleOn = isCoverAnimationsToggleOn,
     )
 
     private fun languageState(

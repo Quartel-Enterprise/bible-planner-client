@@ -5,15 +5,14 @@ import com.quare.bibleplanner.core.books.domain.model.reference.toTitle
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.covers.domain.model.BookCoverVerses
 import com.quare.bibleplanner.core.covers.domain.model.CoverVerses
-import com.quare.bibleplanner.core.covers.domain.repository.BookFinaleRepository
 import com.quare.bibleplanner.core.covers.fixture.FakeCoverRepository
 import com.quare.bibleplanner.core.covers.fixture.bookModel
 import com.quare.bibleplanner.core.covers.fixture.readChapter
 import com.quare.bibleplanner.core.covers.fixture.unreadChapter
+import com.quare.bibleplanner.core.covers.testing.FakeBookFinaleRepository
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -37,7 +36,7 @@ internal class ObserveCoverPassagesUseCaseTest {
         finale = listOf(verses(5, 24..24), verses(5, 8..8)),
     )
     private lateinit var isEnabled: MutableStateFlow<Boolean>
-    private lateinit var seenCompletions: MutableStateFlow<Map<BookId, Long>>
+    private lateinit var finaleRepository: FakeBookFinaleRepository
     private lateinit var repository: FakeCoverRepository
     private lateinit var observePassages: ObserveCoverPassagesUseCase
 
@@ -126,7 +125,7 @@ internal class ObserveCoverPassagesUseCaseTest {
         runCurrent()
 
         // When
-        seenCompletions.value = mapOf(BookId.RUT to COMPLETED_AT)
+        finaleRepository.seenCompletions.value = mapOf(BookId.RUT to COMPLETED_AT)
         runCurrent()
 
         // Then
@@ -212,7 +211,8 @@ internal class ObserveCoverPassagesUseCaseTest {
         chapters: List<BookChapterModel> = listOf(readChapter(FIRST_CHAPTER, COMPLETED_AT)),
     ) {
         isEnabled = MutableStateFlow(true)
-        seenCompletions = MutableStateFlow(if (isFinaleSeen) mapOf(bookId to COMPLETED_AT) else emptyMap())
+        finaleRepository = FakeBookFinaleRepository()
+        if (isFinaleSeen) finaleRepository.seenCompletions.value = mapOf(bookId to COMPLETED_AT)
         repository = FakeCoverRepository().also { it.verses.value = verses }
         observePassages = ObserveCoverPassagesUseCase(
             observeCoversEnabled = { isEnabled },
@@ -225,16 +225,7 @@ internal class ObserveCoverPassagesUseCaseTest {
                     ),
                 ),
             ),
-            finaleRepository = object : BookFinaleRepository {
-                override fun observeSeenCompletions(): Flow<Map<BookId, Long>> = seenCompletions
-
-                override suspend fun markSeen(
-                    bookId: BookId,
-                    completedAt: Long,
-                ) {
-                    error("unused")
-                }
-            },
+            finaleRepository = finaleRepository,
             stateMapper = BookCoverStateMapper(),
             versesJoiner = CoverVersesJoiner(),
         )

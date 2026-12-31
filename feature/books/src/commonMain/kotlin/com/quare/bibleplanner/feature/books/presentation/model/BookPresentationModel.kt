@@ -10,4 +10,6 @@ data class BookPresentationModel(
     val percentageText: String,
     val isCompleted: Boolean,
     val isFavorite: Boolean,
+    // Why: null while the covers are off, and then the screens keep the book's icon.
+    val cover: BookCoverPresentationModel?,
 )

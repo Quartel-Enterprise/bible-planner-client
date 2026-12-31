@@ -226,6 +226,7 @@ object AnalyticsEventNames {
     const val THEME_CHANGED = "theme_changed"
     const val CONTRAST_CHANGED = "contrast_changed"
     const val DYNAMIC_COLORS_TOGGLED = "dynamic_colors_toggled"
+    const val COVER_ANIMATIONS_TOGGLED = "cover_animations_toggled"
     const val SETTING_SYNC_TOGGLED = "setting_sync_toggled"
     const val LANGUAGE_CHANGED = "language_changed"
     const val NOTIFICATION_PERMISSION_RESULT = "notification_permission_result"

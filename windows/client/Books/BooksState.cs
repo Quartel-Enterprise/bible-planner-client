@@ -8,6 +8,7 @@ public sealed record BooksState(LoadedBooksState? Loaded);
 /// <param name="ShowsGroups">False while a search, filter or sort is active, which show FilteredBooks as one list.</param>
 /// <param name="HighlightQuery">The part of the names to mark.</param>
 /// <param name="SortOrder">Null for the Bible's own order.</param>
+/// <param name="AreCoverAnimationsEnabled">The person's switch; the system's own setting is for the app to add.</param>
 public sealed record LoadedBooksState(
     TestamentFilter Testament,
     string SearchQuery,
@@ -20,11 +21,13 @@ public sealed record LoadedBooksState(
     IReadOnlyList<BookState> FilteredBooks,
     IReadOnlyList<BookFilter> Filters,
     NameSortOrder? SortOrder,
-    BookLayout Layout);
+    BookLayout Layout,
+    bool AreCoverAnimationsEnabled);
 
 public sealed record BookGroupState(string Key, IReadOnlyList<BookState> Books);
 
 /// <param name="Progress">From 0 to 1.</param>
+/// <param name="Cover">Null while the covers are off, and the book keeps its icon.</param>
 public sealed record BookState(
     string Id,
     string Name,
@@ -32,7 +35,12 @@ public sealed record BookState(
     double Progress,
     string PercentageText,
     bool IsCompleted,
-    bool IsFavorite);
+    bool IsFavorite,
+    BookCoverState? Cover);
+
+/// <param name="ReadShare">How much of the cover is colored, from the bottom: 0 to 1.</param>
+/// <param name="IsFinaleVisible">Only once the finale was seen; until then the list must not give it away.</param>
+public sealed record BookCoverState(double ReadShare, bool IsCheckVisible, bool IsFinaleVisible);
 
 /// <summary>A passage the search names, like "gn 1:13". VerseText is only there when TextStatus is Loaded.</summary>
 public sealed record BookPassageState(

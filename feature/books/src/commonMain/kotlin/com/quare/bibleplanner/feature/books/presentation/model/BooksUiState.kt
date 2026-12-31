@@ -31,5 +31,7 @@ sealed interface BooksUiState {
         val isTestamentMenuVisible: Boolean,
         val sortOrder: NameSortOrder?,
         val layoutFormat: BookLayoutFormat,
+        // Why: the person's switch. The system's request for less motion is for each UI to add.
+        val areCoverAnimationsEnabled: Boolean,
     ) : BooksUiState
 }

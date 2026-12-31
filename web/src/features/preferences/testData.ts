@@ -13,6 +13,7 @@ export function aThemeSelection(overrides: Partial<ThemeSelection> = {}): ThemeS
     selectedContrast: 'standard',
     isSyncEnabled: false,
     isLoggedIn: true,
+    isCoverAnimationsOn: null,
     ...overrides,
   }
 }
@@ -23,6 +24,7 @@ export function fakeThemeEvents() {
     handleContrastSelect: vi.fn<(contrast: string) => void>(),
     handleDynamicColorsToggle: vi.fn<(isOn: boolean) => void>(),
     handleDynamicColorsInfoClick: vi.fn<() => void>(),
+    handleCoverAnimationsToggle: vi.fn<(isOn: boolean) => void>(),
     handleSyncToggle: vi.fn<(isOn: boolean) => void>(),
     handleSyncBlockedClick: vi.fn<() => void>(),
     handleDismiss: vi.fn<() => void>(),

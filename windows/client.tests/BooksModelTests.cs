@@ -10,8 +10,8 @@ namespace BiblePlanner.Client.Tests;
 
 public sealed class BooksModelTests
 {
-    private static readonly BookState Genesis = new("GEN", "Genesis", "25 / 50", 0.5, "50%", false, true);
-    private static readonly BookState Exodus = new("EXO", "Exodus", "0 / 40", 0, "0%", false, false);
+    private static readonly BookState Genesis = new("GEN", "Genesis", "25 / 50", 0.5, "50%", false, true, Cover: null);
+    private static readonly BookState Exodus = new("EXO", "Exodus", "0 / 40", 0, "0%", false, false, Cover: null);
     private static readonly LoadedBooksState Groups = new(
         TestamentFilter.All,
         SearchQuery: "",
@@ -24,7 +24,8 @@ public sealed class BooksModelTests
         FilteredBooks: [Genesis, Exodus],
         Filters: [],
         SortOrder: null,
-        BookLayout.List);
+        BookLayout.List,
+        AreCoverAnimationsEnabled: false);
 
     private readonly List<string> _sent = [];
     private readonly BooksModel _model;

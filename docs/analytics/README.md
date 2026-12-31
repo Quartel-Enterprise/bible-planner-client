@@ -697,6 +697,7 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [theme_changed](events/theme_changed.md) | P1 | Settings |
 | [contrast_changed](events/contrast_changed.md) | P2 | Settings |
 | [dynamic_colors_toggled](events/dynamic_colors_toggled.md) | P2 | Settings |
+| [cover_animations_toggled](events/cover_animations_toggled.md) | P2 | Settings |
 | [setting_sync_toggled](events/setting_sync_toggled.md) | P2 | Settings |
 | [language_changed](events/language_changed.md) | P1 | Settings |
 | [notification_permission_result](events/notification_permission_result.md) | P1 | Settings |

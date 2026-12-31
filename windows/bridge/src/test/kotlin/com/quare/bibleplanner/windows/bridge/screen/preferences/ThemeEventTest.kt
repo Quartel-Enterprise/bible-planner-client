@@ -23,6 +23,7 @@ internal class ThemeEventTest {
                 ThemeEvent.SetSync(isOn = true),
                 ThemeEvent.Dismiss,
                 ThemeEvent.SelectContrast(contrast = ContrastType.High),
+                ThemeEvent.SetCoverAnimations(isOn = false),
             ),
             events,
         )

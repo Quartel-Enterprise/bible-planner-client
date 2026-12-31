@@ -146,6 +146,7 @@ private fun sampleBooksUiState(): BooksUiState.Success {
         isTestamentMenuVisible = false,
         sortOrder = null,
         layoutFormat = BookLayoutFormat.Grid,
+        areCoverAnimationsEnabled = false,
     )
 }
 
@@ -161,5 +162,6 @@ private fun SampleBook.toPresentationModel(): BookPresentationModel {
         percentageText = "${(progress * 100).toInt()}%",
         isCompleted = chaptersRead == totalChapters,
         isFavorite = isFavorite,
+        cover = null,
     )
 }

@@ -52,6 +52,15 @@ sealed interface ThemeSelectionUiEvent : UiEvent {
         )
     }
 
+    data class CoverAnimationsToggleClicked(
+        val isNewValueOn: Boolean,
+    ) : ThemeSelectionUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
+            name = AnalyticsEventNames.COVER_ANIMATIONS_TOGGLED,
+            params = mapOf(AnalyticsParams.IS_ENABLED to isNewValueOn),
+        )
+    }
+
     data class SyncToggleClicked(
         val isNewValueOn: Boolean,
     ) : ThemeSelectionUiEvent {

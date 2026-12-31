@@ -2,3 +2,4 @@
 {"type":"setSync","isOn":true}
 {"type":"dismiss"}
 {"type":"selectContrast","contrast":"High"}
+{"type":"setCoverAnimations","isOn":false}

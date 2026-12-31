@@ -179,8 +179,10 @@ public sealed class ContractTests
             Assert.Single(books.Passages));
         var group = Assert.Single(books.Groups);
         Assert.Equal("pentateuch", group.Key);
-        Assert.Equal(new BookState("GEN", "Genesis", "25 / 50", 0.5, "50%", false, true), Assert.Single(group.Books));
-        Assert.Equal("OBA", Assert.Single(books.FilteredBooks).Id);
+        Assert.Equal(new BookState("GEN", "Genesis", "25 / 50", 0.5, "50%", false, true, new BookCoverState(0.5, false, false)), Assert.Single(group.Books));
+        var filtered = Assert.Single(books.FilteredBooks);
+        Assert.Equal(("OBA", null), (filtered.Id, filtered.Cover));
+        Assert.True(books.AreCoverAnimationsEnabled);
         Assert.Equal([BookFilter.OnlyRead, BookFilter.Favorites], books.Filters);
         Assert.Equal((NameSortOrder.AlphabeticalDescending, BookLayout.GridMedium), (books.SortOrder, books.Layout));
         Assert.Equal([new BooksAction(BooksAction.ScrollToTop)], ReadLines<BooksAction>("books-actions.jsonl"));
@@ -492,6 +494,7 @@ public sealed class ContractTests
         var language = Read<LanguageState>("language-state.json");
 
         Assert.Equal((AppTheme.DARK, true), (theme.Theme, theme.IsSyncOn));
+        Assert.False(theme.IsCoverAnimationsOn);
         Assert.Equal([AppTheme.LIGHT, AppTheme.DARK, AppTheme.SYSTEM], theme.Themes);
         Assert.Equal(("pt-BR", true), (language.Locale, language.IsSyncOn));
         Assert.Equal(["en", "pt-BR", "es"], language.Locales);
@@ -614,7 +617,8 @@ public sealed class ContractTests
             PreferenceEvents.SelectTheme(AppTheme.SYSTEM),
             PreferenceEvents.SetSync(true),
             PreferenceEvents.Dismiss,
-            PreferenceEvents.SelectContrast(AppContrast.High));
+            PreferenceEvents.SelectContrast(AppContrast.High),
+            PreferenceEvents.SetCoverAnimations(false));
         AssertWrites(
             "language-events.jsonl",
             PreferenceEvents.SelectLanguage("es"),

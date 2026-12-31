@@ -17,15 +17,22 @@ internal class PreferencesMapper {
         themes = state.options.map { option -> option.preference },
         contrast = state.selectedContrast,
         isSyncOn = state.isLoggedIn && state.isSyncEnabled,
+        isCoverAnimationsOn = state.isCoverAnimationsToggleOn,
     )
 
-    fun mapThemeEvent(
+    // Why: null for the switch of the covers when the covers went off meanwhile, which hides it.
+    fun mapThemeEventOrNull(
         event: ThemeEvent,
         state: ThemeSelectionUiState,
-    ): ThemeSelectionUiEvent = when (event) {
+    ): ThemeSelectionUiEvent? = when (event) {
         is ThemeEvent.Select -> ThemeSelectionUiEvent.OnThemeSelected(event.theme)
 
         is ThemeEvent.SelectContrast -> ThemeSelectionUiEvent.OnContrastSelected(event.contrast)
+
+        is ThemeEvent.SetCoverAnimations ->
+            ThemeSelectionUiEvent
+                .CoverAnimationsToggleClicked(event.isOn)
+                .takeIf { state.isCoverAnimationsToggleOn != null }
 
         is ThemeEvent.SetSync -> if (state.isLoggedIn) {
             ThemeSelectionUiEvent.SyncToggleClicked(event.isOn)

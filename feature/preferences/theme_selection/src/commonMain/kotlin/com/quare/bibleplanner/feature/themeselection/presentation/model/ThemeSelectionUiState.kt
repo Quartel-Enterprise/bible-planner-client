@@ -8,4 +8,6 @@ data class ThemeSelectionUiState(
     val selectedContrast: ContrastType,
     val isSyncEnabled: Boolean,
     val isLoggedIn: Boolean,
+    // Why: null while the covers are off, and then the sheet has no switch for them.
+    val isCoverAnimationsToggleOn: Boolean?,
 )
