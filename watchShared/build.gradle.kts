@@ -92,7 +92,7 @@ kotlin {
                 StoreScreenshotsSeedPart.WATCH_SCREENS,
             ),
         ) {
-            // Why: the watch's own seed refuses every call with a mock engine, so it needs no network.
+            // Why: the watch's own seed imports the mock engine it refuses every call with (WatchStoreScreenshots).
             implementation(libs.ktor.client.mock)
         }
 

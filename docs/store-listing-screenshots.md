@@ -542,8 +542,9 @@ the folder of the same name ending in `Off` without it. The folders more than on
 A library a shared folder starts to need goes into that entry, not into a build script, and a module that starts
 compiling the seed calls the function, with a twin folder for every other build. One folder has a second reader:
 `:wearApp`'s unit tests compile `WATCH_SCREENS`' folder (`core/watch/src/storeScreenshots`) for the
-[Wear OS captures](#wear-os-captures), always and by its path, since they are tests and take no flag. A library that
-folder starts to need goes into `wearApp/build.gradle.kts` too.
+[Wear OS captures](#wear-os-captures), always, since they are tests and take no flag: the build script asks
+`getStoreScreenshotsSeedFolder` where it is, and brings its own dependencies. A library that folder starts to need
+goes into `wearApp/build.gradle.kts` too.
 
 ## How they reach the stores
 

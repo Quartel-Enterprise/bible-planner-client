@@ -4,6 +4,8 @@ package com.bibleplanner.buildlogic
  * A folder of the store captures' seed that more than one module compiles (docs/store-listing-screenshots.md): where it
  * is, from the repository's root, and what its files need that a module built on :shared's API may not have. A module
  * names the ones it compiles in [configureStoreScreenshotsSeed].
+ *
+ * A part names every library its files import, the ones :core:provider:supabase:testing exposes as its API too.
  */
 enum class StoreScreenshotsSeedPart(
     internal val folder: String,

@@ -7,6 +7,7 @@ import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.provider.Provider
 import org.jetbrains.kotlin.gradle.plugin.KotlinDependencyHandler
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
+import java.io.File
 
 private const val STORE_SCREENSHOTS_GRADLE_PROPERTY = "bibleplanner.storeScreenshots"
 private const val TWIN_SUFFIX = "Off"
@@ -47,11 +48,17 @@ fun Project.configureStoreScreenshotsSeed(
     }
 }
 
+/**
+ * Where [part]'s files are, for a module that compiles them without the flag and with its own dependencies, as
+ * :wearApp's unit tests do.
+ */
+fun Project.getStoreScreenshotsSeedFolder(part: StoreScreenshotsSeedPart): File = rootProject.file(part.folder)
+
 private fun Project.addSeedParts(
     sourceSet: KotlinSourceSet,
     parts: List<StoreScreenshotsSeedPart>,
 ) {
-    parts.forEach { part -> sourceSet.kotlin.srcDir(rootProject.file(part.folder)) }
+    parts.forEach { part -> sourceSet.kotlin.srcDir(getStoreScreenshotsSeedFolder(part)) }
     val catalog = libs
     // Why: two parts may need the same library or module, which the source set then names once.
     val platforms = parts.flatMap { part -> part.platforms }.distinct()
