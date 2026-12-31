@@ -3,6 +3,7 @@ import { use } from 'react'
 
 import { useBookTitles } from '@/bridge/useBookTitles'
 import { LoadedCover } from '@/components/cover/LoadedCover'
+import { segmentOf } from '@/components/cover/segment'
 import { useVoiceSearchActions } from '@/components/search/useVoiceSearchActions'
 import { useAction, usePresenter, useWatch } from '@/bridge/usePresenter'
 import { scrollBehavior } from '@/lib/utils'
@@ -33,7 +34,7 @@ export function BooksScreen() {
       bookId={bookId}
       kind="BOOK"
       share={cover.readShare}
-      segment={cover.isFinaleVisible ? 'finished' : 'loop'}
+      segment={segmentOf(cover, false)}
       canMove={canMove && areAnimationsEnabled}
       isOneOfMany
       fallback={fallback}

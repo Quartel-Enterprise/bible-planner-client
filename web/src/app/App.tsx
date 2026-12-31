@@ -16,6 +16,7 @@ import { AnnotationsScreen } from '@/features/annotations/AnnotationsScreen'
 import { BibleVersionScreen } from '@/features/bible-version/BibleVersionScreen'
 import { PendingBibleUpdatesDialog } from '@/features/bible-version/PendingBibleUpdatesDialog'
 import { BookDetailsScreen } from '@/features/book-details/BookDetailsScreen'
+import { BookFinaleDialog } from '@/features/book-finale/BookFinaleDialog'
 import { ChapterStudyScreen } from '@/features/chapter-study/ChapterStudyScreen'
 import { ChatScreen } from '@/features/chat/ChatScreen'
 import { CongratsDialog } from '@/features/congrats/CongratsDialog'
@@ -127,6 +128,7 @@ function renderDialog(route: JsRoute) {
   if (route.kind === 'day_reading_complete' && route.dayReadingComplete) {
     return <DayReadingCompleteDialog route={route.dayReadingComplete} />
   }
+  if (route.kind === 'book_finale' && route.bookFinale) return <BookFinaleDialog route={route.bookFinale} />
   if (route.kind === 'pending_bible_updates') return <PendingBibleUpdatesDialog />
   if (route.kind === 'delete_version' && route.deleteVersion) return <DeleteVersionDialog route={route.deleteVersion} />
   if (route.kind === 'donation') return <DonationDialog />

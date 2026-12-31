@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useState, useSyncExternalStore, type RefObject } from 'react'
 
 import type { DrawableCover } from '@/components/cover/model'
+import { scrollingPanelOf } from './scrollingPanel'
 
 function isScrolled(element: Element): boolean {
   // Why: the page keeps its place under another screen (hidden, by the back stack's host), and the window's is the other's.
   if (element.closest('[hidden]')) return true
-  // Why: the panel beside the books scrolls on its own, and the window's scroll is then the books'.
-  for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
-    if (['auto', 'scroll'].includes(getComputedStyle(parent).overflowY)) return parent.scrollTop > 0
-  }
-  return window.scrollY > 0
+  return (scrollingPanelOf(element)?.scrollTop ?? window.scrollY) > 0
 }
 
 /** Whether the page is at its top, in the window or in the panel it scrolls in. Looked at only while enabled. */
@@ -37,7 +34,7 @@ function useIsAtTop(ref: RefObject<Element | null>, isEnabled: boolean): boolean
  * The cover the page is laid out for: undefined until it is known whether there is one, null for the page without it.
  * Files that come once the page was drawn without them wait for it to be at its top, since the cover would push what
  * the person is reading down. A cover that can't be drawn counts as none until the network is back, as its player may
- * be what didn't download.
+ * be what didn't download. isDrawable says whether there is one, shown yet or not.
  */
 export function useShownCover(files: DrawableCover | null | undefined, pageRef: RefObject<Element | null>) {
   const [failed, setFailed] = useState<DrawableCover | null>(null)
@@ -61,5 +58,5 @@ export function useShownCover(files: DrawableCover | null | undefined, pageRef: 
   const onCoverFail = useCallback(() => {
     setFailed(files ?? null)
   }, [files])
-  return { cover: shown, onCoverFail }
+  return { cover: shown, isDrawable: drawable != null, onCoverFail }
 }

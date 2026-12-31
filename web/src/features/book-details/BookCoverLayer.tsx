@@ -1,6 +1,8 @@
 import { CheckDot } from '@/components/CheckDot'
 import { CoverDrawing } from '@/components/cover/CoverDrawing'
 import type { BookCover, DrawableCover } from '@/components/cover/model'
+import { ReplayFinaleButton } from '@/components/cover/ReplayFinaleButton'
+import { segmentOf } from '@/components/cover/segment'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -9,6 +11,10 @@ interface Props {
   /** The person's switch; the drawing adds the system's own request for less motion. */
   canMove: boolean
   isFolded: boolean
+  isFinalePlaying: boolean
+  onFinaleEnd: () => void
+  /** Plays the finale again; the page goes back to its top for it. */
+  onReplay: () => void
   onFail: () => void
 }
 
@@ -16,9 +22,9 @@ interface Props {
  * The wide cover of a book's page and the bar's surface, which useCoverFold moves. The layer scrolls with the page
  * until nothing of the cover is left under the bar, and sticks there, so the thumbnail holds still in the bar. From
  * edge to edge it takes its own room at the top of the page; a card stands under the bar and leaves its room to the row
- * with the name. Nothing in it takes a click, so what is under it still scrolls.
+ * with the name. Only the button that plays the finale again takes a click in it, so what is under it still scrolls.
  */
-export function BookCoverLayer({ files, cover, canMove, isFolded, onFail }: Props) {
+export function BookCoverLayer({ files, cover, canMove, isFolded, isFinalePlaying, onFinaleEnd, onReplay, onFail }: Props) {
   return (
     <>
       <div
@@ -37,9 +43,10 @@ export function BookCoverLayer({ files, cover, canMove, isFolded, onFail }: Prop
               <CoverDrawing
                 cover={files}
                 share={cover.readShare}
-                segment={cover.isFinaleVisible ? 'finished' : 'loop'}
+                segment={segmentOf(cover, isFinalePlaying)}
                 canMove={canMove}
                 isHeld={isFolded}
+                onFinaleEnd={onFinaleEnd}
                 onFail={onFail}
               />
             </div>
@@ -53,6 +60,13 @@ export function BookCoverLayer({ files, cover, canMove, isFolded, onFail }: Prop
                 )}
               />
             )}
+            {/* Why: folded, it still answers a keyboard, and a tap on the bar's thumbnail does nothing. */}
+            <ReplayFinaleButton
+              cover={cover}
+              canMove={canMove}
+              onClick={onReplay}
+              className={cn(!isFolded && 'pointer-events-auto')}
+            />
           </div>
         </div>
       </div>

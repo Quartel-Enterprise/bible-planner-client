@@ -695,6 +695,8 @@ export interface Messages {
   noteDrawing: NoteDrawingMessages
   addNotesFreeWarning: AddNotesFreeWarningMessages
   bookDetails: BookDetailsMessages
+  cover: CoverMessages
+  bookFinale: BookFinaleMessages
   dayReadingComplete: DayReadingCompleteMessages
   pendingBibleUpdates: PendingBibleUpdatesMessages
   deleteVersion: DeleteVersionMessages
@@ -1950,11 +1952,6 @@ export const messages: Record<Locale, Messages> = {
       readingProgress: 'Reading Progress',
       readCount: (read, total) => `${String(read)} / ${String(total)} read`,
       coverReadCount: (read, total) => `${String(read)} of ${String(total)} read`,
-      coverPassages: (first, second, third) => {
-        if (second === undefined) return `Inspired by ${first}`
-        if (third === undefined) return `Inspired by ${first} and ${second}`
-        return `Inspired by ${first}, ${second} and ${third}`
-      },
       synopsis: 'Synopsis',
       showMore: 'Show More',
       showLess: 'Show Less',
@@ -1977,6 +1974,18 @@ export const messages: Record<Locale, Messages> = {
         (n) => `Series · ${String(n)} episode`,
         (n) => `Series · ${String(n)} episodes`,
       ),
+    },
+    cover: {
+      passages: (first, second, third) => {
+        if (second === undefined) return `Inspired by ${first}`
+        if (third === undefined) return `Inspired by ${first} and ${second}`
+        return `Inspired by ${first}, ${second} and ${third}`
+      },
+      replayFinale: "Play the cover's finale again",
+    },
+    bookFinale: {
+      title: (book) => `You finished ${book}`,
+      continue: 'Continue',
     },
     dayReadingComplete: {
       ok: 'OK',
@@ -3621,11 +3630,6 @@ export const messages: Record<Locale, Messages> = {
           (n) => `${String(n)} de ${String(total)} lido`,
           (n) => `${String(n)} de ${String(total)} lidos`,
         )(read),
-      coverPassages: (first, second, third) => {
-        if (second === undefined) return `Inspirada em ${first}`
-        if (third === undefined) return `Inspirada em ${first} e ${second}`
-        return `Inspirada em ${first}, ${second} e ${third}`
-      },
       synopsis: 'Sinopse',
       showMore: 'Ver mais',
       showLess: 'Ver menos',
@@ -3648,6 +3652,18 @@ export const messages: Record<Locale, Messages> = {
         (n) => `Série · ${String(n)} episódio`,
         (n) => `Série · ${String(n)} episódios`,
       ),
+    },
+    cover: {
+      passages: (first, second, third) => {
+        if (second === undefined) return `Inspirada em ${first}`
+        if (third === undefined) return `Inspirada em ${first} e ${second}`
+        return `Inspirada em ${first}, ${second} e ${third}`
+      },
+      replayFinale: 'Ver o final da capa de novo',
+    },
+    bookFinale: {
+      title: (book) => `Você terminou ${book}`,
+      continue: 'Continuar',
     },
     dayReadingComplete: {
       ok: 'OK',
@@ -5296,11 +5312,6 @@ export const messages: Record<Locale, Messages> = {
           (n) => `${String(n)} de ${String(total)} leído`,
           (n) => `${String(n)} de ${String(total)} leídos`,
         )(read),
-      coverPassages: (first, second, third) => {
-        if (second === undefined) return `Inspirada en ${first}`
-        if (third === undefined) return `Inspirada en ${first} y ${second}`
-        return `Inspirada en ${first}, ${second} y ${third}`
-      },
       synopsis: 'Sinopsis',
       showMore: 'Ver Más',
       showLess: 'Ver Menos',
@@ -5323,6 +5334,18 @@ export const messages: Record<Locale, Messages> = {
         (n) => `Serie · ${String(n)} episodio`,
         (n) => `Serie · ${String(n)} episodios`,
       ),
+    },
+    cover: {
+      passages: (first, second, third) => {
+        if (second === undefined) return `Inspirada en ${first}`
+        if (third === undefined) return `Inspirada en ${first} y ${second}`
+        return `Inspirada en ${first}, ${second} y ${third}`
+      },
+      replayFinale: 'Ver otra vez el final de la portada',
+    },
+    bookFinale: {
+      title: (book) => `Terminaste ${book}`,
+      continue: 'Continuar',
     },
     dayReadingComplete: {
       ok: 'OK',
@@ -5879,6 +5902,20 @@ export interface ReaderAppearanceMessages {
   rulerDescriptionWide: string
 }
 
+/** What goes with a book's cover, on its page and in the sheet of its finale. */
+export interface CoverMessages {
+  /** The line under the cover, with the passages that inspired it: one to three, the first with the book's name. */
+  passages: (first: string, second?: string, third?: string) => string
+  /** The cover as a button, for a screen reader, once its finale was seen. */
+  replayFinale: string
+}
+
+/** The sheet of a book just finished. */
+export interface BookFinaleMessages {
+  title: (book: string) => string
+  continue: string
+}
+
 /** The book details screen, from the SwiftUI screen's BookDetails.strings. */
 export interface BookDetailsMessages {
   back: string
@@ -5888,8 +5925,6 @@ export interface BookDetailsMessages {
   readCount: (read: number, total: number) => string
   /** The chapters read under the book's cover: "2 of 4 read". */
   coverReadCount: (read: number, total: number) => string
-  /** The line under the cover, with the passages that inspired it: one to three, the first with the book's name. */
-  coverPassages: (first: string, second?: string, third?: string) => string
   synopsis: string
   showMore: string
   showLess: string
