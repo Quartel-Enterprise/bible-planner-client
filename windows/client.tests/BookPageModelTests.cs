@@ -88,6 +88,67 @@ public sealed class BookPageModelTests
     }
 
     [Fact]
+    public void Shows_no_cover_nor_line_while_the_covers_are_off()
+    {
+        Show(Book);
+
+        Assert.Equal((null, "", false), (_model.Cover, _model.CoverBook, _model.MovesCover));
+        Assert.Empty(_model.CoverPassages);
+    }
+
+    [Fact]
+    public void Shows_the_cover_of_the_book_and_lets_it_go_when_they_are_turned_off()
+    {
+        Show(Covered("1:1"));
+
+        Assert.Equal((Covered().Cover, "RUT", true), (_model.Cover, _model.CoverBook, _model.MovesCover));
+        Assert.Equal("1 of 4 read", _model.CoverCount);
+
+        Show(Book);
+
+        Assert.Equal((null, ""), (_model.Cover, _model.CoverBook));
+        Assert.Empty(_model.CoverPassages);
+    }
+
+    // Invented passages: the real ones give the finales away.
+    [Theory]
+    [InlineData("Inspired by Ruth 1:1", "1:1")]
+    [InlineData("Inspired by Ruth 1:1–3 and 2:4", "1:1–3", "2:4")]
+    [InlineData("Inspired by Ruth 1:1, 2:4 and 3:5–6", "1:1", "2:4", "3:5–6")]
+    public void Writes_the_passages_in_one_sentence_with_a_link_each(string line, params string[] references)
+    {
+        Show(Covered(references));
+
+        Assert.Equal(line, string.Concat(_model.CoverPassages.Select(part => part.Text)));
+        var links = _model.CoverPassages.Where(part => part.Reference is not null).ToArray();
+        Assert.Equal(references, links.Select(link => link.Reference));
+        Assert.Equal(references.Select(reference => $"Ruth {reference}"), links.Select(link => link.Name));
+    }
+
+    [Fact]
+    public void Leaves_the_line_alone_while_it_says_the_same()
+    {
+        Show(Covered("1:1"));
+        var changes = new List<string?>();
+        _model.PropertyChanged += (_, change) => changes.Add(change.PropertyName);
+
+        Show(Covered("1:1") with { IsFavorite = true });
+
+        Assert.Contains(nameof(_model.IsFavorite), changes);
+        Assert.DoesNotContain(nameof(_model.CoverPassages), changes);
+    }
+
+    [Fact]
+    public async Task Opens_a_passage_as_the_shared_code_wrote_it()
+    {
+        await _model.OpenCoverPassageAsync("1:1–3");
+
+        using var sent = JsonDocument.Parse(Assert.Single(_sent));
+        Assert.Equal("openCoverPassage", sent.RootElement.GetProperty("type").GetString());
+        Assert.Equal("1:1–3", sent.RootElement.GetProperty("reference").GetString());
+    }
+
+    [Fact]
     public async Task Goes_back_only_once()
     {
         await _model.GoBackAsync();
@@ -109,6 +170,13 @@ public sealed class BookPageModelTests
 
         Assert.Equal(2, attempts);
     }
+
+    private static LoadedBookDetailsState Covered(params string[] passages) => Book with
+    {
+        Cover = new BookCoverState(ReadShare: 0.25, IsCheckVisible: false, IsFinaleVisible: false),
+        AreCoverAnimationsEnabled = true,
+        CoverPassages = passages,
+    };
 
     private void Show(LoadedBookDetailsState book) => _model.Update(new BookDetailsState(book));
 }

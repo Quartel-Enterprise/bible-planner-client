@@ -249,7 +249,10 @@ public sealed class RouteHost(
         {
             case RouteKind.BookDetails:
                 Task<BridgeScreen>? bookSeries = null;
-                var book = new BookPage(Send, seriesEvent => SendAsync(bookSeries, seriesEvent), dialogs, texts);
+                var book = new BookPage(Send, seriesEvent => SendAsync(bookSeries, seriesEvent), dialogs, texts)
+                {
+                    Covers = { Bridge = bridge },
+                };
                 // Without it the book has no series, and is still a book.
                 extra = bookSeries = bridge.OpenAsync<BookSeriesState>(
                     "bookSeries",

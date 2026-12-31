@@ -5,9 +5,20 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:app="using:BiblePlanner.App"
     xmlns:books="using:BiblePlanner.Client.Books"
+    xmlns:covers="using:BiblePlanner.App.Covers"
     xmlns:episodes="using:BiblePlanner.App.Episodes"
     xmlns:local="using:BiblePlanner.App.Books">
     <UserControl.Resources>
+        <!-- Solid, or what is on the button couldn't be read over the cover. In the bar it is the bar's own color. -->
+        <Style x:Key="KeyOverCoverStyle" TargetType="Border">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="20" />
+        </Style>
         <DataTemplate x:Key="ChapterTemplate" x:DataType="books:ChapterModel">
             <Button
                 Height="48"
@@ -49,55 +60,249 @@
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             IsActive="{x:Bind app:Visible.Not(Model.IsLoaded), Mode=OneWay}" />
-        <ScrollViewer Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
+        <!--
+          The cover and its bar, over the page and moved with it by CoverFold. First, for the keyboard to get to its buttons
+          before the page.
+        -->
+        <Grid
+            x:Name="Overlay"
+            Canvas.ZIndex="1"
+            PointerWheelChanged="OnOverlayWheel">
+            <Border
+                x:Name="BarGround"
+                VerticalAlignment="Top"
+                Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,0,0,1"
+                Visibility="{x:Bind Bar.Visibility, Mode=OneWay}" />
+            <!-- Unseen until it is drawn, but there, since it only reads its files near the screen. -->
+            <Grid
+                x:Name="CoverPlace"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                AutomationProperties.AccessibilityView="Raw"
+                IsHitTestVisible="False"
+                Opacity="0">
+                <covers:CoverView
+                    x:Name="WideCover"
+                    Book="{x:Bind Model.CoverBook, Mode=OneWay}"
+                    IsFinaleVisible="{x:Bind Model.Cover.IsFinaleVisible, Mode=OneWay, FallbackValue=False}"
+                    Kind="BOOK_HEADER"
+                    ReadShare="{x:Bind Model.Cover.ReadShare, Mode=OneWay, FallbackValue=0}" />
+                <Viewbox
+                    x:Name="WideCoverCheck"
+                    Width="34"
+                    Height="34"
+                    Margin="14"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Visibility="{x:Bind app:Visible.When(Model.Cover.IsCheckVisible), Mode=OneWay, FallbackValue=Collapsed}">
+                    <local:CoverCheck />
+                </Viewbox>
+            </Grid>
+            <Grid
+                x:Name="Bar"
+                Padding="12,8"
+                VerticalAlignment="Top"
+                ColumnSpacing="12"
+                Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <!-- Where the cover folds into. -->
+                    <ColumnDefinition Width="64" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource KeyOverCoverStyle}">
+                    <Button
+                        x:Name="BackButton"
+                        Padding="0"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        Click="OnBackClick"
+                        CornerRadius="19"
+                        Style="{StaticResource RowButtonStyle}">
+                        <FontIcon FontSize="16" Glyph="&#xE72B;" />
+                    </Button>
+                </Border>
+                <StackPanel
+                    x:Name="BarName"
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AccessibilityView="Raw"
+                    IsHitTestVisible="False"
+                    Opacity="0">
+                    <TextBlock
+                        AutomationProperties.AccessibilityView="Raw"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{x:Bind Model.Title, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap" />
+                    <TextBlock
+                        AutomationProperties.AccessibilityView="Raw"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Model.CoverCount, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap" />
+                </StackPanel>
+                <Border Grid.Column="3" Style="{StaticResource KeyOverCoverStyle}">
+                    <local:FavoriteButton
+                        x:Name="BarFavorite"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Click="OnFavoriteClick"
+                        IsFavorite="{x:Bind Model.IsFavorite, Mode=OneWay}" />
+                </Border>
+            </Grid>
+        </Grid>
+        <ScrollViewer
+            x:Name="Scroller"
+            ViewChanged="OnScrolled"
+            Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
             <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->
             <Grid>
-                <StackPanel MaxWidth="900" Padding="24" Spacing="16">
-                    <Grid ColumnSpacing="12">
+                <StackPanel
+                    x:Name="Body"
+                    MaxWidth="900"
+                    Padding="24"
+                    BringIntoViewRequested="OnBringIntoView"
+                    Spacing="16">
+                    <StackPanel x:Name="PlainHead" Spacing="16">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2">
+                                <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Group, Mode=OneWay}" />
+                                <TextBlock
+                                    AutomationProperties.HeadingLevel="Level1"
+                                    Style="{StaticResource TitleTextBlockStyle}"
+                                    Text="{x:Bind Model.Title, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <local:FavoriteButton
+                                x:Name="Favorite"
+                                Grid.Column="1"
+                                VerticalAlignment="Bottom"
+                                Click="OnFavoriteClick"
+                                IsFavorite="{x:Bind Model.IsFavorite, Mode=OneWay}" />
+                        </Grid>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel Spacing="10">
+                                <TextBlock
+                                    x:Name="ProgressTitle"
+                                    AutomationProperties.HeadingLevel="Level2"
+                                    Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <Grid>
+                                    <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="{x:Bind Model.Percentage, Mode=OneWay}" />
+                                    <TextBlock
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Style="{StaticResource SecondaryTextStyle}"
+                                        Text="{x:Bind Model.ReadCount, Mode=OneWay}" />
+                                </Grid>
+                                <ProgressBar x:Name="BookProgress" Value="{x:Bind Model.Progress, Mode=OneWay}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <Grid
+                        x:Name="CoverHead"
+                        ColumnSpacing="24"
+                        Visibility="Collapsed">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2">
-                            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Model.Group, Mode=OneWay}" />
-                            <TextBlock
-                                AutomationProperties.HeadingLevel="Level1"
-                                Style="{StaticResource TitleTextBlockStyle}"
-                                Text="{x:Bind Model.Title, Mode=OneWay}"
-                                TextWrapping="Wrap" />
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <!-- The room of the card, which is drawn over it. -->
+                        <Border x:Name="CardRoom" />
+                        <TextBlock
+                            x:Name="Passages"
+                            Grid.Row="1"
+                            Grid.ColumnSpan="2"
+                            Style="{StaticResource SecondaryTextStyle}"
+                            TextWrapping="Wrap" />
+                        <StackPanel
+                            x:Name="CoverFacts"
+                            VerticalAlignment="Center"
+                            Spacing="8">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    x:Name="CoverTitle"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.HeadingLevel="Level1"
+                                    Style="{StaticResource TitleTextBlockStyle}"
+                                    Text="{x:Bind Model.Title, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                                <local:FavoriteButton
+                                    x:Name="CardFavorite"
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Click="OnFavoriteClick"
+                                    IsFavorite="{x:Bind Model.IsFavorite, Mode=OneWay}" />
+                            </Grid>
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    VerticalAlignment="Bottom"
+                                    Style="{StaticResource SecondaryTextStyle}"
+                                    Text="{x:Bind Model.CoverCount, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Bottom"
+                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                    Style="{StaticResource SubtitleTextBlockStyle}"
+                                    Text="{x:Bind Model.Percentage, Mode=OneWay}" />
+                            </Grid>
+                            <ProgressBar x:Name="CoverProgress" Value="{x:Bind Model.Progress, Mode=OneWay}" />
                         </StackPanel>
-                        <local:FavoriteButton
-                            x:Name="Favorite"
-                            Grid.Column="1"
-                            VerticalAlignment="Bottom"
-                            Click="OnFavoriteClick"
-                            IsFavorite="{x:Bind Model.IsFavorite, Mode=OneWay}" />
+                        <!-- Its longest word, unseen, says how much room the name needs to keep its words whole. -->
+                        <Canvas>
+                            <TextBlock
+                                x:Name="LongestWord"
+                                AutomationProperties.AccessibilityView="Raw"
+                                IsHitTestVisible="False"
+                                Opacity="0"
+                                Style="{StaticResource TitleTextBlockStyle}"
+                                TextWrapping="NoWrap" />
+                        </Canvas>
                     </Grid>
 
                     <Border Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="10">
-                            <TextBlock
-                                x:Name="ProgressTitle"
-                                AutomationProperties.HeadingLevel="Level2"
-                                Style="{StaticResource BodyStrongTextBlockStyle}" />
-                            <Grid>
-                                <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="{x:Bind Model.Percentage, Mode=OneWay}" />
-                                <TextBlock
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Bottom"
-                                    Style="{StaticResource SecondaryTextStyle}"
-                                    Text="{x:Bind Model.ReadCount, Mode=OneWay}" />
-                            </Grid>
-                            <ProgressBar x:Name="BookProgress" Value="{x:Bind Model.Progress, Mode=OneWay}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Style="{StaticResource CardStyle}">
                         <StackPanel Spacing="8">
-                            <TextBlock
-                                x:Name="SynopsisTitle"
-                                AutomationProperties.HeadingLevel="Level2"
-                                Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    x:Name="SynopsisTitle"
+                                    AutomationProperties.HeadingLevel="Level2"
+                                    Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <!-- Over the name without a cover, whose place the passage takes. -->
+                                <TextBlock
+                                    x:Name="CoverGroup"
+                                    Grid.Column="1"
+                                    Style="{StaticResource SecondaryTextStyle}"
+                                    Text="{x:Bind Model.Group, Mode=OneWay}"
+                                    Visibility="{x:Bind CoverHead.Visibility, Mode=OneWay}" />
+                            </Grid>
                             <TextBlock
                                 x:Name="SynopsisText"
                                 IsTextTrimmedChanged="OnSynopsisTrimmed"

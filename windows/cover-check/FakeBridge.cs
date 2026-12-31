@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Threading.Channels;
 using BiblePlanner.Client.Bridge;
+using BiblePlanner.Client.Covers;
 
 namespace BiblePlanner.CoverCheck;
 
@@ -11,6 +12,8 @@ internal sealed class FakeBridge : IBridgeTransport
 
     private static readonly string Colored = Drawing.Create(isGrey: false);
     private static readonly string Grey = Drawing.Create(isGrey: true);
+    private static readonly string WideColored = Drawing.CreateWide(isGrey: false);
+    private static readonly string WideGrey = Drawing.CreateWide(isGrey: true);
     private readonly Channel<string> _lines = Channel.CreateUnbounded<string>();
     private int _opened;
     private int _closed;
@@ -35,7 +38,9 @@ internal sealed class FakeBridge : IBridgeTransport
             case "send":
                 var shown = request.RootElement.GetProperty("event");
                 var book = shown.GetProperty("book").GetString();
+                var kind = shown.GetProperty("kind").GetString();
                 var hasCover = book != BookWithoutCover;
+                var (colored, grey) = kind == nameof(CoverKind.BOOK_HEADER) ? (WideColored, WideGrey) : (Colored, Grey);
                 _lines.Writer.TryWrite(JsonSerializer.Serialize(new
                 {
                     type = "state",
@@ -43,9 +48,9 @@ internal sealed class FakeBridge : IBridgeTransport
                     state = new
                     {
                         book,
-                        kind = shown.GetProperty("kind").GetString(),
-                        colored = hasCover ? Colored : null,
-                        grey = hasCover ? Grey : null,
+                        kind,
+                        colored = hasCover ? colored : null,
+                        grey = hasCover ? grey : null,
                     },
                 }));
                 break;

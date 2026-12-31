@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using BiblePlanner.App.Covers;
 using BiblePlanner.Client.Bridge;
+using BiblePlanner.Client.Covers;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -37,6 +38,7 @@ internal sealed partial class CoverChecks(string folder)
 
         await CheckOneAsync();
         await CheckManyAsync();
+        await CheckFoldAsync();
         return !_hasFailed;
     }
 
@@ -135,6 +137,94 @@ internal sealed partial class CoverChecks(string folder)
         await ExpectAsync("They are there when the page is back", picture => picture[180, 580].IsLike(Drawing.Ground));
     }
 
+    // As the top of a book's page has it.
+    private async Task CheckFoldAsync()
+    {
+        const int full = Drawing.Width * 3 / 4;
+        const int bar = 56;
+        const int thumbLeft = 62;
+        // On the ground of the drawing, left of its bar, and inside the thumbnail.
+        const int left = 20;
+        const int inThumb = 90;
+        var text = new Rgb(120, 200, 120);
+        var ground = new Rgb(40, 40, 40);
+        _page.Children.Clear();
+        _page.Covers.CanMove = false;
+        var scroller = new ScrollViewer
+        {
+            Content = new Border { Padding = new Thickness(0, full, 0, 0), Child = new Rectangle { Height = 2000, Fill = BrushOf(text) } },
+        };
+        var cover = new CoverView { Book = "RUT", Kind = CoverKind.BOOK_HEADER, ReadShare = 0.5, Rounding = 0 };
+        var check = new Border { Width = 34, Height = 34, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom };
+        var place = new Grid
+        {
+            Width = Drawing.Width,
+            Height = full,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            Children = { cover, check },
+        };
+        var barGround = new Border { Height = bar, VerticalAlignment = VerticalAlignment.Top, Background = BrushOf(ground) };
+        foreach (var part in new UIElement[] { scroller, barGround, place }) _page.Children.Add(part);
+        var fold = new CoverFold(scroller, place, cover, check, barGround);
+        fold.Spread(Drawing.Width, bar, thumbLeft);
+
+        async Task ScrollAsync(double offset, bool isAnimated = false)
+        {
+            scroller.ChangeView(null, offset, null, disableAnimation: true);
+            await Task.Delay(200);
+            fold.Follow(scroller.VerticalOffset, isAnimated);
+        }
+
+        await ExpectAsync("The wide cover is whole at the top, its lower half in color", picture =>
+            picture[left, 10].IsLike(Drawing.Sky.Grey) && picture[left, 140].IsLike(Drawing.Ground.Grey)
+            && picture[left, 160].IsLike(Drawing.Ground) && picture[left, full - 5].IsLike(Drawing.Ground) && picture[left, full + 5].IsLike(text));
+        Tell("It says there is such a cover", cover.IsAvailable == true, WindowPicture.Take(Handle));
+        bool IsCut(WindowPicture picture) =>
+            picture[left, 10].IsLike(Drawing.Ground.Grey) && picture[left, 90].IsLike(Drawing.Ground.Grey)
+            && picture[left, 110].IsLike(Drawing.Ground) && picture[left, 195].IsLike(Drawing.Ground) && picture[left, 205].IsLike(text);
+        await ScrollAsync(100);
+        await ExpectAsync("Scrolled, it is cut from above and half of what is left has its colors", IsCut);
+        await ScrollAsync(200, isAnimated: true);
+        bool IsThumb(WindowPicture picture) =>
+            picture[inThumb, 14].IsLike(Drawing.Ground.Grey) && picture[inThumb, 42].IsLike(Drawing.Ground)
+            && picture[left, 28].IsLike(ground) && picture[thumbLeft + 70, 28].IsLike(ground) && picture[inThumb, 50].IsLike(ground)
+            && picture[thumbLeft, 10].IsLike(ground);
+        await ExpectAsync("Further, it folds into a round thumbnail in the bar, in color up to the same share", IsThumb);
+        await ScrollAsync(170, isAnimated: true);
+        await Task.Delay(500);
+        Tell("A little back, it stays folded", IsThumb(WindowPicture.Take(Handle)), WindowPicture.Take(Handle));
+        await ScrollAsync(100, isAnimated: true);
+        await ExpectAsync("Further back, it unfolds", IsCut);
+
+        _page.Covers.CanMove = true;
+        const int row = 180;
+        await ExpectMovingAsync("The wide cover moves", row);
+        cover.IsPaused = true;
+        await ExpectStillAsync("Paused, it stops", row);
+        cover.ReadShare = 1;
+        await ExpectAsync("And still takes its colors", picture => picture[left, 5].IsLike(Drawing.Ground));
+        cover.IsPaused = false;
+        await ExpectMovingAsync("It goes on from there", row);
+
+        cover.ReadShare = 0.5;
+        (place.Width, place.Height) = (320, 180);
+        place.Margin = new Thickness(24, 24, 0, 0);
+        fold.Ride();
+        await ScrollAsync(0);
+        await ExpectAsync("As a card it is cut to 16:9, half of it in color", picture =>
+            picture[40, 30].IsLike(Drawing.Ground.Grey) && picture[40, 110].IsLike(Drawing.Ground.Grey)
+            && picture[40, 118].IsLike(Drawing.Ground) && picture[40, 200].IsLike(Drawing.Ground) && !picture[40, 208].IsLike(Drawing.Ground));
+        await ScrollAsync(100);
+        await ExpectAsync("It goes up with the page, as large", picture =>
+            picture[40, 10].IsLike(Drawing.Ground.Grey) && picture[40, 100].IsLike(Drawing.Ground) && !picture[40, 108].IsLike(Drawing.Ground));
+
+        cover.Book = FakeBridge.BookWithoutCover;
+        await ExpectAsync("It says when there is no such cover", _ => cover.IsAvailable == false);
+    }
+
+    private static SolidColorBrush BrushOf(Rgb color) => new(ColorHelper.FromArgb(255, (byte)color.R, (byte)color.G, (byte)color.B));
+
     private nint Handle => WindowNative.GetWindowHandle(_window);
 
     private static bool IsBeforeFinale(WindowPicture picture) =>
@@ -162,18 +252,18 @@ internal sealed partial class CoverChecks(string folder)
     }
 
     // Until it is somewhere else, since the bar also comes back to where it was.
-    private async Task ExpectMovingAsync(string what)
+    private async Task ExpectMovingAsync(string what, int row = Drawing.BottomRow)
     {
-        var from = BarAt(WindowPicture.Take(Handle), Drawing.BottomRow);
-        await ExpectAsync(what, picture => from >= 0 && BarAt(picture, Drawing.BottomRow) is >= 0 and var to && to != from);
+        var from = BarAt(WindowPicture.Take(Handle), row);
+        await ExpectAsync(what, picture => from >= 0 && BarAt(picture, row) is >= 0 and var to && to != from);
     }
 
-    private async Task ExpectStillAsync(string what)
+    private async Task ExpectStillAsync(string what, int row = Drawing.BottomRow)
     {
         var before = WindowPicture.Take(Handle);
         await Task.Delay(1500);
         var after = WindowPicture.Take(Handle);
-        var (from, to) = (BarAt(before, Drawing.BottomRow), BarAt(after, Drawing.BottomRow));
+        var (from, to) = (BarAt(before, row), BarAt(after, row));
         Tell(what, from >= 0 && from == to, after, $"{from}, then {to}");
     }
 

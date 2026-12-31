@@ -22,21 +22,10 @@
                 </Border>
             </covers:CoverView.Fallback>
         </covers:CoverView>
-        <Border
-            Width="20"
-            Height="20"
+        <local:CoverCheck
             Margin="4"
             HorizontalAlignment="Right"
             VerticalAlignment="Bottom"
-            Background="{ThemeResource AccentFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource SolidBackgroundFillColorBaseBrush}"
-            BorderThickness="1.5"
-            CornerRadius="10"
-            Visibility="{x:Bind app:Visible.When(Book.IsCoverChecked), Mode=OneWay}">
-            <FontIcon
-                FontSize="10"
-                Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
-                Glyph="&#xE73E;" />
-        </Border>
+            Visibility="{x:Bind app:Visible.When(Book.IsCoverChecked), Mode=OneWay}" />
     </Grid>
 </UserControl>

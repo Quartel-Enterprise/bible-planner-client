@@ -58,11 +58,15 @@ public sealed partial class CoverView : Panel
 
     // Loaded before it comes into view, this far from it.
     private const double Nearness = 400;
+    // The names of _size: how tall the whole drawing is, how much of it shows from the bottom, and the share of that in color.
+    private const string Whole = "Whole";
+    private const string Shown = "Shown";
+    private const string Share = "Share";
 
     private readonly CoverLayer _grey = new();
     private readonly CoverLayer _colored = new();
     private readonly Compositor _compositor;
-    private readonly InsetClip _edge;
+    private readonly CompositionPropertySet _size;
     private readonly RectangleClip _corners;
     // How long the loop is playing, which the player doesn't say.
     private readonly Stopwatch _clock = new();
@@ -75,7 +79,7 @@ public sealed partial class CoverView : Panel
     private CoverPicture? _drawn;
     // What it is on its way to, which its files or the color still going up may keep waiting.
     private CoverPicture? _wanted;
-    private Size _whole;
+    private bool _isShownFollowed;
     private bool _isNear;
     private bool _isOnScreen;
     private bool _isMissing;
@@ -90,14 +94,22 @@ public sealed partial class CoverView : Panel
         Children.Add(_grey.Player);
         Children.Add(_colored.Player);
         _compositor = ElementCompositionPreview.GetElementVisual(this).Compositor;
-        _edge = _compositor.CreateInsetClip();
+        _size = _compositor.CreatePropertySet();
+        foreach (var name in new[] { Whole, Shown, Share }) _size.InsertScalar(name, 0);
+        // Written there, so the edge follows a cover whose height is animated.
+        var edge = _compositor.CreateInsetClip();
+        var inset = _compositor.CreateExpressionAnimation($"size.{Whole} - size.{Share} * size.{Shown}");
+        inset.SetReferenceParameter("size", _size);
+        edge.StartAnimation(nameof(InsetClip.TopInset), inset);
         _corners = _compositor.CreateRectangleClip();
-        ElementCompositionPreview.GetElementVisual(_colored.Player).Clip = _edge;
+        ElementCompositionPreview.GetElementVisual(_colored.Player).Clip = edge;
         ElementCompositionPreview.GetElementVisual(this).Clip = _corners;
         Loaded += (_, _) => Join();
         Unloaded += (_, _) => Leave();
         EffectiveViewportChanged += OnViewportChanged;
     }
+
+    public event Action? AvailabilityChanged;
 
     /// <summary>The id of its book in the shared code, like "GEN".</summary>
     public string Book { get => (string)GetValue(BookProperty); set => SetValue(BookProperty, value); }
@@ -115,7 +127,33 @@ public sealed partial class CoverView : Panel
     /// <summary>What shows in its place when there is no such cover.</summary>
     public UIElement? Fallback { get => (UIElement?)GetValue(FallbackProperty); set => SetValue(FallbackProperty, value); }
 
+    /// <summary>Whether there is such a cover: true once it was drawn, and null until it is known.</summary>
+    public bool? IsAvailable
+    {
+        get;
+        private set
+        {
+            if (field == value) return;
+            field = value;
+            AvailabilityChanged?.Invoke();
+        }
+    }
+
+    /// <summary>Stops it at the picture it is in. Its colors still follow the chapters read.</summary>
+    public bool IsPaused
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            PlayOrPause();
+        }
+    }
+
     private bool IsInView => _isOnScreen && _stage is { IsShown: true };
+
+    private bool IsPlaying => IsInView && !IsPaused;
 
     private double Ratio => Kind switch
     {
@@ -123,6 +161,22 @@ public sealed partial class CoverView : Panel
         CoverKind.BOOK_HEADER => 480.0 / 640,
         _ => 360.0 / 640,
     };
+
+    /// <summary>
+    /// Follows how much of the drawing shows, from its bottom, for a cover cut from outside: its colors are a share of what
+    /// is seen. Null goes back to its own height.
+    /// </summary>
+    public void FollowShown(ExpressionAnimation? shown)
+    {
+        _isShownFollowed = shown is not null;
+        if (shown is not null)
+        {
+            _size.StartAnimation(Shown, shown);
+            return;
+        }
+        _size.StopAnimation(Shown);
+        _size.InsertScalar(Shown, (float)ActualHeight);
+    }
 
     /// <summary>
     /// Colors the whole cover, runs its loop to the end and plays the finale once, after which it stays as finished. A
@@ -192,11 +246,8 @@ public sealed partial class CoverView : Panel
         var radius = new Vector2((float)Rounding);
         (_corners.TopLeftRadius, _corners.TopRightRadius) = (radius, radius);
         (_corners.BottomLeftRadius, _corners.BottomRightRadius) = (radius, radius);
-        if (_whole != whole)
-        {
-            _whole = whole;
-            PlaceEdge(_edgeShare);
-        }
+        _size.InsertScalar(Whole, (float)whole.Height);
+        if (!_isShownFollowed) _size.InsertScalar(Shown, (float)finalSize.Height);
         return finalSize;
     }
 
@@ -204,7 +255,7 @@ public sealed partial class CoverView : Panel
     private Task PlayOnceAsync(double from, double to, double rate)
     {
         var play = _colored.PlayOnceAsync(from, to, rate);
-        PauseUnlessInView();
+        PlayOrPause();
         return play;
     }
 
@@ -265,6 +316,7 @@ public sealed partial class CoverView : Panel
     private void ShowOther()
     {
         Clear();
+        IsAvailable = null;
         InvalidateMeasure();
         Update();
     }
@@ -297,13 +349,13 @@ public sealed partial class CoverView : Panel
         if (_files is not { Colored: { } colored } files || _stage is not { } stage || _isMissing) return;
         if (_isPlayingFinale || _drawn is not null && !IsInView)
         {
-            PauseUnlessInView();
+            PlayOrPause();
             return;
         }
         var picture = CoverPicture.Of(Kind, ReadShare, IsFinaleVisible || _hasPlayedFinale, stage.Moves);
         if (picture == _wanted)
         {
-            PauseUnlessInView();
+            PlayOrPause();
             return;
         }
         _wanted = picture;
@@ -325,10 +377,11 @@ public sealed partial class CoverView : Panel
         }
         var before = _drawn;
         _drawn = picture;
+        IsAvailable = true;
         // Both from the start whenever one joins the other, so they always show the same picture.
         var hasNewLayer = isGreyNew && _grey.IsLoaded || isColoredNew && _colored.IsLoaded;
         if (hasNewLayer || before?.Segment != picture.Segment || before?.IsMoving != picture.IsMoving) Play(picture);
-        PauseUnlessInView();
+        PlayOrPause();
         if (before is not null && stage.Moves) Rise(picture.ColoredShare);
         else PlaceEdge(picture.ColoredShare);
         await _rise;
@@ -346,14 +399,14 @@ public sealed partial class CoverView : Panel
         _clock.Reset();
     }
 
-    private void PauseUnlessInView()
+    private void PlayOrPause()
     {
         foreach (var layer in new[] { _grey, _colored })
         {
-            if (IsInView) layer.Player.Resume();
+            if (IsPlaying) layer.Player.Resume();
             else layer.Player.Pause();
         }
-        if (IsInView && _drawn is { IsMoving: true }) _clock.Start();
+        if (IsPlaying && _drawn is { IsMoving: true }) _clock.Start();
         else _clock.Stop();
     }
 
@@ -363,9 +416,9 @@ public sealed partial class CoverView : Panel
         var length = CoverPicture.RiseBetween(_edgeShare, to);
         var rise = _compositor.CreateScalarKeyFrameAnimation();
         _edgeShare = to;
-        rise.InsertKeyFrame(1, InsetOf(to));
+        rise.InsertKeyFrame(1, (float)to);
         rise.Duration = length;
-        _edge.StartAnimation(nameof(InsetClip.TopInset), rise);
+        _size.StartAnimation(Share, rise);
         _rise = Task.Delay(length);
     }
 
@@ -374,11 +427,9 @@ public sealed partial class CoverView : Panel
         _edgeShare = share;
         // There already: nothing waits for a rise it stopped, or for one of the cover before.
         _rise = Task.CompletedTask;
-        _edge.StopAnimation(nameof(InsetClip.TopInset));
-        _edge.TopInset = InsetOf(share);
+        _size.StopAnimation(Share);
+        _size.InsertScalar(Share, (float)share);
     }
-
-    private float InsetOf(double share) => (float)(_whole.Height * (1 - share));
 
     private void PlaceFallback(UIElement? before)
     {
@@ -391,6 +442,7 @@ public sealed partial class CoverView : Panel
     private void ShowMissing(bool isMissing)
     {
         _isMissing = isMissing;
+        if (isMissing) IsAvailable = false;
         if (Fallback is not null) Fallback.Visibility = Visible.When(isMissing);
     }
 

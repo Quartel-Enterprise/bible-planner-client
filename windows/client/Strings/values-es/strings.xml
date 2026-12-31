@@ -62,4 +62,8 @@
     <string name="windows_update_install_failed">No se pudo instalar la actualización. Inténtalo de nuevo más tarde.</string>
     <string name="windows_cover_animations">Animaciones de las portadas</string>
     <string name="windows_cover_animations_description">Desactívalas para dejar quietas las portadas de los libros</string>
+    <string name="windows_cover_passages_1">Inspirada en %1$s</string>
+    <string name="windows_cover_passages_2">Inspirada en %1$s y %2$s</string>
+    <string name="windows_cover_passages_3">Inspirada en %1$s, %2$s y %3$s</string>
+    <string name="windows_cover_read_count">%1$d de %2$d leídos</string>
 </resources>

@@ -1,3 +1,4 @@
+using BiblePlanner.App.Covers;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
@@ -9,7 +10,7 @@ using Microsoft.UI.Xaml.Controls;
 namespace BiblePlanner.App.Books;
 
 /// <summary>A book: its reading progress, its synopsis and its chapters.</summary>
-public sealed partial class BookPage : UserControl, IRoutePage
+public sealed partial class BookPage : UserControl, IRoutePage, ICoverHost
 {
     private readonly DialogQueue _dialogs;
     private AppTexts _texts;
@@ -19,7 +20,10 @@ public sealed partial class BookPage : UserControl, IRoutePage
     {
         (_dialogs, _texts) = (dialogs, texts);
         Model = new BookPageModel(send);
+        Covers = new CoverStage(this);
         InitializeComponent();
+        _fold = new CoverFold(Scroller, CoverPlace, WideCover, WideCoverCheck, BarGround);
+        ConnectCover();
         Series.Connect(sendToSeries);
         ApplyTexts(texts);
         Model.UnmarkQuestionChanged += ShowQuestion;
@@ -38,9 +42,10 @@ public sealed partial class BookPage : UserControl, IRoutePage
         _texts = texts;
         var strings = texts.Strings;
         AutomationProperties.SetName(LoadingRing, strings.Get("windows_loading"));
-        Favorite.Label = strings.Get("book_details_favorite");
+        foreach (var favorite in new[] { Favorite, BarFavorite, CardFavorite }) favorite.Label = strings.Get("book_details_favorite");
+        Labels.Set(BackButton, strings.Get("book_details_back"));
         ProgressTitle.Text = strings.Get("book_details_reading_progress");
-        AutomationProperties.SetName(BookProgress, ProgressTitle.Text);
+        foreach (var progress in new[] { BookProgress, CoverProgress }) AutomationProperties.SetName(progress, ProgressTitle.Text);
         SynopsisTitle.Text = strings.Get("book_details_synopsis");
         ChaptersTitle.Text = strings.Get("book_details_chapters");
         Series.Model.UpdateTexts(texts);

@@ -34,6 +34,9 @@ public sealed partial class AppStrings
             ? Format(text, arguments)
             : throw new KeyNotFoundException($"There is no text {name}");
 
+    /// <summary>The same text in pieces, for one whose arguments are drawn apart from its words, as links are.</summary>
+    public IReadOnlyList<TextPiece> GetPieces(string name, params object[] arguments) => PiecesOf(Get(name), arguments);
+
     public string? GetOrNull(string name) => _texts.GetValueOrDefault(name);
 
     /// <summary>The count is also the text's first argument, as in almost every plural of the app.</summary>
@@ -49,18 +52,30 @@ public sealed partial class AppStrings
         return Format(isOne && forms.TryGetValue("one", out var one) ? one : forms["other"], arguments);
     }
 
-    private string Format(string text, object[] arguments)
+    private string Format(string text, object[] arguments) =>
+        arguments.Length == 0 ? text : string.Concat(PiecesOf(text, arguments).Select(piece => piece.Text));
+
+    private List<TextPiece> PiecesOf(string text, object[] arguments)
     {
-        if (arguments.Length == 0) return text;
+        var pieces = new List<TextPiece>();
+        var end = 0;
         // One without a number takes the argument after the one the last such took.
         var next = 0;
-        return Placeholder().Replace(text, match =>
+        foreach (Match match in Placeholder().Matches(text))
         {
-            if (match.Value == "%%") return "%";
+            if (match.Index > end) pieces.Add(new TextPiece(text[end..match.Index], null));
+            end = match.Index + match.Length;
+            if (match.Value == "%%")
+            {
+                pieces.Add(new TextPiece("%", null));
+                continue;
+            }
             var number = match.Groups[1];
             var index = number.Success ? int.Parse(number.Value, CultureInfo.InvariantCulture) - 1 : next++;
-            return Convert.ToString(arguments[index], Culture) ?? "";
-        });
+            pieces.Add(new TextPiece(Convert.ToString(arguments[index], Culture) ?? "", index));
+        }
+        if (end < text.Length) pieces.Add(new TextPiece(text[end..], null));
+        return pieces;
     }
 
     private void Load(string folder)
