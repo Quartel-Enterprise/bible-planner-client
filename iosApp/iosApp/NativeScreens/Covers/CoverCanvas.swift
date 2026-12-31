@@ -36,6 +36,7 @@ final class CoverCanvas: PlatformView {
     /// The still on screen, and the one it should be: a drawing that ends after the cover moved on is ignored.
     private var stillRequest: CoverStills.Request?
     private var wantedStill: CoverStills.Request?
+    private var stillFingerprint: Int?
     private var stillDrawing: DispatchWorkItem?
     /// The share drawn, which waits for the cover to be on screen before it follows the book's.
     private var drawnShare: Double?
@@ -192,8 +193,6 @@ final class CoverCanvas: PlatformView {
             return
         }
         refreshStill()
-        // Also without a size, where the screen shows its icon until there is a cover.
-        if stillRequest == nil, art == nil { watchArt() }
         let playback = wantedPlayback
         refreshShare()
         guard let playback else {
@@ -234,8 +233,10 @@ final class CoverCanvas: PlatformView {
             pixelWidth: Int((size.width * displayScale / 32).rounded(.up)) * 32
         )
         wantedStill = request
-        guard request != stillRequest else { return }
-        if let kept = CoverStills.shared.keptStill(request) {
+        // Newer files came since the still was drawn.
+        let isOutdated = art.map { $0.fingerprint != stillFingerprint } ?? false
+        guard request != stillRequest || isOutdated else { return }
+        if let kept = CoverStills.shared.keptStill(request, of: art) {
             show(kept, for: request)
             return
         }
@@ -252,6 +253,7 @@ final class CoverCanvas: PlatformView {
     private func show(_ still: CoverStill, for request: CoverStills.Request) {
         guard request == wantedStill else { return }
         stillRequest = request
+        stillFingerprint = still.fingerprint
         greyLayer.still = still.grey
         coloredLayer.still = still.colored
         onAvailable?(true)
@@ -351,21 +353,27 @@ final class CoverCanvas: PlatformView {
         art?.hasGrey == true && ((drawnShare ?? 0) < 1 || riseEnd > CACurrentMediaTime())
     }
 
+    /// Always both copies, shown together so they are at the same frame: from where the colored one is, if it plays.
     private func startLoop(_ art: CoverArt) async {
-        // Both copies show the same frame, whatever the colored one is at.
-        let isColoredPlaying = coloredLayer.segment == .loop
-        let startFrame = isColoredPlaying ? coloredLayer.loopFrame : nil
+        let startFrame = coloredLayer.segment == .loop ? coloredLayer.loopFrame : 0
         let scale = displayScale
         var grey: CoverPlayers.Player?
         if needsGrey {
             grey = await CoverPlayers.shared.player(.grey, of: art, segment: .loop, startFrame: startFrame, scale: scale)
         }
-        let colored = isColoredPlaying ? nil : await CoverPlayers.shared.player(.colored, of: art, segment: .loop, scale: scale)
+        let colored = await CoverPlayers.shared.player(
+            .colored,
+            of: art,
+            segment: .loop,
+            startFrame: startFrame,
+            scale: scale
+        )
         await scroll?.waitUntilStopped()
-        guard !Task.isCancelled else { return }
+        guard let colored, !Task.isCancelled else { return }
         CATransaction.withoutActions {
-            if let grey { greyLayer.show(grey, segment: .loop) }
-            if let colored { coloredLayer.show(colored, segment: .loop) }
+            // The color may have reached the top meanwhile.
+            if let grey, needsGrey { greyLayer.show(grey, segment: .loop, startFrame: startFrame) }
+            coloredLayer.show(colored, segment: .loop, startFrame: startFrame)
         }
     }
 
@@ -468,12 +476,14 @@ private final class CoverCopyLayer: CALayer {
     private(set) var player: LottieAnimationLayer?
     private(set) var segment: CoverSegment?
     private var shownAt: CFTimeInterval = 0
+    private var startFrame: AnimationFrameTime = 0
 
     /// Where the loop is now. Counted here: Lottie answers with the segment's last frame while Core Animation plays it.
     var loopFrame: AnimationFrameTime {
         guard let animation = player?.animation, let length = animation.durationFrameTime(forMarker: CoverSegment.loop.rawValue)
         else { return 0 }
-        return ((CACurrentMediaTime() - shownAt) * animation.framerate).truncatingRemainder(dividingBy: length)
+        let frame = startFrame + (CACurrentMediaTime() - shownAt) * animation.framerate
+        return frame.truncatingRemainder(dividingBy: length)
     }
 
     override init() {
@@ -498,13 +508,14 @@ private final class CoverCopyLayer: CALayer {
         }
     }
 
-    func show(_ player: CoverPlayers.Player, segment: CoverSegment) {
+    func show(_ player: CoverPlayers.Player, segment: CoverSegment, startFrame: AnimationFrameTime = 0) {
         CATransaction.withoutActions {
             self.player?.removeFromSuperlayer()
             addSublayer(player.layer)
             self.player = player.layer
             self.segment = segment
             shownAt = CACurrentMediaTime()
+            self.startFrame = startFrame
             layoutPlayer()
         }
     }

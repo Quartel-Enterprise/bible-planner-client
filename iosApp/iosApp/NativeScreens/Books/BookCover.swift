@@ -76,18 +76,21 @@ struct BookPicture: View {
                 .font(place.iconFont)
                 .frame(width: place.isRow ? rowIconWidth : nil)
                 .background {
-                    // Waits for the files, which may come while the list shows.
-                    if let cover = book.cover {
-                        coverView(cover)
-                            .frame(width: 0, height: 0)
+                    // The files may come while the list shows.
+                    if book.cover != nil {
+                        CoverAwaiter(cover: key) { isCoverMissing = false }
                     }
                 }
         }
     }
 
+    private var key: CoverKey {
+        CoverKey(book: book.id, kind: .book)
+    }
+
     private func coverView(_ cover: BookCoverPresentationModel) -> some View {
         CoverView(
-            cover: CoverKey(book: book.id, kind: .book),
+            cover: key,
             share: Double(cover.readShare),
             playback: cover.isFinaleVisible ? .finished : .loop,
             isAnimated: areAnimationsEnabled && place.isWorthMoving,

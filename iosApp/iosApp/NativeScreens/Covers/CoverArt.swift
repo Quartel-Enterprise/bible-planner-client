@@ -17,6 +17,8 @@ struct CoverKey: Hashable {
 final class CoverArt: Sendable {
     let colored: LottieAnimation
     let hasGrey: Bool
+    /// Tells these files from newer ones of the same cover.
+    let fingerprint: Int
     private let greyFile: OSAllocatedUnfairLock<GreyFile>
 
     private enum GreyFile: Sendable {
@@ -29,6 +31,7 @@ final class CoverArt: Sendable {
         guard let colored = Self.parse(coloredJson) else { return nil }
         self.colored = colored
         hasGrey = greyJson != nil
+        fingerprint = coloredJson.hashValue
         greyFile = OSAllocatedUnfairLock(initialState: .json(greyJson))
     }
 
@@ -61,6 +64,8 @@ final class CoverArtWatch {
     private var cover: NativeCover?
     private var filesWatch: (any Watch)?
     private var parsing: DispatchWorkItem?
+    /// Goes up with each change of the files, so only the last one is told, and none after the cover left.
+    private var revision = 0
     /// One file at a time: a screen of covers read together would take every core from the scroll that brings them.
     private static let queue = DispatchQueue(label: "covers.files", qos: .userInitiated)
 
@@ -75,13 +80,14 @@ final class CoverArtWatch {
         filesWatch = cover.filesWatcher.observe { [weak self] files in
             guard let self else { return }
             parsing?.cancel()
+            revision += 1
+            let revision = revision
             let coloredJson = files.coloredJson
             let greyJson = files.greyJson
             let work = DispatchWorkItem { [weak self] in
                 let art = coloredJson.flatMap { CoverArt(coloredJson: $0, greyJson: greyJson) }
                 DispatchQueue.main.async {
-                    // Nothing after the cover left, which cancels it.
-                    guard self?.parsing?.isCancelled == false else { return }
+                    guard self?.revision == revision else { return }
                     onChange(art)
                 }
             }
@@ -91,6 +97,7 @@ final class CoverArtWatch {
     }
 
     func cancel() {
+        revision += 1
         parsing?.cancel()
         filesWatch?.cancel()
         cover?.clear()

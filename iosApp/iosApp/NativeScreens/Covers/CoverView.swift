@@ -40,6 +40,27 @@ struct CoverView: View {
     }
 }
 
+/// Draws nothing: stands beside what a screen shows without a cover, and tells when its files come.
+struct CoverAwaiter: View {
+    let cover: CoverKey
+    let onAvailable: () -> Void
+
+    @State private var watch: CoverArtWatch?
+
+    var body: some View {
+        Color.clear
+            .onAppear {
+                watch = CoverArtWatch(cover) { art in
+                    if art != nil { onAvailable() }
+                }
+            }
+            .onDisappear {
+                watch?.cancel()
+                watch = nil
+            }
+    }
+}
+
 #if os(iOS)
 private struct CoverCanvasView: UIViewRepresentable {
     let content: CoverCanvas.Content

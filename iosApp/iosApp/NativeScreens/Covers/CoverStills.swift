@@ -6,9 +6,12 @@ import QuartzCore
 final class CoverStill {
     let colored: CGImage
     let grey: CGImage?
+    /// The files it was drawn from (`CoverArt.fingerprint`).
+    let fingerprint: Int
 
-    init(colored: CGImage, grey: CGImage?) {
+    init(colored: CGImage, grey: CGImage?, fingerprint: Int) {
         self.colored = colored
+        self.fingerprint = fingerprint
         self.grey = grey
     }
 
@@ -40,8 +43,10 @@ final class CoverStills: Sendable {
         return cache
     }()
 
-    func keptStill(_ request: Request) -> CoverStill? {
-        kept.object(forKey: request.cacheKey)
+    /// Without `art` it isn't known whether the files changed since; with it, a still of older ones is left out.
+    func keptStill(_ request: Request, of art: CoverArt?) -> CoverStill? {
+        guard let still = kept.object(forKey: request.cacheKey) else { return nil }
+        return art == nil || art?.fingerprint == still.fingerprint ? still : nil
     }
 
     /// `onDrawn` gets the still on the main thread. Cancelling the work a cover left behind skips it while it waits.
@@ -51,7 +56,7 @@ final class CoverStills: Sendable {
         onDrawn: @escaping @MainActor (CoverStill) -> Void
     ) -> DispatchWorkItem {
         let work = DispatchWorkItem { [self] in
-            guard let still = keptStill(request) ?? draw(request, of: art) else { return }
+            guard let still = keptStill(request, of: art) ?? draw(request, of: art) else { return }
             DispatchQueue.main.async { onDrawn(still) }
         }
         queue.async(execute: work)
@@ -62,7 +67,7 @@ final class CoverStills: Sendable {
         guard let context = Self.draw(art.colored, segment: request.segment, pixelWidth: request.pixelWidth),
               let colored = context.makeImage()
         else { return nil }
-        let still = CoverStill(colored: colored, grey: art.hasGrey ? Self.grey(context) : nil)
+        let still = CoverStill(colored: colored, grey: art.hasGrey ? Self.grey(context) : nil, fingerprint: art.fingerprint)
         kept.setObject(still, forKey: request.cacheKey, cost: still.byteCount)
         return still
     }
