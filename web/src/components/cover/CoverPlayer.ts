@@ -7,22 +7,35 @@ import type { Cover } from './model'
 interface LottieFile {
   readonly ip: number
   readonly op: number
+  readonly layers: readonly unknown[]
   readonly markers?: readonly { readonly cm: string; readonly tm: number; readonly dr: number }[]
 }
 
 /** The longest step between two pictures: after a pause (another tab, a covered window) the cover goes on, not ahead. */
 const MAX_STEP_MS = 100
 
+/** Throws when the text isn't a Lottie file: the player would take it, and show nothing. */
+function readFile(json: string): LottieFile {
+  const file = JSON.parse(json) as Partial<LottieFile> | null
+  if (!Array.isArray(file?.layers)) throw new Error('The cover is not a Lottie file')
+  return file as LottieFile
+}
+
 function rangesOf(file: LottieFile): SegmentRanges {
   const rangeOf = (name: string) => {
     const marker = file.markers?.find(({ cm }) => cm === name)
     // Why: a marker may be a point, with no length to play.
-    return marker && marker.dr > 0 ? { start: marker.tm, end: marker.tm + marker.dr } : undefined
+    if (!marker || marker.dr <= 0) return undefined
+    // Why: the player counts the frames it is asked for from the file's first one.
+    const start = marker.tm - file.ip
+    return { start, end: start + marker.dr }
   }
+  const finished = rangeOf('finished')
   return {
     loop: rangeOf('loop') ?? { start: 0, end: Math.max(1, file.op - file.ip) },
-    finale: rangeOf('finale'),
-    finished: rangeOf('finished'),
+    // Why: the finale goes on into "finished", so without it there would be nowhere to end.
+    finale: finished && rangeOf('finale'),
+    finished,
   }
 }
 
@@ -32,11 +45,14 @@ class CoverCopy {
   private readonly lottie: LottiePlayer
   private readonly container: HTMLElement
   private readonly json: string
+  private file: LottieFile | null
 
-  constructor(lottie: LottiePlayer, container: HTMLElement, json: string) {
+  /** file is what json says, where it was already read. */
+  constructor(lottie: LottiePlayer, container: HTMLElement, json: string, file: LottieFile | null = null) {
     this.lottie = lottie
     this.container = container
     this.json = json
+    this.file = file
   }
 
   draw(frame: number, isShown: boolean) {
@@ -48,11 +64,17 @@ class CoverCopy {
       loop: false,
       autoplay: false,
       // Why: the player writes on the object it is given, so each copy reads its own from the text.
-      animationData: JSON.parse(this.json) as unknown,
+      animationData: this.file ?? readFile(this.json),
       // Why: a cover cut to another shape loses its top, which is quiet ground, and never its scene.
       rendererSettings: { preserveAspectRatio: 'xMidYMax slice' },
     })
+    this.file = null
     this.animation.goToAndStop(frame, true)
+  }
+
+  /** Lets go of the file while the copy isn't drawn: it takes far more memory than its text, which is read again then. */
+  dropFile() {
+    this.file = null
   }
 
   destroy() {
@@ -88,6 +110,8 @@ export class CoverPlayer {
   private goal: CoverGoal
   private moment: CoverMoment
   private isMoving = false
+  /** Whether it draws the file's own 30 pictures a second, and not one for each the screen shows. */
+  private isAtFileFrameRate = false
   /** Let go of, on purpose or because a copy couldn't be drawn: it neither draws nor moves again. */
   private isDestroyed = false
   /** Whether the finale was asked for and its end not told yet. */
@@ -97,9 +121,10 @@ export class CoverPlayer {
 
   /** Throws when the cover can't be drawn. */
   constructor(lottie: LottiePlayer, layers: CoverLayers, cover: Cover & { coloredJson: string }, goal: CoverGoal, events: CoverEvents) {
-    this.ranges = rangesOf(JSON.parse(cover.coloredJson) as LottieFile)
+    const file = readFile(cover.coloredJson)
+    this.ranges = rangesOf(file)
     this.grey = cover.greyJson == null ? null : new CoverCopy(lottie, layers.grey, cover.greyJson)
-    this.colored = new CoverCopy(lottie, layers.colored, cover.coloredJson)
+    this.colored = new CoverCopy(lottie, layers.colored, cover.coloredJson, file)
     this.coloredLayer = layers.colored
     this.events = events
     this.isFinaleAwaited = goal.segment === 'finale'
@@ -112,6 +137,7 @@ export class CoverPlayer {
       this.destroy()
       throw error
     }
+    this.colored.dropFile()
   }
 
   /** Gives the cover what to come to show. Not moving, it gets there when it moves, or at once with showStill. */
@@ -124,8 +150,9 @@ export class CoverPlayer {
   }
 
   /** Starts or stops the time, keeping the picture where it is. */
-  setMoving(isMoving: boolean) {
+  setMoving(isMoving: boolean, isAtFileFrameRate = false) {
     this.isMoving = isMoving
+    this.isAtFileFrameRate = isAtFileFrameRate
     this.follow()
   }
 
@@ -168,13 +195,14 @@ export class CoverPlayer {
 
   private readonly tick = (time: number) => {
     const elapsed = Math.min(time - (this.lastTime ?? time), MAX_STEP_MS)
-    const wasFinale = this.moment.segment === 'finale'
+    const { segment, frame } = this.moment
     this.lastTime = time
     this.moment = advance(this.moment, this.goal, this.ranges, elapsed)
     this.request = null
-    this.drawOrFail()
+    const isSamePicture = segment === this.moment.segment && Math.floor(frame) === Math.floor(this.moment.frame)
+    if (!this.isAtFileFrameRate || !isSamePicture) this.drawOrFail()
     this.follow()
-    if (wasFinale && this.moment.segment === 'finished') this.endFinale()
+    if (segment === 'finale' && this.moment.segment === 'finished') this.endFinale()
   }
 
   private drawOrFail() {

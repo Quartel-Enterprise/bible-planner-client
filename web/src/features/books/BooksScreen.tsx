@@ -35,7 +35,7 @@ export function BooksScreen() {
       share={cover.readShare}
       segment={cover.isFinaleVisible ? 'finished' : 'loop'}
       canMove={canMove && areAnimationsEnabled}
-      pausesOnScroll
+      isOneOfMany
       fallback={fallback}
       className="size-full"
     />

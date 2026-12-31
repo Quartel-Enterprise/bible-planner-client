@@ -932,7 +932,7 @@ read, the `segment` to play, `canMove` (the person's switch, and a layout too de
 - `segment="finale"` waits for the color to reach the top and the loop to end, plays the finale once, calls
   `onFinaleEnd` and repeats `finished`. Going back to `"finished"` and to `"finale"` again replays it.
 - It never moves out of the window or under `prefers-reduced-motion`, where the finale counts as played at once.
-- `pausesOnScroll` is for a list: 20 covers that move while the page scrolls are too much for a slow phone.
+- `isOneOfMany` is for a list, too much for a slow phone otherwise: 30 pictures a second, and none while the page scrolls.
 - `CoverPlayer` moves both copies from one clock and makes only the ones that show, so a book not started has no
   colored copy and a finished one no grey copy. `lottie-web` loads with the first cover, in a file of its own.
 

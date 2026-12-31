@@ -12,6 +12,7 @@ const file = (nm: string) =>
     nm,
     ip: 0,
     op: 600,
+    layers: [],
     markers: [
       { cm: 'loop', tm: 0, dr: 240 },
       { cm: 'finale', tm: 240, dr: 120 },
@@ -21,7 +22,7 @@ const file = (nm: string) =>
 const cover = { coloredJson: file('colored'), greyJson: file('grey') }
 
 /** Stands in for the player: the copies it was asked to draw, each with the frame it shows. */
-const copies = new Map<string, { frame: number; container: HTMLElement; isDestroyed: boolean }>()
+const copies = new Map<string, { frame: number; draws: number; container: HTMLElement; isDestroyed: boolean }>()
 const frameOf = (name: string) => copies.get(name)?.frame
 
 function stubMotion(isReduced: boolean) {
@@ -42,11 +43,12 @@ describe('CoverDrawing', () => {
     copies.clear()
     vi.mocked(loadLottie).mockResolvedValue({
       loadAnimation: ({ animationData, container }: { animationData: { nm: string }; container: HTMLElement }) => {
-        const copy = { frame: -1, container, isDestroyed: false }
+        const copy = { frame: -1, draws: 0, container, isDestroyed: false }
         copies.set(animationData.nm, copy)
         return {
           goToAndStop: (frame: number) => {
             copy.frame = frame
+            copy.draws += 1
           },
           destroy: () => {
             copy.isDestroyed = true
@@ -148,7 +150,7 @@ describe('CoverDrawing', () => {
   })
 
   it('holds its picture while the page scrolls, and goes on from it', async () => {
-    render(<CoverDrawing cover={cover} share={1} canMove pausesOnScroll />)
+    render(<CoverDrawing cover={cover} share={1} canMove isOneOfMany />)
     await pass(1000)
     fireEvent.scroll(document)
     const held = frameOf('colored')
@@ -213,6 +215,55 @@ describe('CoverDrawing', () => {
     expect(copies.get('grey')?.isDestroyed).toBe(true)
   })
 
+  it('draws the pictures between the frames of the file, unless it is one of many', async () => {
+    const { rerender } = render(<CoverDrawing cover={cover} share={1} canMove />)
+    await pass(1000)
+    expect(Number.isInteger(frameOf('colored'))).toBe(false)
+    const drawn = copies.get('colored')
+    if (drawn) drawn.draws = 0
+
+    rerender(<CoverDrawing cover={cover} share={1} canMove isOneOfMany />)
+    await pass(1000)
+
+    expect(drawn?.draws).toBeGreaterThan(25)
+    expect(drawn?.draws).toBeLessThan(33)
+  })
+
+  it('tries again when the network is back', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.mocked(loadLottie).mockRejectedValueOnce(new Error('offline'))
+    render(<CoverDrawing cover={cover} share={1} canMove fallback={<i data-testid="icon" />} />)
+    await pass(100)
+    expect(screen.getByTestId('icon')).toBeTruthy()
+
+    fireEvent.online(window)
+    await pass(100)
+
+    expect(screen.queryByTestId('icon')).toBeNull()
+    expect(copies.has('colored')).toBe(true)
+  })
+
+  it('counts the frames of the markers from the first one of the file', async () => {
+    const late = JSON.stringify({ nm: 'colored', ip: 10, op: 250, layers: [], markers: [{ cm: 'loop', tm: 10, dr: 240 }] })
+    render(<CoverDrawing cover={{ coloredJson: late, greyJson: null }} share={1} canMove={false} />)
+    await pass(100)
+
+    expect(frameOf('colored')).toBe(0)
+  })
+
+  it('goes on in the loop when a file has a finale and nothing after it', async () => {
+    const onFinaleEnd = vi.fn()
+    const markers = [
+      { cm: 'loop', tm: 0, dr: 240 },
+      { cm: 'finale', tm: 240, dr: 120 },
+    ]
+    const files = { coloredJson: JSON.stringify({ nm: 'colored', ip: 0, op: 360, layers: [], markers }), greyJson: null }
+    render(<CoverDrawing cover={files} share={1} segment="finale" canMove onFinaleEnd={onFinaleEnd} />)
+    await pass(9000)
+
+    expect(frameOf('colored')).toBeLessThan(240)
+  })
+
   it('lets go of the player when it leaves', async () => {
     const { unmount } = render(<CoverDrawing cover={cover} share={0.5} canMove />)
     await pass(100)
@@ -224,6 +275,7 @@ describe('CoverDrawing', () => {
   it.each([
     ['the player does not download', () => vi.mocked(loadLottie).mockRejectedValue(new Error('offline')), cover],
     ['the file cannot be read', () => undefined, { ...cover, coloredJson: '<html>' }],
+    ['the file is something else', () => undefined, { ...cover, coloredJson: '{"error":"gone"}' }],
   ])('draws the fallback when %s', async (_, prepare, files) => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     prepare()

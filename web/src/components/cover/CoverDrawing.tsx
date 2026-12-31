@@ -18,8 +18,11 @@ export interface CoverAppearance {
    * window or when the system asks for less motion, whatever this says.
    */
   canMove: boolean
-  /** Holds the picture while the page scrolls, for a list: moving many covers and scrolling is too much for a slow phone. */
-  pausesOnScroll?: boolean
+  /**
+   * For a list, where moving many covers is too much for a slow phone: draws the file's 30 pictures a second and not the
+   * ones between them, and holds the picture while the page scrolls.
+   */
+  isOneOfMany?: boolean
   /** The finale was played, or skipped because the cover can't move. */
   onFinaleEnd?: () => void
 }
@@ -40,7 +43,7 @@ export function CoverDrawing({
   share,
   segment = 'loop',
   canMove,
-  pausesOnScroll = false,
+  isOneOfMany = false,
   onFinaleEnd,
   fallback,
   className,
@@ -50,10 +53,11 @@ export function CoverDrawing({
   const coloredRef = useRef<HTMLSpanElement>(null)
   const [player, setPlayer] = useState<CoverPlayer | null>(null)
   const [hasFailed, setHasFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const isOnScreen = useIsNearScreen(rootRef)
   const isMotionReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   const isStill = !canMove || isMotionReduced
-  const isScrolling = useIsScrolling(pausesOnScroll && !isStill)
+  const isScrolling = useIsScrolling(isOneOfMany && !isStill)
   const { coloredJson, greyJson } = cover
 
   const handleFinaleEnd = useEffectEvent(() => {
@@ -92,7 +96,19 @@ export function CoverDrawing({
       created?.destroy()
       setPlayer(null)
     }
-  }, [coloredJson, greyJson])
+  }, [coloredJson, greyJson, attempt])
+
+  // Why: a page opened offline may have the files and not their player, which comes with the network.
+  useEffect(() => {
+    if (!hasFailed) return
+    const retry = () => {
+      setAttempt((count) => count + 1)
+    }
+    window.addEventListener('online', retry)
+    return () => {
+      window.removeEventListener('online', retry)
+    }
+  }, [hasFailed])
 
   useEffect(() => {
     if (!player) return
@@ -102,10 +118,10 @@ export function CoverDrawing({
 
   useEffect(() => {
     if (!player) return
-    player.setMoving(!isStill && isOnScreen && !isScrolling)
+    player.setMoving(!isStill && isOnScreen && !isScrolling, isOneOfMany)
     // Why: a cover is drawn before it comes on screen, and a finale nobody saw isn't over.
     if (isStill && isOnScreen) player.endFinale()
-  }, [player, segment, isStill, isOnScreen, isScrolling])
+  }, [player, segment, isStill, isOnScreen, isScrolling, isOneOfMany])
 
   return (
     <span ref={rootRef} aria-hidden className={cn('absolute inset-0 block overflow-hidden', className)}>
