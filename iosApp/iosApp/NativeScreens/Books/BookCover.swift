@@ -46,21 +46,30 @@ extension EnvironmentValues {
     @Entry var areCoverAnimationsEnabled = false
 }
 
+extension BookPresentationModel {
+    fileprivate var coverKey: CoverKey {
+        CoverKey(book: id, kind: .book)
+    }
+
+    /// Whether the book has its cover, and not its icon.
+    var showsCover: Bool {
+        cover != nil && !CoverAvailability.shared.isMissing(coverKey)
+    }
+}
+
 /// The book's upright cover, or its status icon where there is no cover to draw: the covers are off, or their files
 /// aren't on the device yet.
 struct BookPicture: View {
     let book: BookPresentationModel
     let place: BookCoverPlace
     let strings: BooksText
-    /// Also read by the card, which lays its heart on the cover.
-    @Binding var isCoverMissing: Bool
 
     @ScaledMetric(relativeTo: .title3) private var rowIconWidth: CGFloat = 28
     private let rowCoverWidth: CGFloat = 44
     @Environment(\.areCoverAnimationsEnabled) private var areAnimationsEnabled
 
     var body: some View {
-        if let cover = book.cover, !isCoverMissing {
+        if let cover = book.cover, book.showsCover {
             coverView(cover)
                 .aspectRatio(CoverKind.book.canvasSize, contentMode: .fit)
                 .frame(width: place.isRow ? rowCoverWidth : nil)
@@ -78,25 +87,18 @@ struct BookPicture: View {
                 .background {
                     // The files may come while the list shows.
                     if book.cover != nil {
-                        CoverAwaiter(cover: key) { isCoverMissing = false }
+                        CoverAwaiter(cover: book.coverKey)
                     }
                 }
         }
     }
 
-    private var key: CoverKey {
-        CoverKey(book: book.id, kind: .book)
-    }
-
     private func coverView(_ cover: BookCoverPresentationModel) -> some View {
         CoverView(
-            cover: key,
+            cover: book.coverKey,
             share: Double(cover.readShare),
             playback: cover.isFinaleVisible ? .finished : .loop,
-            isAnimated: areAnimationsEnabled && place.isWorthMoving,
-            onAvailable: { isAvailable in
-                if isCoverMissing == isAvailable { isCoverMissing = !isAvailable }
-            }
+            isAnimated: areAnimationsEnabled && place.isWorthMoving
         )
     }
 

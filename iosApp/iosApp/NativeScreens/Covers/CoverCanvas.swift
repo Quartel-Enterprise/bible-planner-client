@@ -22,8 +22,6 @@ final class CoverCanvas: PlatformView {
         let isShown: Bool
     }
 
-    /// Told whether there is a cover to draw, once it is known.
-    var onAvailable: ((Bool) -> Void)?
     /// The scroll the cover is in, which it never slows down by starting to play.
     var scroll: CoverScroll?
     /// The finale ended, or there was no movement to show it with.
@@ -49,6 +47,8 @@ final class CoverCanvas: PlatformView {
     /// The segment playing or about to, whose players `playing` builds and starts.
     private var segment: CoverSegment?
     private var playing: Task<Void, Never>?
+    /// Of the files in `art`.
+    private var isGreyUnreadable = false
     private var artAwaited: CheckedContinuation<CoverArt?, Never>?
     /// When the color gets to the share drawn.
     private var riseEnd: CFTimeInterval = 0
@@ -216,12 +216,11 @@ final class CoverCanvas: PlatformView {
         artWatch = CoverArtWatch(cover) { [weak self] art in
             guard let self, content?.cover == cover, self.art == nil else { return }
             guard let art else {
-                if stillRequest == nil { onAvailable?(false) }
                 if content?.playback == .finale { endFinale() }
                 return
             }
             self.art = art
-            onAvailable?(true)
+            isGreyUnreadable = false
             artWatch?.cancel()
             resumeAwaitedArt()
             refresh()
@@ -263,7 +262,6 @@ final class CoverCanvas: PlatformView {
         stillFingerprint = still.fingerprint
         greyLayer.still = still.grey
         coloredLayer.still = still.colored
-        onAvailable?(true)
     }
 
     // MARK: Color
@@ -364,7 +362,7 @@ final class CoverCanvas: PlatformView {
     }
 
     private var needsGrey: Bool {
-        art?.hasGrey == true && ((drawnShare ?? 0) < 1 || riseEnd > CACurrentMediaTime())
+        art?.hasGrey == true && !isGreyUnreadable && ((drawnShare ?? 0) < 1 || riseEnd > CACurrentMediaTime())
     }
 
     /// Always both copies, shown together so they are at the same frame: from where the colored one is, if it plays.
@@ -382,6 +380,8 @@ final class CoverCanvas: PlatformView {
             startFrame: startFrame,
             scale: scale
         )
+        // Without it the cover plays in its colors over a grey still, instead of trying again on every change.
+        if needsGrey, grey == nil, !Task.isCancelled { isGreyUnreadable = true }
         await scroll?.waitUntilStopped()
         guard let colored, !Task.isCancelled else { return }
         CATransaction.withoutActions {

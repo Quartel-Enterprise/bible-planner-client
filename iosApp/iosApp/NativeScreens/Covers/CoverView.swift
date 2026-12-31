@@ -1,8 +1,8 @@
 import Shared
 import SwiftUI
 
-/// The illustrated cover of a book or of its series, filling the space it gets from the bottom up. `onAvailable` tells
-/// whether there is one to draw, once it is known; until then, and without one, an empty tile shows.
+/// The illustrated cover of a book or of its series, filling the space it gets from the bottom up. Where there is none
+/// (`CoverAvailability`) it is an empty tile: show something else, with a `CoverAwaiter` beside it.
 ///
 /// Decorative: the book's name beside it is what VoiceOver reads.
 struct CoverView: View {
@@ -14,7 +14,6 @@ struct CoverView: View {
     /// The app's own switch; the system's Reduce Motion is followed here.
     let isAnimated: Bool
     var onFinaleEnd: () -> Void = {}
-    var onAvailable: (Bool) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isPageCovered) private var isPageCovered
@@ -31,7 +30,6 @@ struct CoverView: View {
                 isShown: isVisible && !isPageCovered
             ),
             scroll: scroll,
-            onAvailable: onAvailable,
             onFinaleEnd: onFinaleEnd
         )
         .background(.fill.tertiary)
@@ -40,19 +38,16 @@ struct CoverView: View {
     }
 }
 
-/// Draws nothing: stands beside what a screen shows without a cover, and tells when its files come.
+/// Draws nothing: stands beside what a screen shows without a cover, and lets `CoverAvailability` know when its files come.
 struct CoverAwaiter: View {
     let cover: CoverKey
-    let onAvailable: () -> Void
 
     @State private var watch: CoverArtWatch?
 
     var body: some View {
         Color.clear
             .onAppear {
-                watch = CoverArtWatch(cover) { art in
-                    if art != nil { onAvailable() }
-                }
+                watch = CoverArtWatch(cover) { _ in }
             }
             .onDisappear {
                 watch?.cancel()
@@ -65,7 +60,6 @@ struct CoverAwaiter: View {
 private struct CoverCanvasView: UIViewRepresentable {
     let content: CoverCanvas.Content
     let scroll: CoverScroll?
-    let onAvailable: (Bool) -> Void
     let onFinaleEnd: () -> Void
 
     func makeUIView(context: Context) -> CoverCanvas {
@@ -80,7 +74,6 @@ private struct CoverCanvasView: UIViewRepresentable {
 private struct CoverCanvasView: NSViewRepresentable {
     let content: CoverCanvas.Content
     let scroll: CoverScroll?
-    let onAvailable: (Bool) -> Void
     let onFinaleEnd: () -> Void
 
     func makeNSView(context: Context) -> CoverCanvas {
@@ -95,10 +88,6 @@ private struct CoverCanvasView: NSViewRepresentable {
 
 private extension CoverCanvasView {
     func update(_ view: CoverCanvas) {
-        // A still kept in memory shows within this update, where SwiftUI takes no change of state.
-        view.onAvailable = { isAvailable in
-            DispatchQueue.main.async { onAvailable(isAvailable) }
-        }
         view.scroll = scroll
         view.onFinaleEnd = onFinaleEnd
         view.update(content)

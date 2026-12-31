@@ -10,15 +10,13 @@ struct BookRow: View {
     var isOpen = false
     let onEvent: (BooksUiEvent) -> Void
 
-    @State private var isCoverMissing = false
-
     var body: some View {
         HStack(spacing: 12) {
             Button {
                 onEvent(BooksUiEventOnBookClick(book: book))
             } label: {
                 HStack(spacing: 12) {
-                    BookPicture(book: book, place: .row, strings: strings, isCoverMissing: $isCoverMissing)
+                    BookPicture(book: book, place: .row, strings: strings)
                     VStack(alignment: .leading, spacing: 6) {
                         strings.highlightedName(book.name, query: searchQuery)
                             .font(.headline)
@@ -113,10 +111,7 @@ struct BookCard: View {
     var isOpen = false
     let onEvent: (BooksUiEvent) -> Void
 
-    @State private var isCoverMissing = false
-
     private var isCompact: Bool { density == .gridDense }
-    private var showsCover: Bool { book.cover != nil && !isCoverMissing }
 
     private var contentPadding: CGFloat {
         switch density {
@@ -139,7 +134,7 @@ struct BookCard: View {
             onEvent(BooksUiEventOnBookClick(book: book))
         } label: {
             VStack(alignment: .leading, spacing: isCompact ? 6 : 10) {
-                BookPicture(book: book, place: .card(density), strings: strings, isCoverMissing: $isCoverMissing)
+                BookPicture(book: book, place: .card(density), strings: strings)
                 strings.highlightedName(book.name, query: searchQuery)
                     .font(nameFont)
                     .lineLimit(isCompact ? 1 : 2, reservesSpace: true)
@@ -172,13 +167,13 @@ struct BookCard: View {
                 .font(isCompact ? .body : .title3)
                 .background {
                     // The heart lies on the cover then, whose colors it can't be told from.
-                    if showsCover {
+                    if book.showsCover {
                         Circle()
                             .fill(Color(uiColor: .systemBackground).opacity(0.85))
                             .padding(-5)
                     }
                 }
-                .padding(showsCover ? contentPadding + 9 : min(contentPadding, 12))
+                .padding(book.showsCover ? contentPadding + 9 : min(contentPadding, 12))
         }
         .contextMenu {
             BookFavoriteMenuButton(book: book, strings: strings, onEvent: onEvent)

@@ -26,8 +26,23 @@ final class CoverArt: Sendable {
         case parsed(LottieAnimation?)
     }
 
+    /// The last ones read, for a view that takes the place of another of the same cover.
+    private nonisolated(unsafe) static let recent: NSCache<NSNumber, CoverArt> = {
+        let cache = NSCache<NSNumber, CoverArt>()
+        cache.countLimit = 12
+        return cache
+    }()
+
     /// Nil when the file can't be read. Slow for a list's scroll (some 150 KB of JSON): never on the main thread.
-    init?(coloredJson: String, greyJson: String?) {
+    static func read(coloredJson: String, greyJson: String?) -> CoverArt? {
+        let key = NSNumber(value: coloredJson.hashValue)
+        if let art = recent.object(forKey: key) { return art }
+        let art = CoverArt(coloredJson: coloredJson, greyJson: greyJson)
+        if let art { recent.setObject(art, forKey: key) }
+        return art
+    }
+
+    private init?(coloredJson: String, greyJson: String?) {
         guard let colored = Self.parse(coloredJson) else { return nil }
         self.colored = colored
         hasGrey = greyJson != nil
@@ -73,7 +88,10 @@ final class CoverArtWatch {
     init(_ key: CoverKey, onChange: @escaping @MainActor (CoverArt?) -> Void) {
         // Koin only fails here on a wiring bug; the screen then shows its icon.
         guard let cover = try? NativeCover(bookId: key.book, kind: key.kind) else {
-            Task { @MainActor in onChange(nil) }
+            Task { @MainActor in
+                CoverAvailability.shared.update(key, isAvailable: false)
+                onChange(nil)
+            }
             return
         }
         self.cover = cover
@@ -85,9 +103,10 @@ final class CoverArtWatch {
             let coloredJson = files.coloredJson
             let greyJson = files.greyJson
             let work = DispatchWorkItem { [weak self] in
-                let art = coloredJson.flatMap { CoverArt(coloredJson: $0, greyJson: greyJson) }
+                let art = coloredJson.flatMap { CoverArt.read(coloredJson: $0, greyJson: greyJson) }
                 DispatchQueue.main.async {
                     guard self?.revision == revision else { return }
+                    CoverAvailability.shared.update(key, isAvailable: art != nil)
                     onChange(art)
                 }
             }
