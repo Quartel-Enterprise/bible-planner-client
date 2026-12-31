@@ -24,6 +24,7 @@ public sealed partial class BookPage
     private const double CardRounding = 24;
 
     private readonly CoverFold _fold;
+    private readonly ScalarTransition _nameTransition = new();
     private bool _hasCover;
     private bool _isNameInBar;
     // Where the wheel over the bar is taking the page, while it is on its way.
@@ -135,7 +136,7 @@ public sealed partial class BookPage
         var isNameInBar = _hasCover && !IsWide && CoverTitle.TransformToVisual(this).TransformPoint(new Point(0, CoverTitle.ActualHeight)).Y < Bar.ActualHeight;
         if (isNameInBar == _isNameInBar) return;
         _isNameInBar = isNameInBar;
-        BarName.OpacityTransition = Covers.Moves ? new ScalarTransition() : null;
+        BarName.OpacityTransition = Covers.Moves ? _nameTransition : null;
         BarName.Opacity = isNameInBar ? 1 : 0;
     }
 

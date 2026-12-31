@@ -46,6 +46,7 @@ public sealed class CoverFold
     // A RectangleClip would do, but its corners can't be animated.
     private readonly CompositionRoundedRectangleGeometry _cut;
     private bool _isEdgeToEdge;
+    private bool _isCard;
     private double _range;
 
     /// <param name="scroller">What scrolls the page, under the cover.</param>
@@ -83,7 +84,7 @@ public sealed class CoverFold
         _sizes.InsertScalar("Bar", (float)barHeight);
         _sizes.InsertScalar("ThumbLeft", (float)thumbLeft);
         if (_isEdgeToEdge) return;
-        _isEdgeToEdge = true;
+        (_isEdgeToEdge, _isCard) = (true, false);
         _place.StartAnimation(nameof(Visual.Scale), Following($"Vector3({Scale}, {Scale}, 1)"));
         _place.StartAnimation(Translation, Following($"Vector3({Left}, {Top} + {Height} - sizes.Full * {Scale}, 0)"));
         _cut.StartAnimation(nameof(_cut.Offset), Following($"Vector2(0, sizes.Full - {Shown})"));
@@ -99,6 +100,9 @@ public sealed class CoverFold
     /// <summary>As a card, where the page puts it.</summary>
     public void Ride()
     {
+        // Already following the page: the page calls this on every change of its size.
+        if (_isCard) return;
+        _isCard = true;
         if (_isEdgeToEdge)
         {
             _isEdgeToEdge = false;
