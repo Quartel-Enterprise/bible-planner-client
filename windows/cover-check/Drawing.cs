@@ -30,7 +30,10 @@ internal static class Drawing
     /// <summary>The wide cover: over the ground, a sky in the top quarter, which is what goes when it is cut.</summary>
     public static readonly Rgb Sky = new(224, 128, 32);
 
-    /// <summary>In the series' block, and in the triangle it becomes and in the corner the block would have beside it.</summary>
+    /// <summary>
+    /// In the series' block, and in the triangle it becomes and in the corner the block would have beside it. In the window's
+    /// pixels, where its drawing, 640 wide, shows <see cref="Width"/> wide.
+    /// </summary>
     public static readonly (int X, int Y) SeriesBlockPlace = (55, 65);
     public static readonly (int X, int Y) SeriesTrianglePlace = (325, 85);
     public static readonly (int X, int Y) SeriesNoCornerPlace = (368, 45);
