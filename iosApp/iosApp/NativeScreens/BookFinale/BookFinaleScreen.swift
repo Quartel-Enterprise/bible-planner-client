@@ -1,8 +1,5 @@
 import Shared
 import SwiftUI
-#if os(iOS)
-import UIKit
-#endif
 
 /// Builds the sheet of a book just finished, which closes through its ViewModel when swiped down.
 enum BookFinaleScreens {
@@ -16,33 +13,14 @@ enum BookFinaleScreens {
         }
         return SwiftUISheetScreen(
             rootView: BookFinaleView(model: model),
-            style: style,
+            style: .contentSheet,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
                 model.send(BookFinaleUiEventOnDismiss.shared)
             },
             onDispose: model.clear
         )
     }
-
-    private static var style: NativePresentationStyle {
-        #if os(iOS)
-        .sheet(detents: [.bookFinale, .large()])
-        #else
-        .fittedSheet
-        #endif
-    }
 }
-
-#if os(iOS)
-private extension UISheetPresentationController.Detent {
-    /// As tall as the cover, its lines and the button, which half of a phone would cut.
-    static var bookFinale: UISheetPresentationController.Detent {
-        .custom { context in
-            context.containerTraitCollection.verticalSizeClass == .compact ? nil : min(context.maximumDetentValue, 440)
-        }
-    }
-}
-#endif
 
 /// The sheet's text in the in-app language.
 struct BookFinaleText: LocalizedStringTable {

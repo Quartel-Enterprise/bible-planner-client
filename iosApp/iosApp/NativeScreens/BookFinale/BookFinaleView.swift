@@ -6,6 +6,9 @@ struct BookFinaleView: View {
     let model: NativeScreenModel<BookFinaleViewModel, any BookFinaleUiState, any BookFinaleUiEvent>
     @State private var localization = NativeLocalization.current()
     @State private var bookName = ""
+    #if os(iOS)
+    @Environment(NativePresentation.self) private var presentation
+    #endif
 
     var body: some View {
         let strings = BookFinaleText(localization: localization)
@@ -36,6 +39,11 @@ struct BookFinaleView: View {
         NavigationStack {
             ScrollView(content: content)
                 .scrollBounceBehavior(.basedOnSize)
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    (geometry.contentSize.height + geometry.contentInsets.top).rounded(.up)
+                } action: { _, height in
+                    presentation.contentHeight = height
+                }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { closeButton(strings) }
                 }
