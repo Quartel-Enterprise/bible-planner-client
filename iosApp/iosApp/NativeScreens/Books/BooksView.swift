@@ -21,6 +21,7 @@ struct BooksView: View {
         let strings = BooksText(localization: localization, groupTitles: groupTitles, testamentTitles: testamentTitles)
         BooksContent(
             state: model.state,
+            latestState: { model.state },
             scrollToTopRequest: model.scrollToTopRequest,
             strings: strings,
             onEvent: { event in
@@ -96,6 +97,8 @@ private struct BooksContent: View {
     private let regularContentMaxWidth: CGFloat = 900
 
     let state: (any BooksUiState)?
+    /// The screen's state at the moment of the call, newer than `state` inside a deferred block.
+    let latestState: () -> (any BooksUiState)?
     let scrollToTopRequest: Int
     let strings: BooksText
     let onEvent: (BooksUiEvent) -> Void
@@ -136,8 +139,10 @@ private struct BooksContent: View {
                     .onChange(of: scrollToTopRequest) {
                         // Next turn of the main queue, so the list already has the rows the same state swapped in.
                         DispatchQueue.main.async {
+                            // Read again here: the request can reach the view before the state it goes with.
+                            guard let current = latestState() as? BooksUiStateSuccess else { return }
                             withAnimation {
-                                scrollToTop(proxy, state: success)
+                                scrollToTop(proxy, state: current)
                             }
                         }
                     }
@@ -159,16 +164,19 @@ private struct BooksContent: View {
         #endif
     }
 
-    /// Nothing is above the top, so centering it stops at the start. Anchored to `.top` it lands under the search field.
     private func scrollToTop(_ proxy: ScrollViewProxy, state: BooksUiStateSuccess) {
         // With the picker in the bar a list has no row for the top, so its first book stands for it. The grid and the
-        // two-column list have the top marker instead, which a tall first card centered would scroll past.
+        // two-column list have the top marker, which a tall first card centered would scroll past.
         if isTestamentInBar, state.shouldShowTestamentToggle, BookLayoutKind(state.layoutFormat) == .list,
            !usesTwoColumnList, let first = state.visibleGroups.first?.books.first {
             proxy.scrollTo(first.id, anchor: .center)
-        } else {
-            proxy.scrollTo(RowID.top, anchor: .center)
+            return
         }
+        // Nothing is above the top, so centering it stops at the start, while `.top` lands a header under the search
+        // field. A search's card can be taller than half the screen: its start is what has to show.
+        let isTopCard = !state.shouldShowTestamentToggle &&
+            (state.searchCorrection != nil || state.referenceNotice != nil)
+        proxy.scrollTo(RowID.top, anchor: isTopCard ? .top : .center)
     }
 
     /// The top of a stack whose picker is in the bar. It stays outside the groups: an id that moved between their

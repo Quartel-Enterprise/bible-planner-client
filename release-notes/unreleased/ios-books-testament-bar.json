@@ -4,9 +4,9 @@
       "kind": "improved",
       "platforms": ["ios"],
       "text": {
-        "en": "On iPhone, the testament filter of the Books screen is now at the top of the screen, leaving more room for the books.",
-        "pt": "No iPhone, o filtro de testamento da tela Livros agora fica no topo da tela, deixando mais espaço para os livros.",
-        "es": "En el iPhone, el filtro de testamento de la pantalla Libros ahora está en la parte superior, y deja más espacio para los libros."
+        "en": "On iPhone, and in narrow windows on iPad, the testament filter of the Books screen is now at the top of the screen, leaving more room for the books.",
+        "pt": "No iPhone, e em janelas estreitas no iPad, o filtro de testamento da tela Livros agora fica no topo da tela, deixando mais espaço para os livros.",
+        "es": "En el iPhone, y en ventanas estrechas en el iPad, el filtro de testamento de la pantalla Libros ahora está en la parte superior, y deja más espacio para los libros."
       }
     }
   ]
