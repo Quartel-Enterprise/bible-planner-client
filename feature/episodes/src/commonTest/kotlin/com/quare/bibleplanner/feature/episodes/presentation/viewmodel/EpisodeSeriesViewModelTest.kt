@@ -358,6 +358,61 @@ internal class EpisodeSeriesViewModelTest {
     }
 
     @Test
+    fun `GIVEN an episode heard partway in Portuguese WHEN clicking it in English THEN goes on in Portuguese`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loaded(
+                    seriesProgress(
+                        bookId = BookId.GEN,
+                        episodes = listOf(episode(0)),
+                        progress = listOf(
+                            progress(
+                                episode = 0,
+                                language = Language.PORTUGUESE_BRAZIL,
+                                positionSeconds = 700.0,
+                            ),
+                        ),
+                    ),
+                ),
+            )
+
+            // When
+            viewModel.onEvent(EpisodeSeriesUiEvent.OnEpisodeClick(0))
+
+            // Then
+            assertEquals(Language.PORTUGUESE_BRAZIL, controller.startedRequests.single().language)
+        }
+
+    @Test
+    fun `GIVEN only the app language downloaded WHEN clicking an episode heard in another THEN plays the download`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loaded(
+                    seriesProgress(
+                        bookId = BookId.GEN,
+                        episodes = listOf(episode(0)),
+                        progress = listOf(
+                            progress(
+                                episode = 0,
+                                language = Language.PORTUGUESE_BRAZIL,
+                                positionSeconds = 700.0,
+                            ),
+                        ),
+                    ),
+                ),
+                downloadsModel = createDownloads(downloads = listOf(createDownload(genesisKey(0)))),
+            )
+
+            // When
+            viewModel.onEvent(EpisodeSeriesUiEvent.OnEpisodeClick(0))
+
+            // Then
+            assertEquals(Language.ENGLISH, controller.startedRequests.single().language)
+        }
+
+    @Test
     fun `GIVEN a locked episode WHEN clicking it THEN tracks the lock and opens the paywall without playing`() =
         viewModelStore.runTest {
             // Given

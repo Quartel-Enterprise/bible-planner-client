@@ -88,7 +88,7 @@ internal class EpisodesContinueMapperTest {
     }
 
     @Test
-    fun `GIVEN an episode heard partway in Portuguese WHEN mapping in English THEN shows it in Portuguese`() {
+    fun `GIVEN an episode heard partway in Portuguese WHEN mapping in English THEN shows its progress in English`() {
         // Given
         val episode = illustratedEpisode(1)
         val suggestion = suggestion(
@@ -127,13 +127,13 @@ internal class EpisodesContinueMapperTest {
                 bookId = BookId.GEN,
                 bookName = "Genesis",
                 episodeNumber = 1,
-                title = "Episodio 1",
+                title = "Episode 1",
                 thumbnailUrl = thumbnailUrl(
                     episode = 1,
-                    language = Language.PORTUGUESE_BRAZIL,
+                    language = Language.ENGLISH,
                 ),
                 progressPercent = 25,
-                durationMinutes = 20,
+                durationMinutes = 10,
                 kind = ContinueEpisodeKind.CONTINUE,
                 reason = EpisodeSuggestionReason.CONTINUE,
                 isTabIntroduced = true,
@@ -333,7 +333,7 @@ internal class EpisodesContinueMapperTest {
     }
 
     @Test
-    fun `GIVEN a Pro continuation heard in English WHEN mapping in Portuguese THEN keeps its English title`() {
+    fun `GIVEN a Pro continuation heard in English WHEN mapping in Portuguese THEN names it in Portuguese`() {
         // Given
         val suggestion = suggestion(
             episode = startEpisode(episode(0)),
@@ -354,7 +354,7 @@ internal class EpisodesContinueMapperTest {
 
         // Then
         assertEquals("Gênesis", proContinuation?.bookName)
-        assertEquals("Episode 3", proContinuation?.title)
+        assertEquals("Episodio 3", proContinuation?.title)
     }
 
     @Test

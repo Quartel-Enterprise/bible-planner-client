@@ -52,6 +52,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -516,6 +517,7 @@ internal class EpisodesViewModelSuggestionTest {
                 listOptions = EpisodeListOptions(trackEvent),
                 catalogFilter = EpisodeCatalogFilter(BookGroupMapper()),
                 trackEvent = trackEvent,
+                observeEpisodeDownloads = { emptyFlow() },
                 observeEpisodeDownloadedBooks = {
                     MutableStateFlow(
                         EpisodeDownloadedBooksModel(

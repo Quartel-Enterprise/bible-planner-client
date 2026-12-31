@@ -58,6 +58,35 @@ internal class ContinueEpisodeSelectorTest {
     }
 
     @Test
+    fun `GIVEN the latest place in a language no longer recorded WHEN selecting THEN continues in the one before`() {
+        // Given
+        val series = seriesProgress(
+            bookId = BookId.GEN,
+            episodes = episodes,
+            progress = listOf(
+                progress(
+                    episode = 1,
+                    language = Language.PORTUGUESE_BRAZIL,
+                    positionSeconds = 100.0,
+                    updatedAtEpochMillis = 10,
+                ),
+                progress(
+                    episode = 1,
+                    language = Language.SPANISH,
+                    positionSeconds = 200.0,
+                    updatedAtEpochMillis = 90,
+                ),
+            ),
+        )
+
+        // When
+        val continueEpisode = selector.findContinueEpisodeOrNull(listOf(series))
+
+        // Then
+        assertEquals(Language.PORTUGUESE_BRAZIL, continueEpisode?.language)
+    }
+
+    @Test
     fun `GIVEN an episode heard partway but finished in another language WHEN selecting THEN does not continue it`() {
         // Given
         val series = seriesProgress(

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/Avatar'
+import { SkeletonBlock } from '@/components/SkeletonBlock'
 import { SkeletonText } from '@/components/SkeletonText'
 import { accountSubtitle, accountTitle } from './format'
 import type { ProfileAccount, ProfileEvents } from './model'
@@ -65,7 +66,7 @@ export function ProfileAccountCard({ account, events }: { account: ProfileAccoun
   if (account.status === 'loading') {
     return (
       <div className={cardClass} aria-busy="true">
-        <span aria-hidden className="size-12 shrink-0 animate-pulse rounded-full bg-muted" />
+        <SkeletonBlock as="span" className="size-12 shrink-0 rounded-full" />
         <span className="flex flex-1 flex-col gap-2">
           <SkeletonText className="w-40" />
           <SkeletonText className="w-56" />

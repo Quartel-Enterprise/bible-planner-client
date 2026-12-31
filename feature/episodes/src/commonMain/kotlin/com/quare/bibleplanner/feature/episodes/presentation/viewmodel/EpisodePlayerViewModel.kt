@@ -38,6 +38,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayer
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodePlayerVoteActions
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeOrNull
+import com.quare.bibleplanner.feature.episodes.presentation.helper.findLanguageToOpenOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findNextEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findPreviousEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.observeCountdownTarget
@@ -423,7 +424,7 @@ class EpisodePlayerViewModel internal constructor(
             seriesTitle = latestInput.locale.getBookName(bookId),
             episode = episode,
             appLanguage = latestInput.locale.language,
-            preferredLanguage = preferredLanguage,
+            preferredLanguage = latestInput.findLanguageToOpenOrNull(episode.number) ?: preferredLanguage,
         )
         if (isInPlayer) {
             savedStateHandle[EPISODE_NUMBER_KEY] = episode.number
@@ -520,7 +521,10 @@ class EpisodePlayerViewModel internal constructor(
         )
     }
 
-    // Why: a row of the series switches the episode without leaving the screen, in the language this one plays.
+    /*
+     * Why: a row of the series switches the episode without leaving the screen, in the language it was heard in partway
+     * or else in the one this one plays.
+     */
     private fun onEpisodeRowClick(episodeNumber: Int) {
         val latestInput = input.value ?: return
         val episode = latestInput.findEpisodeOrNull(episodeNumber) ?: return
