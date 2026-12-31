@@ -47,6 +47,17 @@
     {
       "kind": "fixed",
       "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "A day's Completed Date and the clock that changes it now follow your device's 12- or 24-hour setting.",
+        "pt": "A Data de conclusão de um dia e o relógio que a muda agora seguem a configuração de 12 ou 24 horas do seu aparelho.",
+        "es": "La Fecha de finalización de un día y el reloj que la cambia ahora siguen la configuración de 12 o 24 horas de tu dispositivo."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
         "ios",
         "mac"
       ],

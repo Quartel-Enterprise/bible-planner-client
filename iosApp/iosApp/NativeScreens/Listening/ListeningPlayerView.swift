@@ -411,9 +411,7 @@ private struct ListeningPlayerList: View {
 
     @ViewBuilder
     private var speedSection: some View {
-        #if os(macOS)
-        // The segments are wider than the pane beside the reader, and named by a label of their own on the Mac.
-        if showsTitle {
+        if isSpeedMenu {
             Section {
                 speedPicker
                     .pickerStyle(.menu)
@@ -422,14 +420,18 @@ private struct ListeningPlayerList: View {
             Section(strings.text("speed")) {
                 speedPicker
                     .pickerStyle(.segmented)
+                    // The header names it: the Mac would draw the label beside the segments too.
                     .labelsHidden()
             }
         }
+    }
+
+    /// The segments are wider than the Mac's pane beside the reader, where a menu named by its own label takes them.
+    private var isSpeedMenu: Bool {
+        #if os(macOS)
+        showsTitle
         #else
-        Section(strings.text("speed")) {
-            speedPicker
-                .pickerStyle(.segmented)
-        }
+        false
         #endif
     }
 

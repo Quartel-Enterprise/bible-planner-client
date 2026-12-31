@@ -64,7 +64,10 @@ struct ChatView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ChatLayout.background)
+        #if os(iOS)
+        // Only iOS's bar has the title as an item of its own, which the fold moves.
         .readsFoldTitle($titlePlacement, side: showsHistoryColumn ? .trailing : .leading)
+        #endif
         .readsWidth(atLeast: ChatLayout.historyColumnMinWidth, $isWideEnoughForHistoryColumn)
         .task {
             quotePostScriptName = await ReaderFontRegistry.shared.postScriptName(for: ReaderFaces.displayFontName)
