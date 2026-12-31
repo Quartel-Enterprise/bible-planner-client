@@ -161,6 +161,40 @@ describe('CoverDrawing', () => {
     expect(frameOf('colored')).toBeGreaterThan(held ?? Infinity)
   })
 
+  it('holds its frame while it is a thumbnail, letting the color rise, and goes on from it', async () => {
+    const { rerender } = render(<CoverDrawing cover={cover} share={0.5} canMove />)
+    await pass(1000)
+    rerender(<CoverDrawing cover={cover} share={0.5} canMove isHeld />)
+    const held = frameOf('colored')
+    await pass(1000)
+    expect(frameOf('colored')).toBe(held)
+
+    rerender(<CoverDrawing cover={cover} share={0.75} canMove isHeld />)
+    await pass(1000)
+    expect(frameOf('colored')).toBe(held)
+    expect(copies.get('colored')?.container.style.clipPath).toBe('inset(25% 0px 0px)')
+
+    rerender(<CoverDrawing cover={cover} share={0.75} canMove />)
+    await pass(100)
+    expect(frameOf('colored')).toBeGreaterThan(held ?? Infinity)
+    expect(frameOf('colored')).toBeLessThan((held ?? 0) + 10)
+  })
+
+  it('leaves a finale asked for while it is held waiting until it is let go', async () => {
+    const onFinaleEnd = vi.fn()
+    const { rerender } = render(<CoverDrawing cover={cover} share={0.75} canMove isHeld />)
+    await pass(100)
+    rerender(<CoverDrawing cover={cover} share={1} segment="finale" canMove isHeld onFinaleEnd={onFinaleEnd} />)
+    await pass(15_000)
+    expect(frameOf('colored')).toBeLessThan(240)
+    expect(onFinaleEnd).not.toHaveBeenCalled()
+
+    rerender(<CoverDrawing cover={cover} share={1} segment="finale" canMove onFinaleEnd={onFinaleEnd} />)
+    await pass(15_000)
+
+    expect(onFinaleEnd).toHaveBeenCalledOnce()
+  })
+
   it('leaves a still finale unseen until it is on screen, and tells it once', async () => {
     let report: IntersectionObserverCallback = () => undefined
     vi.stubGlobal(
@@ -276,12 +310,14 @@ describe('CoverDrawing', () => {
     ['the player does not download', () => vi.mocked(loadLottie).mockRejectedValue(new Error('offline')), cover],
     ['the file cannot be read', () => undefined, { ...cover, coloredJson: '<html>' }],
     ['the file is something else', () => undefined, { ...cover, coloredJson: '{"error":"gone"}' }],
-  ])('draws the fallback when %s', async (_, prepare, files) => {
+  ])('draws the fallback, and says so, when %s', async (_, prepare, files) => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     prepare()
-    render(<CoverDrawing cover={files} share={0.5} canMove fallback={<i data-testid="icon" />} />)
+    const onFail = vi.fn()
+    render(<CoverDrawing cover={files} share={0.5} canMove fallback={<i data-testid="icon" />} onFail={onFail} />)
     await pass(100)
 
     expect(screen.getByTestId('icon')).toBeTruthy()
+    expect(onFail).toHaveBeenCalledOnce()
   })
 })

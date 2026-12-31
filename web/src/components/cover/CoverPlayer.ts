@@ -1,7 +1,7 @@
 import type { AnimationItem, LottiePlayer } from 'lottie-web'
 
 import { advance, isAtRest, retarget, stillMoment, type CoverGoal, type CoverMoment, type SegmentRanges } from './timeline'
-import type { Cover } from './model'
+import type { DrawableCover } from './model'
 
 /** What the player reads of a Lottie file: its length, and the markers that name its segments. */
 interface LottieFile {
@@ -110,6 +110,8 @@ export class CoverPlayer {
   private goal: CoverGoal
   private moment: CoverMoment
   private isMoving = false
+  /** Whether its frame stays while its color still follows the share. */
+  private isHeld = false
   /** Whether it draws the file's own 30 pictures a second, and not one for each the screen shows. */
   private isAtFileFrameRate = false
   /** Let go of, on purpose or because a copy couldn't be drawn: it neither draws nor moves again. */
@@ -120,7 +122,7 @@ export class CoverPlayer {
   private lastTime: number | null = null
 
   /** Throws when the cover can't be drawn. */
-  constructor(lottie: LottiePlayer, layers: CoverLayers, cover: Cover & { coloredJson: string }, goal: CoverGoal, events: CoverEvents) {
+  constructor(lottie: LottiePlayer, layers: CoverLayers, cover: DrawableCover, goal: CoverGoal, events: CoverEvents) {
     const file = readFile(cover.coloredJson)
     this.ranges = rangesOf(file)
     this.grey = cover.greyJson == null ? null : new CoverCopy(lottie, layers.grey, cover.greyJson)
@@ -156,6 +158,12 @@ export class CoverPlayer {
     this.follow()
   }
 
+  /** Keeps the frame it shows, and a finale waiting, until it is let go. The color still rises or falls to its share. */
+  setHeld(isHeld: boolean) {
+    this.isHeld = isHeld
+    this.follow()
+  }
+
   /** Shows the goal as a picture, with no way to it. */
   showStill() {
     this.moment = stillMoment(this.goal, this.ranges)
@@ -183,7 +191,7 @@ export class CoverPlayer {
   }
 
   private follow() {
-    const shouldRun = this.isMoving && !this.isDestroyed && !isAtRest(this.moment, this.goal)
+    const shouldRun = this.isMoving && !this.isDestroyed && !this.isResting()
     if (shouldRun && this.request === null) {
       this.request = requestAnimationFrame(this.tick)
     } else if (!shouldRun && this.request !== null) {
@@ -193,14 +201,19 @@ export class CoverPlayer {
     }
   }
 
+  private isResting(): boolean {
+    return isAtRest(this.moment, this.goal) || (this.isHeld && this.moment.share === this.goal.share)
+  }
+
   private readonly tick = (time: number) => {
     const elapsed = Math.min(time - (this.lastTime ?? time), MAX_STEP_MS)
     const { segment, frame } = this.moment
     this.lastTime = time
-    this.moment = advance(this.moment, this.goal, this.ranges, elapsed)
+    const next = advance(this.moment, this.goal, this.ranges, elapsed)
+    this.moment = this.isHeld ? { ...this.moment, share: next.share } : next
     this.request = null
     const isSamePicture = segment === this.moment.segment && Math.floor(frame) === Math.floor(this.moment.frame)
-    if (!this.isAtFileFrameRate || !isSamePicture) this.drawOrFail()
+    if (!this.isAtFileFrameRate || !isSamePicture || this.isHeld) this.drawOrFail()
     this.follow()
     if (segment === 'finale' && this.moment.segment === 'finished') this.endFinale()
   }

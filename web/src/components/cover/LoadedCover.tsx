@@ -1,11 +1,10 @@
-import { CoverPresenter, type JsCover } from 'bibleplanner-shared'
 import { useRef, type ReactNode } from 'react'
 
-import { usePresenter, useWatch } from '@/bridge/usePresenter'
 import { useIsNearScreen } from '@/lib/useIsNearScreen'
 import { cn } from '@/lib/utils'
 import { CoverDrawing, type CoverAppearance } from './CoverDrawing'
 import type { CoverKind } from './model'
+import { useCoverFiles } from './useCoverFiles'
 
 interface Props extends CoverAppearance {
   bookId: string
@@ -15,12 +14,10 @@ interface Props extends CoverAppearance {
 }
 
 function ObservedCover({ bookId, kind, fallback, ...appearance }: Props) {
-  const presenter = usePresenter(() => new CoverPresenter(bookId, kind))
-  const cover = useWatch(presenter, (p, onChange: (cover: JsCover) => void) => p.observeCover(onChange))
-  if (cover === null) return null
-  const { coloredJson, greyJson } = cover
-  if (coloredJson == null) return fallback
-  return <CoverDrawing cover={{ coloredJson, greyJson }} fallback={fallback} {...appearance} />
+  const cover = useCoverFiles(bookId, kind)
+  if (cover === undefined) return null
+  if (cover === null) return fallback
+  return <CoverDrawing cover={cover} fallback={fallback} {...appearance} />
 }
 
 /**

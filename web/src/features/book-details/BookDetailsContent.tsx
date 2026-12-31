@@ -2,6 +2,7 @@ import { ArrowLeft, Check, Heart, X } from 'lucide-react'
 import { useId, useRef, type ReactNode } from 'react'
 
 import { LoadingState } from '@/components/LoadingState'
+import type { DrawableCover } from '@/components/cover/model'
 import { SkeletonBlock } from '@/components/SkeletonBlock'
 import {
   AlertDialog,
@@ -22,6 +23,10 @@ import { useOnce } from '@/lib/useOnce'
 import { useLineClampOverflow } from '@/lib/useLineClampOverflow'
 import { cn } from '@/lib/utils'
 import { useDismissWhenCovered } from '@/navigation/screenVisibility'
+import { BookCoverLayer } from './BookCoverLayer'
+import { CoverPassages } from './CoverPassages'
+import { useCoverFold } from './useCoverFold'
+import { useShownCover } from './useShownCover'
 import { BOOK_TITLE_ID, type BookChapter, type BookDetailsEvents, type BookDetailsState } from './model'
 
 interface Props {
@@ -33,18 +38,22 @@ interface Props {
   groupTitle: string
   /** The book's synopsis, null until it loads. */
   synopsis: string | null
+  /** The files of the book's wide cover: undefined until the device was looked at, null while there are none. */
+  coverFiles?: DrawableCover | null
   events: BookDetailsEvents
   /** The card of the book's series of episodes, with a presenter of its own; it draws nothing while there is none. */
   episodes?: ReactNode
 }
 
+function useReadPercentage(state: BookDetailsState): string {
+  const locale = useLocale()
+  return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(state.readPercentage / 100)
+}
+
 function ProgressSection({ state }: { state: BookDetailsState }) {
   const { bookDetails: strings } = useMessages()
-  const locale = useLocale()
   const headingId = useId()
-  const percentage = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(
-    state.readPercentage / 100,
-  )
+  const percentage = useReadPercentage(state)
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
       <h2 id={headingId} className="text-base leading-6 font-semibold">
@@ -60,6 +69,52 @@ function ProgressSection({ state }: { state: BookDetailsState }) {
         <Progress aria-label={strings.readingProgress} value={state.progress * 100} />
       </Card>
     </section>
+  )
+}
+
+/** What stands by the book's cover: its passages, its name and its progress, under the cover or, by a card, beside it. */
+function CoverIntroduction({
+  state,
+  bookName,
+  events,
+}: {
+  state: BookDetailsState
+  bookName: string
+  events: BookDetailsEvents
+}) {
+  const { bookDetails: strings } = useMessages()
+  const percentage = useReadPercentage(state)
+  return (
+    <div className="grid gap-1 @min-[600px]:grid-cols-[var(--card-width)_minmax(0,1fr)] @min-[600px]:gap-x-7 @min-[600px]:gap-y-3">
+      {bookName !== '' && state.coverPassages.length > 0 && (
+        <CoverPassages
+          bookName={bookName}
+          references={state.coverPassages}
+          onPassageClick={(reference) => {
+            events.handleCoverPassageClick(reference)
+          }}
+          className="text-sm leading-5 text-muted-foreground @min-[600px]:col-span-2 @min-[600px]:row-start-2"
+        />
+      )}
+      <div className="flex min-w-0 flex-col gap-1 @min-[600px]:col-start-2 @min-[600px]:row-start-1 @min-[600px]:min-h-(--cover-height) @min-[600px]:justify-center">
+        <h1
+          id={BOOK_TITLE_ID}
+          data-cover-part="name"
+          className="text-3xl leading-10 font-semibold tracking-tight wrap-anywhere"
+        >
+          {bookName}
+        </h1>
+        <section aria-label={strings.readingProgress} className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 tabular-nums">
+            <p className="text-muted-foreground">
+              {strings.coverReadCount(state.readChaptersCount, state.totalChaptersCount)}
+            </p>
+            <p className="text-2xl leading-8 font-bold text-primary">{percentage}</p>
+          </div>
+          <Progress aria-label={strings.readingProgress} className="h-2.5" value={state.progress * 100} />
+        </section>
+      </div>
+    </div>
   )
 }
 
@@ -219,12 +274,20 @@ function BookDetailsSkeleton() {
   )
 }
 
-/**
- * A book: its reading progress, its synopsis and group, its series of episodes, and its chapters, each opening the
- * reader. The main screen draws it inside its frame: in the tab's place on a phone or a tablet, under a bar with the
- * way back, and beside the books on the desktop, where it is a panel with a close button instead.
- */
-export function BookDetailsContent({ state, bookName, groupTitle, synopsis, events, episodes }: Props) {
+/** The bar over the page, or over its cover, where its buttons float on the drawing until the cover folds beside them. */
+function PageBar({
+  state,
+  bookName,
+  hasCover,
+  isFolded,
+  events,
+}: {
+  state: BookDetailsState | null
+  bookName: string
+  hasCover: boolean
+  isFolded: boolean
+  events: BookDetailsEvents
+}) {
   const { bookDetails: strings } = useMessages()
   // Why: back pops the route once it lands, so a second click meanwhile would pop the screen below too.
   const once = useOnce()
@@ -233,48 +296,142 @@ export function BookDetailsContent({ state, bookName, groupTitle, synopsis, even
       events.handleBack()
     })
   }
+  const floating =
+    hasCover &&
+    cn(
+      'pointer-events-auto size-10 rounded-full',
+      // Why: the art under a button may be of any color, so its icon stands on the page's own.
+      !isFolded && '@max-[600px]:bg-background/85 @max-[600px]:shadow-sm @max-[600px]:hover:bg-background',
+    )
   return (
-    <>
-      {/* Why: the bar spans the frame, so it undoes the padding the main screen gives its tab (4, or 6 on a tablet). */}
-      <header className="sticky top-0 z-10 -mx-4 -mt-4 mb-4 flex h-14 items-center gap-2 border-b bg-background/90 px-2 backdrop-blur md:-mx-6 md:-mt-6 md:mb-6 md:px-4 lg:static lg:m-0 lg:mb-5 lg:h-auto lg:border-b-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
-        <Button variant="ghost" size="icon" className="lg:hidden" aria-label={strings.back} onClick={close}>
-          <ArrowLeft aria-hidden />
-        </Button>
+    <header
+      data-cover-part={hasCover ? 'bar' : undefined}
+      className={
+        hasCover
+          ? 'pointer-events-none sticky top-0 z-20 -mb-14 flex h-14 items-center gap-2 px-2 @min-[600px]:px-4'
+          : // Why: the bar spans the frame, so it undoes the padding the main screen gives its tab (4, or 6 on a tablet).
+            'sticky top-0 z-10 -mx-4 -mt-4 mb-4 flex h-14 items-center gap-2 border-b bg-background/90 px-2 backdrop-blur md:-mx-6 md:-mt-6 md:mb-6 md:px-4 lg:static lg:m-0 lg:mb-5 lg:h-auto lg:border-b-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none'
+      }
+    >
+      <Button
+        key="back"
+        variant="ghost"
+        size="icon"
+        className={cn('lg:hidden', floating)}
+        aria-label={strings.back}
+        onClick={close}
+      >
+        <ArrowLeft aria-hidden />
+      </Button>
+      {hasCover ? (
+        <>
+          <span aria-hidden data-cover-part="thumbnail" className="h-9 w-16 shrink-0" />
+          {/* Why: the page's name again, for the eyes alone, once the big one is gone. */}
+          <div aria-hidden data-cover-part="barTitle" className="min-w-0 flex-1 opacity-0">
+            <p className="truncate leading-5 font-semibold">{bookName}</p>
+            {state && (
+              <p className="truncate text-xs leading-4 text-muted-foreground">
+                {strings.coverReadCount(state.readChaptersCount, state.totalChaptersCount)}
+              </p>
+            )}
+          </div>
+        </>
+      ) : (
         <h1
           id={BOOK_TITLE_ID}
           className="min-w-0 flex-1 truncate text-lg font-semibold lg:text-2xl lg:leading-8 lg:tracking-tight"
         >
           {bookName}
         </h1>
-        {state && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={strings.favorite}
-            aria-pressed={state.isFavorite}
-            onClick={() => {
-              events.handleToggleFavorite()
-            }}
-          >
-            <Heart aria-hidden className={cn(state.isFavorite ? 'fill-current text-primary' : 'text-muted-foreground')} />
-          </Button>
-        )}
-        <Button variant="ghost" size="icon" className="max-lg:hidden" aria-label={strings.close} onClick={close}>
-          <X aria-hidden />
+      )}
+      {state && (
+        <Button
+          key="favorite"
+          variant="ghost"
+          size="icon"
+          className={cn(floating)}
+          aria-label={strings.favorite}
+          aria-pressed={state.isFavorite}
+          onClick={() => {
+            events.handleToggleFavorite()
+          }}
+        >
+          <Heart aria-hidden className={cn(state.isFavorite ? 'fill-current text-primary' : 'text-muted-foreground')} />
         </Button>
-      </header>
-      <div className="mx-auto flex max-w-3xl flex-col gap-6">
-        {state ? (
-          <>
-            <ProgressSection state={state} />
-            <SynopsisSection state={state} groupTitle={groupTitle} synopsis={synopsis} events={events} />
-            {episodes}
-            <ChaptersSection state={state} bookName={bookName} events={events} />
-          </>
-        ) : (
-          <BookDetailsSkeleton />
+      )}
+      <Button
+        key="close"
+        variant="ghost"
+        size="icon"
+        className={cn('max-lg:hidden', floating)}
+        aria-label={strings.close}
+        onClick={close}
+      >
+        <X aria-hidden />
+      </Button>
+    </header>
+  )
+}
+
+/**
+ * A book: its reading progress, its synopsis and group, its series of episodes, and its chapters, each opening the
+ * reader. The main screen draws it inside its frame: in the tab's place on a phone or a tablet, under a bar with the
+ * way back, and beside the books on the desktop, where it is a panel with a close button instead.
+ *
+ * With a cover, the page starts with it, from edge to edge or as a card in a page from 600 wide, and the progress moves
+ * under the name. Without one, the covers off or their files not there, nothing of it shows.
+ */
+export function BookDetailsContent({ state, bookName, groupTitle, synopsis, coverFiles, events, episodes }: Props) {
+  const pageRef = useRef<HTMLDivElement>(null)
+  // Why: the state alone says whether there are covers, so a page without them never waits for their files.
+  const { cover, onCoverFail } = useShownCover(state === null ? undefined : state.cover ? coverFiles : null, pageRef)
+  const bookCover = state?.cover
+  const hasCover = cover != null && bookCover != null
+  const isFolded = useCoverFold(pageRef, hasCover)
+  // Why: the page would open one way and turn into the other a moment later.
+  const isLoading = state === null || cover === undefined
+  return (
+    // Why: the cover reaches the frame's edges, so the page undoes the main screen's padding here and not in its bar.
+    <div className={cn(hasCover && '@container -mx-4 -mt-4 md:-mx-6 md:-mt-6 lg:me-0 lg:mt-0')}>
+      <div
+        ref={pageRef}
+        className={cn(
+          hasCover &&
+            'relative isolate [--card-width:min(400px,calc((100cqw-4.5rem)/2))] [--cover-height:min(75cqw,65svh)] @min-[600px]:[--cover-height:calc(var(--card-width)*9/16)]',
         )}
+      >
+        <PageBar state={state} bookName={bookName} hasCover={hasCover} isFolded={isFolded} events={events} />
+        {hasCover && (
+          <BookCoverLayer
+            files={cover}
+            cover={bookCover}
+            canMove={state?.areCoverAnimationsEnabled === true}
+            isFolded={isFolded}
+            onFail={onCoverFail}
+          />
+        )}
+        <div
+          className={cn(
+            'mx-auto flex max-w-3xl flex-col gap-6',
+            hasCover && 'max-w-[51rem] px-4 pt-3 @min-[600px]:px-6 @min-[600px]:pt-0',
+          )}
+        >
+          {isLoading ? (
+            <BookDetailsSkeleton />
+          ) : (
+            <>
+              {hasCover ? (
+                <CoverIntroduction state={state} bookName={bookName} events={events} />
+              ) : (
+                <ProgressSection state={state} />
+              )}
+              <SynopsisSection state={state} groupTitle={groupTitle} synopsis={synopsis} events={events} />
+              {episodes}
+              <ChaptersSection state={state} bookName={bookName} events={events} />
+            </>
+          )}
+        </div>
       </div>
-    </>
+    </div>
   )
 }

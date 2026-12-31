@@ -6,7 +6,7 @@ import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { CoverPlayer } from './CoverPlayer'
 import { loadLottie } from './loadLottie'
-import type { Cover, CoverSegment } from './model'
+import type { CoverSegment, DrawableCover } from './model'
 
 /** How a cover shows, whichever its files are. */
 export interface CoverAppearance {
@@ -23,14 +23,21 @@ export interface CoverAppearance {
    * ones between them, and holds the picture while the page scrolls.
    */
   isOneOfMany?: boolean
+  /**
+   * Holds the frame it shows, for a cover shrunk to a thumbnail, and goes on from it when let go. The color still
+   * follows the share, and a finale asked for meanwhile waits.
+   */
+  isHeld?: boolean
   /** The finale was played, or skipped because the cover can't move. */
   onFinaleEnd?: () => void
 }
 
 interface Props extends CoverAppearance {
-  cover: Cover & { coloredJson: string }
+  cover: DrawableCover
   /** Drawn instead when the cover can't be: its player didn't download, or its file can't be read. */
   fallback?: ReactNode
+  /** The cover can't be drawn, for a page that looks different without it. */
+  onFail?: () => void
   className?: string
 }
 
@@ -44,8 +51,10 @@ export function CoverDrawing({
   segment = 'loop',
   canMove,
   isOneOfMany = false,
+  isHeld = false,
   onFinaleEnd,
   fallback,
+  onFail,
   className,
 }: Props) {
   const rootRef = useRef<HTMLSpanElement>(null)
@@ -66,6 +75,7 @@ export function CoverDrawing({
   const handleError = useEffectEvent((error: unknown) => {
     console.warn('A cover could not be drawn', error)
     setHasFailed(true)
+    onFail?.()
   })
   const createPlayer = useEffectEvent((lottie: Awaited<ReturnType<typeof loadLottie>>) => {
     if (!greyRef.current || !coloredRef.current) return null
@@ -122,6 +132,10 @@ export function CoverDrawing({
     // Why: a cover is drawn before it comes on screen, and a finale nobody saw isn't over.
     if (isStill && isOnScreen) player.endFinale()
   }, [player, segment, isStill, isOnScreen, isScrolling, isOneOfMany])
+
+  useEffect(() => {
+    player?.setHeld(isHeld)
+  }, [player, isHeld])
 
   return (
     <span ref={rootRef} aria-hidden className={cn('absolute inset-0 block overflow-hidden', className)}>
