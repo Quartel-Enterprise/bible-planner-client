@@ -3,10 +3,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { BookTitles } from '@/bridge/useBookTitles'
 import { I18nProvider } from '@/i18n/I18nProvider'
+import type { RenderBookCover } from './BookItem'
 import { BooksContent } from './BooksContent'
 import type { BooksState } from './model'
 import type { OpenBook } from './openBook'
 import { aBook, aGroup, aState, exodus, fakeEvents, genesis, matthew, titles } from './testData'
+
+/** Says what a cover was asked to be, since the covers themselves come from the shared library. */
+const renderCover: RenderBookCover = (bookId, cover, { canMove }) => (
+  <span data-testid={`cover-${bookId}`} data-share={cover.readShare} data-can-move={canMove} />
+)
 
 function renderContent(
   state: BooksState | null,
@@ -14,7 +20,7 @@ function renderContent(
   events = fakeEvents(),
   openBook: OpenBook | null = null,
 ) {
-  const view = render(<BooksContent state={state} titles={bookTitles} events={events} openBook={openBook} />)
+  const view = render(<BooksContent state={state} titles={bookTitles} events={events} openBook={openBook} renderCover={renderCover} />)
   return { events, ...view }
 }
 
@@ -306,6 +312,7 @@ describe('BooksContent', () => {
           titles={titles}
           events={events}
           openBook={null}
+          renderCover={renderCover}
         />,
       )
 
@@ -620,6 +627,58 @@ describe('BooksContent', () => {
     })
   })
 
+  describe('covers', () => {
+    const withCover = aBook({ cover: { readShare: 0.4, isCheckVisible: false, isFinaleVisible: false } })
+    const finished = { ...exodus, cover: { readShare: 1, isCheckVisible: true, isFinaleVisible: false } }
+    const layouts = ['list', 'grid', 'grid_medium', 'grid_dense']
+
+    it.each(layouts)('keeps the icon of a book without a cover in the %s layout', (layout) => {
+      renderContent(aState({ layout }))
+
+      expect(screen.queryByTestId('cover-GEN')).toBeNull()
+      expect(bookItem('Genesis').querySelector('.lucide-book')).toBeTruthy()
+    })
+
+    it.each(layouts)('puts the cover in place of the icon in the %s layout', (layout) => {
+      renderContent(aState({ layout, groups: [aGroup({ books: [withCover] })] }))
+
+      expect(screen.getByTestId('cover-GEN').dataset.share).toBe('0.4')
+      expect(bookItem('Genesis').querySelector('.lucide-book')).toBeNull()
+    })
+
+    it.each([
+      ['list', 'true'],
+      ['grid', 'true'],
+      ['grid_medium', 'true'],
+      ['grid_dense', 'false'],
+    ])('lets a cover move in the %s layout: %s', (layout, canMove) => {
+      renderContent(aState({ layout, groups: [aGroup({ books: [withCover] })] }))
+
+      expect(screen.getByTestId('cover-GEN').dataset.canMove).toBe(canMove)
+    })
+
+    it('marks the cover of a finished book with a check, and no other', () => {
+      renderContent(aState({ groups: [aGroup({ books: [withCover, finished] })] }))
+
+      expect(bookItem('Exodus').querySelector('.lucide-check')).toBeTruthy()
+      expect(bookItem('Genesis').querySelector('.lucide-check')).toBeNull()
+    })
+
+    it('hides the cover from a screen reader', () => {
+      renderContent(aState({ groups: [aGroup({ books: [withCover] })] }))
+
+      expect(screen.getByTestId('cover-GEN').closest('[aria-hidden="true"]')).toBeTruthy()
+    })
+
+    it('keeps the favorite toggle of a card with a cover', () => {
+      const { events } = renderContent(aState({ layout: 'grid', groups: [aGroup({ books: [withCover] })] }))
+
+      fireEvent.click(within(bookItem('Genesis')).getByRole('button', { name: 'Favorite' }))
+
+      expect(events.handleFavoriteToggle).toHaveBeenCalledWith('GEN')
+    })
+  })
+
   it('shows its strings in the provider locale', () => {
     render(
       <I18nProvider locale="pt-BR">
@@ -628,6 +687,7 @@ describe('BooksContent', () => {
           titles={titles}
           events={fakeEvents()}
           openBook={null}
+          renderCover={renderCover}
         />
       </I18nProvider>,
     )

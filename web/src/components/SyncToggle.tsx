@@ -1,8 +1,5 @@
-import { useId } from 'react'
-
-import { Switch } from '@/components/ui/switch'
+import { LabeledSwitch } from '@/components/LabeledSwitch'
 import { useMessages } from '@/i18n/I18nProvider'
-import { cn } from '@/lib/utils'
 
 /** Saving a preference to the account: the switch's events, shared by the sheets that show it. */
 export interface SyncEvents {
@@ -23,30 +20,19 @@ interface Props {
  */
 export function SyncToggle({ isOn, isLoggedIn, description, events }: Props) {
   const { preferences: strings } = useMessages()
-  const switchId = useId()
-  const descriptionId = useId()
   return (
-    <div className={cn('flex flex-col gap-1', !isLoggedIn && 'opacity-60')}>
-      <div className="flex items-center justify-between gap-4">
-        <label htmlFor={switchId} className="cursor-pointer text-sm font-medium">
-          {strings.syncTitle}
-        </label>
-        <Switch
-          id={switchId}
-          aria-describedby={descriptionId}
-          checked={isOn && isLoggedIn}
-          onCheckedChange={(checked) => {
-            if (isLoggedIn) {
-              events.handleSyncToggle(checked)
-            } else {
-              events.handleSyncBlockedClick()
-            }
-          }}
-        />
-      </div>
-      <p id={descriptionId} className="text-sm text-muted-foreground">
-        {description}
-      </p>
-    </div>
+    <LabeledSwitch
+      title={strings.syncTitle}
+      description={description}
+      checked={isOn && isLoggedIn}
+      onCheckedChange={(checked) => {
+        if (isLoggedIn) {
+          events.handleSyncToggle(checked)
+        } else {
+          events.handleSyncBlockedClick()
+        }
+      }}
+      className={isLoggedIn ? undefined : 'opacity-60'}
+    />
   )
 }

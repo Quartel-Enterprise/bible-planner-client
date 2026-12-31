@@ -61,3 +61,7 @@ with no `NOTICE` file), unmodified, as the framework of the [lottie-spm](https:/
 the code of [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) and [LRUCache](https://github.com/nicklockwood/LRUCache) inside (MIT
 license, which asks for its notice in every copy), and of Airbnb's EpoxyCore (Apache 2.0). The license texts are in the app's bundle,
 `iosApp/iosApp/Licenses/lottie.txt`: bring them up to date with the package.
+
+The web app plays the covers of the books with [lottie-web](https://github.com/airbnb/lottie-web) (MIT license, copyright 2015
+Bodymovin), its light build, unmodified, as a file of its own that the page downloads when the first cover shows. The license text is
+served with the site, `web/public/licenses/lottie-web.txt`.
