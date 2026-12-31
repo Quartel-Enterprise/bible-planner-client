@@ -161,6 +161,48 @@ internal class CoverRepositoryImplNewVersionTest {
     }
 
     @Test
+    fun `GIVEN a grant that ends during a new version WHEN the next file is asked for THEN gets another`() = runTest {
+        // Given
+        prepareScenario()
+        device.observe(BookId.RUT, CoverKind.SERIES)
+        device.passTime(24.hours)
+        device.server.version = "v4"
+        device.server.expiresAt = device.now + 1.hours.inWholeMilliseconds
+        device.server.answerWith("v4/book-covers.txt") {
+            device.passTime(2.hours)
+            device.server.expiresAt = null
+            device.server.grant = "grant-2"
+            respond(device.server.packOf(CoverKind.BOOK, "v4"))
+        }
+
+        // When
+        device.repository.refresh()
+
+        // Then
+        assertEquals(setOf("v4"), device.folders())
+        val seriesRequest = device.server.requests.last { it.encodedPath == "/art/v4/covers.txt" }
+        assertEquals("grant-2", seriesRequest.parameters["grant"])
+    }
+
+    @Test
+    fun `GIVEN an old version left behind WHEN checking the same one a day later THEN deletes it`() = runTest {
+        // Given
+        prepareScenario()
+        device.server.version = "v3"
+        device.replaceFile(
+            path = "v2/index.json",
+            text = "{}",
+        )
+        device.passTime(24.hours)
+
+        // When
+        device.repository.refresh()
+
+        // Then
+        assertEquals(setOf("v3"), device.folders())
+    }
+
+    @Test
     fun `GIVEN a clock set back WHEN refreshing THEN still looks for a new version`() = runTest {
         // Given
         prepareScenario()

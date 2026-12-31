@@ -11,6 +11,7 @@ import kotlinx.serialization.Serializable
 internal data class SavedCoversDto(
     @SerialName("version") val version: String,
     @SerialName("checked_at") val checkedAt: Long,
+    @SerialName("has_book_covers") val hasBookCovers: Boolean,
     @SerialName("has_series_covers") val hasSeriesCovers: Boolean,
     @SerialName("header_books") val headerBooks: List<String>,
 )

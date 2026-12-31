@@ -34,8 +34,14 @@ internal class CoverGreyMaker {
 
     private fun toGreyProperty(property: JsonElement): JsonElement = property.mapKey(VALUE_KEY) { value ->
         if (value is JsonArray && value.firstOrNull() is JsonObject) {
-            // Why: an animated color is a list of keyframes, each with the color it starts at.
-            JsonArray(value.map { keyframe -> keyframe.mapKey(KEYFRAME_START_KEY, ::toGreyColor) })
+            // Why: an animated color is a list of keyframes, with the color each starts at and, in older files, ends at.
+            JsonArray(
+                value.map { keyframe ->
+                    keyframe
+                        .mapKey(KEYFRAME_START_KEY, ::toGreyColor)
+                        .mapKey(KEYFRAME_END_KEY, ::toGreyColor)
+                },
+            )
         } else {
             toGreyColor(value)
         }
@@ -63,6 +69,7 @@ internal class CoverGreyMaker {
         const val COLOR_KEY = "c"
         const val VALUE_KEY = "k"
         const val KEYFRAME_START_KEY = "s"
+        const val KEYFRAME_END_KEY = "e"
         const val CHANNEL_COUNT = 3
         const val RED_WEIGHT = 0.2126
         const val GREEN_WEIGHT = 0.7152

@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.provider.room.dao.SyncedPreferenceKeys
 import com.quare.bibleplanner.core.provider.room.entity.SyncedPreferenceEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 // Why: kept with the synced preferences, so a finale seen on one device doesn't play again on another.
@@ -28,8 +29,12 @@ internal class BookFinaleRepositoryImpl(
         bookId: BookId,
         completedAt: Long,
     ) {
+        val key = SyncedPreferenceKeys.BOOK_FINALE_SEEN_PREFIX + getBookSlug(bookId)
+        // Why: a device whose chapters are behind must not replace what was seen of a later completion.
+        val seenCompletedAt = syncedPreferenceDao.observeValue(key).first()?.toLongOrNull()
+        if (seenCompletedAt != null && seenCompletedAt >= completedAt) return
         syncedPreferenceDao.setLocal(
-            key = SyncedPreferenceKeys.BOOK_FINALE_SEEN_PREFIX + getBookSlug(bookId),
+            key = key,
             value = completedAt.toString(),
             updatedAt = currentTimestampProvider.getCurrentTimestamp(),
         )

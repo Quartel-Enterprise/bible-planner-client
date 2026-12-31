@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.covers.di
 
 import com.quare.bibleplanner.core.covers.data.datasource.AppCheckCoverFilesSource
 import com.quare.bibleplanner.core.covers.data.datasource.CoverDownloader
+import com.quare.bibleplanner.core.covers.data.datasource.CoverFilesLocator
 import com.quare.bibleplanner.core.covers.data.datasource.CoverFilesSource
 import com.quare.bibleplanner.core.covers.data.datasource.CoverLibrary
 import com.quare.bibleplanner.core.covers.data.datasource.CoversRemoteDataSource
@@ -38,6 +39,7 @@ import com.quare.bibleplanner.core.covers.domain.usecase.impl.SetCoverAnimations
 import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -57,6 +59,8 @@ val coversModule = module {
             json = get(named(COVERS_JSON)),
         )
     }
+    // Why: one for the whole app, so the downloader reads the grant the repository got.
+    singleOf(::CoverFilesLocator)
     // Why: one for the whole app, so every screen follows what a download saves.
     single {
         CoverLibrary(
@@ -67,6 +71,7 @@ val coversModule = module {
     factory {
         CoverDownloader(
             remote = get(),
+            locator = get(),
             library = get(),
             greyMaker = get(),
             json = get(named(COVERS_JSON)),
@@ -76,7 +81,7 @@ val coversModule = module {
     single<CoverRepository> {
         CoverRepositoryImpl(
             library = get(),
-            source = get(),
+            locator = get(),
             downloader = get(),
             getBookSlug = get(),
             currentTimestampProvider = get(),

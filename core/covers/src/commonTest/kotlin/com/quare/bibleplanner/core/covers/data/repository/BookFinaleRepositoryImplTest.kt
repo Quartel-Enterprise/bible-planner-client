@@ -81,6 +81,21 @@ internal class BookFinaleRepositoryImplTest {
         )
     }
 
+    @Test
+    fun `GIVEN a later completion already seen WHEN an older one is marked THEN keeps the later`() = runTest {
+        // Given
+        prepareScenario(values = mapOf("book_finale_seen_ruth" to "200"))
+
+        // When
+        repository.markSeen(
+            bookId = BookId.RUT,
+            completedAt = 100L,
+        )
+
+        // Then
+        assertEquals(emptyList(), dao.localWrites)
+    }
+
     private fun prepareScenario(values: Map<String, String>) {
         dao = FakeSyncedPreferenceDao(values)
         repository = BookFinaleRepositoryImpl(

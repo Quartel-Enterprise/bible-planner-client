@@ -4,8 +4,8 @@ import com.quare.bibleplanner.core.books.domain.model.reference.ScripturePassage
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.covers.domain.model.BookFinaleState
 import com.quare.bibleplanner.core.covers.domain.model.CoverVerses
+import com.quare.bibleplanner.core.covers.domain.repository.BookFinaleRepository
 import com.quare.bibleplanner.core.covers.domain.repository.CoverRepository
-import com.quare.bibleplanner.core.covers.domain.usecase.ObserveBookCoverState
 import com.quare.bibleplanner.core.covers.domain.usecase.ObserveCoverPassages
 import com.quare.bibleplanner.core.covers.domain.usecase.ObserveCoversEnabled
 import com.quare.bibleplanner.core.model.book.BookDataModel
@@ -19,9 +19,10 @@ import kotlinx.coroutines.flow.flowOf
 
 internal class ObserveCoverPassagesUseCase(
     private val observeCoversEnabled: ObserveCoversEnabled,
-    private val observeBookCoverState: ObserveBookCoverState,
     private val coverRepository: CoverRepository,
     private val booksRepository: BooksRepository,
+    private val finaleRepository: BookFinaleRepository,
+    private val stateMapper: BookCoverStateMapper,
     private val versesJoiner: CoverVersesJoiner,
 ) : ObserveCoverPassages {
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -31,9 +32,15 @@ internal class ObserveCoverPassagesUseCase(
 
     private fun observePassages(bookId: BookId): Flow<List<ScripturePassage>> = combine(
         coverRepository.observeVerses(bookId),
-        observeBookCoverState(bookId),
         booksRepository.getBookByIdFlow(bookId),
-    ) { verses, state, book ->
+        finaleRepository.observeSeenCompletions(),
+    ) { verses, book, seenCompletions ->
+        val state = book?.let {
+            stateMapper.map(
+                book = it,
+                seenCompletedAt = seenCompletions[bookId],
+            )
+        }
         val finaleVerses = if (state?.finale == BookFinaleState.SEEN) verses?.finale.orEmpty() else emptyList()
         versesJoiner.join(verses?.scene.orEmpty() + finaleVerses).map { passage ->
             passage.toScripturePassage(

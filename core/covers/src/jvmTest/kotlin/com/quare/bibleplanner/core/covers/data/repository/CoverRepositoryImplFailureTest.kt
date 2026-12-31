@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.covers.domain.model.CoverAnimation
 import com.quare.bibleplanner.core.covers.domain.model.CoverKind
 import com.quare.bibleplanner.core.covers.fixture.CoversDevice
 import com.quare.bibleplanner.core.model.book.BookId
+import io.ktor.client.engine.mock.respond
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -272,12 +273,73 @@ internal class CoverRepositoryImplFailureTest {
 
             // When
             val verses = device.repository.observeVerses(BookId.RUT).first()
+            device.passTime(1.minutes)
             device.repository.refresh()
 
             // Then
             assertNull(verses)
             assertEquals(2, device.server.countOf(BOOK_PACK))
         }
+
+    @Test
+    fun `GIVEN a wide cover gone from the storage WHEN it is observed again THEN only it downloads again`() = runTest {
+        // Given
+        prepareScenario()
+        device.observe(BookId.RUT, CoverKind.SERIES)
+        device.observe(BookId.RUT, CoverKind.BOOK_HEADER)
+        device.deleteFile("v3/book-headers/ruth.json")
+        device.restart()
+        device.observe(BookId.RUT, CoverKind.BOOK_HEADER)
+
+        // When
+        val covers = device.observe(BookId.RUT, CoverKind.BOOK_HEADER)
+
+        // Then
+        assertEquals(device.publishedCover(CoverKind.BOOK_HEADER, "ruth"), covers.last())
+        assertEquals(listOf(2, 1, 1), listOf(RUTH_HEADER, BOOK_PACK, SERIES_PACK).map(device.server::countOf))
+    }
+
+    @Test
+    fun `GIVEN a cover that goes missing twice WHEN observed within the minute THEN downloads again only once`() =
+        runTest {
+            // Given
+            prepareScenario()
+            device.repository.refresh()
+            repeat(2) {
+                device.deleteFile("v3/book-covers/ruth.json")
+                device.observe(BookId.RUT, CoverKind.BOOK)
+                device.observe(BookId.RUT, CoverKind.BOOK)
+            }
+
+            // When
+            device.observe(BookId.RUT, CoverKind.BOOK)
+
+            // Then
+            assertEquals(2, device.server.countOf(BOOK_PACK))
+        }
+
+    @Test
+    fun `GIVEN a state cleared during a download WHEN it ends THEN is not written back`() = runTest {
+        // Given
+        prepareScenario()
+        device.repository.refresh()
+        device.server.answerWith(RUTH_HEADER) {
+            device.deleteFile("state.json")
+            respond(
+                device.server.coverOf(
+                    kind = CoverKind.BOOK_HEADER,
+                    book = "ruth",
+                ),
+            )
+        }
+
+        // When
+        val covers = device.observe(BookId.RUT, CoverKind.BOOK_HEADER)
+
+        // Then
+        assertEquals(noCover, covers.distinct())
+        assertEquals(setOf(null), device.observe(BookId.AMO, CoverKind.BOOK).toSet())
+    }
 
     @Test
     fun `GIVEN a storage that stops answering WHEN a cover is observed THEN there is none and no failure`() = runTest {

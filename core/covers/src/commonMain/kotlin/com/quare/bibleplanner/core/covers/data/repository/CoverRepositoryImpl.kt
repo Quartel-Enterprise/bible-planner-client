@@ -2,11 +2,10 @@ package com.quare.bibleplanner.core.covers.data.repository
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.covers.data.datasource.CoverDownloader
-import com.quare.bibleplanner.core.covers.data.datasource.CoverFilesSource
+import com.quare.bibleplanner.core.covers.data.datasource.CoverFilesLocator
 import com.quare.bibleplanner.core.covers.data.datasource.CoverLibrary
 import com.quare.bibleplanner.core.covers.data.dto.CoverVersesDto
 import com.quare.bibleplanner.core.covers.data.dto.SavedCoversDto
-import com.quare.bibleplanner.core.covers.data.model.CoverFilesLocation
 import com.quare.bibleplanner.core.covers.data.model.CoverKey
 import com.quare.bibleplanner.core.covers.domain.model.BookCoverVerses
 import com.quare.bibleplanner.core.covers.domain.model.CoverAnimation
@@ -38,7 +37,7 @@ import kotlin.time.Duration.Companion.minutes
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class CoverRepositoryImpl(
     private val library: CoverLibrary,
-    private val source: CoverFilesSource,
+    private val locator: CoverFilesLocator,
     private val downloader: CoverDownloader,
     private val getBookSlug: GetEpisodeBookSlug,
     private val currentTimestampProvider: CurrentTimestampProvider,
@@ -47,13 +46,12 @@ internal class CoverRepositoryImpl(
 ) : CoverRepository {
     // Why: a list asks for its covers all at once; the first download brings them all, and the others find them there.
     private val downloadMutex = Mutex()
-    private val failedAtByKey = mutableMapOf<CoverKey?, Long>()
-    private var latestLocation: CoverFilesLocation? = null
+    private val triedAtByKey = mutableMapOf<CoverKey?, Long>()
+    private var versionTriedAt: Long? = null
     private val freshFor: Duration = 24.hours
 
     // Why: offline, each cover of the list would otherwise ask again as it scrolls into view.
     private val retryAfter: Duration = 1.minutes
-    private val grantMargin: Duration = 1.minutes
 
     /*
      * Why: the download runs in the app's scope, so a cover that scrolls out of view doesn't cut the one the whole list
@@ -96,77 +94,78 @@ internal class CoverRepositoryImpl(
         }.flowOn(dispatcher)
 
     override suspend fun refresh() {
-        bring(null)
+        bring(
+            CoverKey(
+                kind = CoverKind.BOOK,
+                book = "",
+            ),
+        )
     }
 
-    // Why: no key stands for the list's covers, which every version comes with.
-    private suspend fun bring(key: CoverKey?) {
+    private suspend fun bring(key: CoverKey) {
         withContext(dispatcher) {
             downloadMutex.withLock {
                 val saved = library.getSaved()
-                if (saved != null && saved.isFresh() && (key == null || saved.has(key))) return@withLock
+                if (saved != null && saved.isFresh() && saved.has(key)) return@withLock
                 // Why: every cover needs the address and the version, so when they failed none of them asks again yet.
-                if (hasJustFailed(null) || hasJustFailed(key)) return@withLock
-                val location = downloadOrNull(null) { fetchLocation(saved) } ?: return@withLock
-                val current = downloadOrNull(null) {
-                    updateVersion(
-                        location = location,
-                        saved = saved,
-                    )
-                } ?: return@withLock
-                if (key != null && !current.has(key)) {
+                if (hasJustTried(null) || hasJustTried(key)) return@withLock
+                if (saved == null && versionTriedAt?.isWithin(retryAfter) == true) return@withLock
+                val current = downloadOrNull(null) { fetchCurrentVersion(saved) } ?: return@withLock
+                if (!current.has(key)) {
+                    // Why: noted even when it works, or files that never read back would download over and over.
+                    triedAtByKey[key.toTryKey()] = currentTimestampProvider.getCurrentTimestamp()
                     downloadOrNull(key) {
-                        library.save(
-                            downloader.downloadMissing(
-                                location = location,
-                                saved = current,
-                                key = key,
-                            ),
+                        downloader.downloadMissing(
+                            version = current.version,
+                            key = key,
                         )
+                        library.update(current.version) { it.with(key) }
                     }
                 }
             }
         }
     }
 
-    private fun hasJustFailed(key: CoverKey?): Boolean = failedAtByKey[key.toFailureKey()]?.isWithin(retryAfter) == true
+    private fun hasJustTried(key: CoverKey?): Boolean = triedAtByKey[key.toTryKey()]?.isWithin(retryAfter) == true
 
     // Why: null for what failed, which is told to the log and not to the screens.
-    private suspend fun <T : Any> downloadOrNull(
+    private suspend fun <T> downloadOrNull(
         key: CoverKey?,
         download: suspend () -> T,
     ): T? = suspendRunCatching { download() }
-        .onSuccess { failedAtByKey.remove(key.toFailureKey()) }
         .onFailure { error ->
-            // Why: the grant may be what failed, so the next try asks for another one.
-            latestLocation = null
-            failedAtByKey[key.toFailureKey()] = currentTimestampProvider.getCurrentTimestamp()
+            locator.forget()
+            triedAtByKey[key.toTryKey()] = currentTimestampProvider.getCurrentTimestamp()
             Logger.w(error) { "The covers couldn't be downloaded" }
         }.getOrNull()
 
-    private suspend fun updateVersion(
-        location: CoverFilesLocation,
-        saved: SavedCoversDto?,
-    ): SavedCoversDto = when {
-        saved?.version != location.version -> fetchVersion(
-            location = location,
+    // Why: what the device has is asked about once a day; meanwhile its version is good while the grant for it is open.
+    private suspend fun fetchCurrentVersion(saved: SavedCoversDto?): SavedCoversDto {
+        if (saved != null && saved.isFresh() && locator.getOpenVersionOrNull() == saved.version) return saved
+        val version = locator.fetchLatest().version
+        val checked = if (saved?.version == version) {
+            library.update(version) { it.copy(checkedAt = currentTimestampProvider.getCurrentTimestamp()) }
+        } else {
+            null
+        }
+        // Why: an app closed right after it moved to this version left the old one behind.
+        checked?.let { library.deleteVersionsExcept(it.version) }
+        return checked ?: fetchVersion(
+            version = version,
             saved = saved,
         )
-
-        saved.isFresh() -> saved
-
-        else -> saved.copy(checkedAt = currentTimestampProvider.getCurrentTimestamp()).also { library.save(it) }
     }
 
     // Why: the state moves to the new version only once all its files are there; until then the old one is read.
     private suspend fun fetchVersion(
-        location: CoverFilesLocation,
+        version: String,
         saved: SavedCoversDto?,
     ): SavedCoversDto {
+        versionTriedAt = currentTimestampProvider.getCurrentTimestamp()
         val downloaded = suspendRunCatching {
             downloader
                 .downloadVersion(
-                    location = location,
+                    version = version,
                     previous = saved,
                     checkedAt = currentTimestampProvider.getCurrentTimestamp(),
                 ).also { library.save(it) }
@@ -175,16 +174,6 @@ internal class CoverRepositoryImpl(
         library.deleteVersionsExcept(downloaded.getOrDefault(saved)?.version)
         return downloaded.getOrThrow()
     }
-
-    // Why: the wide covers come one by one, so the same grant serves them while it lasts.
-    private suspend fun fetchLocation(saved: SavedCoversDto?): CoverFilesLocation {
-        val isCheckDue = saved?.isFresh() != true
-        return latestLocation?.takeIf { !isCheckDue && it.version == saved.version && it.isOpen() }
-            ?: source.fetchLatest().also { latestLocation = it }
-    }
-
-    private fun CoverFilesLocation.isOpen(): Boolean = expiresAtEpochMillis == null ||
-        (expiresAtEpochMillis - currentTimestampProvider.getCurrentTimestamp()).milliseconds > grantMargin
 
     private fun SavedCoversDto.isFresh(): Boolean = checkedAt.isWithin(freshFor)
 
@@ -195,16 +184,24 @@ internal class CoverRepositoryImpl(
     }
 
     private fun SavedCoversDto.has(key: CoverKey): Boolean = when (key.kind) {
-        CoverKind.BOOK -> true
+        CoverKind.BOOK -> hasBookCovers
         CoverKind.BOOK_HEADER -> key.book in headerBooks
         CoverKind.SERIES -> hasSeriesCovers
     }
 
-    // Why: the covers of a pack fail together, and a wide one that isn't there says nothing about the others.
-    private fun CoverKey?.toFailureKey(): CoverKey? = when (this?.kind) {
-        null, CoverKind.BOOK -> null
-        CoverKind.BOOK_HEADER -> this
-        CoverKind.SERIES -> copy(book = "")
+    private fun SavedCoversDto.with(key: CoverKey): SavedCoversDto = when (key.kind) {
+        CoverKind.BOOK -> copy(hasBookCovers = true)
+        CoverKind.BOOK_HEADER -> copy(headerBooks = headerBooks + key.book)
+        CoverKind.SERIES -> copy(hasSeriesCovers = true)
+    }
+
+    // Why: the covers of a pack come together, and a wide one that isn't there says nothing about the others.
+    private fun CoverKey?.toTryKey(): CoverKey? = if (this?.kind ==
+        CoverKind.BOOK_HEADER
+    ) {
+        this
+    } else {
+        this?.copy(book = "")
     }
 
     private fun mapVerses(dto: CoverVersesDto): CoverVerses = CoverVerses(

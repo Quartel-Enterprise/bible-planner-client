@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.covers.data.dto.BookCoverVersesDto
 import com.quare.bibleplanner.core.covers.data.dto.SavedCoversDto
 import com.quare.bibleplanner.core.covers.data.mapper.COVERS_INDEX_PATH
 import com.quare.bibleplanner.core.covers.data.mapper.decodeCoversIndex
+import com.quare.bibleplanner.core.covers.data.mapper.hasGreyCopy
 import com.quare.bibleplanner.core.covers.data.mapper.toGreyPath
 import com.quare.bibleplanner.core.covers.data.mapper.toPath
 import com.quare.bibleplanner.core.covers.data.model.CoverKey
@@ -45,15 +46,35 @@ internal class CoverLibrary(
         savedCovers.value
     }
 
+    // Why: for a version downloaded whole, which takes the place of whatever was there.
     suspend fun save(saved: SavedCoversDto) {
-        stateMutex.withLock {
-            store.writeText(
-                path = STATE_PATH,
-                text = json.encodeToString(SavedCoversDto.serializer(), saved),
-            )
-            savedCovers.value = saved
-            isLoaded = true
+        stateMutex.withLock { write(saved) }
+    }
+
+    /*
+     * Why: a file can be found missing, or another tab of the browser can move to a new version, while a download goes
+     * on. So a change is made to what is stored at that moment, and to no other version than the one it was meant for.
+     */
+    suspend fun update(
+        version: String,
+        change: (SavedCoversDto) -> SavedCoversDto,
+    ): SavedCoversDto? = stateMutex.withLock {
+        val stored = readSavedOrNull()
+        if (stored?.version == version) {
+            change(stored).also { write(it) }
+        } else {
+            savedCovers.value = stored
+            null
         }
+    }
+
+    private suspend fun write(saved: SavedCoversDto) {
+        store.writeText(
+            path = STATE_PATH,
+            text = json.encodeToString(SavedCoversDto.serializer(), saved),
+        )
+        savedCovers.value = saved
+        isLoaded = true
     }
 
     suspend fun saveIndex(
@@ -88,10 +109,15 @@ internal class CoverLibrary(
         key: CoverKey,
     ): CoverAnimation? {
         val coloredJson = store.readTextOrNull("$version/${key.toPath()}")
-        val greyJson = if (key.kind == CoverKind.SERIES) null else store.readTextOrNull("$version/${key.toGreyPath()}")
-        if (coloredJson == null || (greyJson == null && key.kind != CoverKind.SERIES)) {
+        val greyJson = if (key.kind.hasGreyCopy) store.readTextOrNull("$version/${key.toGreyPath()}") else null
+        if (coloredJson == null || (greyJson == null && key.kind.hasGreyCopy)) {
             // Why: a book the version was published without never had a file, so nothing is gone.
-            if (readIndexOrNull(version)?.contains(key.book) == true) forgetVersion(version)
+            if (readIndexOrNull(version)?.contains(key.book) == true) {
+                forgetCover(
+                    version = version,
+                    key = key,
+                )
+            }
             return null
         }
         return CoverAnimation(
@@ -115,8 +141,8 @@ internal class CoverLibrary(
     }
 
     /*
-     * Why: a file the state promises can be gone: the storage was cleared, or another tab of the browser moved to a new
-     * version. The state is read again, and forgotten when it still promises that file, so the covers download again.
+     * Why: the index the state promises can be gone: the storage was cleared, or another tab of the browser moved to a new
+     * version. The state is read again, and forgotten when it still promises it, so the covers download again.
      */
     private suspend fun forgetVersion(version: String) {
         stateMutex.withLock {
@@ -130,6 +156,22 @@ internal class CoverLibrary(
                 }
             }
         }
+    }
+
+    // Why: only what the missing file came with downloads again, not everything the device has.
+    private suspend fun forgetCover(
+        version: String,
+        key: CoverKey,
+    ) {
+        suspendRunCatching {
+            update(version) { saved ->
+                when (key.kind) {
+                    CoverKind.BOOK -> saved.copy(hasBookCovers = false)
+                    CoverKind.BOOK_HEADER -> saved.copy(headerBooks = saved.headerBooks - key.book)
+                    CoverKind.SERIES -> saved.copy(hasSeriesCovers = false)
+                }
+            }
+        }.onFailure { error -> Logger.w(error) { "The missing cover couldn't be noted" } }
     }
 
     private suspend fun readSavedOrNull(): SavedCoversDto? = suspendRunCatching {

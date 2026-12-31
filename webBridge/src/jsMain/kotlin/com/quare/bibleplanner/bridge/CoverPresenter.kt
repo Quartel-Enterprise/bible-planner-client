@@ -49,12 +49,17 @@ private fun observeCover(
     bookId: String,
     kind: String,
 ): Flow<JsCover> {
-    val covers = bookId.toBookIdOrNull()?.let { id ->
+    val id = bookId.toBookIdOrNull()
+    val coverKind = CoverKind.entries.firstOrNull { it.name == kind }
+    // Why: a name this build doesn't know has no cover, and the page keeps its icon instead of failing.
+    val covers = if (id == null || coverKind == null) {
+        flowOf(null)
+    } else {
         KoinPlatform.getKoin().get<ObserveCover>()(
             bookId = id,
-            kind = CoverKind.valueOf(kind),
+            kind = coverKind,
         )
-    } ?: flowOf(null)
+    }
     return covers.map { cover ->
         JsCover(
             coloredJson = cover?.coloredJson,

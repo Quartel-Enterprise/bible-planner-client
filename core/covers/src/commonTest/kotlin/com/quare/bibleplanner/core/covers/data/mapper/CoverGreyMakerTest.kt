@@ -55,6 +55,23 @@ internal class CoverGreyMakerTest {
     }
 
     @Test
+    fun `GIVEN keyframes that also say where they end WHEN making the grey copy THEN greys both ends`() {
+        // Given
+        val lottie = """{"ty":"fl","c":{"a":1,"k":[{"t":0,"s":[1,0,0,1],"e":[0,1,0,1]}]}}"""
+
+        // When
+        val grey = createGrey(lottie)
+
+        // Then
+        assertEquals(
+            Json.parseToJsonElement(
+                """{"ty":"fl","c":{"a":1,"k":[{"t":0,"s":[0.2126,0.2126,0.2126,1],"e":[0.7152,0.7152,0.7152,1]}]}}""",
+            ),
+            Json.parseToJsonElement(grey),
+        )
+    }
+
+    @Test
     fun `GIVEN a color that is not of a fill or a line WHEN making the grey copy THEN changes nothing`() {
         // Given
         val lottie = """{"ty":"tr","c":{"a":0,"k":[1,0,0,1]},"shapes":[{"ty":"fl","c":{"a":0,"k":[]}}]}"""

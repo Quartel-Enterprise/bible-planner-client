@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.covers.fixture
 
 import com.quare.bibleplanner.core.covers.data.datasource.CoverDownloader
+import com.quare.bibleplanner.core.covers.data.datasource.CoverFilesLocator
 import com.quare.bibleplanner.core.covers.data.datasource.CoverLibrary
 import com.quare.bibleplanner.core.covers.data.datasource.CoverStore
 import com.quare.bibleplanner.core.covers.data.datasource.CoversRemoteDataSourceImpl
@@ -75,11 +76,16 @@ internal class CoversDevice(
             },
             json = json,
         )
+        val locator = CoverFilesLocator(
+            source = server.source,
+            currentTimestampProvider = { now },
+        )
         repository = CoverRepositoryImpl(
             library = library,
-            source = server.source,
+            locator = locator,
             downloader = CoverDownloader(
                 remote = CoversRemoteDataSourceImpl(server.httpClient),
+                locator = locator,
                 library = library,
                 greyMaker = CoverGreyMaker(),
                 json = json,
@@ -145,7 +151,10 @@ internal class CoversDevice(
         path: String,
         text: String,
     ) {
-        File(root, "$path.z").writeBytes(GzipCoverTextCompressor().toCompressedBytes(text))
+        File(
+            root,
+            "$path.z",
+        ).also { it.parentFile.mkdirs() }.writeBytes(GzipCoverTextCompressor().toCompressedBytes(text))
     }
 
     fun deleteFile(path: String) {

@@ -3,10 +3,9 @@ package com.quare.bibleplanner.core.covers.domain.usecase.impl
 import com.quare.bibleplanner.core.books.domain.model.reference.ScripturePassage
 import com.quare.bibleplanner.core.books.domain.model.reference.toTitle
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
-import com.quare.bibleplanner.core.covers.domain.model.BookCoverState
 import com.quare.bibleplanner.core.covers.domain.model.BookCoverVerses
-import com.quare.bibleplanner.core.covers.domain.model.BookFinaleState
 import com.quare.bibleplanner.core.covers.domain.model.CoverVerses
+import com.quare.bibleplanner.core.covers.domain.repository.BookFinaleRepository
 import com.quare.bibleplanner.core.covers.fixture.FakeCoverRepository
 import com.quare.bibleplanner.core.covers.fixture.bookModel
 import com.quare.bibleplanner.core.covers.fixture.readChapter
@@ -14,6 +13,7 @@ import com.quare.bibleplanner.core.covers.fixture.unreadChapter
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -37,7 +37,7 @@ internal class ObserveCoverPassagesUseCaseTest {
         finale = listOf(verses(5, 24..24), verses(5, 8..8)),
     )
     private lateinit var isEnabled: MutableStateFlow<Boolean>
-    private lateinit var state: MutableStateFlow<BookCoverState?>
+    private lateinit var seenCompletions: MutableStateFlow<Map<BookId, Long>>
     private lateinit var repository: FakeCoverRepository
     private lateinit var observePassages: ObserveCoverPassagesUseCase
 
@@ -47,7 +47,7 @@ internal class ObserveCoverPassagesUseCaseTest {
         prepareScenario(
             bookId = BookId.JDG,
             verses = judges,
-            finale = BookFinaleState.SEEN,
+            isFinaleSeen = true,
         )
 
         // When
@@ -63,7 +63,7 @@ internal class ObserveCoverPassagesUseCaseTest {
         prepareScenario(
             bookId = BookId.RUT,
             verses = ruth,
-            finale = BookFinaleState.SEEN,
+            isFinaleSeen = true,
         )
 
         // When
@@ -79,7 +79,7 @@ internal class ObserveCoverPassagesUseCaseTest {
         prepareScenario(
             bookId = BookId.AMO,
             verses = amos,
-            finale = BookFinaleState.SEEN,
+            isFinaleSeen = true,
         )
 
         // When
@@ -103,7 +103,7 @@ internal class ObserveCoverPassagesUseCaseTest {
         prepareScenario(
             bookId = BookId.RUT,
             verses = ruth,
-            finale = BookFinaleState.WAITING_TO_BE_SEEN,
+            isFinaleSeen = false,
         )
 
         // When
@@ -119,14 +119,14 @@ internal class ObserveCoverPassagesUseCaseTest {
         prepareScenario(
             bookId = BookId.RUT,
             verses = ruth,
-            finale = BookFinaleState.WAITING_TO_BE_SEEN,
+            isFinaleSeen = false,
         )
         val emissions = mutableListOf<List<ScripturePassage>>()
         backgroundScope.launch { observePassages(BookId.RUT).collect(emissions::add) }
         runCurrent()
 
         // When
-        state.value = state.value?.copy(finale = BookFinaleState.SEEN)
+        seenCompletions.value = mapOf(BookId.RUT to COMPLETED_AT)
         runCurrent()
 
         // Then
@@ -138,8 +138,8 @@ internal class ObserveCoverPassagesUseCaseTest {
         // Given
         prepareScenario(
             bookId = BookId.RUT,
-            verses = ruth,
-            finale = BookFinaleState.SEEN,
+            verses = ruth.copy(scene = ruth.scene + ruth.finale),
+            isFinaleSeen = false,
             chapters = listOf(readChapter(3, 10L), unreadChapter(4)),
         )
 
@@ -156,7 +156,7 @@ internal class ObserveCoverPassagesUseCaseTest {
         prepareScenario(
             bookId = BookId.RUT,
             verses = null,
-            finale = BookFinaleState.SEEN,
+            isFinaleSeen = true,
         )
 
         // When
@@ -172,7 +172,7 @@ internal class ObserveCoverPassagesUseCaseTest {
         prepareScenario(
             bookId = BookId.RUT,
             verses = ruth,
-            finale = BookFinaleState.SEEN,
+            isFinaleSeen = true,
         )
         isEnabled.value = false
 
@@ -208,21 +208,14 @@ internal class ObserveCoverPassagesUseCaseTest {
     private fun prepareScenario(
         bookId: BookId,
         verses: BookCoverVerses?,
-        finale: BookFinaleState,
-        chapters: List<BookChapterModel> = emptyList(),
+        isFinaleSeen: Boolean,
+        chapters: List<BookChapterModel> = listOf(readChapter(FIRST_CHAPTER, COMPLETED_AT)),
     ) {
         isEnabled = MutableStateFlow(true)
-        state = MutableStateFlow(
-            BookCoverState(
-                bookId = bookId,
-                readShare = 1f,
-                finale = finale,
-            ),
-        )
+        seenCompletions = MutableStateFlow(if (isFinaleSeen) mapOf(bookId to COMPLETED_AT) else emptyMap())
         repository = FakeCoverRepository().also { it.verses.value = verses }
         observePassages = ObserveCoverPassagesUseCase(
             observeCoversEnabled = { isEnabled },
-            observeBookCoverState = { state },
             coverRepository = repository,
             booksRepository = FakeBooksRepository(
                 listOf(
@@ -232,7 +225,25 @@ internal class ObserveCoverPassagesUseCaseTest {
                     ),
                 ),
             ),
+            finaleRepository = object : BookFinaleRepository {
+                override fun observeSeenCompletions(): Flow<Map<BookId, Long>> = seenCompletions
+
+                override suspend fun markSeen(
+                    bookId: BookId,
+                    completedAt: Long,
+                ) {
+                    error("unused")
+                }
+            },
+            stateMapper = BookCoverStateMapper(),
             versesJoiner = CoverVersesJoiner(),
         )
+    }
+
+    private companion object {
+        const val COMPLETED_AT = 10L
+
+        // Why: outside the passages of the tests, whose chapters then count as unread.
+        const val FIRST_CHAPTER = 99
     }
 }

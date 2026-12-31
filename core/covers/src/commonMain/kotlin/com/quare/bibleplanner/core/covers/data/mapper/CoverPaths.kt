@@ -12,6 +12,10 @@ internal fun CoverKey.toPath(): String = "${kind.folder}/$book.json"
 
 internal fun CoverKey.toGreyPath(): String = "${kind.folder}/$book.grey.json"
 
+// Why: a series' cover is always in full color.
+internal val CoverKind.hasGreyCopy: Boolean
+    get() = this != CoverKind.SERIES
+
 private val CoverKind.folder: String
     get() = when (this) {
         CoverKind.BOOK -> "book-covers"
