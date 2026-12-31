@@ -35,9 +35,13 @@ public sealed partial class AccountDetailsPage : UserControl, IRoutePage
     {
         DeviceFormFactor.PHONE => "\uE8EA",
         DeviceFormFactor.TABLET => "\uE70A",
-        DeviceFormFactor.WATCH => "\uE95A",
         _ => "\uE7F8",
     };
+
+    /// <summary>Drawn, since the font has no watch.</summary>
+    public static bool IsDrawn(DeviceFormFactor formFactor) => formFactor == DeviceFormFactor.WATCH;
+
+    public static Visibility WhenGlyph(DeviceFormFactor formFactor) => Visible.WhenNot(IsDrawn(formFactor));
 
     public void ApplyTexts(AppTexts texts)
     {

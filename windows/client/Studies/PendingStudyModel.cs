@@ -123,7 +123,7 @@ public sealed class PendingStudyModel(StudyWording wording) : Observable
         {
             { Kind: StudyOfferKind.Unknown } => "",
             { Kind: StudyOfferKind.View } => strings.Get(wording.Name("generated")),
-            { IsPro: true } or { Kind: StudyOfferKind.Locked } => strings.Get(wording.Name("pro_badge")),
+            { Kind: StudyOfferKind.Locked } => strings.Get(wording.Name("pro_badge")),
             { RemainingFree: > 0 and var remaining } => strings.Get(wording.Name("quota_free"), remaining),
             _ => "",
         };

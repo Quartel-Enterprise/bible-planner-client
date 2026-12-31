@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.accountdetails.presentation.mapper
 
+import com.quare.bibleplanner.core.date.RelativeTime
 import com.quare.bibleplanner.core.date.toRelativeTime
 import com.quare.bibleplanner.core.devices.domain.model.DeviceModel
 import com.quare.bibleplanner.feature.accountdetails.presentation.model.DeviceUiModel
@@ -11,7 +12,8 @@ internal class DeviceUiModelMapper {
         formFactor = model.formFactor,
         isCurrentDevice = model.isCurrentDevice,
         locationLine = buildLocationLine(model.locationCity, model.locationCountry),
-        lastActive = model.lastActiveAt.toRelativeTime(),
+        // Why: this device is being used right now, whenever it last told the server so.
+        lastActive = if (model.isCurrentDevice) RelativeTime.JustNow else model.lastActiveAt.toRelativeTime(),
         isSigningOut = false,
     )
 

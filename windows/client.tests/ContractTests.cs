@@ -868,6 +868,7 @@ public sealed class ContractTests
                 SubscriptionPlan.MONTHLY,
                 new DateOnly(2026, 12, 1),
                 new DateOnly(2027, 1, 1),
+                IsEndless: false,
                 WillRenew: true,
                 SubscriptionStore.WEB,
                 SubscriptionManagement.PORTAL,

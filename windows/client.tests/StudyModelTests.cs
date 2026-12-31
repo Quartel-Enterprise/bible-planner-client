@@ -101,7 +101,7 @@ public sealed class StudyModelTests
         Assert.Equal("You have used your 3 free analyses", _card.Study.Subtitle);
 
         _card.Update(new DayStudyCardState(Free with { IsPro = true, RemainingFree = null }, null, false));
-        Assert.Equal(("PRO", "Generate"), (_card.Study.Badge, _card.Button));
+        Assert.Equal(("", "Generate"), (_card.Study.Badge, _card.Button));
         Assert.Equal("Generate an overview of this day's passages", _card.Study.Subtitle);
 
         _card.Update(new DayStudyCardState(new StudyOfferState(StudyOfferKind.Unknown, true, null, null), null, false));

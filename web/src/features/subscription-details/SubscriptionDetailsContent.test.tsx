@@ -31,6 +31,7 @@ function aState(
     planType: 'monthly',
     purchaseDate: '2026-07-15T23:55',
     expirationDate: '2027-01-15T23:55',
+    isEndless: false,
     willRenew: true,
     store: 'web',
     management: 'portal',
@@ -222,7 +223,8 @@ describe('SubscriptionDetailsContent', () => {
           store: null,
           management: 'granted',
           switchTargetPlan: null,
-          expirationDate: '2099-12-30T21:00',
+          expirationDate: null,
+          isEndless: true,
         })}
         events={fakeEvents()}
       />,
@@ -230,7 +232,8 @@ describe('SubscriptionDetailsContent', () => {
 
     const dialog = screen.getByRole('dialog')
     expect(dialog.textContent).toContain('Pro · Granted access')
-    expect(dialog.textContent).toContain('Valid until')
+    expect(dialog.textContent).toContain('ValidityNo end date')
+    expect(dialog.textContent).not.toContain('Valid until')
     expect(
       screen.queryByRole('button', { name: 'Cancel subscription' }),
     ).toBeNull()

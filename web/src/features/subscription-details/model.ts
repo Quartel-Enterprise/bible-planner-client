@@ -10,6 +10,8 @@ export interface SubscriptionDetailsState {
   /** A local ISO date-time ("2026-01-31T07:05"). */
   readonly purchaseDate: string | null | undefined
   readonly expirationDate: string | null | undefined
+  /** Whether it was granted for life; there is no expirationDate then. */
+  readonly isEndless: boolean
   readonly willRenew: boolean
   /** The PurchaseStore key ("app_store", "play_store", "web"). */
   readonly store: string | null | undefined

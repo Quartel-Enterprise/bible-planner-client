@@ -235,6 +235,7 @@ internal class SubscriptionDetailsViewModelTest {
                     planType = ProPlanType.MONTHLY,
                     purchaseDate = purchaseDate,
                     expirationDate = expirationDate,
+                    isEndless = false,
                     willRenew = true,
                     store = PurchaseStore.PLAY_STORE,
                     management = SubscriptionManagement.IN_APP,
@@ -376,11 +377,11 @@ internal class SubscriptionDetailsViewModelTest {
         }
 
     @Test
-    fun `GIVEN Pro granted by the team until 2099 WHEN observing THEN shows granted without page or switch`() =
+    fun `GIVEN Pro granted by the team WHEN observing THEN shows granted without page or switch`() =
         runTest(testDispatcher) {
             // Given
             val grantedUntil = LocalDateTime(
-                year = 2099,
+                year = 2075,
                 month = 12,
                 day = 31,
                 hour = 0,
@@ -400,10 +401,74 @@ internal class SubscriptionDetailsViewModelTest {
 
             // Then
             assertEquals(
-                listOf(SubscriptionManagement.GRANTED, false, null, grantedUntil),
-                listOf(state.management, state.hasManagePage, state.planSwitch, state.expirationDate),
+                listOf(SubscriptionManagement.GRANTED, false, null, grantedUntil, false),
+                listOf(
+                    state.management,
+                    state.hasManagePage,
+                    state.planSwitch,
+                    state.expirationDate,
+                    state.isEndless,
+                ),
             )
         }
+
+    @Test
+    fun `GIVEN Pro granted for life WHEN observing THEN shows it as endless without a date`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                status = proStatus(
+                    planType = ProPlanType.UNKNOWN,
+                    productIdentifier = GRANTED_PRODUCT,
+                    store = null,
+                    expirationDate = LocalDateTime(
+                        year = 2226,
+                        month = 11,
+                        day = 12,
+                        hour = 0,
+                        minute = 0,
+                    ),
+                ),
+            )
+
+            // When
+            val state = loadedState()
+
+            // Then
+            assertEquals(
+                listOf(null, true),
+                listOf(state.expirationDate, state.isEndless),
+            )
+        }
+
+    @Test
+    fun `GIVEN a store plan ending centuries from now WHEN observing THEN keeps its date`() = runTest(testDispatcher) {
+        // Given
+        val farDate = LocalDateTime(
+            year = 2226,
+            month = 11,
+            day = 12,
+            hour = 0,
+            minute = 0,
+        )
+        prepareScenario(
+            status = proStatus(
+                planType = ProPlanType.ANNUAL,
+                productIdentifier = PLAY_ANNUAL_PRODUCT,
+                store = PurchaseStore.PLAY_STORE,
+                expirationDate = farDate,
+            ),
+        )
+
+        // When
+        val state = loadedState()
+
+        // Then
+        assertEquals(
+            listOf(farDate, false),
+            listOf(state.expirationDate, state.isEndless),
+        )
+    }
 
     @Test
     fun `GIVEN a Google Play plan seen on an iPhone WHEN observing THEN Google Play manages it with a page`() =
@@ -2065,6 +2130,7 @@ internal class SubscriptionDetailsViewModelTest {
             localDateTimeProvider = { timestamp ->
                 Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(deviceTimeZone.value)
             },
+            currentTimestampProvider = { purchaseDate.toTimestampIn(TimeZone.UTC) },
             rewardedAdService = FakeRewardedAdService(
                 isSupported = hasAds,
                 showResult = RewardedAdResult.Dismissed,

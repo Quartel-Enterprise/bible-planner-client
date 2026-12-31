@@ -144,7 +144,7 @@
 "chapter_title" = "%1$@ %2$ld";
 "bible_version" = "Versão da Bíblia";
 "versions_sync_title" = "Sincronizar entre dispositivos";
-"versions_sync_on" = "Em todos os aparelhos";
+"versions_sync_on" = "Em todos os dispositivos";
 "versions_sync_off" = "Só neste relógio";
 "versions_no_connection_note" = "Conecte-se à internet para ver as versões da Bíblia.";
 "versions_failed_title" = "Não foi possível carregar as versões";
