@@ -239,6 +239,10 @@ for (const path of NOT_APPLE_SCRIPTS) {
   test(`${path}, of a module no Apple target is built from, asks for no Mac`, () => {
     assert.deepEqual(reach([path]), NOTHING);
   });
+
+  test(`${path} doesn't hide a change to the build script of a module the Apple apps are built from`, () => {
+    assert.deepEqual(reach([path, "feature/login/build.gradle.kts"]), NO_CORE);
+  });
 }
 
 test("the build scripts no Apple target is built from don't hide a change to core", () => {
@@ -255,18 +259,10 @@ test("the Windows app and its bridge, build script included, ask for no Mac", ()
   assert.deepEqual(reach(changed), NOTHING);
 });
 
-test("a change to the Windows app doesn't hide one to a module's build script", () => {
-  assert.deepEqual(reach(["windows/bridge/build.gradle.kts", "feature/login/build.gradle.kts"]), NO_CORE);
-});
-
 test("the web app and its bridge, build script included, ask for no Mac", () => {
   const changed = ["webBridge/build.gradle.kts", "webBridge/src/jsMain/kotlin/MainPresenter.kt", "web/src/App.tsx"];
 
   assert.deepEqual(reach(changed), NOTHING);
-});
-
-test("a change to the web app's bridge doesn't hide one to a module's build script", () => {
-  assert.deepEqual(reach(["webBridge/build.gradle.kts", "feature/login/build.gradle.kts"]), NO_CORE);
 });
 
 test("a presenter moved from the web app's bridge into :shared reaches the Apple apps", () => {
@@ -354,7 +350,7 @@ test("a pull request starts the workflow whatever it changes, and main on the wa
   assert.ok(PATHS.length > 0);
   assert.ok(pathsOf("push").includes("watchShared/**"));
   const scripts = NOT_APPLE_SCRIPTS.map((path) => `!${path.split("/")[0]}/**/*.gradle.kts`);
-  assert.deepEqual(pathsOf("push").filter((pattern) => pattern.startsWith("!")), [...scripts, "!**/*.md"]);
+  assert.deepEqual(new Set(pathsOf("push").filter((pattern) => pattern.startsWith("!"))), new Set([...scripts, "!**/*.md"]));
   assert.match(WORKFLOW, /\n {2}xcode-build:\n/);
 });
 

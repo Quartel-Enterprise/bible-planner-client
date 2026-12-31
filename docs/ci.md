@@ -743,7 +743,9 @@ build did:
   under an `#if os(…)`.
 
 A change to Swift or Kotlin that both apps compile doesn't need it, however large, nor does one its
-author built on a Mac before pushing. Remove the label to stop: the next push skips the jobs, and
+author built on a Mac before pushing, nor one to `ios-app.yml` and its script that only changes which
+paths ask for a Mac: the script's tests check those on Linux, and the label's run doesn't read the push
+filter. Remove the label to stop: the next push skips the jobs, and
 `merge-when-green` no longer waits for them. Without a push it still does: the checks of the labeled
 run stay on the head commit.
 
@@ -838,7 +840,7 @@ modules on purpose: the watch's Swift reads a few of its types, and far more pul
   down.
 
 A change to the workflow, to the Gradle or the Xcode action or to the script runs all of it on a
-labeled pull request, so it is seen working before it merges: label such a change (see
+labeled pull request, so it is seen working before it merges: label such a change, unless it only changes which paths ask for a Mac (see
 [When to ask for the Apple builds](#when-to-ask-for-the-apple-builds)). So does a diff that fails or lists no file, and a `changes` job
 that fails. So does a branch built from the Actions tab, and every run of `main`, `watch-app` aside, where that job is skipped: a run of `main` also stands for
 the pushes it replaced in the queue (see [Concurrency on main](#concurrency-on-main)), which its own
