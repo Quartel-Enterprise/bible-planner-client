@@ -65,7 +65,7 @@ internal sealed partial class CoverChecks(string folder)
         (cover.IsFinaleVisible, cover.ReadShare) = (false, 0.5);
         await ExpectAsync("It goes back when a chapter is unmarked", picture =>
             GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground.Grey) && IsBeforeFinale(picture));
-        await ExpectStillAsync("Nothing moves until the page allows it", isStill: true);
+        await ExpectStillAsync("Nothing moves until the page allows it");
         _page.Covers.CanMove = true;
         await ExpectAsync("It moves", picture => BarAt(picture, Drawing.BottomRow) > 100);
         var moving = WindowPicture.Take(Handle);
@@ -73,10 +73,10 @@ internal sealed partial class CoverChecks(string folder)
         Tell("The grey and the colored copies show the same picture", Math.Abs(above - below) <= 2, moving, $"{above} and {below}");
         SetSystemAnimations(false);
         await Task.Delay(500);
-        await ExpectStillAsync("Nothing moves with Windows' animations off", isStill: true);
+        await ExpectStillAsync("Nothing moves with Windows' animations off");
         SetSystemAnimations(true);
         await Task.Delay(500);
-        await ExpectStillAsync("It moves again with them on", isStill: false);
+        await ExpectMovingAsync("It moves again with them on");
 
         // As marking the last chapter does.
         cover.ReadShare = 1;
@@ -92,7 +92,7 @@ internal sealed partial class CoverChecks(string folder)
         await Task.WhenAny(finale, Task.Delay(Longest));
         Tell("The finale ends", finale.IsCompleted, WindowPicture.Take(Handle));
         await ExpectAsync("It stays as finished", IsAfterFinale);
-        await ExpectStillAsync("And goes on moving", isStill: false);
+        await ExpectMovingAsync("And goes on moving");
 
         cover.ReadShare = 0.5;
         await ExpectAsync("Unmarking a chapter hides what the finale brought", picture =>
@@ -102,7 +102,7 @@ internal sealed partial class CoverChecks(string folder)
         await ExpectAsync("Another finale plays", picture => picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale));
         _page.Covers.CanMove = false;
         await ExpectAsync("Turning the animations off ends it in its last picture", picture => finale.IsCompleted && IsAfterFinale(picture));
-        await ExpectStillAsync("And nothing moves", isStill: true);
+        await ExpectStillAsync("And nothing moves");
 
         cover.Book = FakeBridge.BookWithoutCover;
         await ExpectAsync("Without a cover, it shows what the page has for it", picture => picture[200, 300].IsLike(NoCover));
@@ -161,13 +161,20 @@ internal sealed partial class CoverChecks(string folder)
         return -1;
     }
 
-    private async Task ExpectStillAsync(string what, bool isStill)
+    // Until it is somewhere else, since the bar also comes back to where it was.
+    private async Task ExpectMovingAsync(string what)
+    {
+        var from = BarAt(WindowPicture.Take(Handle), Drawing.BottomRow);
+        await ExpectAsync(what, picture => from >= 0 && BarAt(picture, Drawing.BottomRow) is >= 0 and var to && to != from);
+    }
+
+    private async Task ExpectStillAsync(string what)
     {
         var before = WindowPicture.Take(Handle);
         await Task.Delay(1500);
         var after = WindowPicture.Take(Handle);
         var (from, to) = (BarAt(before, Drawing.BottomRow), BarAt(after, Drawing.BottomRow));
-        Tell(what, from >= 0 && to >= 0 && from == to == isStill, after, $"{from}, then {to}");
+        Tell(what, from >= 0 && from == to, after, $"{from}, then {to}");
     }
 
     private async Task ExpectAsync(string what, Func<WindowPicture, bool> isThere)
