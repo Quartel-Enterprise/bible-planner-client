@@ -2532,6 +2532,55 @@ internal class EpisodePlayerViewModelTest {
         }
 
     @Test
+    fun `GIVEN a row heard in Portuguese and downloaded in English WHEN tapping it THEN plays the download`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(
+                series = BookSeriesModel.Loaded(
+                    seriesProgress(
+                        bookId = BookId.GEN,
+                        episodes = listOf(
+                            episode(1),
+                            episode(2),
+                        ),
+                        progress = listOf(
+                            progress(
+                                episode = 2,
+                                language = Language.PORTUGUESE_BRAZIL,
+                                positionSeconds = 700.0,
+                            ),
+                        ),
+                    ),
+                ),
+                session = genesisSession(language = Language.ENGLISH),
+                downloads = EpisodeDownloadsModel(
+                    isSupported = true,
+                    downloads = listOf(
+                        EpisodeDownloadModel(
+                            key = downloadKey(
+                                episode = 2,
+                                language = Language.ENGLISH,
+                            ),
+                            version = 1,
+                            sizeBytes = 1,
+                            downloadedAtEpochMillis = 0,
+                        ),
+                    ),
+                    progressByKey = emptyMap(),
+                ),
+            )
+
+            // When
+            viewModel.onEvent(EpisodePlayerUiEvent.OnEpisodeRowClick(episodeNumber = 2))
+
+            // Then
+            assertEquals(
+                listOf(Language.ENGLISH),
+                controller.startedRequests.map { request -> request.language },
+            )
+        }
+
+    @Test
     fun `GIVEN the episode in Portuguese WHEN tapping a row not recorded in it THEN plays it in the app language`() =
         viewModelStore.runTest {
             // Given

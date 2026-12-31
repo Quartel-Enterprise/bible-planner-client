@@ -13,6 +13,8 @@ import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlaybackStarter
 import com.quare.bibleplanner.core.chapterlistening.testing.FakeEpisodePlaybackController
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadsModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
@@ -379,6 +381,53 @@ internal class EpisodesViewModelSearchTest {
 
             // Then
             assertEquals(Language.PORTUGUESE_BRAZIL, controller.startedRequests.single().language)
+        }
+
+    @Test
+    fun `GIVEN only the app language downloaded WHEN clicking an episode heard in another THEN plays the download`() =
+        viewModelStore.runTest {
+            // Given
+            prepareScenario(isPro = true)
+            catalog.value = EpisodeCatalogModel.Loaded(
+                series = listOf(
+                    genesis.copy(
+                        progress = listOf(
+                            progress(
+                                episode = 2,
+                                language = Language.PORTUGUESE_BRAZIL,
+                                positionSeconds = 700.0,
+                            ),
+                        ),
+                    ),
+                ),
+                comingSoonBookIds = emptyList(),
+                hasFailedSeries = false,
+            )
+            downloads.value = downloads.value.copy(
+                downloads = listOf(
+                    EpisodeDownloadModel(
+                        key = EpisodeDownloadKeyModel(
+                            bookId = BookId.GEN,
+                            episode = 2,
+                            language = Language.ENGLISH,
+                        ),
+                        version = 1,
+                        sizeBytes = 1,
+                        downloadedAtEpochMillis = 0,
+                    ),
+                ),
+            )
+
+            // When
+            viewModel.onEvent(
+                EpisodesUiEvent.OnSearchEpisodeClick(
+                    bookId = BookId.GEN,
+                    episodeNumber = 2,
+                ),
+            )
+
+            // Then
+            assertEquals(Language.ENGLISH, controller.startedRequests.single().language)
         }
 
     @Test
@@ -1067,6 +1116,7 @@ internal class EpisodesViewModelSearchTest {
                 listOptions = EpisodeListOptions(trackEvent),
                 catalogFilter = EpisodeCatalogFilter(BookGroupMapper()),
                 trackEvent = trackEvent,
+                observeEpisodeDownloads = { downloads },
                 observeEpisodeDownloadedBooks = {
                     (downloads).map { model ->
                         EpisodeDownloadedBooksModel(

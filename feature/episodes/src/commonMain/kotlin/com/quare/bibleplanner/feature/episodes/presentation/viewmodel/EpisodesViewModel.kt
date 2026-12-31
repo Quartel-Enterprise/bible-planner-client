@@ -13,9 +13,10 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSeriesProgressMo
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeSuggestionReason
 import com.quare.bibleplanner.core.episodes.domain.model.isLocked
-import com.quare.bibleplanner.core.episodes.domain.resolver.findHeardLanguageOrNull
+import com.quare.bibleplanner.core.episodes.domain.resolver.findLanguageToOpenOrNull
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeCatalog
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadedBooks
+import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookDataModel
@@ -30,6 +31,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.search.presentation.DelayedSearchTracker
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogFilter
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeCatalogSearcher
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeListOptions
@@ -80,6 +82,7 @@ class EpisodesViewModel internal constructor(
     private val navigator: Navigator,
     private val listOptions: EpisodeListOptions,
     private val catalogFilter: EpisodeCatalogFilter,
+    private val observeEpisodeDownloads: ObserveEpisodeDownloads,
     suggestionObserver: EpisodeSuggestionObserver,
     trackEvent: TrackEvent,
     observeEpisodeCatalog: ObserveEpisodeCatalog,
@@ -438,12 +441,18 @@ class EpisodesViewModel internal constructor(
             ),
         )
         viewModelScope.launch {
+            // Why: downloads that can't be read only cost the language choice, never the episode.
+            val downloads = suspendRunCatching { observeEpisodeDownloads().first() }.getOrNull()
             val isStarted = playbackRequester.requestPlayback(
                 bookId = bookId,
                 episode = episode,
                 isPro = isProUser,
                 locale = currentLocale,
-                preferredLanguage = seriesProgress.findHeardLanguageOrNull(episodeNumber),
+                preferredLanguage = seriesProgress.findLanguageToOpenOrNull(
+                    episodeNumber = episodeNumber,
+                    appLanguage = currentLocale.language,
+                    downloads = downloads?.downloads.orEmpty(),
+                ),
             )
             if (isStarted) {
                 failureWatcher.watch(

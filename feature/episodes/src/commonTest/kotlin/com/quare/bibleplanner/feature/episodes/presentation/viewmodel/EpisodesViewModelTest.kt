@@ -1295,6 +1295,7 @@ internal class EpisodesViewModelTest {
                 listOptions = EpisodeListOptions(trackEvent),
                 catalogFilter = EpisodeCatalogFilter(BookGroupMapper()),
                 trackEvent = trackEvent,
+                observeEpisodeDownloads = { downloads },
                 observeEpisodeDownloadedBooks = {
                     (downloads).map { model ->
                         EpisodeDownloadedBooksModel(

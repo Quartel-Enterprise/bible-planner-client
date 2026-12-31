@@ -12,7 +12,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.isLocked
 import com.quare.bibleplanner.core.episodes.domain.resolver.ContinueEpisodeSelector
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.episodes.domain.resolver.SeriesProgressSummarizer
-import com.quare.bibleplanner.core.episodes.domain.resolver.findHeardLanguageOrNull
+import com.quare.bibleplanner.core.episodes.domain.resolver.findLanguageToOpenOrNull
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloadEvents
 import com.quare.bibleplanner.core.episodes.domain.usecase.ObserveEpisodeDownloads
 import com.quare.bibleplanner.core.model.Navigator
@@ -392,7 +392,11 @@ class EpisodeSeriesViewModel internal constructor(
                 locale = input.locale,
                 preferredLanguage = (input.bookSeries as? BookSeriesModel.Loaded)
                     ?.seriesProgress
-                    ?.findHeardLanguageOrNull(episode.number),
+                    ?.findLanguageToOpenOrNull(
+                        episodeNumber = episode.number,
+                        appLanguage = input.locale.language,
+                        downloads = input.downloads.downloads,
+                    ),
             )
             if (isStarted) {
                 failureWatcher.watch(

@@ -21,7 +21,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkBuilder
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findEpisodeOrNull
-import com.quare.bibleplanner.feature.episodes.presentation.helper.findHeardLanguageOrNull
+import com.quare.bibleplanner.feature.episodes.presentation.helper.findLanguageToOpenOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findNextEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.findPreviousEpisodeOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.helper.loadedSeries
@@ -357,7 +357,7 @@ internal class EpisodePlayerUiStateMapper(
     ): EpisodeNextUiModel {
         val language = languagePicker.findPlaybackLanguageOrNull(
             episode = next,
-            preferredLanguage = input.findHeardLanguageOrNull(next.number) ?: session.language,
+            preferredLanguage = input.findLanguageToOpenOrNull(next.number) ?: session.language,
             appLanguage = input.locale.language,
         )
         val details = language?.let(next.languages::get)
