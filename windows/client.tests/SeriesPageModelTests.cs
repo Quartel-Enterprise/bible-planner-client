@@ -47,6 +47,35 @@ public sealed class SeriesPageModelTests
         Assert.Equal(("4 / 4 completed · 100% · Series complete", ""), (_model.ProgressText, _model.ContinueText));
     }
 
+    [Theory]
+    [InlineData(true, "https://example.com/gen.webp", "GEN")]
+    [InlineData(false, "https://example.com/gen.webp", "")]
+    [InlineData(true, null, "")]
+    public void Animates_the_cover_of_a_series_with_a_picture(bool isEnabled, string? imageUrl, string coverBook)
+    {
+        Show(Genesis with { ImageUrl = imageUrl, AreCoverAnimationsEnabled = isEnabled });
+
+        Assert.Equal((coverBook, imageUrl), (_model.CoverBook, _model.ImageUrl));
+    }
+
+    [Fact]
+    public void Starts_and_stops_the_cover_as_the_switch_changes()
+    {
+        var still = Genesis with { ImageUrl = "https://example.com/gen.webp" };
+        List<string> covers = [];
+        _model.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(_model.CoverBook)) covers.Add(_model.CoverBook);
+        };
+
+        Show(still);
+        Show(still with { AreCoverAnimationsEnabled = true });
+        Show(still);
+
+        Assert.Equal(["GEN", ""], covers);
+        Assert.Equal(still.ImageUrl, _model.ImageUrl);
+    }
+
     [Fact]
     public void Names_each_part_of_the_series()
     {
