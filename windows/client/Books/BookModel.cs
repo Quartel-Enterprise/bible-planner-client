@@ -11,6 +11,10 @@ public sealed class BookModel(string id) : Observable
     private double _progress;
     private bool _isCompleted;
     private bool _isFavorite;
+    private bool _hasCover;
+    private double _coverShare;
+    private bool _isCoverChecked;
+    private bool _isFinaleVisible;
     private string _openName = "";
     private string _favoriteName = "";
 
@@ -31,6 +35,17 @@ public sealed class BookModel(string id) : Observable
     public bool IsCompleted { get => _isCompleted; private set => Set(ref _isCompleted, value); }
     public bool IsFavorite { get => _isFavorite; private set => Set(ref _isFavorite, value); }
 
+    /// <summary>Whether a cover takes the place of the book's icon.</summary>
+    public bool HasCover { get => _hasCover; private set => Set(ref _hasCover, value); }
+
+    /// <summary>How much of the cover has its colors, from 0 to 1.</summary>
+    public double CoverShare { get => _coverShare; private set => Set(ref _coverShare, value); }
+
+    public bool IsCoverChecked { get => _isCoverChecked; private set => Set(ref _isCoverChecked, value); }
+
+    /// <summary>Whether the cover may show what its finale brought.</summary>
+    public bool IsFinaleVisible { get => _isFinaleVisible; private set => Set(ref _isFinaleVisible, value); }
+
     /// <summary>What a screen reader says for the item that opens the book.</summary>
     public string OpenName { get => _openName; private set => Set(ref _openName, value); }
 
@@ -46,6 +61,10 @@ public sealed class BookModel(string id) : Observable
         Progress = book.Progress * 100;
         IsCompleted = book.IsCompleted;
         IsFavorite = book.IsFavorite;
+        HasCover = book.Cover is not null;
+        CoverShare = book.Cover?.ReadShare ?? 0;
+        IsCoverChecked = book.Cover is { IsCheckVisible: true };
+        IsFinaleVisible = book.Cover is { IsFinaleVisible: true };
         OpenName = $"{book.Name}, {book.ChapterProgressText}, {book.PercentageText}";
         FavoriteName = $"{texts.Strings.Get("books_favorite")}, {book.Name}";
     }

@@ -10,8 +10,8 @@ namespace BiblePlanner.Client.Tests;
 
 public sealed class BooksModelTests
 {
-    private static readonly BookState Genesis = new("GEN", "Genesis", "25 / 50", 0.5, "50%", false, true, Cover: null);
-    private static readonly BookState Exodus = new("EXO", "Exodus", "0 / 40", 0, "0%", false, false, Cover: null);
+    private static readonly BookState Genesis = new("GEN", "Genesis", "25 / 50", 0.5, "50%", false, true, new BookCoverState(0.5, false, false));
+    private static readonly BookState Exodus = new("EXO", "Exodus", "0 / 40", 0, "0%", false, false, null);
     private static readonly LoadedBooksState Groups = new(
         TestamentFilter.All,
         SearchQuery: "",
@@ -25,7 +25,7 @@ public sealed class BooksModelTests
         Filters: [],
         SortOrder: null,
         BookLayout.List,
-        AreCoverAnimationsEnabled: false);
+        AreCoverAnimationsEnabled: true);
 
     private readonly List<string> _sent = [];
     private readonly BooksModel _model;
@@ -47,6 +47,36 @@ public sealed class BooksModelTests
 
         Assert.False(_model.IsLoaded);
         Assert.Empty(_model.Sections);
+    }
+
+    [Fact]
+    public void Shows_a_cover_only_for_the_books_that_have_one()
+    {
+        Show(Groups);
+
+        var books = Assert.Single(_model.Sections).Books;
+        Assert.Equal([(true, 0.5), (false, 0)], books.Select(book => (book.HasCover, book.CoverShare)));
+    }
+
+    [Fact]
+    public void Tells_a_finished_book_from_one_whose_finale_was_seen()
+    {
+        Show(Groups with { Groups = [new("pentateuch", [Genesis with { Cover = new(1, true, false) }, Exodus with { Cover = new(1, true, true) }])] });
+
+        var books = Assert.Single(_model.Sections).Books;
+        Assert.Equal([(true, false), (true, true)], books.Select(book => (book.IsCoverChecked, book.IsFinaleVisible)));
+    }
+
+    [Theory]
+    [InlineData(BookLayout.List, true, true)]
+    [InlineData(BookLayout.GridMedium, true, true)]
+    [InlineData(BookLayout.GridDense, true, false)]
+    [InlineData(BookLayout.List, false, false)]
+    public void Moves_the_covers_where_they_are_wanted_and_large_enough(BookLayout layout, bool isEnabled, bool expected)
+    {
+        Show(Groups with { Layout = layout, AreCoverAnimationsEnabled = isEnabled });
+
+        Assert.Equal(expected, _model.MovesCovers);
     }
 
     [Fact]

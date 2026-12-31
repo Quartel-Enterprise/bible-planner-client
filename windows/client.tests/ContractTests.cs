@@ -8,6 +8,7 @@ using BiblePlanner.Client.Episodes;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Chat;
 using BiblePlanner.Client.Completion;
+using BiblePlanner.Client.Covers;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.Donation;
@@ -1288,6 +1289,15 @@ public sealed class ContractTests
     {
         Assert.Throws<JsonException>(() =>
             JsonSerializer.Deserialize<AppState>("""{"theme":"DARK","locale":"en"}""", BridgeJson.Options));
+    }
+
+    [Fact]
+    public void Agrees_with_the_bridge_on_a_cover()
+    {
+        Assert.Equal(
+            new CoverState("RUT", CoverKind.BOOK_HEADER, "colored", null),
+            Read<CoverState>("cover-state.json"));
+        AssertWrites("cover-events.jsonl", CoverEvents.Show("RUT", CoverKind.BOOK_HEADER));
     }
 
     private static void AssertWrites(string file, params object[] events) => Assert.Equal(

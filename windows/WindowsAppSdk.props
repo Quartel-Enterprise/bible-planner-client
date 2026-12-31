@@ -1,0 +1,9 @@
+<Project>
+  <ItemGroup>
+    <!-- Only the parts the app uses: the whole SDK would add its AI libraries, some 50 MB, to the installer. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+  </ItemGroup>
+</Project>

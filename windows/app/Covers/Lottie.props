@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    What draws the covers. Its package asks for the whole Windows App SDK, whose AI libraries are some 50 MB, so none of
+    what it brings is taken: only its own library, and Win2D, which it draws the shapes with.
+  -->
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.WinUI.Lottie" Version="8.2.250604" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
+    <Reference Include="$(PkgCommunityToolkit_WinUI_Lottie)/lib/net9.0-windows10.0.18362/CommunityToolkit.WinUI.Lottie.dll" />
+  </ItemGroup>
+</Project>

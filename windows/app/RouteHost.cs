@@ -564,6 +564,7 @@ public sealed class RouteHost(
                 break;
             case RouteKind.Theme:
                 var contrast = new ContrastOptions(strings, Send);
+                var coverAnimations = new CoverAnimationsSwitch(strings, Send);
                 var theme = new ChoiceDialog<AppTheme>(
                     strings,
                     strings.Get("theme_selection_title"),
@@ -571,12 +572,13 @@ public sealed class RouteHost(
                     option => strings.Get($"theme_selection_{option.ToString().ToLowerInvariant()}"),
                     PreferenceEvents.SelectTheme,
                     Send,
-                    more: contrast.View);
+                    more: new StackPanel { Spacing = 20, Children = { contrast.View, coverAnimations } });
                 screen = bridge.OpenAsync<ThemeState>("theme", route.Id, state =>
                 {
                     var selected = state.Themes.ToList().FindIndex(option => option == state.Theme);
                     theme.Update(state.Themes, selected, state.IsSyncOn);
                     contrast.Update(state.Contrast);
+                    coverAnimations.Update(state.IsCoverAnimationsOn);
                     if (selected >= 0) Show(theme);
                 }, _ => { }, Fail);
                 break;

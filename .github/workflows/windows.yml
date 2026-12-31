@@ -136,6 +136,21 @@ jobs:
         working-directory: windows
         run: dotnet build app/BiblePlanner.App.csproj -c Release -p:Platform=x64
 
+      # The covers' player draws nothing a test without a window could see. Before the installer, whose check looks for
+      # folders this leaves alone. With the pictures of each step kept when one is wrong.
+      - name: Draw a cover
+        working-directory: windows
+        shell: powershell
+        run: cover-check/run.ps1 -Pictures "$env:RUNNER_TEMP\covers"
+
+      - name: Upload the pictures of the cover
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-cover-pictures
+          path: ${{ runner.temp }}/covers
+          if-no-files-found: ignore
+
       - name: Build the installer
         working-directory: windows
         run: dotnet build app/BiblePlanner.App.csproj -c Release -p:Platform=x64 -p:Installer=true

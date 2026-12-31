@@ -23,6 +23,7 @@ public sealed class BooksModel(Func<object, Task> send) : Observable
     private string _notice = "";
     private TestamentFilter _testament;
     private BookLayout _layout;
+    private bool _movesCovers;
     private NameSortOrder? _sortOrder;
     private IReadOnlyList<BookFilter> _filters = [];
     private IReadOnlyList<SearchSuggestionState> _suggestions = [];
@@ -56,6 +57,10 @@ public sealed class BooksModel(Func<object, Task> send) : Observable
     public TestamentFilter Testament { get => _testament; private set => Set(ref _testament, value); }
 
     public BookLayout Layout { get => _layout; private set => Set(ref _layout, value); }
+
+    /// <summary>Whether the covers may move: not in the densest grid, where they are too small to be worth it.</summary>
+    public bool MovesCovers { get => _movesCovers; private set => Set(ref _movesCovers, value); }
+
     public NameSortOrder? SortOrder { get => _sortOrder; private set => Set(ref _sortOrder, value); }
     public IReadOnlyList<BookFilter> Filters { get => _filters; private set => Set(ref _filters, value); }
 
@@ -140,6 +145,7 @@ public sealed class BooksModel(Func<object, Task> send) : Observable
             Search = _echoedSearch.Text;
             ShowsGroups = state.ShowsGroups;
             Layout = state.Layout;
+            MovesCovers = state.AreCoverAnimationsEnabled && state.Layout != BookLayout.GridDense;
             SortOrder = state.SortOrder;
             _sortPick.Sync(state.SortOrder);
             if (!Filters.SequenceEqual(state.Filters)) Filters = state.Filters;
