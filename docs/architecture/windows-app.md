@@ -279,7 +279,9 @@ has the bridge the files come from and whether they may move. Windows' own setti
 - Each has a `cover` screen of its own on the bridge (`CoverFeed`), only while it is near the screen. The state names its book,
   so a cell reused for another leaves out what was on its way.
 - A share that changes under another page only rises once the covers' page is back.
-- `PlayFinaleAsync` colors the whole cover, runs the loop to its end and plays the finale once. The rest follows the properties.
+- `IsFinalePlaying` turning true colors the whole cover, runs the loop to its end and plays the finale once. It waits until the
+  cover is drawn, in view and not paused. `FinaleEnded` comes at the end, or at once where nothing moves, with the last picture
+  shown. It never comes for a cover without files, so the finale isn't taken as seen.
 - `Fallback` shows where there is no such cover. `IsAvailable` says whether there is one, for a page that looks another way
   without it.
 - The colors are a share of what is seen of the drawing, not of the whole of it, as on the other apps. A cover cut from outside
@@ -297,6 +299,11 @@ text under it. The page only says when it folds, and how far a card is from the 
 can't tell. It puts the cover and its bar inside the `ScrollViewer`'s own parts, under its scroll bar: beside the
 `ScrollViewer` they would hide the scroll bar and swallow the wheel and the keys. Everything of the cover, its line of
 passages included, waits for the first drawing, so a page without one is the plain one (`PlainHead`).
+
+A book just finished plays its finale there or, from the reader, the day and the plan, in `BookFinaleDialog`. The page goes back
+to its top first. The cover takes no clicks, so what plays the finale again is a button (`ReplayButton`): in the page's content
+under the cover, and over the cover in the dialog. It is only there once the finale was seen, or its name would give it away
+to Narrator. A cover outside a page, as in a dialog, goes in a `CoverFrame`.
 
 `windows/cover-check` puts the control in a window and looks at the pixels: the grey and the colors, both copies on the same
 picture, the finale and what it hides before, Windows' animations off, the wide one as it folds, and the files let go far from the screen. It draws an
