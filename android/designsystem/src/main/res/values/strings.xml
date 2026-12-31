@@ -82,4 +82,9 @@
     <string name="search_sort">Sort</string>
     <string name="search_filter">Filter</string>
     <string name="search_selected">Selected</string>
+    <string name="cover_description">Cover of %1$s</string>
+    <string name="cover_replay_finale">play the ending again</string>
+    <string name="cover_passages_one">Inspired by %1$s</string>
+    <string name="cover_passages_two">Inspired by %1$s and %2$s</string>
+    <string name="cover_passages_three">Inspired by %1$s, %2$s and %3$s</string>
 </resources>

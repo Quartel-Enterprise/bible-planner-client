@@ -24,9 +24,6 @@
         <item quantity="one">Series · %d episode</item>
         <item quantity="other">Series · %d episodes</item>
     </plurals>
-    <string name="book_details_cover_passages_one">Inspired by %1$s</string>
-    <string name="book_details_cover_passages_two">Inspired by %1$s and %2$s</string>
-    <string name="book_details_cover_passages_three">Inspired by %1$s, %2$s and %3$s</string>
     <plurals name="book_details_read_chapters">
         <item quantity="one">%1$d of %2$d read</item>
         <item quantity="other">%1$d of %2$d read</item>

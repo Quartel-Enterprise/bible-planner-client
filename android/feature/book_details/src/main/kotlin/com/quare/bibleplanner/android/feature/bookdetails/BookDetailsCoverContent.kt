@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.cover.replayFinaleOnClick
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.android.designsystem.transition.sharedBoundsOf
 import com.quare.bibleplanner.android.feature.bookdetails.cover.BookCoverContentHeights
@@ -44,6 +46,7 @@ import com.quare.bibleplanner.android.feature.bookdetails.cover.BookCoverGeometr
 import com.quare.bibleplanner.android.feature.bookdetails.cover.BookPageCover
 import com.quare.bibleplanner.android.feature.bookdetails.cover.CoverPassagesLine
 import com.quare.bibleplanner.android.feature.bookdetails.cover.rememberBookCoverScrollState
+import com.quare.bibleplanner.android.feature.bookdetails.cover.rememberIsFinaleStarted
 import com.quare.bibleplanner.core.books.util.getBookName
 import com.quare.bibleplanner.core.presentation.transition.SharedElementKeys
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
@@ -110,6 +113,11 @@ internal fun BookDetailsCoverContent(
             contentHeights = contentHeights,
             geometry = geometry,
         )
+        val isFinaleStarted = rememberIsFinaleStarted(
+            isFinalePlaying = state.isFinalePlaying,
+            isCoverOpen = scrollState::isOpen,
+            scrollToTop = { listState.animateScrollToItem(0) },
+        )
         val itemPadding = if (isWide) widePagePadding else narrowPagePadding
         val previousItemKeys = if (isWide) {
             listOf(HEADER_KEY)
@@ -138,6 +146,7 @@ internal fun BookDetailsCoverContent(
                 Box(modifier = contentHeights.createFirstItemModifier(HEADER_KEY).then(itemModifier)) {
                     BookCoverTitleSection(
                         state = state,
+                        cover = cover,
                         geometry = geometry,
                         isWide = isWide,
                         nameModifier = contentHeights.createNameModifier(),
@@ -185,6 +194,7 @@ internal fun BookDetailsCoverContent(
         BookDetailsCoverHeader(
             state = state,
             cover = cover,
+            isFinalePlaying = isFinaleStarted,
             scrollState = scrollState,
             statusBarHeight = statusBarHeight,
             isEdgeToEdge = !isWide,
@@ -238,6 +248,7 @@ private fun LazyListScope.measuredItem(
 @Composable
 private fun BookCoverTitleSection(
     state: BookDetailsUiState.Success,
+    cover: BookPageCover,
     geometry: BookCoverGeometry,
     isWide: Boolean,
     nameModifier: Modifier,
@@ -246,6 +257,12 @@ private fun BookCoverTitleSection(
 ) {
     val bookName = state.id.getBookName()
     val density = LocalDensity.current
+    // Why: the cover lies over the list and takes no touch, so the place left for it takes the tap.
+    val coverAreaModifier = Modifier.replayFinaleOnClick(
+        isEnabled = cover.canReplayFinale(state.isFinalePlaying),
+        bookName = bookName,
+        onReplay = { onEvent(BookDetailsUiEvent.OnCoverClick) },
+    )
     val passagesLine: @Composable () -> Unit = {
         CoverPassagesLine(
             state = state,
@@ -279,7 +296,15 @@ private fun BookCoverTitleSection(
                 modifier = Modifier.heightIn(min = with(density) { geometry.expanded.height.toDp() }),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Spacer(modifier = Modifier.width(with(density) { geometry.expanded.width.toDp() } + columnsGap))
+                Spacer(
+                    modifier = with(density) {
+                        coverAreaModifier.size(
+                            width = geometry.expanded.width.toDp(),
+                            height = geometry.expanded.height.toDp(),
+                        )
+                    },
+                )
+                Spacer(modifier = Modifier.width(columnsGap))
                 Column(modifier = Modifier.weight(1f)) { nameAndProgress() }
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -287,7 +312,12 @@ private fun BookCoverTitleSection(
         }
     } else {
         Column {
-            Spacer(modifier = Modifier.height(with(density) { geometry.expanded.bottom.toDp() } + 8.dp))
+            Spacer(
+                modifier = coverAreaModifier
+                    .fillMaxWidth()
+                    .height(with(density) { geometry.expanded.bottom.toDp() }),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
             passagesLine()
             Spacer(modifier = Modifier.height(4.dp))
             nameAndProgress()

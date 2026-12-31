@@ -29,7 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.cover.rememberIsReducedMotion
+import com.quare.bibleplanner.android.designsystem.cover.rememberAreCoversMoving
 import com.quare.bibleplanner.android.designsystem.fold.FoldListColumns
 import com.quare.bibleplanner.android.designsystem.fold.foldListColumnSpacing
 import com.quare.bibleplanner.android.designsystem.fold.foldListSidePadding
@@ -145,9 +145,8 @@ private fun BooksGrid(
         val currentOnEvent by rememberUpdatedState(onEvent)
         val centeringPadding = ((maxWidth - maxWidth.coerceAtMost(contentMaxWidth)) / 2).coerceAtLeast(0.dp)
         // Why: in the densest grid the drawings are too small for their movement to be worth its cost.
-        val areCoversMoving = state.areCoverAnimationsEnabled &&
-            state.layoutFormat != BookLayoutFormat.GridDense &&
-            !rememberIsReducedMotion()
+        val areCoversMoving = rememberAreCoversMoving(state.areCoverAnimationsEnabled) &&
+            state.layoutFormat != BookLayoutFormat.GridDense
         val columnSpacing = if (isGrid) gridSpacing else foldListColumnSpacing
         LazyVerticalGrid(
             columns = GridCells.Fixed(columnCount),

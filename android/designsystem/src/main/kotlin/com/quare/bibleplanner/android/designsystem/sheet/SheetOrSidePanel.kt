@@ -24,7 +24,8 @@ private val sidePanelTopPadding = 16.dp
  * beside the screen it came from. One place decides which, so both forms close through the same guard: a swipe or
  * a tap outside for the sheet, the system back for the panel, which the screen then tracks as its own dismissal.
  * A route that asks for it ([LocalSheetForm]) is a dialog or a card at the side instead of a sheet. The content is told
- * when there is no sheet to swipe away, where it needs a close button of its own.
+ * when there is no sheet to swipe away, where it needs a close button of its own. One without the handle has a picture
+ * up to its top edge, and its own close button over it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,6 +34,7 @@ fun SheetOrSidePanel(
     onDismiss: () -> Unit,
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
     isTapOutsideIgnored: Boolean = false,
+    hasDragHandle: Boolean = true,
     content: @Composable (hasCloseButton: Boolean) -> Unit,
 ) {
     val onClose = { sheetCloseGuard.close(onDismiss) }
@@ -59,6 +61,7 @@ fun SheetOrSidePanel(
             onDismissRequest = onClose,
             sheetMaxWidth = sheetMaxWidth,
             isTapOutsideIgnored = isTapOutsideIgnored,
+            hasDragHandle = hasDragHandle,
         ) {
             content(false)
         }
@@ -72,6 +75,7 @@ private fun BottomSheet(
     onDismissRequest: () -> Unit,
     sheetMaxWidth: Dp,
     isTapOutsideIgnored: Boolean,
+    hasDragHandle: Boolean,
     content: @Composable () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -85,6 +89,11 @@ private fun BottomSheet(
         sheetState = sheetState,
         sheetMaxWidth = sheetMaxWidth,
         sheetGesturesEnabled = !sheetCloseGuard.isClosing,
+        dragHandle = if (hasDragHandle) {
+            { BottomSheetDefaults.DragHandle() }
+        } else {
+            null
+        },
         contentWindowInsets = { getFoldHalfSheetInsets() },
         properties = ModalBottomSheetProperties(shouldDismissOnClickOutside = !isTapOutsideIgnored),
         content = {

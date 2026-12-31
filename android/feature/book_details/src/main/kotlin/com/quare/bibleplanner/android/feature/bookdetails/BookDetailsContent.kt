@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -23,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -80,8 +82,17 @@ internal fun BookDetailsContent(
     val isAtTop by remember(listState) {
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
     }
-    val cover = rememberBookPageCover(state)?.takeIf { isAtTop }
     val tabletopFold = rememberTabletopFold(minWindowWidth = twoColumnsMinWidth).takeIf { !isInSidePanel }
+    val downloadedCover = rememberBookPageCover(state)
+    // Why: the folded layout draws none of this list, so a place kept in it from before the fold holds nothing back.
+    val cover = downloadedCover?.takeIf { isAtTop || tabletopFold != null }
+    // Why: the cover a finale waits for only takes the page's top once the page is there.
+    val isFinaleWaitingForTop = downloadedCover != null &&
+        cover == null &&
+        (state as? BookDetailsUiState.Success)?.isFinalePlaying == true
+    LaunchedEffect(isFinaleWaitingForTop) {
+        if (isFinaleWaitingForTop) listState.animateScrollToItem(0)
+    }
     // Why: a cover on top of the page has the bar inside it, except on the upright half of a folded phone.
     val hasCoverHeader = cover != null && tabletopFold == null
     Scaffold(
@@ -269,9 +280,11 @@ private fun BookDetailsLoadedContent(
         .padding(windowPadding)
         .fillMaxSize()
     if (tabletopFold != null) {
+        val topScrollState = rememberScrollState()
         BookDetailsTabletopLayout(
             modifier = modifier,
             fold = tabletopFold,
+            topScrollState = topScrollState,
             startColumn = {
                 if (cover == null) {
                     progressCard()
@@ -279,6 +292,7 @@ private fun BookDetailsLoadedContent(
                     BookDetailsTabletopCoverSection(
                         state = state,
                         cover = cover,
+                        scrollState = topScrollState,
                         transitionScopes = transitionScopes,
                         onEvent = onEvent,
                     )

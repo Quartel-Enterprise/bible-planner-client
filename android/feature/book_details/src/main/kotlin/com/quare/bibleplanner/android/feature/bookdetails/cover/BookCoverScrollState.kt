@@ -38,6 +38,9 @@ internal class BookCoverScrollState(
     var isFolded: Boolean by mutableStateOf(foldProgress.value > 0f)
         private set
 
+    val isOpen: Boolean
+        get() = !isFolded && fold == 0f
+
     /*
      * Why: the name goes to the bar once the big one is gone from under it, and only where the folded cover has left it
      * room.
