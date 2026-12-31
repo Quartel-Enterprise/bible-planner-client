@@ -331,6 +331,7 @@ private struct BookDetailsList: View {
                         episodes
                     }
                     .scrollsCovers()
+                    .reportsScroll(to: coverScroll)
                     List {
                         chaptersSection
                     }
@@ -339,7 +340,7 @@ private struct BookDetailsList: View {
             } else {
                 List {
                     if picture != nil {
-                        coverSection
+                        coverRow
                     } else {
                         progressSection
                     }
@@ -369,6 +370,9 @@ private struct BookDetailsList: View {
                 .ignoresSafeArea(edges: .top)
             }
         }
+        .onChange(of: isWide) { _, isWide in
+            if !isWide { cardPlace = nil }
+        }
         // Turned back upright, the page is a new list, at its top.
         .onChange(of: isShort) { coverScroll.update(scrolled: 0) }
         .onChange(of: geometry, initial: true) { _, geometry in
@@ -397,7 +401,8 @@ private struct BookDetailsList: View {
     // MARK: Cover
 
     private var geometry: BookCoverGeometry? {
-        guard picture != nil, !isShort, page.width > 0 else { return nil }
+        // A wide page waits for the place of its card: without one it would start with a cover from edge to edge.
+        guard picture != nil, !isShort, page.width > 0, !isWide || cardPlace != nil else { return nil }
         let card = cardPlace.map { ($0.lowerBound - page.left) ... ($0.upperBound - page.left) }
         return BookCoverGeometry(
             bar: placedBar,
@@ -417,57 +422,66 @@ private struct BookDetailsList: View {
     }
 
     /// The room the cover stands over, which scrolls with the page, and what the page says of it.
+    /// Not in a section of its own: the Mac's list gives each one a header that stays under the bar, empty or not.
     @ViewBuilder
-    private var coverSection: some View {
-        Section {
-            if isWide {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 28) {
-                        Color.clear
-                            .aspectRatio(BookCoverGeometry.cardRatio, contentMode: .fit)
-                            .frame(maxWidth: BookCoverGeometry.cardMaxWidth)
-                            .measuresRowOffset($rowOffset, page: page, scroll: coverScroll)
-                            .onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in
-                                let frame = proxy.frame(in: .global)
-                                return frame.minX ... frame.maxX
-                            } action: { place in
-                                cardPlace = place
-                            }
-                        VStack(alignment: .leading, spacing: 4) {
-                            coverTitle
-                            BookCoverProgress(state: state, strings: strings)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+    private var coverRow: some View {
+        if isWide {
+            HStack(spacing: 28) {
+                Color.clear
+                    .aspectRatio(BookCoverGeometry.cardRatio, contentMode: .fit)
+                    .frame(maxWidth: BookCoverGeometry.cardMaxWidth)
+                    .measuresRowOffset($rowOffset, page: page, scroll: coverScroll)
+                    .onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in
+                        let frame = proxy.frame(in: .global)
+                        return frame.minX ... frame.maxX
+                    } action: { place in
+                        cardPlace = place
                     }
-                    coverPassages
+                VStack(alignment: .leading, spacing: 4) {
+                    coverTitle
+                    coverProgress
                 }
-                .coverRow()
-            } else {
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear
-                        .frame(height: max((geometry?.range ?? 0) - rowOffset, 0))
-                        .measuresRowOffset($rowOffset, page: page, scroll: coverScroll)
-                    VStack(alignment: .leading, spacing: 4) {
-                        coverPassages
-                        coverTitle
-                    }
-                    .padding(.top, 14)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                        coverScroll.headingHeight = height
-                    }
-                    BookCoverProgress(state: state, strings: strings)
-                        .padding(.top, 2)
-                }
-                .coverRow()
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .coverRow()
+            // A row of its own: it comes a moment after the card, and on the Mac the card's row wouldn't grow for it.
+            if !state.coverPassages.isEmpty, !strings.bookName.isEmpty {
+                coverPassages
+                    .padding(.top, 8)
+                    .coverRow()
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                Color.clear
+                    .frame(height: max((geometry?.range ?? 0) - rowOffset, 0))
+                    .measuresRowOffset($rowOffset, page: page, scroll: coverScroll)
+                VStack(alignment: .leading, spacing: 4) {
+                    coverPassages
+                    coverTitle
+                }
+                .padding(.top, 14)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    coverScroll.headingHeight = height
+                }
+                coverProgress
+                    .padding(.top, 2)
+            }
+            .coverRow()
         }
-        .listSectionSeparator(.hidden)
     }
 
     private var coverTitle: some View {
         Text(strings.bookName)
             .font(.largeTitle.bold())
             .accessibilityAddTraits(.isHeader)
+    }
+
+    private var coverProgress: some View {
+        BookReadingProgress(
+            state: state,
+            count: Text(strings.coverReadCount(read: state.readChaptersCount, total: state.totalChaptersCount))
+                .foregroundStyle(.secondary)
+        )
     }
 
     private var coverPassages: some View {
@@ -493,28 +507,13 @@ private struct BookDetailsList: View {
     // MARK: Progress
 
     private var progressSection: some View {
-        let read = state.readChaptersCount
-        let total = state.totalChaptersCount
-        let percentage = Int(state.readPercentage)
-        return Section(strings.text("reading_progress")) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(strings.readCount(read: read, total: total))
-                        .font(.title3.weight(.semibold))
-                        .contentTransition(.numericText())
-                    Spacer(minLength: 8)
-                    Text(percentage.formatted(.percent))
-                        .font(.title2.bold())
-                        .foregroundStyle(Color.accentColor)
-                        .contentTransition(.numericText())
-                }
-                .monospacedDigit()
-                ProgressView(value: Double(state.progress))
-                    .tint(.accentColor)
-            }
+        Section(strings.text("reading_progress")) {
+            BookReadingProgress(
+                state: state,
+                count: Text(strings.readCount(read: state.readChaptersCount, total: state.totalChaptersCount))
+                    .font(.title3.weight(.semibold))
+            )
             .padding(.vertical, 4)
-            .accessibilityElement(children: .combine)
-            .animation(.default, value: read)
         }
     }
 

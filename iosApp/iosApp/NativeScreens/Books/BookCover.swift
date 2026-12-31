@@ -75,7 +75,9 @@ struct BookPicture: View {
                 .frame(width: place.isRow ? rowCoverWidth : nil)
                 .clipShape(RoundedRectangle(cornerRadius: place.cornerRadius, style: .continuous))
                 .overlay(alignment: .bottomTrailing) {
-                    if cover.isCheckVisible { check }
+                    if cover.isCheckVisible {
+                        CoverCheck(font: place.checkFont, padding: 3)
+                    }
                 }
                 .animation(.spring(duration: 0.4), value: cover.isCheckVisible)
         } else {
@@ -100,15 +102,5 @@ struct BookPicture: View {
             playback: cover.isFinaleVisible ? .finished : .loop,
             isAnimated: areAnimationsEnabled && place.isWorthMoving
         )
-    }
-
-    private var check: some View {
-        Image(systemName: "checkmark.circle.fill")
-            .symbolRenderingMode(.palette)
-            .foregroundStyle(.white, Color.accentColor)
-            .font(place.checkFont)
-            .padding(3)
-            .accessibilityHidden(true)
-            .transition(.scale.combined(with: .opacity))
     }
 }

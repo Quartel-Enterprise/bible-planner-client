@@ -1558,7 +1558,8 @@ place is measured; beside the Books list on the Mac the pane's buttons float on 
 leaves the toolbar as it is and only adds the thumbnail to it. On an iPhone on its side it is a row over the progress card, and
 doesn't fold. Under the status bar the drawing fades into the page's color, because the system draws the bar's text for the
 appearance, not for the drawing. Don't pad a list by its own content height: on the Mac the padding counts as content, and the
-page never stops laying itself out.
+page never stops laying itself out. The room for the cover is a row outside the sections, since the Mac gives a section without a header an
+empty one that stays under the bar, and a wide page's passages are the next row: a row there keeps its first height.
 
 Handwriting (`NativeScreens/NoteDrawing`): `NoteDrawingView` draws the shared strokes read-only on every Apple platform,
 with no PencilKit, and `NoteDrawingPreview` adds what to show while a drawing is on its way or comes from a newer app.

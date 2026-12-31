@@ -25,6 +25,14 @@ extension View {
         modifier(FoldsCover(scroll: scroll, isEnabled: isEnabled, drawsBar: drawsBar))
     }
 
+    func reportsScroll(to scroll: BookCoverScroll) -> some View {
+        onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top
+        } action: { _, scrolled in
+            scroll.update(scrolled: scrolled)
+        }
+    }
+
     /// Reads how far under the page's top the list puts its first row, which this view starts.
     func measuresRowOffset(_ offset: Binding<CGFloat>, page: BookCoverPage, scroll: BookCoverScroll) -> some View {
         onGeometryChange(for: CGFloat.self) { proxy in
@@ -54,11 +62,7 @@ private struct FoldsCover: ViewModifier {
             // The cover starts at the very top, so the list's own margin over its first section goes.
             .contentMargins(.top, isEnabled ? 0 : nil, for: .scrollContent)
             .hidesTopScrollEdgeEffect(isEnabled && drawsBar)
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                geometry.contentOffset.y + geometry.contentInsets.top
-            } action: { _, scrolled in
-                scroll.update(scrolled: scrolled)
-            }
+            .reportsScroll(to: scroll)
     }
 }
 

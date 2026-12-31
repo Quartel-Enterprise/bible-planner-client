@@ -2,7 +2,7 @@ import Shared
 import SwiftUI
 
 /// The wide cover over the top of a book's page: open where the page leaves it room, and a thumbnail in the bar, with
-/// the book's name, once the page scrolled past it. Drawn over the page from the top of the screen, it takes no touch.
+/// the book's name, once the page scrolled past it. Drawn over the page from the top of the screen, it takes no touch but the bar's.
 struct BookCoverHeader: View {
     let picture: BookCoverPicture
     let bookName: String
@@ -24,6 +24,17 @@ struct BookCoverHeader: View {
             )
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: scroll.isFolded)
             .allowsHitTesting(false)
+            .overlay(alignment: .top) {
+                if scroll.isFolded, geometry.bar != .window {
+                    // The page goes on under the bar, where nothing hidden may be pressed.
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .frame(height: geometry.top - geometry.barTop)
+                        .onTapGesture {}
+                        .accessibilityHidden(true)
+                        .offset(y: geometry.barTop)
+                }
+            }
         }
     }
 }
@@ -82,7 +93,8 @@ private struct FoldingCover: View, Animatable {
         open + (folded - open) * fold
     }
 
-    /// The cover keeps its own size, and is cut and scaled from outside: another size would have its still drawn again.
+    /// The cover keeps its own width, and is scaled from outside: another one would have its still drawn again. The height
+    /// is the one of the box, so the color always reaches the same share of what shows, cut or folded.
     private func art(in box: CGRect) -> some View {
         let size = geometry.cover.size
         let scale = max(box.width / size.width, box.height / size.height)
@@ -184,13 +196,7 @@ struct BookCoverPicture {
     func check(size: CGFloat, padding: CGFloat) -> some View {
         ZStack {
             if state.isCheckVisible {
-                Image(systemName: "checkmark.circle.fill")
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, Color.accentColor)
-                    .font(.system(size: size))
-                    .padding(padding)
-                    .accessibilityHidden(true)
-                    .transition(.scale.combined(with: .opacity))
+                CoverCheck(font: .system(size: size), padding: padding)
             }
         }
         .animation(.spring(duration: 0.4), value: state.isCheckVisible)

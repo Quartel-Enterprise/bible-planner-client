@@ -53,16 +53,15 @@ struct BookCoverPassages: View {
     }
 }
 
-/// The book's name and what was read of it, in place of the progress card where the page has its cover.
-struct BookCoverProgress: View {
+/// What was read of the book: in the progress card, and under the cover where the page has one.
+struct BookReadingProgress: View {
     let state: BookDetailsUiStateSuccess
-    let strings: BookDetailsText
+    let count: Text
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(strings.coverReadCount(read: state.readChaptersCount, total: state.totalChaptersCount))
-                    .foregroundStyle(.secondary)
+                count
                     .contentTransition(.numericText())
                 Spacer(minLength: 8)
                 Text(Int(state.readPercentage).formatted(.percent))
