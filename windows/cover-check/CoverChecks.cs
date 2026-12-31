@@ -94,6 +94,16 @@ internal sealed partial class CoverChecks(string folder)
         await ExpectAsync("It stays as finished", IsAfterFinale);
         await ExpectStillAsync("And goes on moving", isStill: false);
 
+        cover.ReadShare = 0.5;
+        await ExpectAsync("Unmarking a chapter hides what the finale brought", picture =>
+            GroundAt(picture, Drawing.TopRow).IsLike(Drawing.Ground.Grey) && IsBeforeFinale(picture));
+        cover.ReadShare = 1;
+        finale = cover.PlayFinaleAsync();
+        await ExpectAsync("Another finale plays", picture => picture[Drawing.FinalePlace.X, Drawing.FinalePlace.Y].IsLike(Drawing.Finale));
+        _page.Covers.CanMove = false;
+        await ExpectAsync("Turning the animations off ends it in its last picture", picture => finale.IsCompleted && IsAfterFinale(picture));
+        await ExpectStillAsync("And nothing moves", isStill: true);
+
         cover.Book = FakeBridge.BookWithoutCover;
         await ExpectAsync("Without a cover, it shows what the page has for it", picture => picture[200, 300].IsLike(NoCover));
         _page.Children.Clear();

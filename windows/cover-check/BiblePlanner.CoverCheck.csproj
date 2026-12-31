@@ -17,13 +17,10 @@
     <SelfContained>true</SelfContained>
   </PropertyGroup>
 
+  <Import Project="../WindowsAppSdk.props" />
   <Import Project="../app/Covers/Lottie.props" />
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.2" />
-    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
-    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <ProjectReference Include="../client/BiblePlanner.Client.csproj" />
     <Compile Include="../app/Covers/*.cs;../app/Visible.cs" LinkBase="App" />
   </ItemGroup>

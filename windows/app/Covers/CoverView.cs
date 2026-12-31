@@ -36,7 +36,7 @@ public sealed partial class CoverView : Panel
         nameof(ReadShare),
         typeof(double),
         typeof(CoverView),
-        new PropertyMetadata(0.0, (sender, _) => ((CoverView)sender).Update()));
+        new PropertyMetadata(0.0, (sender, _) => ((CoverView)sender).TakeShare()));
 
     public static readonly DependencyProperty IsFinaleVisibleProperty = DependencyProperty.Register(
         nameof(IsFinaleVisible),
@@ -149,10 +149,10 @@ public sealed partial class CoverView : Panel
             if (before.Segment == loop)
             {
                 var from = loop.At(_clock.Elapsed);
-                await _colored.PlayOnceAsync(from, loop.To, CoverPicture.RateToFinale(loop.Length * (loop.To - from) / (loop.To - loop.From)));
+                await PlayOnceAsync(from, loop.To, CoverPicture.RateToFinale(loop.Length * (loop.To - from) / (loop.To - loop.From)));
                 if (version != _version) return;
             }
-            await _colored.PlayOnceAsync(CoverSegment.Finale.From, CoverSegment.Finale.To, rate: 1);
+            await PlayOnceAsync(CoverSegment.Finale.From, CoverSegment.Finale.To, rate: 1);
             if (version != _version) return;
             _hasPlayedFinale = true;
             var finished = CoverPicture.Of(Kind, readShare: 1, isFinaleVisible: true, canMove: true);
@@ -195,6 +195,30 @@ public sealed partial class CoverView : Panel
             PlaceEdge(_drawn?.ColoredShare ?? 0);
         }
         return finalSize;
+    }
+
+    // Out of view it waits, and the finale isn't lost.
+    private Task PlayOnceAsync(double from, double to, double rate)
+    {
+        var play = _colored.PlayOnceAsync(from, to, rate);
+        PauseUnlessInView();
+        return play;
+    }
+
+    private void StopFinale(bool hasPlayed)
+    {
+        _hasPlayedFinale = hasPlayed;
+        if (!_isPlayingFinale) return;
+        _isPlayingFinale = false;
+        _wanted = null;
+        _version++;
+    }
+
+    private void TakeShare()
+    {
+        // A chapter was unmarked, so the finale is to be earned again.
+        if (ReadShare < 1) StopFinale(hasPlayed: false);
+        Update();
     }
 
     private void Join()
@@ -249,6 +273,8 @@ public sealed partial class CoverView : Panel
             Release();
             return;
         }
+        // The animations were turned off meanwhile: straight to the picture it ends in.
+        if (_isPlayingFinale && _stage is { Moves: false }) StopFinale(hasPlayed: true);
         _feed ??= new CoverFeed(bridge, Take);
         _ = _feed.ShowAsync(Book, Kind);
         _ = DrawAsync();
