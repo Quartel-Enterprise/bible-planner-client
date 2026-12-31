@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 /// A series' tile, title and progress with a chevron, opening the series on a tap: one row for the Episodes list and
@@ -8,6 +9,8 @@ struct EpisodeSeriesLinkRow<Footer: View>: View {
     let tileWidth: CGFloat
     /// The series' cover, its first episode's thumbnail; nil keeps the generic tile.
     let imageUrl: String?
+    /// The book whose series' cover moves over the picture, nil where it stays still.
+    let movingCover: BookId?
     /// What the footer shows that VoiceOver should hear too, such as "Series complete".
     var accessibilityStatus: String? = nil
     let action: () -> Void
@@ -16,7 +19,7 @@ struct EpisodeSeriesLinkRow<Footer: View>: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                EpisodeSeriesTile(imageUrl: imageUrl)
+                EpisodeSeriesTile(imageUrl: imageUrl, movingCover: movingCover)
                     .frame(width: tileWidth)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)

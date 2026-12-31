@@ -118,6 +118,7 @@ private struct BookEpisodesCard: View {
                 progress: progress,
                 tileWidth: tileWidth,
                 imageUrl: state.coverUrl,
+                movingCover: state.areCoverAnimationsEnabled ? state.bookId : nil,
                 accessibilityStatus: completed,
                 action: { onEvent(BookEpisodesSectionUiEventOnCardClick.shared) },
                 footer: {

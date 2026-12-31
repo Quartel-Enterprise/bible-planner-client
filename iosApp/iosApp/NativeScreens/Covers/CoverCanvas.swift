@@ -10,7 +10,7 @@ import AppKit
 /// Draws a cover: the grey copy and, over it, the colored one cut from the bottom at the share of the book read.
 ///
 /// It fills its bounds anchored to the bottom, where the files keep the scene. A still stands for the cover until it is
-/// on screen and moves; only then the players are built, and they go as soon as it leaves the screen.
+/// on screen and moves, except for a series' (see `CoverView`); only then the players are built, and they go as soon as it leaves the screen.
 final class CoverCanvas: PlatformView {
     struct Content: Equatable {
         let cover: CoverKey
@@ -245,7 +245,8 @@ final class CoverCanvas: PlatformView {
     // MARK: Still
 
     private func refreshStill() {
-        guard let content, let size = pictureSize else { return }
+        // A series' cover is over a picture of the same drawing, so a scroll that only passes by it reads no file.
+        guard let content, content.cover.kind != .series, let size = pictureSize else { return }
         let isBeforeFinale = content.playback == .finale && content.isMoving && !hasFinaleEnded
         let request = CoverStills.Request(
             cover: content.cover,

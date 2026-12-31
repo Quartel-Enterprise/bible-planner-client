@@ -1,4 +1,7 @@
+import Shared
 import SwiftUI
+
+private let tileShape = RoundedRectangle(cornerRadius: 10, style: .continuous)
 
 /// An episode's or series' 16:9 rounded tile: its thumbnail when it has one, pulsing as a skeleton while it loads; a
 /// wash of the accent with `content` centered on it only when there is no picture or it couldn't load (the row beside
@@ -56,7 +59,7 @@ private struct EpisodeArt<Content: View, Overlays: View>: View {
                     content
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .clipShape(tileShape)
             .accessibilityHidden(true)
             // A reused tile swaps its picture at once, so it never shows the previous episode's for a frame.
             .onChange(of: imageUrl) { _, newUrl in
@@ -147,9 +150,14 @@ private struct ProgressBar: View {
     }
 }
 
-/// A series' tile, decorative: the row beside it names the series.
+/// A series' tile, decorative: the row beside it names the series. Its picture stays under its cover, which draws nothing
+/// until it moves and is then the same drawing in the same place.
 struct EpisodeSeriesTile: View {
     let imageUrl: String?
+    /// The book whose series' cover moves over the picture, nil where it stays still.
+    let movingCover: BookId?
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         EpisodeArt(imageUrl: imageUrl) {
@@ -158,6 +166,13 @@ struct EpisodeSeriesTile: View {
                 .foregroundStyle(Color.accentColor)
         } overlays: {
             EmptyView()
+        }
+        .overlay {
+            // Not there at all while it can't move, since the view alone downloads the animations.
+            if let movingCover, imageUrl != nil, !reduceMotion {
+                CoverView(cover: CoverKey(book: movingCover, kind: .series), isAnimated: true)
+                    .clipShape(tileShape)
+            }
         }
     }
 }
