@@ -239,8 +239,9 @@ final class NativeRootController: PlatformViewController {
         let wasLayingOut = isLayingOut
         isLayingOut = true
         defer { isLayingOut = wasLayingOut }
-        width -= pagesSidebarInset
-        RootSidebar.shared.report(width: pagesSidebarInset)
+        let sidebarInset = pagesSidebarInset
+        width -= sidebarInset
+        RootSidebar.shared.report(width: sidebarInset)
         layoutPages()
         #endif
         let isSplitByVerticalHinge = view.verticalFoldFrame != nil
