@@ -67,7 +67,7 @@ kotlinx-serialization = "1.13.0"
 
 # Only the native Android screens (android/ modules)
 compose-shimmer = "1.5.0"
-lottie = "6.7.1"
+airbnb-lottie = "6.7.1"
 
 # Native Android UI (android/ modules and :androidApp): every androidx Compose artifact they use directly comes from
 # this BOM. Its constraints reach the whole app and Gradle takes the higher version, so a BOM ahead of the androidx
@@ -188,7 +188,7 @@ androidx-compose-runtime = { module = "androidx.compose.runtime:runtime" }
 androidx-compose-ui-core = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 androidx-compose-ui-toolingPreview = { module = "androidx.compose.ui:ui-tooling-preview" }
-airbnb-lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottie" }
+airbnb-lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "airbnb-lottie" }
 compose-shimmer = { module = "com.valentinilk.shimmer:compose-shimmer", version.ref = "compose-shimmer" }
 
 # Koin

@@ -247,6 +247,35 @@ internal class CoverImageTest {
     }
 
     @Test
+    fun `GIVEN a finale already seen WHEN the whole book is unmarked THEN the grey cover goes back to before it`() {
+        // Given
+        val colored = createSampleCompositions().colored
+        compose.mainClock.autoAdvance = false
+        showCover(
+            share = 1f,
+            isMoving = true,
+            segment = CoverSegment.FINISHED,
+            compositions = CoverCompositions(
+                colored = colored,
+                // The grey copy's own frames are told apart only when they have colors.
+                grey = colored,
+            ),
+        )
+        compose.mainClock.advanceTimeBy(500)
+
+        // When
+        readShare = 0f
+        segment = CoverSegment.LOOP
+        compose.mainClock.advanceTimeBy(3_000)
+
+        // Then
+        assertColors(
+            top = red,
+            bottom = red,
+        )
+    }
+
+    @Test
     fun `GIVEN the animations off WHEN the finale comes THEN its still shows and it counts as ended`() {
         // Given
         showCover(share = 1f)

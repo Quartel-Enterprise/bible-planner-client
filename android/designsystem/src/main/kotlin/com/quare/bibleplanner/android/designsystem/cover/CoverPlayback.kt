@@ -72,6 +72,26 @@ internal suspend fun LottieAnimatable.showStill(
     )
 }
 
+/*
+ * Why: a book unmarked as a whole stops where it is, as a jump back to the still would show, unless that is past the
+ * finale: a book not finished must not have it even in grey.
+ */
+internal suspend fun LottieAnimatable.restIn(
+    composition: LottieComposition,
+    segment: CoverSegment,
+) {
+    val progress = getProgressWithinOrNull(
+        composition = composition,
+        segment = segment,
+    )
+    if (progress == null) {
+        showStill(
+            composition = composition,
+            segment = segment,
+        )
+    }
+}
+
 // Why: frame 0 before the finale and the first of the finished ones after it, which are the published stills too.
 internal fun LottieComposition.stillProgressOf(segment: CoverSegment): Float =
     startProgressOf(if (segment == CoverSegment.LOOP) CoverSegment.LOOP else CoverSegment.FINISHED)

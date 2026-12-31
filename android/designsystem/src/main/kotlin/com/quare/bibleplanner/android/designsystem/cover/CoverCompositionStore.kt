@@ -46,8 +46,8 @@ class CoverCompositionStore(
         key: Pair<BookId, CoverKind>,
         animation: CoverAnimation,
     ): CoverCompositions? {
-        val contentHash = animation.hashCode()
-        parsedCovers[key]?.takeIf { it.contentHash == contentHash }?.let { return it.compositions }
+        val fingerprint = animation.toFingerprint()
+        parsedCovers[key]?.takeIf { it.fingerprint == fingerprint }?.let { return it.compositions }
         val colored = parseOrNull(animation.coloredJson) ?: return null
         val compositions = CoverCompositions(
             colored = colored,
@@ -56,12 +56,20 @@ class CoverCompositionStore(
         parsedCovers.put(
             key,
             ParsedCover(
-                contentHash = contentHash,
+                fingerprint = fingerprint,
                 compositions = compositions,
             ),
         )
         return compositions
     }
+
+    // Why: it tells a new version of the file without holding the texts, some 300 KB for each cover.
+    private fun CoverAnimation.toFingerprint(): List<Int?> = listOf(
+        coloredJson.length,
+        coloredJson.hashCode(),
+        greyJson?.length,
+        greyJson?.hashCode(),
+    )
 
     // Why: a null cache key keeps Lottie's own cache out, which would hold the same files a second time.
     private fun parseOrNull(json: String): LottieComposition? = LottieCompositionFactory
@@ -69,7 +77,7 @@ class CoverCompositionStore(
         .value
 
     private class ParsedCover(
-        val contentHash: Int,
+        val fingerprint: List<Int?>,
         val compositions: CoverCompositions,
     )
 

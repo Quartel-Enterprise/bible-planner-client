@@ -83,8 +83,10 @@ fun CoverImage(
                 if (segment == CoverSegment.FINALE) currentOnFinaleEnd()
             }
 
-            // Why: a book unmarked as a whole stops where it is, as a jump back to the still would show.
-            isUnread -> Unit
+            isUnread -> animatable.restIn(
+                composition = composition,
+                segment = segment,
+            )
 
             segment == CoverSegment.FINALE -> {
                 animatable.playFinale(composition) { snapshotFlow { coloredShare.value }.first { it >= 1f } }
