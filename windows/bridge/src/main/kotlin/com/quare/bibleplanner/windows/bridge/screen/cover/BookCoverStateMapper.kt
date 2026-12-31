@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.windows.bridge.screen.books
+package com.quare.bibleplanner.windows.bridge.screen.cover
 
 import com.quare.bibleplanner.core.covers.presentation.model.BookCoverPresentationModel
 

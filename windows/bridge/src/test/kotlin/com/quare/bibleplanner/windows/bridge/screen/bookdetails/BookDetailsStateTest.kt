@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.bookdetails
 
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
-import com.quare.bibleplanner.windows.bridge.screen.books.BookCoverState
+import com.quare.bibleplanner.windows.bridge.screen.cover.BookCoverState
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals

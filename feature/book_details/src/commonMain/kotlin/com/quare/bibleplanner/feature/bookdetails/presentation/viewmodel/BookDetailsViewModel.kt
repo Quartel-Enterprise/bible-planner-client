@@ -229,7 +229,7 @@ class BookDetailsViewModel internal constructor(
             ),
         )
         // Why: as a chapter opened from this page, so the reader goes on through the book and not through the plan.
-        navigator.navigate(coverPassage.passage.toReadNavRoute().copy(isFromBookDetails = true))
+        navigator.navigate(coverPassage.passage.toReadNavRoute(isFromBookDetails = true))
     }
 
     private fun setConfirmingUnmarkAll(isConfirming: Boolean) {

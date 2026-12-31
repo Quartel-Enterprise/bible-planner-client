@@ -5,6 +5,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookFilterType
 import com.quare.bibleplanner.feature.books.presentation.model.BookLayoutFormat
 import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilter
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
+import com.quare.bibleplanner.windows.bridge.screen.cover.BookCoverState
 import com.quare.bibleplanner.windows.bridge.screen.search.SearchCorrectionState
 import com.quare.bibleplanner.windows.bridge.screen.search.SearchSuggestionState
 import kotlinx.serialization.json.Json

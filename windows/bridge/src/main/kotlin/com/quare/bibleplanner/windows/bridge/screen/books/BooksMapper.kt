@@ -9,6 +9,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookPresentationM
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
+import com.quare.bibleplanner.windows.bridge.screen.cover.toState
 import com.quare.bibleplanner.windows.bridge.screen.search.toState
 
 internal class BooksMapper {

@@ -166,6 +166,22 @@ internal class ObserveCoverPassagesUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a book not stored yet WHEN observing its passages THEN gives none`() = runTest {
+        // Given
+        prepareScenario(
+            bookId = BookId.AMO,
+            verses = ruth,
+            isFinaleSeen = false,
+        )
+
+        // When
+        val passages = observePassages(BookId.RUT).first()
+
+        // Then
+        assertEquals(emptyList(), passages)
+    }
+
+    @Test
     fun `GIVEN the covers turned off WHEN observing the passages THEN gives none`() = runTest {
         // Given
         prepareScenario(
@@ -226,8 +242,10 @@ internal class ObserveCoverPassagesUseCaseTest {
                 ),
             ),
             finaleRepository = finaleRepository,
-            stateMapper = BookCoverStateMapper(),
-            getCoverPassages = GetCoverPassagesUseCase(CoverVersesJoiner()),
+            getCoverPassages = GetCoverPassagesUseCase(
+                getBookCoverState = GetBookCoverStateUseCase(BookCoverStateMapper()),
+                versesJoiner = CoverVersesJoiner(),
+            ),
         )
     }
 

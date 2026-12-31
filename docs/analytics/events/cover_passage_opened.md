@@ -21,6 +21,7 @@ User taps a reference in the line under the wide cover on the book-details scree
 
 ## Notes
 
+- No screen sends it yet: each UI starts to when it draws the wide cover ([#1303](https://github.com/Quartel-Enterprise/bible-planner-client/issues/1303)).
 - The line is only there while the covers are on (`book_covers_enabled` in Remote Config).
 - The passage behind the finale joins the line once the finale was seen. One that touches the first passage joins it into a single reference, so the same book can report two different ones.
 - Related: [chapter_clicked](chapter_clicked.md), [screen_view](screen_view.md) (`read` with `book_id` and `chapter_number`).

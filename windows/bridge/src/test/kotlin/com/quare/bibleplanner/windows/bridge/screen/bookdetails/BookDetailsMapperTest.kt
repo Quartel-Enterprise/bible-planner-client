@@ -9,7 +9,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiEvent
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.BookDetailsUiState
 import com.quare.bibleplanner.feature.bookdetails.presentation.model.CoverPassageModel
-import com.quare.bibleplanner.windows.bridge.screen.books.BookCoverState
+import com.quare.bibleplanner.windows.bridge.screen.cover.BookCoverState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

@@ -10,18 +10,20 @@ fun createPassageReadNavRoute(
     startVerse: Int?,
     endVerse: Int?,
     isChapterRead: Boolean,
+    isFromBookDetails: Boolean = false,
 ): ReadNavRoute = ReadNavRoute(
     bookId = bookId.name,
     chapterNumber = chapterNumber,
     isChapterRead = isChapterRead,
-    isFromBookDetails = false,
+    isFromBookDetails = isFromBookDetails,
     targetVerseNumbers = if (startVerse == null) emptyList() else (startVerse..(endVerse ?: startVerse)).toList(),
 )
 
-fun ScripturePassage.toReadNavRoute(): ReadNavRoute = createPassageReadNavRoute(
+fun ScripturePassage.toReadNavRoute(isFromBookDetails: Boolean = false): ReadNavRoute = createPassageReadNavRoute(
     bookId = bookId,
     chapterNumber = chapterNumber,
     startVerse = startVerse,
     endVerse = endVerse,
     isChapterRead = isChapterRead,
+    isFromBookDetails = isFromBookDetails,
 )

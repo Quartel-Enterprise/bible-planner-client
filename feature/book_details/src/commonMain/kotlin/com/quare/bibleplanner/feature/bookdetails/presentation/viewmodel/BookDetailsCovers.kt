@@ -66,7 +66,7 @@ internal class BookDetailsCovers(
                     getCoverPassages(
                         book = book,
                         verses = verses,
-                        finale = state.finale,
+                        seenCompletedAt = sources.seenCompletedAt,
                     )
                 }.orEmpty()
                 .map { passage ->

@@ -19,6 +19,7 @@ import com.quare.bibleplanner.feature.books.presentation.model.BookTestamentFilt
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiAction
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiEvent
 import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
+import com.quare.bibleplanner.windows.bridge.screen.cover.BookCoverState
 import com.quare.bibleplanner.windows.bridge.screen.search.SearchCorrectionState
 import com.quare.bibleplanner.windows.bridge.screen.search.SearchSuggestionState
 import kotlin.test.Test

@@ -2,6 +2,8 @@ package com.quare.bibleplanner.feature.bookdetails.fixture
 
 import com.quare.bibleplanner.core.covers.di.coversModule
 import com.quare.bibleplanner.core.covers.domain.model.BookCoverVerses
+import com.quare.bibleplanner.core.covers.domain.usecase.GetBookCoverState
+import com.quare.bibleplanner.core.covers.domain.usecase.GetCoverPassages
 import com.quare.bibleplanner.core.covers.testing.FakeBookFinaleRepository
 import com.quare.bibleplanner.core.covers.testing.FakeCoverRepository
 import com.quare.bibleplanner.core.model.book.BookId
@@ -24,7 +26,15 @@ internal class FakeCoverSources(
     val animationsEnabled = MutableStateFlow(areAnimationsEnabled)
     private val finaleRepository = FakeBookFinaleRepository().also { it.seenCompletions.value = seenCompletions }
     private val coverRepository = FakeCoverRepository().also { it.verses.value = verses }
-    private val koin = koinApplication { modules(coversModule) }.koin
+    private val getBookCoverState: GetBookCoverState
+    private val getCoverPassages: GetCoverPassages
+
+    init {
+        val application = koinApplication { modules(coversModule) }
+        getBookCoverState = application.koin.get()
+        getCoverPassages = application.koin.get()
+        application.close()
+    }
 
     fun setFinaleSeen(bookId: BookId) {
         finaleRepository.seenCompletions.value = mapOf(bookId to COMPLETED_AT)
@@ -35,7 +45,7 @@ internal class FakeCoverSources(
         observeCoverAnimationsEnabled = { animationsEnabled.filterNotNull() },
         finaleRepository = finaleRepository,
         coverRepository = coverRepository,
-        getBookCoverState = koin.get(),
-        getCoverPassages = koin.get(),
+        getBookCoverState = getBookCoverState,
+        getCoverPassages = getCoverPassages,
     )
 }

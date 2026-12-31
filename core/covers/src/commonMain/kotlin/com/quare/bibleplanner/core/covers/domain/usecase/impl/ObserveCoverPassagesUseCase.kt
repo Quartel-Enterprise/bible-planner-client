@@ -20,7 +20,6 @@ internal class ObserveCoverPassagesUseCase(
     private val coverRepository: CoverRepository,
     private val booksRepository: BooksRepository,
     private val finaleRepository: BookFinaleRepository,
-    private val stateMapper: BookCoverStateMapper,
     private val getCoverPassages: GetCoverPassages,
 ) : ObserveCoverPassages {
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,11 +36,7 @@ internal class ObserveCoverPassagesUseCase(
         getCoverPassages(
             book = book,
             verses = verses,
-            finale = stateMapper
-                .map(
-                    book = book,
-                    seenCompletedAt = seenCompletions[bookId],
-                ).finale,
+            seenCompletedAt = seenCompletions[bookId],
         )
     }
 }
