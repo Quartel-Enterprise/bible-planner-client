@@ -141,11 +141,6 @@ struct EpisodePlayerView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             #if os(iOS)
             .environment(model)
-            // Full screen, audio only on its side and a page with no episode loaded have no stage slot: their whole page
-            // shrinks instead.
-            .onChange(of: loaded == nil || [.fullScreen, .audioLandscape].contains(layout), initial: true) { _, hasNoSlot in
-                model.hasStageSlot = !hasNoSlot
-            }
             #endif
             .onGeometryChange(for: Bool?.self) { Self.isWideForTwoPanes($0.size) } action: { isTwoPaneWide = $0 }
             .readsReaderFold($fold)

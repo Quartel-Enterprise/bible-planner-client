@@ -281,8 +281,8 @@ struct EpisodePictureInPictureLayer: UIViewRepresentable {
         view.hostedLayer = pictureInPicture.displayLayer
         view.layer.addSublayer(pictureInPicture.displayLayer)
         view.onWindow = { [weak pictureInPicture] in pictureInPicture?.attach() }
-        view.stageFrame = { [weak model] in model?.stageFrame }
-        model.onStageFrameChange = { [weak view] in view?.setNeedsLayout() }
+        view.stageFrame = model.stageFrame
+        model.onStageFrameChange = { [weak view] in view?.stageFrame = $0 }
         return view
     }
 
@@ -291,15 +291,17 @@ struct EpisodePictureInPictureLayer: UIViewRepresentable {
     final class LayerHostView: UIView {
         var hostedLayer: CALayer?
         var onWindow: () -> Void = {}
-        var stageFrame: () -> CGRect? = { nil }
+        var stageFrame: CGRect? {
+            didSet { setNeedsLayout() }
+        }
 
         override func layoutSubviews() {
             super.layoutSubviews()
             // Why: the system only starts a window from a layer on screen, so with no stage there (full screen, or one
-            // scrolled away) the layer takes the whole page.
-            // Its middle has to be clear of the bars: a stage scrolled behind them still lies within the page's bounds.
+            // scrolled away) the layer takes the whole page. A stage's middle has to be clear of the bars, as one
+            // scrolled behind them still lies within the page's bounds.
             let visible = bounds.inset(by: safeAreaInsets)
-            let stage = stageFrame().map { convert($0, from: nil) }.flatMap {
+            let stage = stageFrame.map { convert($0, from: nil) }.flatMap {
                 !$0.isEmpty && visible.contains(CGPoint(x: $0.midX, y: $0.midY)) ? $0 : nil
             }
             CATransaction.begin()

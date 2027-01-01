@@ -38,15 +38,19 @@ struct EpisodeMinimizeDragModifier: ViewModifier {
     @State private var phase = Phase.idle
     /// Counts the drags, so the late clean-up of one that the system cut short never touches the next.
     @State private var generation = 0
-    @State private var stageHeight: CGFloat?
+    /// This stage among the ones the page's layouts draw.
+    @State private var stageId = UUID()
+    /// Kept here too, as it may be measured before the stage appears.
+    @State private var stageFrame: CGRect?
     @GestureState private var isTracking = false
 
     func body(content: Content) -> some View {
         content
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                stageHeight = frame.height
-                model?.reportedStageFrame = frame
+                stageFrame = frame
+                model?.stageMoved(stageId, to: frame)
             }
+            .onAppear { model?.stageAppeared(stageId, frame: stageFrame) }
             .simultaneousGesture(drag, isEnabled: model != nil && isDragEnabled)
             // A drag the system cut short (a call, another touch taking over) ends no gesture, so the pop is put back.
             // On the next turn, after the gesture's own end, which settles a drag that ended as usual.
@@ -59,7 +63,10 @@ struct EpisodeMinimizeDragModifier: ViewModifier {
                 }
             }
             // A stage that leaves mid-drag (full screen, a stopped episode) puts the pop back rather than leave it halfway.
-            .onDisappear(perform: cancelIfActive)
+            .onDisappear {
+                model?.stageDisappeared(stageId)
+                cancelIfActive()
+            }
     }
 
     private var drag: some Gesture {
@@ -70,7 +77,7 @@ struct EpisodeMinimizeDragModifier: ViewModifier {
                 case .idle:
                     generation += 1
                     let isDown = value.translation.height > abs(value.translation.width)
-                    let isAboveBar = value.startLocation.y < (stageHeight ?? .infinity) - Self.barZoneHeight
+                    let isAboveBar = value.startLocation.y < (stageFrame?.height ?? .infinity) - Self.barZoneHeight
                     phase = isDown && isAboveBar && send(.began) ? .active : .rejected
                     if phase == .active { send(.changed(translation: value.translation.height)) }
                 case .active:
