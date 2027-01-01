@@ -44,6 +44,14 @@ struct BooksView: View {
                     placement: .alwaysShown,
                     prompt: Text(strings.text("search_prompt"))
                 )
+                #if os(iOS)
+                .searchFieldMicrophone(
+                    isShown: success != nil && searchText.isEmpty,
+                    strings: SearchText(localization: localization)
+                ) {
+                    model.send(BooksUiEventOnVoiceSearchClick.shared)
+                }
+                #endif
         }
         // Return in the search field opens the first passage when the text is a reference.
         .onSubmit(of: .search) {
@@ -514,13 +522,15 @@ private struct BooksContent: View {
     @ToolbarContentBuilder
     private func toolbarContent(state: BooksUiStateSuccess) -> some ToolbarContent {
         ToolbarItemGroup(placement: .trailingBar) {
-            // The system search field takes no button of its own, so the microphone sits beside the menus while
-            // the search is empty, as the design's in-field button does.
+            // On iOS the microphone sits inside the search field (`searchFieldMicrophone`). The Mac's field takes
+            // no button, so there it sits beside the menus while the search is empty.
+            #if os(macOS)
             if state.searchQuery.isEmpty {
                 VoiceSearchButton(strings: searchStrings) {
                     onEvent(BooksUiEventOnVoiceSearchClick.shared)
                 }
             }
+            #endif
             filterMenu(state: state)
             viewOptionsMenu(state: state)
         }
