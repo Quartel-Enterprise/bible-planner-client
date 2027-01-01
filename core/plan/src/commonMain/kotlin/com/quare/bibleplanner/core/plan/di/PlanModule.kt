@@ -77,6 +77,7 @@ val planModule = module {
             networkConnectivityObserver = get(),
             getAuthenticatedUserId = get(),
             currentTimestampProvider = get(),
+            runInTransaction = get(),
             logTag = "PreferencesSync",
         )
     }
@@ -90,6 +91,7 @@ val planModule = module {
             networkConnectivityObserver = get(),
             getAuthenticatedUserId = get(),
             currentTimestampProvider = get(),
+            runInTransaction = get(),
             logTag = "DayMetaSync",
         )
     }

@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.sync.data
 
 import com.quare.bibleplanner.core.sync.domain.SyncLocalStore
 import com.quare.bibleplanner.core.sync.domain.SyncRemoteStore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -204,6 +206,43 @@ internal class OfflineFirstSynchronizerTest {
         assertEquals(listOf("GEN"), local.markSyncedCalls)
     }
 
+    @Test
+    fun `GIVEN many pending rows WHEN syncing THEN they are pushed only once`() = runTest {
+        // Given
+        prepareScenario(online = true)
+        val rows = List(100) { index -> "row-$index" }
+        runPushLoop()
+
+        // When
+        local.pending.value = rows
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(rows.map { "user-1:$it" }), remote.upsertCalls)
+        assertTrue(local.pending.value.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN pushed rows being marked synced WHEN another changes THEN only that one is pushed next`() = runTest {
+        // Given
+        prepareScenario(online = true)
+        val commit = CompletableDeferred<Unit>()
+        local.awaitCommit = commit::await
+        runPushLoop()
+        local.pending.value = listOf("GEN")
+        runCurrent()
+
+        // When
+        local.pending.value += "EXO"
+        runCurrent()
+        commit.complete(Unit)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(listOf("user-1:GEN"), listOf("user-1:EXO")), remote.upsertCalls)
+        assertTrue(local.pending.value.isEmpty())
+    }
+
     private fun TestScope.runPushLoop() {
         backgroundScope.launch { sync.runPushLoop() }
         runCurrent()
@@ -227,6 +266,7 @@ internal class OfflineFirstSynchronizerTest {
             networkConnectivityObserver = { flowOf(online) },
             getAuthenticatedUserId = { userId.value },
             currentTimestampProvider = { NOW },
+            runInTransaction = local::runInTransaction,
             logTag = "Test",
         )
     }
@@ -243,6 +283,21 @@ private class FakeLocalStore : SyncLocalStore<String, String> {
     val adoptProvisionalDefaultsCalls = mutableListOf<Long>()
     var appliedBeforeAdopting = emptyList<String>()
     var failingRow: String? = null
+    var awaitCommit: suspend () -> Unit = {}
+    private var uncommittedSyncedRows: MutableList<String>? = null
+
+    // Why: like Room, a transaction tells the observers of the pending rows once, when it commits.
+    suspend fun runInTransaction(block: suspend () -> Unit) {
+        val syncedRows = mutableListOf<String>()
+        uncommittedSyncedRows = syncedRows
+        try {
+            block()
+            awaitCommit()
+            pending.value -= syncedRows.toSet()
+        } finally {
+            uncommittedSyncedRows = null
+        }
+    }
 
     override fun observePending(): Flow<List<String>> = pending
 
@@ -250,6 +305,8 @@ private class FakeLocalStore : SyncLocalStore<String, String> {
 
     override suspend fun markSynced(entity: String) {
         markSyncedCalls += entity
+        uncommittedSyncedRows?.add(entity) ?: run { pending.value -= entity }
+        yield()
     }
 
     override suspend fun applyRemote(dto: String) {

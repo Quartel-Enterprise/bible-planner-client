@@ -2,16 +2,19 @@ package com.quare.bibleplanner.core.sync.data
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.provider.room.transaction.DatabaseTransactionRunner
 import com.quare.bibleplanner.core.sync.domain.FetchedSnapshot
 import com.quare.bibleplanner.core.sync.domain.SyncLocalStore
 import com.quare.bibleplanner.core.sync.domain.SyncRemoteStore
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withContext
 import software.quare.connectivity.NetworkConnectivityObserver
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -22,6 +25,7 @@ class OfflineFirstSynchronizer<E, D>(
     private val networkConnectivityObserver: NetworkConnectivityObserver,
     private val getAuthenticatedUserId: GetAuthenticatedUserId,
     private val currentTimestampProvider: CurrentTimestampProvider,
+    private val runInTransaction: DatabaseTransactionRunner,
     logTag: String,
 ) : Synchronizer {
     private val logger = Logger.withTag(logTag)
@@ -47,7 +51,7 @@ class OfflineFirstSynchronizer<E, D>(
                 var backoff = initialBackoff
                 while (true) {
                     val userId = getAuthenticatedUserId() ?: return@collectLatest
-                    suspendRunCatching { push(userId, pending) }
+                    suspendRunCatching { push(userId) }
                         .onSuccess { return@collectLatest }
                         .onFailure { error ->
                             logger.e(error) { "Failed to push pending changes; retrying in $backoff" }
@@ -60,17 +64,21 @@ class OfflineFirstSynchronizer<E, D>(
 
     override suspend fun pushPendingOnce() {
         val userId = getAuthenticatedUserId() ?: return
-        val pending = localStore.getPending()
-        if (pending.isEmpty()) return
-        push(userId, pending)
+        push(userId)
     }
 
-    private suspend fun push(
-        userId: String,
-        pending: List<E>,
-    ) {
+    /*
+     * Why: clearing the pending flags changes the very rows runPushLoop observes, which cancels the push. Cleared one
+     * by one, the first would cancel the rest and push them all over again, so they are cleared in one transaction that
+     * a change made meanwhile can't cancel. The rows are read here because the observed ones may predate that clearing.
+     */
+    private suspend fun push(userId: String) {
+        val pending = localStore.getPending()
+        if (pending.isEmpty()) return
         remoteStore.upsert(pending.map { localStore.toDto(userId, it) })
-        pending.forEach { localStore.markSynced(it) }
+        withContext(NonCancellable) {
+            runInTransaction { pending.forEach { localStore.markSynced(it) } }
+        }
     }
 
     override suspend fun observeRealtime() {
