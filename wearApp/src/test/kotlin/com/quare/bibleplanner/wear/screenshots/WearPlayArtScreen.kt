@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.wear.screenshots
 
 import androidx.compose.runtime.Composable
+import com.quare.bibleplanner.android.screenshots.testing.getSamplePicturePath
 import com.quare.bibleplanner.core.watch.storescreenshots.createSampleDayComplete
 import com.quare.bibleplanner.core.watch.storescreenshots.createSampleEpisodeList
 import com.quare.bibleplanner.core.watch.storescreenshots.createSampleEpisodePlayer

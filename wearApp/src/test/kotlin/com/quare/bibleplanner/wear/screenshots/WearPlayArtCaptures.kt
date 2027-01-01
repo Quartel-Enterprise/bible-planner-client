@@ -12,6 +12,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.wear.compose.material3.TimeSource
 import androidx.wear.compose.material3.TimeText
+import com.quare.bibleplanner.android.screenshots.testing.installSamplePictures
 import com.quare.bibleplanner.wear.WatchDeviceRule
 import com.quare.bibleplanner.wear.WearScreenTest
 import com.quare.bibleplanner.wear.resetCover

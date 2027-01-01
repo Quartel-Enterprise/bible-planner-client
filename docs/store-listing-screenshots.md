@@ -68,9 +68,8 @@ Play would refuse, is staged without them, with a warning, so they never hold th
 The books' and series' illustrated covers and the episodes' drawings are published from the private repository
 `bible-planner-media`, and never enter this public one. `prepare-pictures.mjs`, which every capture script runs first,
 reads them from its local checkout, beside this project's or at `BIBLE_PLANNER_MEDIA`, on `origin/main` or
-`BIBLE_PLANNER_MEDIA_REF`, into the git-ignored `build/store-screenshots/pictures/`, over a copy of
-`scripts/store-screenshots/episodes`. Without that checkout the scripts stop: fetch it first, so the covers are the published
-ones.
+`BIBLE_PLANNER_MEDIA_REF`, which it fetches first, into the git-ignored `build/store-screenshots/pictures/`, over a copy of
+`scripts/store-screenshots/episodes`. Without that checkout the scripts stop.
 
 - The covers are still in every capture, and none gives a book's finale away.
 - On Apple, `StoreScreenshotsCovers` (`shared/src/appleStoreScreenshots`) gives the app the books' covers in place of its

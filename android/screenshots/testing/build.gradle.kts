@@ -8,4 +8,6 @@ plugins {
 dependencies {
     api(libs.androidx.compose.ui.testJunit4Android)
     api(libs.robolectric)
+    // Why: the episodes' and the watch's captures read their pictures through the app's own image loader.
+    implementation(libs.coil.compose)
 }

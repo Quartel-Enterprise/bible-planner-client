@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.android.feature.books.screenshots
 
 import com.quare.bibleplanner.android.designsystem.cover.CoverCompositionStore
+import com.quare.bibleplanner.android.screenshots.testing.getSamplePicturesDirectory
 import com.quare.bibleplanner.core.covers.domain.model.CoverAnimation
 import com.quare.bibleplanner.core.model.book.BookId
 import kotlinx.coroutines.Dispatchers
@@ -14,12 +15,7 @@ import java.io.File
 internal class SampleCovers(
     slugs: Map<BookId, String>,
 ) {
-    private val directory = File(
-        checkNotNull(System.getProperty(PICTURES_DIRECTORY_PROPERTY)) {
-            "$PICTURES_DIRECTORY_PROPERTY is not set: configurePlayArtTests sets it"
-        },
-        COVERS_DIRECTORY,
-    )
+    private val directory = File(getSamplePicturesDirectory(), COVERS_DIRECTORY)
     val isPrepared: Boolean = directory.isDirectory
 
     // Why: read and parsed where it is asked for, since the capture doesn't wait for another thread.
@@ -34,7 +30,6 @@ internal class SampleCovers(
     )
 
     private companion object {
-        const val PICTURES_DIRECTORY_PROPERTY = "playArt.episodesDir"
         const val COVERS_DIRECTORY = "book-covers"
     }
 }

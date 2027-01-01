@@ -8,6 +8,7 @@
 //   <book>.webp, episode_<n>.webp    the series' covers, Genesis' episodes and Exodus' next one, drawn from their SVG
 //   book-covers/<book>.json          the books' covers, with their grey copy in <book>.grey.json
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -26,6 +27,7 @@ const WIDTH = 1280
 const HEIGHT = 720
 const BOOKS = 66
 const PLAYER_SCENE = 'origins.webp'
+const STAMP = join(OUTPUT, 'stamp.txt')
 
 // Why: a worktree is inside the main checkout, so the repository beside the project is found from git's own folder.
 function mediaRepository() {
@@ -40,6 +42,26 @@ if (!existsSync(media)) {
   process.exit(1)
 }
 
+// Why: the published covers change there, and a checkout nobody updated would put old ones in the listing.
+if (REF.startsWith('origin/')) {
+  try {
+    execFileSync('git', ['-C', media, 'fetch', '--quiet', 'origin'], { stdio: 'pipe', timeout: 60_000 })
+  } catch {
+    console.warn(`⚠️ Couldn't update ${media}: the pictures are those of its last fetch`)
+  }
+}
+
+// Why: a run of several capture scripts would draw the same pictures again for each.
+const commit = execFileSync('git', ['-C', media, 'rev-parse', `${REF}^{commit}`]).toString().trim()
+const versioned = readdirSync(join(TABLES, 'episodes')).filter((name) => name.endsWith('.webp')).sort()
+const stamp = [fileURLToPath(import.meta.url), join(TABLES, 'covers.mjs'), ...versioned.map((name) => join(TABLES, 'episodes', name))]
+  .reduce((hash, path) => hash.update(path).update(readFileSync(path)), createHash('sha256').update(commit))
+  .digest('hex')
+if (existsSync(STAMP) && readFileSync(STAMP, 'utf8') === stamp) {
+  console.log(`✅ The pictures in ${OUTPUT} are up to date`)
+  process.exit(0)
+}
+
 const work = mkdtempSync(join(tmpdir(), 'store-pictures-'))
 try {
   const archive = join(work, 'media.tar')
@@ -47,7 +69,8 @@ try {
   execFileSync('tar', ['-xf', archive, '-C', work])
 
   const pictures = join(work, 'pictures')
-  cpSync(join(TABLES, 'episodes'), pictures, { recursive: true })
+  mkdirSync(pictures)
+  for (const name of versioned) cpSync(join(TABLES, 'episodes', name), join(pictures, name))
 
   const books = readdirSync(join(work, BOOK_COVERS)).filter((name) => name.endsWith('.json') && name !== 'passages.json')
   if (books.length !== BOOKS) throw new Error(`${books.length} books' covers in ${REF} of ${media}, not ${BOOKS}`)
@@ -62,7 +85,7 @@ try {
   const drawings = drawingsOf(files)
   // Why: a picture left from the versioned ones would put an old painting in the listing. The player's scene is one of them.
   const drawn = new Set(drawings.map(({ to }) => to))
-  const undrawn = readdirSync(join(TABLES, 'episodes')).filter((name) => name.endsWith('.webp') && name !== PLAYER_SCENE && !drawn.has(name))
+  const undrawn = versioned.filter((name) => name !== PLAYER_SCENE && !drawn.has(name))
   if (undrawn.length) throw new Error(`${REF} of ${media} has no drawing for ${undrawn.join(', ')}`)
   const chrome = await launchChrome()
   try {
@@ -87,6 +110,8 @@ try {
   rmSync(OUTPUT, { recursive: true, force: true })
   mkdirSync(dirname(OUTPUT), { recursive: true })
   cpSync(pictures, OUTPUT, { recursive: true })
+  // Why: last, so a copy cut short is never taken for a whole one.
+  writeFileSync(STAMP, stamp)
   console.log(`✅ ${books.length} books' covers and ${drawings.length} drawings in ${OUTPUT}`)
 } finally {
   rmSync(work, { recursive: true, force: true })

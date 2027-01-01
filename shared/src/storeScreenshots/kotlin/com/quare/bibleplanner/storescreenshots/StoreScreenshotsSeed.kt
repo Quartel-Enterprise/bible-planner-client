@@ -168,16 +168,19 @@ internal class StoreScreenshotsSeed(
         val markEpisodeListened = koin.get<MarkEpisodeListened>()
         val listenedEpisodes = sampleListenedEpisodes.flatMap { (bookId, count) -> List(count) { bookId to it } }
         val firstListenedAt = clock.getDeviceTimestamp() - listenedEpisodes.size
-        listenedEpisodes.forEachIndexed { index, (bookId, episode) ->
-            // Why: marked within one millisecond, two episodes would tie for the last one heard.
-            clock.pinnedTimestamp = firstListenedAt + index
-            markEpisodeListened(
-                bookId = bookId,
-                episode = episode,
-                language = language,
-            )
+        try {
+            listenedEpisodes.forEachIndexed { index, (bookId, episode) ->
+                // Why: marked within one millisecond, two episodes would tie for the last one heard.
+                clock.pinnedTimestamp = firstListenedAt + index
+                markEpisodeListened(
+                    bookId = bookId,
+                    episode = episode,
+                    language = language,
+                )
+            }
+        } finally {
+            clock.pinnedTimestamp = null
         }
-        clock.pinnedTimestamp = null
     }
 
     private suspend fun generateSampleStudy() {
