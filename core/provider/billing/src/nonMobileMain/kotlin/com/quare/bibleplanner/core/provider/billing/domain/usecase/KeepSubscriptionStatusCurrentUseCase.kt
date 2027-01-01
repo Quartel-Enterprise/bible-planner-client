@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.repository.DesktopBil
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 
 // Why: RevenueCat's REST API pushes nothing, as the stores' SDKs do, so an app left open would stay Pro for good.
@@ -23,8 +24,15 @@ internal class KeepSubscriptionStatusCurrentUseCase(
     // Why: RevenueCat may keep an expired subscription Pro for days, while it retries a card that failed.
     private val endedRefreshInterval: Duration = 15.minutes
 
+    // Why: a renewal that didn't come in a day isn't late, and the app would ask about it for as long as it is open.
+    private val lateRenewalLimit: Duration = 1.days
+
+    // Why: on the web each tab switch is a return, and a person may switch tabs many times a minute.
+    private val returnRefreshInterval: Duration = 1.minutes
+
     // Why: kept through the background, where a tab switch would otherwise end the wait for a late renewal.
-    private var isRenewalExpected: Boolean = false
+    private var lateRenewalDeadline: Long? = null
+    private var lastReturnRefreshTimestamp: Long = 0L
 
     suspend operator fun invoke() {
         appForegroundStateHolder.isForeground.collectLatest { isForeground ->
@@ -34,7 +42,7 @@ internal class KeepSubscriptionStatusCurrentUseCase(
 
     private suspend fun keepCurrentInForeground() {
         // Why: with no status yet, the sign-in or the first screen that needs it asks for it.
-        var isReturnRefreshDue = repository.subscriptionStatus.value != null
+        var isReturnRefreshDue = repository.subscriptionStatus.value != null && isReturnRefreshAllowed()
         var lastRefreshTimestamp = 0L
         // Why: it refreshes in here, so a sign-out cancels the request and its late answer can't bring the old Pro back.
         repository.subscriptionStatus.collectLatest { status ->
@@ -48,15 +56,15 @@ internal class KeepSubscriptionStatusCurrentUseCase(
                 lastRefreshTimestamp = currentTimestampProvider.getCurrentTimestamp()
             }
             // Why: a Free that follows a renewing Pro may be a renewal later than the margin, so it is still asked about.
-            isRenewalExpected = when (status) {
-                is SubscriptionStatus.Pro -> status.willRenew
-                SubscriptionStatus.Free -> isRenewalExpected
-                null -> false
+            lateRenewalDeadline = when (status) {
+                is SubscriptionStatus.Pro -> getLateRenewalDeadlineOrNull(status)
+                SubscriptionStatus.Free -> lateRenewalDeadline
+                null -> null
             }
             while (status != null) {
                 val now = currentTimestampProvider.getCurrentTimestamp()
                 val isReturnRefresh = isReturnRefreshDue && !isRenewalDue(status, now)
-                val isLateRenewal = status is SubscriptionStatus.Free && isRenewalExpected
+                val isLateRenewal = status is SubscriptionStatus.Free && isBeforeLateRenewalDeadline(now)
                 val isRefreshDue = if (isLateRenewal) {
                     isRetryDue(now, lastRefreshTimestamp)
                 } else {
@@ -67,6 +75,7 @@ internal class KeepSubscriptionStatusCurrentUseCase(
                     )
                 }
                 if (isReturnRefresh || isRefreshDue) {
+                    if (isReturnRefresh) lastReturnRefreshTimestamp = now
                     isReturnRefreshDue = false
                     lastRefreshTimestamp = now
                     repository.refreshSubscriptionStatus()
@@ -80,9 +89,20 @@ internal class KeepSubscriptionStatusCurrentUseCase(
 
     private suspend fun forgetRenewalOnSignOut() {
         repository.subscriptionStatus.collect { status ->
-            if (status == null) isRenewalExpected = false
+            if (status == null) lateRenewalDeadline = null
         }
     }
+
+    private fun isBeforeLateRenewalDeadline(now: Long): Boolean = lateRenewalDeadline
+        ?.let { deadline -> now < deadline } == true
+
+    private fun isReturnRefreshAllowed(): Boolean =
+        currentTimestampProvider.getCurrentTimestamp() - lastReturnRefreshTimestamp >=
+            returnRefreshInterval.inWholeMilliseconds
+
+    private fun getLateRenewalDeadlineOrNull(status: SubscriptionStatus.Pro): Long? = status.expirationTimestamp
+        ?.takeIf { status.willRenew }
+        ?.let { expirationTimestamp -> expirationTimestamp + lateRenewalLimit.inWholeMilliseconds }
 
     private fun isEndedRefreshDue(
         status: SubscriptionStatus,

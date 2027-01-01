@@ -5,7 +5,7 @@ import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
-import com.quare.bibleplanner.core.provider.billing.domain.repository.ScriptedDesktopBillingRepository
+import com.quare.bibleplanner.core.provider.billing.domain.repository.FakeScriptedDesktopBillingRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -35,7 +35,7 @@ internal class SyncDesktopBillingUseCaseTest {
     )
     private val userId = MutableStateFlow<String?>(null)
     private val appForegroundStateHolder = AppForegroundStateHolder()
-    private lateinit var repository: ScriptedDesktopBillingRepository
+    private lateinit var repository: FakeScriptedDesktopBillingRepository
     private lateinit var useCase: SyncDesktopBillingUseCase
 
     @Test
@@ -141,7 +141,7 @@ internal class SyncDesktopBillingUseCaseTest {
         val currentTimestampProvider = CurrentTimestampProvider { currentTime }
         userId.value = initialUserId
         appForegroundStateHolder.onForegrounded()
-        repository = ScriptedDesktopBillingRepository(
+        repository = FakeScriptedDesktopBillingRepository(
             currentTimestampProvider = currentTimestampProvider,
             requestDuration = requestDuration,
             answer = endingPro,

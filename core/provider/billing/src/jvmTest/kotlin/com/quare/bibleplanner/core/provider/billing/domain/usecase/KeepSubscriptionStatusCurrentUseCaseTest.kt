@@ -5,7 +5,7 @@ import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
-import com.quare.bibleplanner.core.provider.billing.domain.repository.ScriptedDesktopBillingRepository
+import com.quare.bibleplanner.core.provider.billing.domain.repository.FakeScriptedDesktopBillingRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -29,7 +29,7 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
     private val checkInterval = 1.minutes
     private val renewalMargin = 10.minutes
     private val retryInterval = 15.minutes
-    private lateinit var repository: ScriptedDesktopBillingRepository
+    private lateinit var repository: FakeScriptedDesktopBillingRepository
     private lateinit var appForegroundStateHolder: AppForegroundStateHolder
     private var sleptDuration = Duration.ZERO
 
@@ -497,22 +497,21 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a status that arrives already ended WHEN less than fifteen minutes pass THEN asks nothing`() =
-        runTest {
-            // Given
-            prepareScenario(
-                status = pro(
-                    willRenew = false,
-                    untilExpiration = -checkInterval,
-                ),
-            )
+    fun `GIVEN a status that arrives already ended WHEN less than fifteen minutes pass THEN asks nothing`() = runTest {
+        // Given
+        prepareScenario(
+            status = pro(
+                willRenew = false,
+                untilExpiration = -checkInterval,
+            ),
+        )
 
-            // When
-            advance(retryInterval - 1.milliseconds)
+        // When
+        advance(retryInterval - 1.milliseconds)
 
-            // Then
-            assertEquals(emptyList(), repository.refreshTimestamps)
-        }
+        // Then
+        assertEquals(emptyList(), repository.refreshTimestamps)
+    }
 
     @Test
     fun `GIVEN a renewal later than its margin WHEN it reaches the store THEN turns Pro again by itself`() = runTest {
@@ -605,6 +604,42 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
             assertEquals(2, repository.refreshTimestamps.size)
         }
 
+    @Test
+    fun `GIVEN a renewal that never comes WHEN a day passes after the expiration THEN stops asking`() = runTest {
+        // Given
+        prepareScenario(
+            status = pro(willRenew = true),
+            answer = SubscriptionStatus.Free,
+        )
+        advance(untilExpiration + 1.days)
+        val refreshCount = repository.refreshTimestamps.size
+
+        // When
+        advance(1.days)
+
+        // Then
+        assertEquals(refreshCount, repository.refreshTimestamps.size)
+    }
+
+    @Test
+    fun `GIVEN a return to the foreground WHEN another follows within a minute THEN asks only once`() = runTest {
+        // Given
+        prepareScenario(status = pro(willRenew = true))
+        appForegroundStateHolder.onBackgrounded()
+        runCurrent()
+        appForegroundStateHolder.onForegrounded()
+        advance(30.seconds)
+
+        // When
+        appForegroundStateHolder.onBackgrounded()
+        runCurrent()
+        appForegroundStateHolder.onForegrounded()
+        runCurrent()
+
+        // Then
+        assertEquals(1, repository.refreshTimestamps.size)
+    }
+
     private fun assertAskedEveryRetryIntervalForAnHour() {
         val gaps = repository.refreshTimestamps.zipWithNext { previous, next -> (next - previous).milliseconds }
         assertEquals(List(4) { retryInterval }, gaps)
@@ -640,7 +675,7 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
         answer: SubscriptionStatus? = null,
     ) {
         val currentTimestampProvider = CurrentTimestampProvider { now() }
-        repository = ScriptedDesktopBillingRepository(
+        repository = FakeScriptedDesktopBillingRepository(
             currentTimestampProvider = currentTimestampProvider,
             answer = answer,
         )
