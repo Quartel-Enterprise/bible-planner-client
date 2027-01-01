@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.sync.data
 
 import com.quare.bibleplanner.core.sync.domain.SyncLocalStore
 import com.quare.bibleplanner.core.sync.domain.SyncRemoteStore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -204,6 +206,65 @@ internal class OfflineFirstSynchronizerTest {
         assertEquals(listOf("GEN"), local.markSyncedCalls)
     }
 
+    @Test
+    fun `GIVEN more pending rows than a chunk holds WHEN syncing THEN they go up once and are cleared by chunk`() =
+        runTest {
+            // Given
+            prepareScenario(online = true)
+            val rows = List(1_001) { index -> "row-$index" }
+            runPushLoop()
+
+            // When
+            local.pending.value = rows
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(rows.map { "user-1:$it" }), remote.upsertCalls)
+            assertEquals(listOf(500, 500, 1), local.syncedRowsPerTransaction)
+            assertTrue(local.pending.value.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN clearing fails in the second chunk WHEN retrying THEN only the rows left go up again`() = runTest {
+        // Given
+        prepareScenario(online = true)
+        val rows = List(1_001) { index -> "row-$index" }
+        local.failingRow = "row-700"
+        runPushLoop()
+        local.pending.value = rows
+        runCurrent()
+
+        // When
+        local.failingRow = null
+        advanceTimeBy(5.seconds)
+        runCurrent()
+
+        // Then
+        assertEquals(rows.drop(500).map { "user-1:$it" }, remote.upsertCalls.last())
+        assertTrue(local.pending.value.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN pushed rows being marked synced WHEN another changes THEN only that one is pushed next`() = runTest {
+        // Given
+        prepareScenario(online = true)
+        val commit = CompletableDeferred<Unit>()
+        local.awaitCommit = commit::await
+        runPushLoop()
+        local.pending.value = listOf("GEN")
+        runCurrent()
+
+        // When
+        local.pending.value += "EXO"
+        runCurrent()
+        commit.complete(Unit)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(listOf("user-1:GEN"), listOf("user-1:EXO")), remote.upsertCalls)
+        assertTrue(local.pending.value.isEmpty())
+    }
+
     private fun TestScope.runPushLoop() {
         backgroundScope.launch { sync.runPushLoop() }
         runCurrent()
@@ -227,6 +288,7 @@ internal class OfflineFirstSynchronizerTest {
             networkConnectivityObserver = { flowOf(online) },
             getAuthenticatedUserId = { userId.value },
             currentTimestampProvider = { NOW },
+            runInTransaction = local::runInTransaction,
             logTag = "Test",
         )
     }
@@ -239,17 +301,37 @@ internal class OfflineFirstSynchronizerTest {
 private class FakeLocalStore : SyncLocalStore<String, String> {
     val pending = MutableStateFlow<List<String>>(emptyList())
     val markSyncedCalls = mutableListOf<String>()
+    val syncedRowsPerTransaction = mutableListOf<Int>()
     val applyRemoteCalls = mutableListOf<String>()
     val adoptProvisionalDefaultsCalls = mutableListOf<Long>()
     var appliedBeforeAdopting = emptyList<String>()
     var failingRow: String? = null
+    var awaitCommit: suspend () -> Unit = {}
+    private var uncommittedSyncedRows: MutableList<String>? = null
+
+    // Why: like Room, a transaction tells the observers of the pending rows once, when it commits.
+    suspend fun runInTransaction(block: suspend () -> Unit) {
+        val syncedRows = mutableListOf<String>()
+        uncommittedSyncedRows = syncedRows
+        try {
+            block()
+            awaitCommit()
+            syncedRowsPerTransaction += syncedRows.size
+            pending.value -= syncedRows.toSet()
+        } finally {
+            uncommittedSyncedRows = null
+        }
+    }
 
     override fun observePending(): Flow<List<String>> = pending
 
     override suspend fun getPending(): List<String> = pending.value
 
     override suspend fun markSynced(entity: String) {
+        if (entity == failingRow) error("mark failed")
         markSyncedCalls += entity
+        uncommittedSyncedRows?.add(entity) ?: run { pending.value -= entity }
+        yield()
     }
 
     override suspend fun applyRemote(dto: String) {

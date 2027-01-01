@@ -200,6 +200,7 @@ val verseAnnotationsModule = module {
             networkConnectivityObserver = get(),
             getAuthenticatedUserId = get(),
             currentTimestampProvider = get(),
+            runInTransaction = get(),
             logTag = "VerseHighlightSync",
         )
     }
@@ -210,6 +211,7 @@ val verseAnnotationsModule = module {
             networkConnectivityObserver = get(),
             getAuthenticatedUserId = get(),
             currentTimestampProvider = get(),
+            runInTransaction = get(),
             logTag = "VerseHighlightRangeSync",
         )
     }
@@ -220,6 +222,7 @@ val verseAnnotationsModule = module {
             networkConnectivityObserver = get(),
             getAuthenticatedUserId = get(),
             currentTimestampProvider = get(),
+            runInTransaction = get(),
             logTag = "SavedVerseSync",
         )
     }
@@ -230,6 +233,7 @@ val verseAnnotationsModule = module {
             networkConnectivityObserver = get(),
             getAuthenticatedUserId = get(),
             currentTimestampProvider = get(),
+            runInTransaction = get(),
             logTag = "VerseNoteSync",
         )
     }

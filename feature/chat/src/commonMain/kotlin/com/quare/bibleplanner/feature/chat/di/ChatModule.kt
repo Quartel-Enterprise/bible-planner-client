@@ -108,6 +108,7 @@ val chatModule = module {
             networkConnectivityObserver = get(),
             getAuthenticatedUserId = get(),
             currentTimestampProvider = get(),
+            runInTransaction = get(),
             logTag = "ChatDraftSync",
         )
     }

@@ -2,16 +2,19 @@ package com.quare.bibleplanner.core.sync.data
 
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.provider.room.transaction.DatabaseTransactionRunner
 import com.quare.bibleplanner.core.sync.domain.FetchedSnapshot
 import com.quare.bibleplanner.core.sync.domain.SyncLocalStore
 import com.quare.bibleplanner.core.sync.domain.SyncRemoteStore
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
 import com.quare.bibleplanner.core.user.domain.usecase.GetAuthenticatedUserId
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withContext
 import software.quare.connectivity.NetworkConnectivityObserver
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -22,6 +25,7 @@ class OfflineFirstSynchronizer<E, D>(
     private val networkConnectivityObserver: NetworkConnectivityObserver,
     private val getAuthenticatedUserId: GetAuthenticatedUserId,
     private val currentTimestampProvider: CurrentTimestampProvider,
+    private val runInTransaction: DatabaseTransactionRunner,
     logTag: String,
 ) : Synchronizer {
     private val logger = Logger.withTag(logTag)
@@ -47,7 +51,7 @@ class OfflineFirstSynchronizer<E, D>(
                 var backoff = initialBackoff
                 while (true) {
                     val userId = getAuthenticatedUserId() ?: return@collectLatest
-                    suspendRunCatching { push(userId, pending) }
+                    suspendRunCatching { push(userId) }
                         .onSuccess { return@collectLatest }
                         .onFailure { error ->
                             logger.e(error) { "Failed to push pending changes; retrying in $backoff" }
@@ -60,17 +64,24 @@ class OfflineFirstSynchronizer<E, D>(
 
     override suspend fun pushPendingOnce() {
         val userId = getAuthenticatedUserId() ?: return
-        val pending = localStore.getPending()
-        if (pending.isEmpty()) return
-        push(userId, pending)
+        push(userId)
     }
 
-    private suspend fun push(
-        userId: String,
-        pending: List<E>,
-    ) {
+    /*
+     * Why: clearing the pending flags changes the very rows runPushLoop observes, which cancels the push. Cleared one
+     * by one, the first would cancel the rest and push them all over again, so the clearing can't be cancelled, not even
+     * by a caller's timeout, which it may outlast for a moment. The rows are read here because the observed ones may
+     * predate that clearing.
+     */
+    private suspend fun push(userId: String) {
+        val pending = localStore.getPending()
+        if (pending.isEmpty()) return
         remoteStore.upsert(pending.map { localStore.toDto(userId, it) })
-        pending.forEach { localStore.markSynced(it) }
+        withContext(NonCancellable) {
+            pending.chunked(TRANSACTION_CHUNK_SIZE).forEach { chunk ->
+                runInTransaction { chunk.forEach { localStore.markSynced(it) } }
+            }
+        }
     }
 
     override suspend fun observeRealtime() {
@@ -84,9 +95,9 @@ class OfflineFirstSynchronizer<E, D>(
     override suspend fun fetchSnapshot(): FetchedSnapshot {
         val userId = getAuthenticatedUserId() ?: return FetchedSnapshot { _ -> }
         val dtos = remoteStore.fetch(userId)
-        return FetchedSnapshot { runInTransaction ->
-            dtos.chunked(SNAPSHOT_CHUNK_SIZE).forEach { chunk ->
-                runInTransaction { chunk.forEach { localStore.applyRemote(it) } }
+        return FetchedSnapshot { runChunkInTransaction ->
+            dtos.chunked(TRANSACTION_CHUNK_SIZE).forEach { chunk ->
+                runChunkInTransaction { chunk.forEach { localStore.applyRemote(it) } }
             }
             localStore.adoptProvisionalDefaults(currentTimestampProvider.getCurrentTimestamp())
         }
@@ -103,6 +114,6 @@ class OfflineFirstSynchronizer<E, D>(
          * Why: a transaction per chunk, not per dataset. A write made meanwhile waits for one chunk at most, a sync cut
          * short keeps the chunks already written, and a row that fails only undoes its own chunk.
          */
-        const val SNAPSHOT_CHUNK_SIZE = 500
+        const val TRANSACTION_CHUNK_SIZE = 500
     }
 }

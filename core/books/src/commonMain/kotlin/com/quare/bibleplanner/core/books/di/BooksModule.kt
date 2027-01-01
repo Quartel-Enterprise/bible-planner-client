@@ -154,6 +154,7 @@ val booksModule = module {
             networkConnectivityObserver = get(),
             getAuthenticatedUserId = get(),
             currentTimestampProvider = get(),
+            runInTransaction = get(),
             logTag = "FavoritesSync",
         )
     }
@@ -164,6 +165,7 @@ val booksModule = module {
             networkConnectivityObserver = get(),
             getAuthenticatedUserId = get(),
             currentTimestampProvider = get(),
+            runInTransaction = get(),
             logTag = "ChapterReadSync",
         )
     }
@@ -174,6 +176,7 @@ val booksModule = module {
             networkConnectivityObserver = get(),
             getAuthenticatedUserId = get(),
             currentTimestampProvider = get(),
+            runInTransaction = get(),
             logTag = "VerseReadSync",
         )
     }
