@@ -466,6 +466,13 @@ export interface ContactSupportMessages {
   openEmail: string
   copyEmail: string
   emailCopied: string
+  /** What the sheet says instead where support answers on WhatsApp too. */
+  channelsDescription: string
+  addressLabel: string
+  messageDiagnosticsHeader: string
+  emailOnlyAccountLabel: string
+  whatsApp: string
+  email: string
 }
 
 /** The annotation types, periods and highlight color presets, by the keys AnnotationsPresenter gives. */
@@ -1226,6 +1233,12 @@ export const messages: Record<Locale, Messages> = {
       openEmail: 'Open email',
       copyEmail: 'Copy email address',
       emailCopied: 'Email copied to clipboard',
+      channelsDescription: 'Write by WhatsApp or email. The message is ready, just describe the issue. A real person answers.',
+      addressLabel: 'Support email',
+      messageDiagnosticsHeader: 'Will be included in the message',
+      emailOnlyAccountLabel: 'Account (email only)',
+      whatsApp: 'WhatsApp',
+      email: 'Email',
     },
     languageNames: { en: 'English', 'pt-BR': 'Portuguese (Brazil)', es: 'Spanish' },
     releaseNotes: {
@@ -2892,6 +2905,12 @@ export const messages: Record<Locale, Messages> = {
       openEmail: 'Abrir e-mail',
       copyEmail: 'Copiar endereço de e-mail',
       emailCopied: 'E-mail copiado para a área de transferência',
+      channelsDescription: 'Escreva por WhatsApp ou e-mail. A mensagem já vai pronta, é só descrever o problema. Quem responde é uma pessoa de verdade.',
+      addressLabel: 'E-mail do suporte',
+      messageDiagnosticsHeader: 'Será incluído na mensagem',
+      emailOnlyAccountLabel: 'Conta (só no e-mail)',
+      whatsApp: 'WhatsApp',
+      email: 'E-mail',
     },
     languageNames: { en: 'Inglês', 'pt-BR': 'Português (Brasil)', es: 'Espanhol' },
     releaseNotes: {
@@ -4579,6 +4598,12 @@ export const messages: Record<Locale, Messages> = {
       openEmail: 'Abrir correo',
       copyEmail: 'Copiar dirección de correo',
       emailCopied: 'Correo copiado al portapapeles',
+      channelsDescription: 'Escribe por WhatsApp o correo. El mensaje ya va listo, solo describe el problema. Te responde una persona real.',
+      addressLabel: 'Correo de soporte',
+      messageDiagnosticsHeader: 'Se incluirá en el mensaje',
+      emailOnlyAccountLabel: 'Cuenta (solo en el correo)',
+      whatsApp: 'WhatsApp',
+      email: 'Correo',
     },
     languageNames: { en: 'Inglés', 'pt-BR': 'Portugués (Brasil)', es: 'Español' },
     releaseNotes: {

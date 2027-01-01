@@ -1,10 +1,10 @@
-package com.quare.bibleplanner.core.utils.mail
+package com.quare.bibleplanner.core.utils.url
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-internal class EncodeMailtoComponentImplTest {
-    private lateinit var encodeMailtoComponent: EncodeMailtoComponentImpl
+internal class EncodeUriComponentImplTest {
+    private lateinit var encodeUriComponent: EncodeUriComponentImpl
 
     @Test
     fun `GIVEN a value with only unreserved ASCII characters WHEN encoding THEN returns it unchanged`() {
@@ -12,7 +12,7 @@ internal class EncodeMailtoComponentImplTest {
         prepareScenario()
 
         // When
-        val result = encodeMailtoComponent("Hello-World_2026.test~ok")
+        val result = encodeUriComponent("Hello-World_2026.test~ok")
 
         // Then
         assertEquals("Hello-World_2026.test~ok", result)
@@ -24,7 +24,7 @@ internal class EncodeMailtoComponentImplTest {
         prepareScenario()
 
         // When
-        val result = encodeMailtoComponent("a b&c=d")
+        val result = encodeUriComponent("a b&c=d")
 
         // Then
         assertEquals("a%20b%26c%3Dd", result)
@@ -36,7 +36,7 @@ internal class EncodeMailtoComponentImplTest {
         prepareScenario()
 
         // When
-        val result = encodeMailtoComponent("line1\nline2")
+        val result = encodeUriComponent("line1\nline2")
 
         // Then
         assertEquals("line1%0Aline2", result)
@@ -48,7 +48,7 @@ internal class EncodeMailtoComponentImplTest {
         prepareScenario()
 
         // When
-        val result = encodeMailtoComponent("café")
+        val result = encodeUriComponent("café")
 
         // Then
         assertEquals("caf%C3%A9", result)
@@ -60,13 +60,13 @@ internal class EncodeMailtoComponentImplTest {
         prepareScenario()
 
         // When
-        val result = encodeMailtoComponent("")
+        val result = encodeUriComponent("")
 
         // Then
         assertEquals("", result)
     }
 
     private fun prepareScenario() {
-        encodeMailtoComponent = EncodeMailtoComponentImpl()
+        encodeUriComponent = EncodeUriComponentImpl()
     }
 }

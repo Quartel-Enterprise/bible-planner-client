@@ -1,6 +1,6 @@
-package com.quare.bibleplanner.core.utils.mail
+package com.quare.bibleplanner.core.utils.url
 
-internal class EncodeMailtoComponentImpl : EncodeMailtoComponent {
+internal class EncodeUriComponentImpl : EncodeUriComponent {
     override fun invoke(value: String): String = buildString {
         for (byte in value.encodeToByteArray()) {
             val unsigned = byte.toInt() and 0xFF

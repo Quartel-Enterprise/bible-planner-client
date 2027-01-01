@@ -13,6 +13,7 @@ function aState(overrides: Partial<ContactSupport> = {}): ContactSupport {
     language: 'pt-BR',
     accountEmail: 'ana@example.com',
     subscription: 'pro',
+    hasWhatsApp: false,
     ...overrides,
   }
 }
@@ -20,6 +21,7 @@ function aState(overrides: Partial<ContactSupport> = {}): ContactSupport {
 function fakeEvents() {
   return {
     handleSendEmailClick: vi.fn<() => void>(),
+    handleWhatsAppClick: vi.fn<() => void>(),
     handleCopyEmailClick: vi.fn<() => void>(),
     handleDismiss: vi.fn<() => void>(),
   } satisfies ContactSupportEvents
@@ -85,6 +87,28 @@ describe('ContactSupportContent', () => {
 
     expect(events.handleSendEmailClick).toHaveBeenCalledOnce()
     expect(events.handleCopyEmailClick).toHaveBeenCalledTimes(2)
+  })
+
+  it('offers WhatsApp beside the email, and says the account only goes in the email', () => {
+    const events = renderContent(aState({ hasWhatsApp: true }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'WhatsApp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Email' }))
+
+    expect(events.handleWhatsAppClick).toHaveBeenCalledOnce()
+    expect(events.handleSendEmailClick).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('button', { name: 'Open email' })).toBeNull()
+    expect(screen.getByText('Account (email only)')).toBeTruthy()
+  })
+
+  it('opens one conversation for a double click', () => {
+    const events = renderContent(aState({ hasWhatsApp: true }))
+    const button = screen.getByRole('button', { name: 'WhatsApp' })
+
+    fireEvent.click(button, { detail: 1 })
+    fireEvent.click(button, { detail: 2 })
+
+    expect(events.handleWhatsAppClick).toHaveBeenCalledOnce()
   })
 
   it('says the address was copied', () => {

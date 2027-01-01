@@ -1209,12 +1209,16 @@ public sealed class ContractTests
     public void Reads_the_help_the_bridge_writes()
     {
         Assert.Equal(
-            new SupportState("support@example.com", "2.18.0", "pt-BR", "ana@example.com", true),
+            new SupportState("support@example.com", "2.18.0", "pt-BR", "ana@example.com", true, true),
             Read<SupportState>("support-state.json"));
         Assert.Equal(
-            [new SupportAction("write", Url: "mailto:support@example.com"), new SupportAction("copy", Text: "support@example.com")],
+            [
+                new SupportAction("write", Url: "mailto:support@example.com"),
+                new SupportAction("whatsApp", Url: "https://wa.me/5500000000000?text=Hi"),
+                new SupportAction("copy", Text: "support@example.com"),
+            ],
             ReadLines<SupportAction>("support-actions.jsonl"));
-        AssertWrites("support-events.jsonl", HelpEvents.WriteToSupport, HelpEvents.CopySupportEmail, HelpEvents.Cancel);
+        AssertWrites("support-events.jsonl", HelpEvents.WriteToSupport, HelpEvents.OpenSupportWhatsApp, HelpEvents.CopySupportEmail, HelpEvents.Cancel);
         Assert.Equal(new WatchState("K7M2QD", WatchStatus.INVALID_CODE, true, false), Read<WatchState>("watch-state.json"));
         Assert.Equal([new WatchAction("connected", "A watch")], ReadLines<WatchAction>("watch-actions.jsonl"));
         AssertWrites("watch-events.jsonl", HelpEvents.ChangeWatchCode("k7m 2qd"), HelpEvents.ConnectWatch, HelpEvents.Cancel);

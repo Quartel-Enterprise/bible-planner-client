@@ -3,12 +3,18 @@ package com.quare.bibleplanner.windows.bridge.screen.help
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// Why: url is a mailto one, with the message already in it.
+// Why: each url has the message already in it: Write's is a mailto one, and WhatsApp's a page of wa.me.
 @Serializable
 internal sealed interface SupportAction {
     @Serializable
     @SerialName("write")
     data class Write(
+        val url: String,
+    ) : SupportAction
+
+    @Serializable
+    @SerialName("whatsApp")
+    data class WhatsApp(
         val url: String,
     ) : SupportAction
 

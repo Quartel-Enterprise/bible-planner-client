@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["all"],
+      "text": {
+        "en": "With the app in Portuguese, Contact support now has WhatsApp too, besides email, with the message ready to send.",
+        "pt": "Em Contatar suporte, agora você também pode falar com a gente pelo WhatsApp, além do e-mail, com a mensagem já pronta.",
+        "es": "Con la app en portugués, Contactar soporte ahora también tiene WhatsApp, además del correo, con el mensaje listo para enviar."
+      }
+    }
+  ]
+}

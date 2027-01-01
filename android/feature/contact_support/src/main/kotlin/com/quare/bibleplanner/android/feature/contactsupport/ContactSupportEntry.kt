@@ -42,6 +42,12 @@ internal fun ContactSupportNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
                 }
             }
 
+            is ContactSupportUiAction.OpenWhatsApp -> {
+                if (!emailAppLauncher.openPage(uiAction.url)) {
+                    snackbarHostState.showSnackbar(context.getString(R.string.contact_support_whatsapp_not_opened))
+                }
+            }
+
             is ContactSupportUiAction.Copy -> clipboard.setClipEntry(uiAction.text.toClipEntry())
 
             ContactSupportUiAction.NotifyEmailCopied -> snackbarHostState.showCopied(

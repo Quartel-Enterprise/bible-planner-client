@@ -1,15 +1,15 @@
 package com.quare.bibleplanner.core.utils.di
 
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
-import com.quare.bibleplanner.core.utils.mail.EncodeMailtoComponent
-import com.quare.bibleplanner.core.utils.mail.EncodeMailtoComponentImpl
+import com.quare.bibleplanner.core.utils.url.EncodeUriComponent
+import com.quare.bibleplanner.core.utils.url.EncodeUriComponentImpl
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
 val utilsModule = module {
     includes(platformDebugBuildModule)
     single { ApplicationScope() }
-    factory<EncodeMailtoComponent> { EncodeMailtoComponentImpl() }
+    factory<EncodeUriComponent> { EncodeUriComponentImpl() }
 }
 
 internal expect val platformDebugBuildModule: Module

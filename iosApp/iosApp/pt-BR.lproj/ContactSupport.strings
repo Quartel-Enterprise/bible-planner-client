@@ -22,3 +22,9 @@
 "email_copied" = "E-mail copiado para a área de transferência";
 "close" = "Fechar";
 "back" = "Voltar";
+"channels_description" = "Escreva por WhatsApp ou e-mail. A mensagem já vai pronta, é só descrever o problema. Quem responde é uma pessoa de verdade.";
+"address_label" = "E-mail do suporte";
+"message_diagnostics_header" = "Será incluído na mensagem";
+"email_only_account_label" = "Conta (só no e-mail)";
+"whatsapp" = "WhatsApp";
+"email" = "E-mail";

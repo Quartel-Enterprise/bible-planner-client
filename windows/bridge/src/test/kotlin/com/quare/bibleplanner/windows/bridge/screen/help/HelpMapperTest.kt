@@ -21,6 +21,7 @@ import software.quare.loadable.Loadable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class HelpMapperTest {
     private val mapper = HelpMapper()
@@ -62,6 +63,7 @@ internal class HelpMapperTest {
                 locale = null,
                 accountEmail = null,
                 isPro = null,
+                hasWhatsApp = false,
             ),
             mapped,
         )
@@ -87,6 +89,7 @@ internal class HelpMapperTest {
                 locale = "pt-BR",
                 accountEmail = "ana@example.com",
                 isPro = true,
+                hasWhatsApp = false,
             ),
             mapped,
         )
@@ -123,9 +126,21 @@ internal class HelpMapperTest {
     }
 
     @Test
+    fun `GIVEN a number of WhatsApp WHEN mapping the support THEN offers WhatsApp`() {
+        // Given
+        val state = supportState().copy(whatsAppNumber = "5500000000000")
+
+        // When
+        val mapped = mapper.mapSupport(state)
+
+        // Then
+        assertTrue(mapped.hasWhatsApp)
+    }
+
+    @Test
     fun `GIVEN each event of the support WHEN mapping it THEN is the one of the shared dialog`() {
         // Given
-        val events = listOf(SupportEvent.Write, SupportEvent.Copy, SupportEvent.Cancel)
+        val events = listOf(SupportEvent.Write, SupportEvent.WhatsApp, SupportEvent.Copy, SupportEvent.Cancel)
 
         // When
         val mapped = events.map(mapper::mapSupportEvent)
@@ -134,6 +149,7 @@ internal class HelpMapperTest {
         assertEquals(
             listOf(
                 ContactSupportUiEvent.OnSendEmailClick,
+                ContactSupportUiEvent.OnWhatsAppClick,
                 ContactSupportUiEvent.OnCopyEmailClick,
                 ContactSupportUiEvent.OnDismiss,
             ),
@@ -146,6 +162,7 @@ internal class HelpMapperTest {
         // Given
         val actions = listOf(
             ContactSupportUiAction.OpenLink("mailto:support@example.com"),
+            ContactSupportUiAction.OpenWhatsApp("https://wa.me/5500000000000?text=Hi"),
             ContactSupportUiAction.Copy("support@example.com"),
             ContactSupportUiAction.NotifyEmailCopied,
         )
@@ -157,6 +174,7 @@ internal class HelpMapperTest {
         assertEquals(
             listOf(
                 SupportAction.Write("mailto:support@example.com"),
+                SupportAction.WhatsApp("https://wa.me/5500000000000?text=Hi"),
                 SupportAction.Copy("support@example.com"),
                 null,
             ),
@@ -338,6 +356,7 @@ internal class HelpMapperTest {
         selectedLanguage = language,
         appVersion = "2.18.0",
         platform = Platform.Desktop.Windows,
+        whatsAppNumber = null,
     )
 
     private fun watchState(

@@ -183,10 +183,18 @@ public sealed class HelpModelTests
         string account,
         string subscription)
     {
-        var details = new SupportState("support@example.com", "2.18.0", locale, email, isPro).Details(Recorder.Texts());
+        var details = new SupportState("support@example.com", "2.18.0", locale, email, isPro, HasWhatsApp: false).Details(Recorder.Texts());
 
         Assert.Equal(["App version", "Platform", "Language", "Account", "Subscription"], details.Select(detail => detail.Name));
         Assert.Equal(["2.18.0", "Windows", language, account, subscription], details.Select(detail => detail.Value));
+    }
+
+    [Fact]
+    public void Says_that_only_the_email_has_the_account_when_support_is_on_WhatsApp_too()
+    {
+        var details = new SupportState("support@example.com", "2.18.0", "en", null, false, HasWhatsApp: true).Details(Recorder.Texts());
+
+        Assert.Equal(["App version", "Platform", "Language", "Account (email only)", "Subscription"], details.Select(detail => detail.Name));
     }
 
     [Theory]

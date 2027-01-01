@@ -236,6 +236,7 @@ object AnalyticsEventNames {
     const val RELEASE_NOTES_TAB_SELECTED = "release_notes_tab_selected"
     const val GITHUB_RELEASE_OPENED = "github_release_opened"
     const val CONTACT_SUPPORT_EMAIL_OPENED = "contact_support_email_opened"
+    const val CONTACT_SUPPORT_WHATSAPP_OPENED = "contact_support_whatsapp_opened"
     const val CONTACT_SUPPORT_EMAIL_COPIED = "contact_support_email_copied"
     const val CONTACT_SUPPORT_DISMISSED = "contact_support_dismissed"
     const val RELEASE_NOTES_BACK_CLICKED = "release_notes_back_clicked"

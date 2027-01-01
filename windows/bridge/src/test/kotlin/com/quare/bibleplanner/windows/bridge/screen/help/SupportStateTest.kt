@@ -15,6 +15,7 @@ internal class SupportStateTest {
             locale = "pt-BR",
             accountEmail = "ana@example.com",
             isPro = true,
+            hasWhatsApp = true,
         )
 
         // When

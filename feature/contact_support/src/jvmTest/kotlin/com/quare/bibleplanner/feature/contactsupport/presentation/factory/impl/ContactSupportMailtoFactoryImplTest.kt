@@ -61,6 +61,7 @@ internal class ContactSupportMailtoFactoryImplTest {
         selectedLanguage = Loadable.Loaded(Language.ENGLISH),
         appVersion = "1.0.0",
         platform = Platform.Android,
+        whatsAppNumber = null,
     )
 
     private fun prepareScenario(
@@ -70,7 +71,7 @@ internal class ContactSupportMailtoFactoryImplTest {
     ) {
         mailtoFactory = ContactSupportMailtoFactoryImpl(
             buildSupportEmailBody = { state -> buildBody(state) },
-            encodeMailtoComponent = { value -> encode(value) },
+            encodeUriComponent = { value -> encode(value) },
         )
     }
 }

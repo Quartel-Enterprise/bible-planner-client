@@ -1,5 +1,6 @@
 <resources>
     <string name="contact_support_email_subject">Soporte Bible Planner</string>
+    <string name="contact_support_whatsapp_greeting">¡Hola! Necesito ayuda con Bible Planner.</string>
     <string name="diagnostics_app_version_label">Versión de la app</string>
     <string name="diagnostics_platform_label">Plataforma</string>
     <string name="diagnostics_language_label">Idioma</string>

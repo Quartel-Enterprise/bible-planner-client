@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportAccountStatusModel
 import com.quare.bibleplanner.feature.contactsupport.presentation.factory.ContactSupportMailtoFactory
 import com.quare.bibleplanner.feature.contactsupport.presentation.factory.ContactSupportUiStateFactory
+import com.quare.bibleplanner.feature.contactsupport.presentation.factory.ContactSupportWhatsAppLinkFactory
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiAction
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiEvent
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiState
@@ -23,6 +24,7 @@ import kotlinx.coroutines.launch
 
 class ContactSupportViewModel internal constructor(
     private val mailtoFactory: ContactSupportMailtoFactory,
+    private val whatsAppLinkFactory: ContactSupportWhatsAppLinkFactory,
     private val navigator: Navigator,
     uiStateFactory: ContactSupportUiStateFactory,
     trackEvent: TrackEvent,
@@ -49,6 +51,8 @@ class ContactSupportViewModel internal constructor(
 
             ContactSupportUiEvent.OnSendEmailClick -> sendSupportEmailClick()
 
+            ContactSupportUiEvent.OnWhatsAppClick -> openWhatsApp()
+
             ContactSupportUiEvent.OnCopyEmailClick -> {
                 viewModelScope.launch {
                     uiAction.emit(ContactSupportUiAction.Copy(SupportContact.EMAIL))
@@ -62,15 +66,34 @@ class ContactSupportViewModel internal constructor(
         val state = uiState.value
         trackEvent(
             name = AnalyticsEventNames.CONTACT_SUPPORT_EMAIL_OPENED,
-            params = buildMap {
-                state.accountStatusModel.toIsLoggedIn()?.let { put(AnalyticsParams.IS_LOGGED_IN, it) }
-                state.isPro?.let { put(AnalyticsParams.IS_PRO, it) }
-            },
+            params = state.toContactParams(),
         )
         viewModelScope.launch {
             val mailto = mailtoFactory.create(state)
             uiAction.emit(ContactSupportUiAction.OpenLink(mailto))
         }
+    }
+
+    private fun openWhatsApp() {
+        val state = uiState.value
+        // Why: remote config can turn WhatsApp off while the button is still on screen, and the email still answers.
+        val number = state.whatsAppNumber ?: return sendSupportEmailClick()
+        trackEvent(
+            name = AnalyticsEventNames.CONTACT_SUPPORT_WHATSAPP_OPENED,
+            params = state.toContactParams(),
+        )
+        viewModelScope.launch {
+            val url = whatsAppLinkFactory.create(
+                number = number,
+                state = state,
+            )
+            uiAction.emit(ContactSupportUiAction.OpenWhatsApp(url))
+        }
+    }
+
+    private fun ContactSupportUiState.toContactParams(): Map<String, Any> = buildMap {
+        accountStatusModel.toIsLoggedIn()?.let { put(AnalyticsParams.IS_LOGGED_IN, it) }
+        isPro?.let { put(AnalyticsParams.IS_PRO, it) }
     }
 
     private fun SupportAccountStatusModel.toIsLoggedIn(): Boolean? = when (this) {

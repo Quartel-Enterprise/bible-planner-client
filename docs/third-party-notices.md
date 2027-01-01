@@ -24,6 +24,10 @@ icons under Apache 2.0, with no `NOTICE` file), copied as one path into the Andr
 iOS/macOS and web assets. Instagram and its glyph are trademarks of Meta, used only to link to the
 app's own Instagram accounts.
 
+The WhatsApp glyph of the contact support screen is the `whatsapp` icon of the same Material Design Icons, copied as
+one path into the Android, iOS/macOS, web and Windows apps. WhatsApp and its glyph are trademarks of Meta, used only
+to open a conversation with the app's support.
+
 The web's calendar with a pencil (`web/src/components/CalendarEditIcon.tsx`) is drawn in the style of
 [Lucide](https://github.com/lucide-icons/lucide)'s `calendar` and `file-pen` icons, with paths adapted
 from them (ISC license).

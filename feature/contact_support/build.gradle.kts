@@ -24,6 +24,7 @@ kotlin {
             implementation(projects.core.provider.platform)
             implementation(projects.core.provider.billing)
             implementation(projects.core.provider.language)
+            implementation(projects.core.remoteConfig)
             implementation(projects.core.user)
 
             // Features

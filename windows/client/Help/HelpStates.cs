@@ -5,7 +5,8 @@ namespace BiblePlanner.Client.Help;
 /// <param name="Locale">Null while it loads.</param>
 /// <param name="AccountEmail">Null when logged out.</param>
 /// <param name="IsPro">Null while it loads.</param>
-public sealed record SupportState(string Email, string AppVersion, string? Locale, string? AccountEmail, bool? IsPro)
+/// <param name="HasWhatsApp">Whether support answers on WhatsApp too, besides the email.</param>
+public sealed record SupportState(string Email, string AppVersion, string? Locale, string? AccountEmail, bool? IsPro, bool HasWhatsApp)
 {
     // A name, the same in every language, which the shared code puts in the message too.
     private const string Platform = "Windows";
@@ -19,7 +20,7 @@ public sealed record SupportState(string Email, string AppVersion, string? Local
             (strings.Get("contact_support_app_version_label"), AppVersion),
             (strings.Get("contact_support_platform_label"), Platform),
             (strings.Get("contact_support_language_label"), Locale is { } locale ? texts.LanguageName(locale) : ""),
-            (strings.Get("contact_support_account_label"), AccountEmail ?? strings.Get("contact_support_account_not_connected")),
+            (strings.Get(HasWhatsApp ? "contact_support_email_only_account_label" : "contact_support_account_label"), AccountEmail ?? strings.Get("contact_support_account_not_connected")),
             (strings.Get("contact_support_subscription_label"), IsPro switch
             {
                 true => strings.Get("contact_support_subscription_pro"),
@@ -30,9 +31,12 @@ public sealed record SupportState(string Email, string AppVersion, string? Local
     }
 }
 
-/// <param name="Url">The message to write.</param>
+/// <param name="Url">The message to write, by email or on WhatsApp.</param>
 /// <param name="Text">What to copy.</param>
-public sealed record SupportAction(string Type, string? Url = null, string? Text = null);
+public sealed record SupportAction(string Type, string? Url = null, string? Text = null)
+{
+    public bool IsWhatsApp => Type == "whatsApp";
+}
 
 public enum WatchStatus
 {
@@ -74,6 +78,7 @@ public sealed record LinkAction(string Type, string Url);
 public static class HelpEvents
 {
     public static readonly object WriteToSupport = new { type = "write" };
+    public static readonly object OpenSupportWhatsApp = new { type = "whatsApp" };
     public static readonly object CopySupportEmail = new { type = "copy" };
     public static readonly object ConnectWatch = new { type = "connect" };
     public static readonly object Cancel = new { type = "cancel" };

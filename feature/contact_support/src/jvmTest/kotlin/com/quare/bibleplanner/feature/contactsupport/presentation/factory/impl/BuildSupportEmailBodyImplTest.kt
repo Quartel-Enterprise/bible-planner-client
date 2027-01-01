@@ -55,6 +55,7 @@ internal class BuildSupportEmailBodyImplTest {
             selectedLanguage = Loadable.Loaded(Language.ENGLISH),
             appVersion = "1.19.1",
             platform = Platform.Android,
+            whatsAppNumber = null,
         )
 
         // When
@@ -93,6 +94,7 @@ internal class BuildSupportEmailBodyImplTest {
                 selectedLanguage = Loadable.Loading,
                 appVersion = "1.0.0",
                 platform = Platform.Ios,
+                whatsAppNumber = null,
             )
 
             // When
@@ -131,6 +133,7 @@ internal class BuildSupportEmailBodyImplTest {
             selectedLanguage = Loadable.Loaded(Language.SPANISH),
             appVersion = "2.0.0",
             platform = Platform.Desktop.Windows,
+            whatsAppNumber = null,
         )
 
         // When
@@ -161,6 +164,7 @@ internal class BuildSupportEmailBodyImplTest {
             selectedLanguage = Loadable.Loaded(Language.PORTUGUESE_BRAZIL),
             appVersion = "2.0.0",
             platform = Platform.Web,
+            whatsAppNumber = null,
         )
 
         // When
@@ -191,6 +195,7 @@ internal class BuildSupportEmailBodyImplTest {
             selectedLanguage = Loadable.Loaded(Language.SPANISH),
             appVersion = "2.0.0",
             platform = Platform.Desktop.MacOs,
+            whatsAppNumber = null,
         )
 
         // When

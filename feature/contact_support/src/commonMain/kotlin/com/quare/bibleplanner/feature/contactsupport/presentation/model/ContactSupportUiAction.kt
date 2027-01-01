@@ -5,6 +5,10 @@ sealed interface ContactSupportUiAction {
         val url: String,
     ) : ContactSupportUiAction
 
+    data class OpenWhatsApp(
+        val url: String,
+    ) : ContactSupportUiAction
+
     data class Copy(
         val text: String,
     ) : ContactSupportUiAction

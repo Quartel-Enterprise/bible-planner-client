@@ -42,8 +42,9 @@ final class ContactSupportScreenModel {
     }
 
     private func handle(_ action: ContactSupportUiAction) {
-        if let openLink = action as? ContactSupportUiActionOpenLink {
-            guard let url = URL(string: openLink.url) else { return }
+        if let link = (action as? ContactSupportUiActionOpenLink)?.url
+            ?? (action as? ContactSupportUiActionOpenWhatsApp)?.url {
+            guard let url = URL(string: link) else { return }
             PlatformActions.open(url)
         } else if let copy = action as? ContactSupportUiActionCopy {
             PlatformActions.copy(copy.text)
@@ -53,7 +54,7 @@ final class ContactSupportScreenModel {
     }
 }
 
-/// Contact support: the support address, what the email will include, and the buttons to send or copy it. A page on
+/// Contact support: the support address, what the message will include, and the buttons to write it. A page on
 /// narrow windows and a dialog over the screen below on wide ones.
 struct ContactSupportView: View {
     let model: ContactSupportScreenModel
@@ -107,19 +108,23 @@ private struct ContactSupportList: View {
     let strings: ContactSupportText
     let onEvent: (ContactSupportUiEvent) -> Void
 
+    private var hasWhatsApp: Bool {
+        state?.hasWhatsApp ?? false
+    }
+
     var body: some View {
         List {
             Section {
                 Label {
-                    Text(strings.text("description"))
+                    Text(strings.text(hasWhatsApp ? "channels_description" : "description"))
                         .foregroundStyle(.secondary)
                 } icon: {
-                    Image(systemName: "envelope.fill")
+                    Image(systemName: hasWhatsApp ? "bubble.left.fill" : "envelope.fill")
                         .foregroundStyle(Color.accentColor)
                 }
             }
             // Over the row, not in it: beside the copy button it would read as part of what gets copied.
-            Section(strings.text("email_to")) {
+            Section(strings.text(hasWhatsApp ? "address_label" : "email_to")) {
                 HStack {
                     Text(SupportContact.shared.EMAIL)
                     Spacer()
@@ -133,26 +138,89 @@ private struct ContactSupportList: View {
                 }
             }
             if let state {
-                Section(strings.text("diagnostics_header")) {
+                Section(strings.text(hasWhatsApp ? "message_diagnostics_header" : "diagnostics_header")) {
                     LabeledContent(strings.text("app_version_label"), value: state.appVersion)
                     LabeledContent(strings.text("platform_label"), value: strings.platformName(state.platform))
                     LabeledContent(strings.text("language_label"), value: strings.languageName(state))
-                    LabeledContent(strings.text("account_label"), value: strings.accountText(state.accountStatusModel))
+                    LabeledContent(
+                        strings.text(hasWhatsApp ? "email_only_account_label" : "account_label"),
+                        value: strings.accountText(state.accountStatusModel)
+                    )
                     LabeledContent(strings.text("subscription_label"), value: strings.subscriptionText(state))
                 }
             }
-            Section {
-                Button {
-                    onEvent(ContactSupportUiEventOnSendEmailClick.shared)
-                } label: {
-                    Label(strings.text("open_email"), systemImage: "envelope")
+            if hasWhatsApp {
+                Section {
+                    ContactSupportChannelButtons(strings: strings, onEvent: onEvent)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 }
-                Button {
-                    onEvent(ContactSupportUiEventOnCopyEmailClick.shared)
-                } label: {
-                    Label(strings.text("copy_email"), systemImage: "doc.on.doc")
+            } else {
+                Section {
+                    Button {
+                        onEvent(ContactSupportUiEventOnSendEmailClick.shared)
+                    } label: {
+                        Label(strings.text("open_email"), systemImage: "envelope")
+                    }
+                    Button {
+                        onEvent(ContactSupportUiEventOnCopyEmailClick.shared)
+                    } label: {
+                        Label(strings.text("copy_email"), systemImage: "doc.on.doc")
+                    }
                 }
             }
+        }
+    }
+}
+
+/// The two ways to write, side by side with the same weight, or one above the other with a large text, which would cut
+/// their names.
+private struct ContactSupportChannelButtons: View {
+    let strings: ContactSupportText
+    let onEvent: (ContactSupportUiEvent) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #if os(macOS)
+    // The Mac's text is smaller, and a larger glyph would make this button taller than the one beside it.
+    private let glyphSize: CGFloat = 16
+    #else
+    @ScaledMetric(relativeTo: .body) private var glyphSize: CGFloat = 20
+    #endif
+
+    var body: some View {
+        let layout = dynamicTypeSize >= .xxLarge
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+        layout {
+            button("whatsapp", event: ContactSupportUiEventOnWhatsAppClick.shared) {
+                Image("WhatsAppGlyph")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: glyphSize, height: glyphSize)
+            }
+            button("email", event: ContactSupportUiEventOnSendEmailClick.shared) {
+                Image(systemName: "envelope")
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+    }
+
+    private func button(
+        _ name: String,
+        event: ContactSupportUiEvent,
+        @ViewBuilder icon: () -> some View
+    ) -> some View {
+        let icon = icon()
+        return Button {
+            onEvent(event)
+        } label: {
+            // Not a Label: inside a List its icon takes the accent color, the button's own.
+            HStack(spacing: 8) {
+                icon.accessibilityHidden(true)
+                Text(strings.text(name)).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
         }
     }
 }

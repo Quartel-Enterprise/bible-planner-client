@@ -39,5 +39,6 @@ public sealed partial class SupportAddress : Grid
     /// <summary>Copies it. Its tooltip covers what is above it when it gets the focus.</summary>
     public Button CopyButton { get; }
 
-    public void Show(string email) => _to.Text = $"{_strings.Get("contact_support_email_to_label")}: {email}";
+    /// <param name="label">The name of what to call the address, when a message can go elsewhere too.</param>
+    public void Show(string email, string label = "contact_support_email_to_label") => _to.Text = $"{_strings.Get(label)}: {email}";
 }

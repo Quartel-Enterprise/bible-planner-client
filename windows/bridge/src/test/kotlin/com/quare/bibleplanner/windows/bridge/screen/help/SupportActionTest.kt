@@ -11,6 +11,7 @@ internal class SupportActionTest {
         // Given
         val actions = listOf(
             SupportAction.Write(url = "mailto:support@example.com"),
+            SupportAction.WhatsApp(url = "https://wa.me/5500000000000?text=Hi"),
             SupportAction.Copy(text = "support@example.com"),
         )
 
