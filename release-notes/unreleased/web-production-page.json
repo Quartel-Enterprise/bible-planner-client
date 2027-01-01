@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["web"],
+      "text": {
+        "en": "Opening the site now shows the Bible Planner logo and a loading bar instead of a blank page.",
+        "pt": "Ao abrir o site, agora aparecem o logo do Planner Bíblico e uma barra de carregamento, em vez de uma página em branco.",
+        "es": "Al abrir el sitio, ahora aparecen el logo de Bible Planner y una barra de carga, en lugar de una página en blanco."
+      }
+    },
+    {
+      "kind": "new",
+      "platforms": ["web"],
+      "text": {
+        "en": "You can now install Bible Planner from your browser, with its own icon and window.",
+        "pt": "Agora você pode instalar o Planner Bíblico pelo navegador, com ícone e janela próprios.",
+        "es": "Ahora puedes instalar Bible Planner desde el navegador, con su propio icono y ventana."
+      }
+    }
+  ]
+}

@@ -29,6 +29,10 @@ describe('resolveColorScheme', () => {
 })
 
 describe('applyAppearance', () => {
+  afterEach(() => {
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.remove()
+  })
+
   it('sets the scheme and a raised contrast on the element', () => {
     const root = document.createElement('html')
 
@@ -47,6 +51,22 @@ describe('applyAppearance', () => {
 
     applyAppearance(root, 'light', 'extreme')
     expect(root.dataset.contrast).toBeUndefined()
+  })
+
+  it("gives every theme color, whatever the system scheme its media matches, the scheme's background", () => {
+    const metas = ['(prefers-color-scheme: light)', '(prefers-color-scheme: dark)'].map((media) => {
+      const meta = document.createElement('meta')
+      meta.name = 'theme-color'
+      meta.media = media
+      document.head.append(meta)
+      return meta
+    })
+
+    applyAppearance(document.createElement('html'), 'dark', 'standard')
+    expect(metas.map((meta) => meta.content)).toEqual(['#09090b', '#09090b'])
+
+    applyAppearance(document.createElement('html'), 'light', 'standard')
+    expect(metas.map((meta) => meta.content)).toEqual(['#ffffff', '#ffffff'])
   })
 })
 
