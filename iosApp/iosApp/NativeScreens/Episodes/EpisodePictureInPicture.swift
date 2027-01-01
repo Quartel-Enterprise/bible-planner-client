@@ -270,9 +270,10 @@ extension EpisodePictureInPicture: @preconcurrency AVPictureInPictureControllerD
 }
 
 /// The layer the system's window takes its video from, behind the watch page, where it is on screen as the system
-/// asks, under the page that covers it.
+/// asks, under the page that covers it. It lies under the stage, which the system's window grows from and goes back to.
 struct EpisodePictureInPictureLayer: UIViewRepresentable {
     let pictureInPicture: EpisodePictureInPicture
+    let model: EpisodePlayerScreenModel
 
     func makeUIView(context: Context) -> LayerHostView {
         let view = LayerHostView()
@@ -280,6 +281,8 @@ struct EpisodePictureInPictureLayer: UIViewRepresentable {
         view.hostedLayer = pictureInPicture.displayLayer
         view.layer.addSublayer(pictureInPicture.displayLayer)
         view.onWindow = { [weak pictureInPicture] in pictureInPicture?.attach() }
+        view.stageFrame = { [weak model] in model?.stageFrame }
+        model.onStageFrameChange = { [weak view] in view?.setNeedsLayout() }
         return view
     }
 
@@ -288,10 +291,21 @@ struct EpisodePictureInPictureLayer: UIViewRepresentable {
     final class LayerHostView: UIView {
         var hostedLayer: CALayer?
         var onWindow: () -> Void = {}
+        var stageFrame: () -> CGRect? = { nil }
 
         override func layoutSubviews() {
             super.layoutSubviews()
-            hostedLayer?.frame = bounds
+            // Why: the system only starts a window from a layer on screen, so with no stage there (full screen, or one
+            // scrolled away) the layer takes the whole page.
+            // Its middle has to be clear of the bars: a stage scrolled behind them still lies within the page's bounds.
+            let visible = bounds.inset(by: safeAreaInsets)
+            let stage = stageFrame().map { convert($0, from: nil) }.flatMap {
+                !$0.isEmpty && visible.contains(CGPoint(x: $0.midX, y: $0.midY)) ? $0 : nil
+            }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            hostedLayer?.frame = stage ?? bounds
+            CATransaction.commit()
         }
 
         override func didMoveToWindow() {

@@ -45,7 +45,7 @@ struct EpisodeMinimizeDragModifier: ViewModifier {
         content
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                 stageHeight = frame.height
-                model?.stageFrame = frame
+                model?.reportedStageFrame = frame
             }
             .simultaneousGesture(drag, isEnabled: model != nil && isDragEnabled)
             // A drag the system cut short (a call, another touch taking over) ends no gesture, so the pop is put back.

@@ -14,8 +14,20 @@ final class EpisodePlayerScreenModel {
     @ObservationIgnored var onBarHiddenChange: ((Bool) -> Void)?
     @ObservationIgnored private var isBarHidden = false
     #if os(iOS)
-    /// Where the stage last was in the window, which the page's minimize flies from.
-    @ObservationIgnored var stageFrame: CGRect?
+    /// Where a stage last was in the window, as it reports it.
+    @ObservationIgnored var reportedStageFrame: CGRect? {
+        didSet { onStageFrameChange?() }
+    }
+    /// Whether the page's layout has a stage to report one.
+    /// Why: a flag rather than clearing the frame, since a stage on its way out still reports during a rotation.
+    @ObservationIgnored var hasStageSlot = true {
+        didSet { onStageFrameChange?() }
+    }
+    /// Where the stage is, which the page's minimize flies from and Picture-in-Picture's layer lies on.
+    var stageFrame: CGRect? {
+        hasStageSlot ? reportedStageFrame : nil
+    }
+    @ObservationIgnored var onStageFrameChange: (() -> Void)?
     /// The root's handler of the stage's drags, set once the page is in the stack.
     @ObservationIgnored var onMinimizeDrag: ((EpisodeMinimizeDrag) -> Bool)?
     #endif
