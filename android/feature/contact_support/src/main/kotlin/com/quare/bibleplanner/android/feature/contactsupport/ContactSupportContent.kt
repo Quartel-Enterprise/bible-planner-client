@@ -60,7 +60,7 @@ internal fun ContactSupportContent(
     // Why: a double tap on open email would otherwise launch the email app twice.
     // Why: held outside the sheet's two forms, so a rotation between them keeps the position.
     val scrollState = rememberScrollState()
-    val hasWhatsApp = uiState.whatsAppNumber != null
+    val hasWhatsApp = uiState.hasWhatsApp
     SheetOrSidePanel(
         sheetCloseGuard = sheetCloseGuard,
         onDismiss = { onEvent(ContactSupportUiEvent.OnDismiss) },
@@ -184,14 +184,14 @@ private fun DiagnosticsCard(uiState: ContactSupportUiState) {
         )
         DiagnosticsRow(
             label = stringResource(
-                if (uiState.whatsAppNumber == null) {
-                    R.string.contact_support_account_label
-                } else {
+                if (uiState.hasWhatsApp) {
                     R.string.contact_support_email_only_account_label
+                } else {
+                    R.string.contact_support_account_label
                 },
             ),
             value = uiState.accountStatusModel.toDisplayText(),
-            hasLongLabel = uiState.whatsAppNumber != null,
+            hasLongLabel = uiState.hasWhatsApp,
         )
         DiagnosticsRow(
             label = stringResource(R.string.contact_support_subscription_label),

@@ -22,7 +22,7 @@ internal class HelpMapper {
         locale = state.selectedLanguage.valueOrNull()?.toLocaleTag(),
         accountEmail = (state.accountStatusModel as? SupportAccountStatusModel.LoggedIn)?.user?.email,
         isPro = state.isPro,
-        hasWhatsApp = state.whatsAppNumber != null,
+        hasWhatsApp = state.hasWhatsApp,
     )
 
     fun mapSupportEvent(event: SupportEvent): ContactSupportUiEvent = when (event) {

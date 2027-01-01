@@ -42,11 +42,9 @@ final class ContactSupportScreenModel {
     }
 
     private func handle(_ action: ContactSupportUiAction) {
-        if let openLink = action as? ContactSupportUiActionOpenLink {
-            guard let url = URL(string: openLink.url) else { return }
-            PlatformActions.open(url)
-        } else if let openWhatsApp = action as? ContactSupportUiActionOpenWhatsApp {
-            guard let url = URL(string: openWhatsApp.url) else { return }
+        if let link = (action as? ContactSupportUiActionOpenLink)?.url
+            ?? (action as? ContactSupportUiActionOpenWhatsApp)?.url {
+            guard let url = URL(string: link) else { return }
             PlatformActions.open(url)
         } else if let copy = action as? ContactSupportUiActionCopy {
             PlatformActions.copy(copy.text)
@@ -111,7 +109,7 @@ private struct ContactSupportList: View {
     let onEvent: (ContactSupportUiEvent) -> Void
 
     private var hasWhatsApp: Bool {
-        state?.whatsAppNumber != nil
+        state?.hasWhatsApp ?? false
     }
 
     var body: some View {

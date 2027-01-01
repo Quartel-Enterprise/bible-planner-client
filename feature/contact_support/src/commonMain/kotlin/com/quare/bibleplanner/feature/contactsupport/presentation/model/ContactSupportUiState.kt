@@ -19,4 +19,7 @@ data class ContactSupportUiState(
     // Why: null while the subscription loads.
     val isPro: Boolean?
         get() = subscriptionStatus.loadedOrNull()?.let { loaded -> loaded.value is SubscriptionStatus.Pro }
+
+    val hasWhatsApp: Boolean
+        get() = whatsAppNumber != null
 }
