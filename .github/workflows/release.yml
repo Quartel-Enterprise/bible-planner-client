@@ -889,7 +889,7 @@ jobs:
           sentry-dsn: ${{ secrets.SENTRY_DSN }}
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
-  # Only for a public release: the Store has no testing track here, so what this sends reaches everyone once certified.
+  # Only for a public release, as `react` takes one: the Store has no testing track here, so what this sends reaches everyone once certified.
   # After finalize, and asked for its success by name: until main has the version, a run that fixes a failed phone release
   # takes the same one again, and the Store would keep the package of the run that failed. Skipped jobs before finalize
   # (the Mac's) would skip this one too without !cancelled().
@@ -900,6 +900,7 @@ jobs:
     if: >-
       ${{ !cancelled()
       && inputs.track == 'production'
+      && inputs.complete_android_release
       && inputs.submit_for_review
       && needs.windows-app.result == 'success'
       && needs.finalize.result == 'success' }}

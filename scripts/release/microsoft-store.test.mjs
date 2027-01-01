@@ -78,6 +78,12 @@ describe("What's new", () => {
     assert.ok(text.length <= WHATS_NEW_MAX_CHARS);
   });
 
+  test("is in English for a language with no words of its own yet", () => {
+    const note = "a".repeat(1400);
+    assert.equal(whatsNew({}, "2.19.0", "fr"), "Bug fixes and performance improvements.");
+    assert.equal(whatsNew({ "2.19.0": { common: [note, note] } }, "2.19.0", "fr"), `${note}\n…and more`);
+  });
+
   test("is general for a version with no note, which the fold leaves out of the files", () => {
     assert.equal(whatsNew({}, "2.19.0", "en"), "Bug fixes and performance improvements.");
   });
@@ -126,7 +132,9 @@ describe("sending a version", () => {
       if (url.startsWith("https://login.microsoftonline.com/tenant/oauth2/token")) return answer({ access_token: "token" });
       if (url.startsWith("https://upload.test/")) {
         calls.push(["upload", url.replace("https://upload.test/file?sig=a%2Bb&comp=", ""), body]);
-        return new Response("", { status: store.uploadStatus });
+        const status = store.uploadStatuses?.shift() ?? store.uploadStatus;
+        if (status === "lost") throw new TypeError("fetch failed");
+        return new Response("", { status });
       }
       assert.equal(headers.authorization, "Bearer token");
       calls.push([method, path, body && JSON.parse(body)]);
@@ -191,6 +199,13 @@ describe("sending a version", () => {
     assert.deepEqual(made(), []);
   });
 
+  test("does nothing for a version sent by hand under another name, even with a submission open since", async () => {
+    store.published = submissionOf("2.19.0", { applicationPackages: [{ fileName: "BiblePlanner.msix", version: "2.19.0.0", fileStatus: "Uploaded" }] });
+    store.pending = submissionOf("2.18.0", { status: "PendingCommit" });
+    assert.equal(await send(), "there");
+    assert.deepEqual(made(), []);
+  });
+
   test("leaves a submission of someone else's alone and stops", async () => {
     store.pending = submissionOf("2.18.0", { status: "PendingCommit" });
     await assert.rejects(send, /a submission open \(PendingCommit\)/);
@@ -208,6 +223,19 @@ describe("sending a version", () => {
   test("deletes the submission it opened when the upload fails, so the next run can start", async () => {
     store.uploadStatus = 403;
     await assert.rejects(send, /refused the package \(403\)/);
+    assert.equal(made().at(-1), "DELETE /submissions/3");
+  });
+
+  test("sends a block again after a network error or the server's own", async () => {
+    store.uploadStatuses = [503, "lost", 201];
+    assert.equal(await send(), "sent");
+    assert.deepEqual(made().filter((it) => it.startsWith("upload")), [...Array(3).fill("upload block&blockid=MDAwMDAw"), "upload block&blockid=MDAwMDAx", "upload blocklist"]);
+  });
+
+  test("gives up on a server that keeps failing, and leaves nothing open", async () => {
+    store.uploadStatus = 503;
+    await assert.rejects(send, /refused the package \(503\)/);
+    assert.equal(made().filter((it) => it.startsWith("upload")).length, 4);
     assert.equal(made().at(-1), "DELETE /submissions/3");
   });
 

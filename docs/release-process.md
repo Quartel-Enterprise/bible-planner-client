@@ -43,7 +43,7 @@ flowchart TD
     D2 --> F[finalize]
     E3 --> F
     M3 -.->|waited for, never blocks| F
-    F -->|production track, submitted for review| N2
+    F -->|public release only| N2
     G -->|approved, public release of both phone apps only| W[react<br/>web.bibleplanner.app]
     F --> F1[Create release/X.Y.Z branch + version bump<br/>stable: folded notes, fragments removed]
     F1 --> F2[Open + squash-merge the merge-back PR into main]
@@ -68,7 +68,7 @@ flowchart TD
 | `macos-prepare-version` | ubuntu | yes | Creates the editable Mac App Store version next to `macos-build`, as `ios-prepare-version` does. Non-blocking |
 | `macos-submit` | ubuntu | yes | Folds the release notes, puts the Mac "What's New", description and keywords on the version and submits the uploaded build for review |
 | `windows-app` | Windows | yes | Only with `windows` on, the default, in a stable release of both phone apps. Checks out the commit `plan` read, bumps the version, folds the release notes, builds the Windows app's `.msix` and saves it as a build artifact |
-| `windows-submit` | ubuntu | yes | Only on the production track with `submit_for_review` on, once `finalize` has committed the version. Folds the release notes and sends the package, the listing's texts and "What's new" to the Microsoft Store ([below](#microsoft-store)). Nothing waits on it |
+| `windows-submit` | ubuntu | yes | Only for a public release (production track, Android rolled out, `submit_for_review` on), once `finalize` has committed the version. Folds the release notes and sends the package, the listing's texts and "What's new" to the Microsoft Store ([below](#microsoft-store)). Nothing waits on it |
 | `react` | ubuntu | yes | For a public release of both phone apps only (stable, production track, Android rolled out, iOS submitted for review). Needs only `plan`, so the site is live before the stores have the version, and a store job that is slow or fails doesn't hold it: checks out the commit `plan` read, bumps the version, folds the release notes and deploys the website with the `web-deploy` action, as `web-site.yml` does. Fails when the Cloudflare secrets are missing. Nothing waits on it. Don't run `web-site.yml` until the merge-back lands: `main` still has the previous version |
 | `finalize` | ubuntu | no | Branch + version bump (for a stable version, with the folded notes and without the fragments it told), merge-back PR, GitHub Release |
 | `site-release-notes` | ubuntu | yes | Sends a stable version's notes to the site through a pull request there. Nothing waits on it, and without its token it ends green with a notice ([below](#the-sites-release-notes)) |
@@ -639,6 +639,8 @@ every platform), and sends it to certification. Once certified it is public by i
   that one, then re-run the job.
 - **Run again**, it does nothing for a version the Store already has. Once `finalize` is done a new run takes the next version, so when the
   package's day is over re-run `windows-app` in the same run: it builds the package again, and `windows-submit` follows it.
+- **A release that leaves Android as a draft** sends nothing either, as it leaves the website alone: Windows would be public first. Its
+  package can go up by hand.
 - **It waits for `finalize`**, so a phone release that failed sends nothing: the run that fixes it takes the same version, which the
   Store takes only once.
 - **A package the certification refuses** goes out fixed with the next release. Delete the refused submission in the Partner Center

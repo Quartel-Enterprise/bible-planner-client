@@ -32,6 +32,8 @@ export const LISTING_DIR = "windows/store-listing";
 export const WHATS_NEW_MAX_CHARS = 1500;
 /** The most one block takes in every version of Azure's storage. The address picks the version, and the older ones refuse a whole file over 64 MiB. */
 export const BLOCK_BYTES = 4 * 1024 * 1024;
+/** How long to wait before each new try of a request that failed on the way. */
+const RETRY_WAITS_MS = [2_000, 10_000, 30_000];
 const COMMIT_CHECKS = 60;
 const COMMIT_CHECK_WAIT_MS = 30_000;
 
@@ -58,23 +60,31 @@ const languageOf = (tag) => tag.toLowerCase().split("-")[0];
 
 // --- The submission --------------------------------------------------------------------------------------------------
 
-/** Whether a submission has the package of `version`, by its file's name: BiblePlanner.App_2.18.0.0_x64.msix. */
+/**
+ * Whether a submission has the package of `version`, by what the Store read in it or by its file's name,
+ * BiblePlanner.App_2.18.0.0_x64.msix: one sent by hand may have another name, and one just sent wasn't read yet.
+ */
 export const hasVersion = (submission, version) =>
-  submission.applicationPackages.some(({ fileName, fileStatus }) => fileStatus !== "PendingDelete" && fileName.includes(`_${version}.0_`));
+  submission.applicationPackages.some(
+    (it) => it.fileStatus !== "PendingDelete" && (it.version === `${version}.0` || it.fileName.includes(`_${version}.0_`)),
+  );
 
 /** The notes of `version`, one per line, in `lang`, cut at a whole note when they don't fit. */
 export function whatsNew(bundled, version, lang) {
   // The Windows app shows the notes for every platform alone (docs/release-notes.md). The fold writes no entry for a
   // version with no note.
   const notes = bundled[version]?.[BUCKETS.all] ?? [];
-  if (notes.length === 0) return GENERIC_NOTES[lang];
+  // A listing in a new language may come before its words here: no text at all would leave the last version's in the Store.
+  const generic = GENERIC_NOTES[lang] ?? GENERIC_NOTES.en;
+  const andMore = AND_MORE[lang] ?? AND_MORE.en;
+  if (notes.length === 0) return generic;
   if (notes.join("\n").length <= WHATS_NEW_MAX_CHARS) return notes.join("\n");
   const kept = [];
   for (const note of notes) {
-    if ([...kept, note, AND_MORE[lang]].join("\n").length > WHATS_NEW_MAX_CHARS) break;
+    if ([...kept, note, andMore].join("\n").length > WHATS_NEW_MAX_CHARS) break;
     kept.push(note);
   }
-  return kept.length === 0 ? GENERIC_NOTES[lang] : [...kept, AND_MORE[lang]].join("\n");
+  return kept.length === 0 ? generic : [...kept, andMore].join("\n");
 }
 
 /** The submission with the new package in place of the ones it has, and the listings' texts of `texts`, by language tag. */
@@ -137,16 +147,31 @@ function zip(path) {
 
 // --- The Partner Center ----------------------------------------------------------------------------------------------
 
-/** Never tells an address, since the upload's carries its own key. */
-async function request(what, url, options) {
-  const response = await fetch(url, options);
-  const body = await response.text();
-  if (!response.ok) throw new StoreError(`The Microsoft Store refused ${what} (${response.status}): ${body.slice(0, 2000)}`);
-  return body;
+/**
+ * Tries again after a network error or a server's own, but never a POST, which may have been done already: a submission opened
+ * twice, or sent twice. Never tells an address, since the upload's carries its own key.
+ */
+async function request(what, url, options, wait) {
+  const waits = options.method === "POST" ? [] : RETRY_WAITS_MS;
+  for (let attempt = 0; ; attempt++) {
+    let failure;
+    try {
+      const response = await fetch(url, options);
+      const body = await response.text();
+      if (response.ok) return body;
+      failure = new StoreError(`The Microsoft Store refused ${what} (${response.status}): ${body.slice(0, 2000)}`);
+      if (response.status < 500 && response.status !== 429) throw failure;
+    } catch (error) {
+      if (error === failure) throw error;
+      failure = new StoreError(`No answer from the Microsoft Store to ${what}: ${error.cause?.code ?? error.message}`);
+    }
+    if (attempt === waits.length) throw failure;
+    await wait(waits[attempt]);
+  }
 }
 
 /** Uploads `content` to the address of the submission, in blocks that the last request puts together. */
-async function upload(fileUploadUrl, content) {
+async function upload(fileUploadUrl, content, wait) {
   // The address may come with a bare "+" in its signature, which a server reads as a space.
   const address = fileUploadUrl.replaceAll("+", "%2B");
   const ids = [];
@@ -154,20 +179,20 @@ async function upload(fileUploadUrl, content) {
     // Every id of a file has the same length.
     const id = Buffer.from(String(ids.length).padStart(6, "0")).toString("base64");
     const body = content.subarray(start, start + BLOCK_BYTES);
-    await request("the package", `${address}&comp=block&blockid=${encodeURIComponent(id)}`, { method: "PUT", body });
+    await request("the package", `${address}&comp=block&blockid=${encodeURIComponent(id)}`, { method: "PUT", body }, wait);
     ids.push(id);
   }
   const body = `<?xml version="1.0" encoding="utf-8"?><BlockList>${ids.map((id) => `<Latest>${id}</Latest>`).join("")}</BlockList>`;
-  await request("the package", `${address}&comp=blocklist`, { method: "PUT", body });
+  await request("the package", `${address}&comp=blocklist`, { method: "PUT", body }, wait);
 }
 
-async function signIn({ tenantId, clientId, clientSecret }) {
+async function signIn({ tenantId, clientId, clientSecret }, wait) {
   const body = new URLSearchParams({ grant_type: "client_credentials", client_id: clientId, client_secret: clientSecret, resource: API });
-  const answer = await request("the sign-in", `https://login.microsoftonline.com/${tenantId}/oauth2/token`, { method: "POST", body });
+  const answer = await request("the sign-in", `https://login.microsoftonline.com/${tenantId}/oauth2/token`, { method: "POST", body }, wait);
   const authorization = `Bearer ${JSON.parse(answer).access_token}`;
   return async (what, method, url, content) => {
     const headers = { authorization, ...(content && { "content-type": "application/json" }) };
-    const text = await request(what, url, { method, headers, body: content && JSON.stringify(content) });
+    const text = await request(what, url, { method, headers, body: content && JSON.stringify(content) }, wait);
     return text ? JSON.parse(text) : undefined;
   };
 }
@@ -191,34 +216,34 @@ async function waitUntilRead(call, address, wait) {
  * already has this one, and "sent".
  */
 export async function submit({ version, packagePath, texts, credentials, wait = sleep, archive = zip, say = console.log }) {
-  const call = await signIn(credentials);
+  const call = await signIn(credentials, wait);
   const app = await call("the app", "GET", APP);
   const published = app.lastPublishedApplicationSubmission;
-  const pending = app.pendingApplicationSubmission;
   const addressOf = (id) => `${APP}/submissions/${id}`;
+  const open = app.pendingApplicationSubmission;
+  const pending = open && (await call("the pending submission", "GET", addressOf(open.id)));
 
-  if (pending) {
-    const submission = await call("the pending submission", "GET", addressOf(pending.id));
-    const isThis = hasVersion(submission, version);
-    if (isThis && submission.status === SENT) {
+  if (pending && hasVersion(pending, version)) {
+    if (pending.status === SENT) {
       // An earlier run sent it and stopped before the Store's answer.
-      await waitUntilRead(call, addressOf(pending.id), wait);
+      await waitUntilRead(call, addressOf(open.id), wait);
       return "sent";
     }
-    if (isThis && submission.status !== DRAFT && !FAILED.includes(submission.status)) return "there";
-    if (!published) return "first";
-    // Even one of this version may be someone's work in the Partner Center, so none is taken away.
-    throw new StoreError(`The Partner Center has a submission open (${submission.status}): finish or delete it there, then run this job again`);
+    if (pending.status !== DRAFT && !FAILED.includes(pending.status)) return "there";
   }
   if (!published) return "first";
   if (hasVersion(await call("the published submission", "GET", addressOf(published.id)), version)) return "there";
+  if (pending) {
+    // Even one of this version may be someone's work in the Partner Center, so none is taken away.
+    throw new StoreError(`The Partner Center has a submission open (${pending.status}): finish or delete it there, then run this job again`);
+  }
 
   const submission = await call("a new submission", "POST", `${APP}/submissions`);
   const address = addressOf(submission.id);
   try {
     await call("the submission's changes", "PUT", address, withVersion(submission, basename(packagePath), texts));
     say(`Uploading ${basename(packagePath)}`);
-    await upload(submission.fileUploadUrl, archive(packagePath));
+    await upload(submission.fileUploadUrl, archive(packagePath), wait);
     await call("to send the submission", "POST", `${address}/commit`);
   } catch (error) {
     // Left open, it would stop the next run. Nobody sent it, so nothing is lost.
@@ -231,8 +256,12 @@ export async function submit({ version, packagePath, texts, credentials, wait = 
 
 // --- The command -----------------------------------------------------------------------------------------------------
 
+/** A line GitHub shows on the run. It reads "%0A" and the like in one as the character. */
+const annotation = (level, message) =>
+  `::${level} title=Microsoft Store::${message.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A")}`;
+
 function tell(level, message) {
-  console.log(`::${level} title=Microsoft Store::${message}`);
+  console.log(annotation(level, message));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `**Microsoft Store:** ${message}\n`);
 }
 
@@ -253,7 +282,7 @@ async function main([version, folder]) {
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2)).catch((error) => {
-    console.error(error instanceof StoreError ? `::error title=Microsoft Store::${error.message.replaceAll("\n", "%0A")}` : error);
+    console.error(error instanceof StoreError ? annotation("error", error.message) : error);
     process.exitCode = 1;
   });
 }

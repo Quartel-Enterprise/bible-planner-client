@@ -9,6 +9,7 @@
 #   unused_strings the strings, or the code that reads them, for check_unused_strings.py
 #   release_notes  the release notes, and the scripts and workflows that handle them
 #   watch_listing  the store listings' text and the watch apps' paragraphs
+#   windows_listing the Microsoft Store's text and the script that sends it
 #
 # Every answer is true on main, where a push cancels the run of the one before, whose change the new run wouldn't look
 # at. So is an answer git can't give, with no commit to compare with.
@@ -47,4 +48,5 @@ answer() {
   answer release_notes release-notes feature/release_notes/src/commonMain/bundledFiles version.xcconfig \
     scripts/check_release_notes.py scripts/release .github/workflows/release.yml .github/workflows/site-release-notes.yml
   answer watch_listing fastlane 'scripts/store-screenshots/watch-listing*'
+  answer windows_listing windows/store-listing 'scripts/release/microsoft-store*'
 } | tee -a "$GITHUB_OUTPUT"

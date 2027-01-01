@@ -665,7 +665,7 @@ describe("the release workflow", () => {
     assert.match(jobs["windows-app"], /\n    if: \$\{\{ inputs\.windows && inputs\.android && inputs\.ios && !inputs\.prerelease \}\}\n/);
     // Before finalize commits the version, a new run could take it again and the Store would keep the failed run's package.
     assert.match(jobs["windows-submit"], /needs: \[plan, windows-app, finalize\]\n/);
-    for (const asked of ["!cancelled()", "inputs.track == 'production'", "inputs.submit_for_review", "needs.windows-app.result == 'success'", "needs.finalize.result == 'success'"]) {
+    for (const asked of ["!cancelled()", "inputs.track == 'production'", "inputs.complete_android_release", "inputs.submit_for_review", "needs.windows-app.result == 'success'", "needs.finalize.result == 'success'"]) {
       assert.ok(jobs["windows-submit"].includes(asked), asked);
     }
     // The package's name has the version, which the checkout only gets from the bump.

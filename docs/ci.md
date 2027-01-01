@@ -1063,7 +1063,8 @@ the script has no dependencies. See [release-notes.md](release-notes.md).
 
 The same job runs `scripts/store-screenshots/watch-listing.test.mjs`, so a change to the listing text alone, which
 `build-and-test` skips, can't leave [the watches' paragraphs](store-listing-metadata.md#the-watches-paragraph) without
-their heading or over the stores' limit.
+their heading or over the stores' limit. It runs `scripts/release/microsoft-store.test.mjs` for the same reason, on a change to
+the [Microsoft Store's texts](microsoft-store.md#the-texts).
 
 ## Dependency updates
 

@@ -72,3 +72,5 @@ runs:
         # Anyone can download it from a public repo: keep it short-lived.
         retention-days: 1
         if-no-files-found: error
+        # Why: a release re-runs windows-app in the same run once the package's day is over, or when its submission failed.
+        overwrite: true
