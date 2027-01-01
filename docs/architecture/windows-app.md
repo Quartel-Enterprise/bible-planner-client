@@ -91,9 +91,9 @@ The package, some 210 MB, is in `windows/app/bin/installer-package`. It is only 
 - The build signs nothing, since the Store signs what it publishes, and Windows doesn't install an unsigned package.
   CI signs one with a certificate of its own to install and open it (`Package/check-install.ps1`).
 
-The package that goes to the Store is made by the [`windows-package`](../ci.md#windows-app) workflow, with the production keys,
-and uploaded by hand to the Partner Center. The Store only takes a version above the last one it got.
-The listing and the answers of the submission are in [Microsoft Store](../microsoft-store.md).
+The package that goes to the Store is made by the [release](../release-process.md#microsoft-store), with the production keys, which
+also sends it. The [`windows-package`](../ci.md#windows-app) workflow makes one by hand. The Store only takes a version above the last
+one it got. The first version, the listing and the answers of the submission are in [Microsoft Store](../microsoft-store.md).
 
 The app in `bin/installer` runs without being installed and behaves as an installed one: it reports to the real analytics and
 charges real purchases.

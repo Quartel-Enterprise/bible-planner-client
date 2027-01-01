@@ -1032,7 +1032,8 @@ waits for the reading plan to show (`windows/app/Package/check-install.ps1`). La
 with the sample reading of the README's image, which only the capture builds otherwise. See
 [The Windows app](architecture/windows-app.md).
 
-`windows-package.yml` builds the package for the Microsoft Store. It runs only by hand, on `main`, in the
+The `windows-package` action builds the package for the Microsoft Store. `release.yml` runs it for each version
+([Microsoft Store](release-process.md#microsoft-store)), and `windows-package.yml` by hand, on `main`, both in the
 `Production` environment, since it bakes the production keys in. `scripts/write_windows_package_properties.sh`
 keeps only the keys the app needs and fails, naming them, when one is missing. The ones `LOCAL_PROPERTIES` doesn't have can
 be secrets of their own: `REVENUECAT_WEB_BILLING_API_KEY`, `REVENUECAT_WINDOWS_PURCHASE_LINK`, `GA_MEASUREMENT_ID`,

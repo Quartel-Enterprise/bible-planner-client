@@ -121,7 +121,7 @@ jobs:
   # captures, which a Mac or Robolectric makes, so CI runs their tests alone. See docs/store-listing-screenshots.md.
   # Also the tests of scripts/heavy-check.sh, the queue a Mac's heavy builds share, of the keys
   # scripts/build_web_site.sh lets into the published website and scripts/write_windows_package_properties.sh into the
-  # Microsoft Store's package, of what ios-app.yml takes a change to reach, of when merge-when-green.yml takes a pull
+  # Microsoft Store's package, of what a release sends to that store, of what ios-app.yml takes a change to reach, of when merge-when-green.yml takes a pull
   # request for green and of whom main-apple-builds.yml tells of a break, which no other job reaches.
   store-art-scripts:
     needs: review-gate
@@ -160,6 +160,11 @@ jobs:
       - name: Test the Windows package's keys
         if: ${{ !cancelled() }}
         run: node --test scripts/write_windows_package_properties.test.mjs
+
+      # What a release sends to the Microsoft Store: a submission that is wrong only fails in the release itself.
+      - name: Test the submission to the Microsoft Store
+        if: ${{ !cancelled() }}
+        run: node --test scripts/release/microsoft-store.test.mjs
 
       # What ios-app.yml asks a Mac for on a pull request, and the steps its macos-app job skips: a rule that is wrong
       # there builds too little without failing anything (docs/ci.md, "What a change reaches").
