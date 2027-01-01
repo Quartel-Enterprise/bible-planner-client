@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["ios"],
+      "text": {
+        "en": "The voice search microphone now sits inside the search field of Books and Episodes.",
+        "pt": "O microfone da busca por voz agora fica dentro do campo de busca de Livros e Episódios.",
+        "es": "El micrófono de la búsqueda por voz ahora está dentro del campo de búsqueda de Libros y Episodios."
+      }
+    }
+  ]
+}

@@ -22,6 +22,7 @@ struct EpisodesView: View {
 
     var body: some View {
         let strings = EpisodesText(localization: localization, groupTitles: groupTitles)
+        let searchStrings = SearchText(localization: localization)
         EpisodesContent(state: model.state, strings: strings, onEvent: model.send, onBookClick: openSeries)
             .pageBar { bar in
                 bar
@@ -35,6 +36,14 @@ struct EpisodesView: View {
                         placement: .alwaysShown,
                         prompt: Text(strings.text("search_prompt"))
                     )
+                    #if os(iOS)
+                    .searchFieldMicrophone(
+                        isShown: loaded != nil && searchText.isEmpty,
+                        strings: searchStrings
+                    ) {
+                        model.send(EpisodesUiEventOnVoiceSearchClick.shared)
+                    }
+                    #endif
             }
             // Return in the search field plays the first episode a reference points at.
             .onSubmit(of: .search) {
@@ -64,7 +73,7 @@ struct EpisodesView: View {
             .voiceSearchSheet(
                 voiceSearch: loaded?.voiceSearch,
                 microphonePicker: loaded?.microphonePicker,
-                strings: SearchText(localization: localization),
+                strings: searchStrings,
                 hint: EpisodesText(localization: localization, groupTitles: groupTitles).text("voice_hint")
             ) { action in
                 model.send(action.episodesEvent)
@@ -188,12 +197,14 @@ private struct EpisodesContent: View {
         .pageBar { bar in
             bar.toolbar {
                 ToolbarItemGroup(placement: .trailingBar) {
-                    // While the search is empty, as on the Books tab.
+                    // On the Mac alone and while the search is empty, as on the Books tab.
+                    #if os(macOS)
                     if state.searchQuery.isEmpty {
                         VoiceSearchButton(strings: searchStrings) {
                             onEvent(EpisodesUiEventOnVoiceSearchClick.shared)
                         }
                     }
+                    #endif
                     ListSortMenu(strings: searchStrings, selectedOrder: state.sortOrder) { order in
                         onEvent(EpisodesUiEventOnSortOrderSelect(sortOrder: order))
                     }
