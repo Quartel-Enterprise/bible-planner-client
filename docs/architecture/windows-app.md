@@ -293,6 +293,9 @@ Windows' own drawing, with [Win2D](https://github.com/microsoft/Win2D) for the s
 covers use on all the Windows versions the app runs on, path keyframes included. Its package asks for the whole Windows App SDK, whose AI
 libraries the app leaves out, so `Covers/Lottie.props` takes only its library.
 
+It stacks the layers by their number (`ind`), while a Lottie file stacks them by their order in it, and the covers' numbers
+start at the ground: as they come, the ground hides the rest. `CoverLayerOrder` numbers them by their order before it reads them.
+
 At the top of a book's page (`BookPage.Cover.cs`) the wide cover goes from edge to edge, or is a card from 600 wide, with the
 numbers in `CoverHeader`, in the client. It lies over the page, in both, and `CoverFold` moves it with the scroll: the
 expressions run in the compositor, on the same frame as the page, since a cover moved on `ViewChanged` comes apart from the

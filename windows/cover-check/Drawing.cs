@@ -5,7 +5,7 @@ namespace BiblePlanner.CoverCheck;
 /// <summary>
 /// An invented cover, with a little of all the real ones have: a colored ground, a bar that crosses it while it moves, a
 /// shape that changes its form and its color between the first picture and the finished one, and a block that only the
-/// finale brings.
+/// finale brings. Its layers are numbered from the back, as theirs are.
 /// </summary>
 internal static class Drawing
 {
@@ -60,10 +60,10 @@ internal static class Drawing
             Width,
             Height,
             BookFrames,
-            Layer(1, 240, origin, [Box(250, 0, 150, 150), Fill(Still(Color(Finale)))], mask),
-            Layer(2, 0, origin, form),
-            Layer(3, 0, crossing, [Box(0, 150, 20, 320), Fill(Still(Color(Bar)))]),
-            Layer(4, 0, origin, [Box(0, 0, Width, Height), Fill(Still(Color(Ground)))]));
+            Layer(4, 240, origin, [Box(250, 0, 150, 150), Fill(Still(Color(Finale)))], mask),
+            Layer(3, 0, origin, form),
+            Layer(2, 0, crossing, [Box(0, 150, 20, 320), Fill(Still(Color(Bar)))]),
+            Layer(1, 0, origin, [Box(0, 0, Width, Height), Fill(Still(Color(Ground)))]));
     }
 
     public static string CreateWide(bool isGrey)
@@ -77,9 +77,9 @@ internal static class Drawing
             width,
             height,
             BookFrames,
-            Layer(1, 0, crossing, [Box(0, 380, 20, 100), Fill(Bar)]),
+            Layer(3, 0, crossing, [Box(0, 380, 20, 100), Fill(Bar)]),
             Layer(2, 0, origin, [Box(0, 0, width, height / 4), Fill(Sky)]),
-            Layer(3, 0, origin, [Box(0, 0, width, height), Fill(Ground)]));
+            Layer(1, 0, origin, [Box(0, 0, width, height), Fill(Ground)]));
     }
 
     /// <summary>
@@ -98,9 +98,9 @@ internal static class Drawing
             640,
             360,
             SeriesFrames,
-            Layer(1, 0, crossing, [Box(0, 260, 20, 100), Fill(Still(ColorOf(Bar, isGrey: false)))]),
+            Layer(3, 0, crossing, [Box(0, 260, 20, 100), Fill(Still(ColorOf(Bar, isGrey: false)))]),
             Layer(2, 0, origin, [new { ty = "sh", ks = form }, Fill(Still(ColorOf(FirstForm, isGrey: false)))]),
-            Layer(3, 0, origin, [Box(0, 0, 640, 360), Fill(Still(ColorOf(Ground, isGrey: false)))]));
+            Layer(1, 0, origin, [Box(0, 0, 640, 360), Fill(Still(ColorOf(Ground, isGrey: false)))]));
     }
 
     private static double[] ColorOf(Rgb color, bool isGrey)
