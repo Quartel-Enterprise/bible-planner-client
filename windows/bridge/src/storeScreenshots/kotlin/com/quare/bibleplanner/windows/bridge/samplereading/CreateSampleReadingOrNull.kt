@@ -59,10 +59,10 @@ private fun isMarked(variable: String): Boolean {
 
 private class StoreScreenshotsReadingOnWindows(
     private val picturesFolder: File?,
-    private val coversServer: String?,
     private val hasListingScreens: Boolean,
     languageTag: String,
     isDark: Boolean,
+    coversServer: String?,
 ) : SampleReading {
     private val run = StoreScreenshotsRun(
         languageTag = languageTag,

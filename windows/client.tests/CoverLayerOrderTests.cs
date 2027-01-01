@@ -23,6 +23,30 @@ public sealed class CoverLayerOrderTests
     }
 
     [Fact]
+    public void Keeps_each_layer_on_the_one_that_masks_it()
+    {
+        var cover = Fix("""{"layers":[{"nm":"masked","ind":5,"tp":4},{"nm":"mask","ind":4,"td":1},{"nm":"ground","ind":1}]}""");
+
+        Assert.Equal(2, (int?)cover["layers"]![0]!["tp"]);
+    }
+
+    [Fact]
+    public void Drops_a_parent_no_layer_has()
+    {
+        var cover = Fix("""{"layers":[{"nm":"front","ind":2,"parent":7},{"nm":"ground","ind":1}]}""");
+
+        Assert.False(cover["layers"]![0]!.AsObject().ContainsKey("parent"));
+    }
+
+    [Fact]
+    public void Reads_numbers_written_with_a_fraction()
+    {
+        var cover = Fix("""{"layers":[{"nm":"hand","ind":2.0,"parent":1.0},{"nm":"body","ind":1.0}]}""");
+
+        Assert.Equal(2, (int?)cover["layers"]![0]!["parent"]);
+    }
+
+    [Fact]
     public void Numbers_the_layers_of_each_asset_by_themselves()
     {
         var cover = Fix(

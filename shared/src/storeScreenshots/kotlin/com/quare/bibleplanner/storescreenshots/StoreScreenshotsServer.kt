@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.storescreenshots
 
+import com.quare.bibleplanner.core.provider.appcheck.APP_CHECK_HEADER
 import com.quare.bibleplanner.core.provider.supabase.testing.FakeBibleStorage
 import com.quare.bibleplanner.core.provider.supabase.testing.SseMockEngine
 import com.quare.bibleplanner.core.provider.supabase.testing.respondJson
@@ -59,7 +60,6 @@ internal class StoreScreenshotsServer(
     private companion object {
         const val DAY_STUDY_FUNCTION_PATH = "/functions/v1/get-day-study"
         const val COVERS_FUNCTION_PATH = "/functions/v1/get-episode-access"
-        const val APP_CHECK_HEADER = "x-firebase-appcheck"
         const val COMPLETE_EVENT = "complete"
         const val SIGNED_OUT_MESSAGE = "Signed out in the App Store captures"
     }

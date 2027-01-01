@@ -76,7 +76,9 @@ function Restore-Bridge {
 # brings its window over whatever the person is doing. On another desktop it never reaches them, and Windows draws it all the same.
 # UI Automation only sees the desktop it is on, so the script goes there too. The builds stay out, since their daemons live on.
 function Invoke-OnOwnDesktop([string]$Script, [string]$Arguments) {
-    $code = [CaptureWindow]::RunOnOwnDesktop("powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$Script`" -OnOwnDesktop $Arguments", $root)
+    # The PowerShell this one is, Windows PowerShell or pwsh, so both parts run alike.
+    $shell = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+    $code = [CaptureWindow]::RunOnOwnDesktop("`"$shell`" -NoProfile -ExecutionPolicy Bypass -File `"$Script`" -OnOwnDesktop $Arguments", $root)
     if ($code -ne 0) { throw "The capture failed: $code" }
 }
 

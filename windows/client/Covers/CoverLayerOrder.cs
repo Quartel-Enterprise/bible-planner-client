@@ -10,7 +10,9 @@ namespace BiblePlanner.Client.Covers;
 public static class CoverLayerOrder
 {
     private const string Number = "ind";
-    private const string Parent = "parent";
+
+    // The numbers a layer names others by: the one it hangs from, and the one that masks it.
+    private static readonly string[] References = ["parent", "tp"];
 
     public static string Fix(string json)
     {
@@ -32,9 +34,17 @@ public static class CoverLayerOrder
         for (var place = 0; place < layers.Length; place++)
         {
             layers[place][Number] = place + 1;
-            if (NumberOf(layers[place], Parent) is { } parent && places.TryGetValue(parent, out var parentPlace)) layers[place][Parent] = parentPlace;
+            foreach (var reference in References)
+            {
+                if (!layers[place].ContainsKey(reference)) continue;
+                // A number no layer has would otherwise name whichever one now has it.
+                if (NumberOf(layers[place], reference) is { } named && places.TryGetValue(named, out var namedPlace)) layers[place][reference] = namedPlace;
+                else layers[place].Remove(reference);
+            }
         }
     }
 
-    private static int? NumberOf(JsonObject layer, string name) => (int?)layer[name];
+    // Lottie's numbers can be written as 3.0, which an int can't be read from.
+    private static int? NumberOf(JsonObject layer, string name) =>
+        layer[name] is JsonValue value && value.TryGetValue(out double number) ? (int)number : null;
 }

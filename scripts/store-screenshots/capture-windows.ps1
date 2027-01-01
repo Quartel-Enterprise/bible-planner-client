@@ -19,7 +19,8 @@ $maximumWidth = 3840
 $maximumHeight = 2160
 $elementTimeout = 15
 $coversTimeout = 90
-$coversServer = Get-Content "$root\local.properties" | Where-Object { $_ -match '^SUPABASE_URL=(.+)$' } | ForEach-Object { $Matches[1].Trim().Replace('\:', ':') }
+# Written as Gradle reads it (java.util.Properties), which takes spaces and a colon around the key too.
+$coversServer = Get-Content "$root\local.properties" -ErrorAction SilentlyContinue | Where-Object { $_ -match '^\s*SUPABASE_URL\s*[=:]\s*(.+)$' } | ForEach-Object { $Matches[1].Trim().Replace('\:', ':') } | Select-Object -First 1
 if (-not $coversServer) { throw "SUPABASE_URL isn't in local.properties, so the books' covers can't be downloaded" }
 
 # -File hands a list over as one text.
@@ -104,8 +105,10 @@ function Save-Listing([string]$Tag) {
     $folder = "$output\$Tag"
     if (Test-Path $folder) { Remove-Item -Recurse -Force $folder }
     [void](New-Item -ItemType Directory -Force $folder)
-    $variables = @{ BIBLE_PLANNER_SAMPLE_LANGUAGE = $Tag; BIBLE_PLANNER_SAMPLE_PICTURES = $pictures; BIBLE_PLANNER_SAMPLE_COVERS_SERVER = $coversServer }
-    Use-SampleApp -Width 1400 -Height 800 -Variables ($variables + @{ BIBLE_PLANNER_SAMPLE_READING = 'dark'; BIBLE_PLANNER_SAMPLE_LISTING = 'true' }) -Capture {
+    $variables = @{ BIBLE_PLANNER_SAMPLE_LANGUAGE = $Tag; BIBLE_PLANNER_SAMPLE_PICTURES = $pictures }
+    # Only this run shows covers; the light one would download them all again for a screen without any.
+    $listing = @{ BIBLE_PLANNER_SAMPLE_READING = 'dark'; BIBLE_PLANNER_SAMPLE_LISTING = 'true'; BIBLE_PLANNER_SAMPLE_COVERS_SERVER = $coversServer }
+    Use-SampleApp -Width 1400 -Height 800 -Variables ($variables + $listing) -Capture {
         param($process)
         $window = [Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
         Save-Screen $process $folder '01_reading_plan'
