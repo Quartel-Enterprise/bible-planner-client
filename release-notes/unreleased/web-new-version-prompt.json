@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": [
+        "web"
+      ],
+      "text": {
+        "en": "When a new version of the site is out, an open tab now asks you to reload it.",
+        "pt": "Quando sai uma nova versão do site, uma aba aberta agora pede para você recarregar.",
+        "es": "Cuando hay una nueva versión del sitio, una pestaña abierta ahora te pide que la recargues."
+      }
+    }
+  ]
+}

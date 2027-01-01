@@ -643,6 +643,8 @@ export interface ShareVerseMessages {
 /** Every user-facing string of the React app. A missing translation is a type error. */
 export interface Messages {
   appName: string
+  /** The banner over a tab that runs an older version than the site has. */
+  newVersion: { available: string; reload: string }
   loading: string
   /** The accessible name of a dialog's X. */
   close: string
@@ -764,6 +766,7 @@ function plural(locale: Locale, one: (count: number) => string, other: (count: n
 export const messages: Record<Locale, Messages> = {
   en: {
     appName: 'Bible Planner',
+    newVersion: { available: 'New version available', reload: 'Reload' },
     loading: 'Loading',
     close: 'Close',
     mainNavigation: 'Main navigation',
@@ -2429,6 +2432,7 @@ export const messages: Record<Locale, Messages> = {
   },
   'pt-BR': {
     appName: 'Planner Bíblico',
+    newVersion: { available: 'Nova versão disponível', reload: 'Recarregar' },
     loading: 'Carregando',
     close: 'Fechar',
     mainNavigation: 'Navegação principal',
@@ -4110,6 +4114,7 @@ export const messages: Record<Locale, Messages> = {
   },
   es: {
     appName: 'Planner Bíblico',
+    newVersion: { available: 'Nueva versión disponible', reload: 'Recargar' },
     loading: 'Cargando',
     close: 'Cerrar',
     mainNavigation: 'Navegación principal',

@@ -10,6 +10,7 @@ import { ownTab, waitForDatabase } from '@/bridge/tabLock'
 import { LoadingState } from '@/components/LoadingState'
 import { sessionLinkStorage, takeAddressLink } from '@/features/episode-link/link'
 import { takeTestAccount } from '@/features/login/testAccount'
+import { NewVersionBanner } from '@/features/new-version/NewVersionBanner'
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { applyDocumentLocale, detectLocale } from '@/i18n/locale'
 import './index.css'
@@ -43,7 +44,17 @@ const root = createRoot(container)
 const render = (node: ReactNode) => {
   root.render(
     <StrictMode>
-      <I18nProvider locale={locale}>{node}</I18nProvider>
+      <I18nProvider locale={locale}>
+        {node}
+        {/* Why: outside the app, so an old tab that failed to start or crashed is offered the new version too. */}
+        <NewVersionBanner
+          currentVersion={__APP_VERSION__}
+          isEnabled={import.meta.env.PROD}
+          onReload={() => {
+            window.location.reload()
+          }}
+        />
+      </I18nProvider>
     </StrictMode>,
   )
 }
