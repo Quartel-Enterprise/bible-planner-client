@@ -6,7 +6,7 @@ import { OpenElsewhereScreen } from '@/app/OpenElsewhereScreen'
 import { ErrorFallback, RootErrorBoundary } from '@/app/RootErrorBoundary'
 import { reportCaughtError, startCrashReporting } from '@/bridge/crashReporting'
 import { startShared, startStoreScreenshotsIfAsked } from '@/bridge/shared'
-import { ownTab } from '@/bridge/tabLock'
+import { ownTab, waitForDatabase } from '@/bridge/tabLock'
 import { LoadingState } from '@/components/LoadingState'
 import { sessionLinkStorage, takeAddressLink } from '@/features/episode-link/link'
 import { takeTestAccount } from '@/features/login/testAccount'
@@ -67,6 +67,9 @@ try {
       window.location.reload()
     },
   )
+  await waitForDatabase(() => {
+    render(<OpenElsewhereScreen />)
+  })
   await startStoreScreenshotsIfAsked()
   startShared(isReportingErrors ? reportCaughtError : null, testAccount)
   render(

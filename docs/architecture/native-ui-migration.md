@@ -890,10 +890,13 @@ reach the Kotlin files from that depth.
 
 The worker keeps the database in the `opfs-sahpool` VFS, whose files only one page can hold at a time, so one tab at a
 time runs the app. Before it starts the shared library, `src/bridge/tabLock.ts` takes a Web Lock; a tab that finds it
-held shows that Bible Planner is open in another tab, with a button that steals the lock. The tab that loses it reloads,
+held shows that Bible Planner is open in another tab, with a button that steals the lock (only the tab that last ran the
+app waits for a held lock, so no other tab takes it when that one reloads). The tab that loses it reloads,
 which ends its worker and everything that writes, and shows the same screen. There is no second database to fall back
 to: the worker waits for the pool (a Web Lock, then a check that its files open) instead of installing over a held one,
-which would delete the database. That also covers a sign-in, which leaves the page and comes back to a new one that may
+which would delete the database. A page that keeps the
+database without the tab's lock (a version from before it, a suspended tab) can't be told to let go, so after 5 seconds
+the screen asks to close it. That also covers a sign-in, which leaves the page and comes back to a new one that may
 start before the old one lets go. A page the browser keeps for back/forward ends its worker and releases the tab's
 lock, and reloads if it is shown again. The tests are in `web/src/bridge/tabLock.test.ts` and
 `web/src/bridge/sqliteWorker.test.ts`.

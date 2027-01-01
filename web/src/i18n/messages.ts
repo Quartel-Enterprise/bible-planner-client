@@ -667,7 +667,7 @@ export interface Messages {
     retry: string
   }
   /** The web's: a tab while another one runs the app. */
-  openElsewhere: { title: string; message: string; takeOver: string }
+  openElsewhere: { title: string; message: string; takeOver: string; closeOthers: string }
   readingPlan: ReadingPlanMessages
   books: BooksMessages
   listOptions: ListOptionsMessages
@@ -781,6 +781,7 @@ export const messages: Record<Locale, Messages> = {
       title: 'Bible Planner is open in another tab',
       message: 'It can only run in one tab at a time.',
       takeOver: 'Use it here',
+      closeOthers: 'Close the other tabs of Bible Planner to continue.',
     },
     readingPlan: {
       planOrder: 'Reading order',
@@ -2445,6 +2446,7 @@ export const messages: Record<Locale, Messages> = {
       title: 'O Bible Planner está aberto em outra aba',
       message: 'Ele só funciona em uma aba por vez.',
       takeOver: 'Usar nesta aba',
+      closeOthers: 'Feche as outras abas do Bible Planner para continuar.',
     },
     readingPlan: {
       planOrder: 'Ordem de leitura',
@@ -4125,6 +4127,7 @@ export const messages: Record<Locale, Messages> = {
       title: 'Bible Planner está abierto en otra pestaña',
       message: 'Solo funciona en una pestaña a la vez.',
       takeOver: 'Usar aquí',
+      closeOthers: 'Cierra las otras pestañas de Bible Planner para continuar.',
     },
     readingPlan: {
       planOrder: 'Orden de lectura',
