@@ -269,7 +269,7 @@ internal class ReportMailtoFactoryTest {
                     contentLabel = "What the AI wrote",
                 )
             },
-            encodeMailtoComponent = ::encode,
+            encodeUriComponent = ::encode,
         )
     }
 

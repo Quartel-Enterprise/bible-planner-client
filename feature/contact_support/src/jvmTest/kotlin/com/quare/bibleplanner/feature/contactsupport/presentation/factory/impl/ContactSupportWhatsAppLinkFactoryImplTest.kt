@@ -136,7 +136,7 @@ internal class ContactSupportWhatsAppLinkFactoryImplTest {
     private fun prepareScenario(localeTag: String) {
         Locale.setDefault(Locale.forLanguageTag(localeTag))
         linkFactory = ContactSupportWhatsAppLinkFactoryImpl(
-            encodeMailtoComponent = { value -> URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20") },
+            encodeUriComponent = { value -> URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20") },
         )
     }
 }

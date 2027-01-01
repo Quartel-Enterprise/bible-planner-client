@@ -46,6 +46,18 @@ internal class ObserveSupportWhatsAppNumberUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a number with the international call prefix WHEN observing THEN drops the prefix`() = runTest {
+        // Given
+        prepareScenario(remoteNumber = "0055 31 90000-0000")
+
+        // When
+        val number = useCase().first()
+
+        // Then
+        assertEquals(DIGITS, number)
+    }
+
+    @Test
     fun `GIVEN the app in English WHEN observing THEN offers no number`() = runTest {
         // Given
         prepareScenario(appLanguage = Language.ENGLISH)

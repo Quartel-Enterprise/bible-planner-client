@@ -784,7 +784,7 @@ internal class ReportAiContentViewModelTest {
                             contentLabel = "Text",
                         )
                     },
-                    encodeMailtoComponent = { it },
+                    encodeUriComponent = { it },
                 ),
                 appSnackbarController = appSnackbarController,
                 applicationScope = ApplicationScope(CoroutineScope(testDispatcher)),

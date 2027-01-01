@@ -57,7 +57,6 @@ internal fun ContactSupportContent(
     onEvent: (ContactSupportUiEvent) -> Unit,
 ) {
     val sheetCloseGuard = rememberSheetCloseGuard()
-    // Why: a double tap on open email would otherwise launch the email app twice.
     // Why: held outside the sheet's two forms, so a rotation between them keeps the position.
     val scrollState = rememberScrollState()
     val hasWhatsApp = uiState.hasWhatsApp

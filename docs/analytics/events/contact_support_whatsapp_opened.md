@@ -23,3 +23,4 @@ User taps "WhatsApp" on the contact support screen; the ViewModel builds the `wa
 
 - While the account or the subscription is still loading, its value is omitted rather than defaulted.
 - Opening the conversation is fire-and-forget: this does not confirm a message was actually sent.
+- A tap that lands right after the number went away (remote config, a language change) opens the email instead, and logs [contact_support_email_opened](contact_support_email_opened.md).

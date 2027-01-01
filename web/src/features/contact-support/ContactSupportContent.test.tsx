@@ -101,6 +101,16 @@ describe('ContactSupportContent', () => {
     expect(screen.getByText('Account (email only)')).toBeTruthy()
   })
 
+  it('opens one conversation for a double click', () => {
+    const events = renderContent(aState({ hasWhatsApp: true }))
+    const button = screen.getByRole('button', { name: 'WhatsApp' })
+
+    fireEvent.click(button, { detail: 1 })
+    fireEvent.click(button, { detail: 2 })
+
+    expect(events.handleWhatsAppClick).toHaveBeenCalledOnce()
+  })
+
   it('says the address was copied', () => {
     renderContent(aState(), true)
 

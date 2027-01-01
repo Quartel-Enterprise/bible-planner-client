@@ -76,8 +76,8 @@ class ContactSupportViewModel internal constructor(
 
     private fun openWhatsApp() {
         val state = uiState.value
-        // Why: remote config can turn WhatsApp off while the button is still on screen.
-        val number = state.whatsAppNumber ?: return
+        // Why: remote config can turn WhatsApp off while the button is still on screen, and the email still answers.
+        val number = state.whatsAppNumber ?: return sendSupportEmailClick()
         trackEvent(
             name = AnalyticsEventNames.CONTACT_SUPPORT_WHATSAPP_OPENED,
             params = state.toContactParams(),

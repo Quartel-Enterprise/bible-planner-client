@@ -75,7 +75,9 @@ function ChannelButtons({ events }: { events: ContactSupportEvents }) {
     <div className="flex flex-wrap gap-2">
       <Button
         className="grow basis-32"
-        onClick={() => {
+        onClick={(event) => {
+          // The second click of a double click, which would open the conversation in another tab.
+          if (event.detail > 1) return
           events.handleWhatsAppClick()
         }}
       >

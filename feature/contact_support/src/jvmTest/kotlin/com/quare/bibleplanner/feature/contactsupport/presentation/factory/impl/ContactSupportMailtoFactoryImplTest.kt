@@ -71,7 +71,7 @@ internal class ContactSupportMailtoFactoryImplTest {
     ) {
         mailtoFactory = ContactSupportMailtoFactoryImpl(
             buildSupportEmailBody = { state -> buildBody(state) },
-            encodeMailtoComponent = { value -> encode(value) },
+            encodeUriComponent = { value -> encode(value) },
         )
     }
 }

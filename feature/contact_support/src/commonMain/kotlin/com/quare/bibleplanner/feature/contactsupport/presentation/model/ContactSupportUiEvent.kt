@@ -20,7 +20,10 @@ sealed interface ContactSupportUiEvent : UiEvent {
 
     data object OnWhatsAppClick : ContactSupportUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
-            AnalyticsEventNames.CONTACT_SUPPORT_WHATSAPP_OPENED,
+            setOf(
+                AnalyticsEventNames.CONTACT_SUPPORT_WHATSAPP_OPENED,
+                AnalyticsEventNames.CONTACT_SUPPORT_EMAIL_OPENED,
+            ),
         )
     }
 

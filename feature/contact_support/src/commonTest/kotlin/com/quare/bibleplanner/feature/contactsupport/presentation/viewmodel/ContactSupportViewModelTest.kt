@@ -302,7 +302,7 @@ internal class ContactSupportViewModelTest {
         }
 
     @Test
-    fun `GIVEN a WhatsApp number that went away WHEN tapping WhatsApp THEN opens and logs nothing`() =
+    fun `GIVEN a WhatsApp number that went away WHEN tapping WhatsApp THEN opens the email`() =
         runTest(testDispatcher) {
             // Given
             val whatsAppNumberFlow = MutableStateFlow<String?>(WHATSAPP_NUMBER)
@@ -317,8 +317,11 @@ internal class ContactSupportViewModelTest {
             viewModel.onEvent(ContactSupportUiEvent.OnWhatsAppClick)
 
             // Then
-            assertEquals(emptyList(), actions)
-            assertEquals(emptyList(), trackedEvents)
+            assertEquals(
+                listOf<ContactSupportUiAction>(ContactSupportUiAction.OpenLink("mailto:support@test.com")),
+                actions,
+            )
+            assertEquals(listOf("contact_support_email_opened"), trackedEvents.map { (name, _) -> name })
         }
 
     @Test

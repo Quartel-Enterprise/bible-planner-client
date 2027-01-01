@@ -11,7 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 
 /*
- * Why: a second tap before the email app shows up would open it twice. The guard lifts when the user comes back to the
+ * Why: a second tap before the email app (or the chat of openPage) shows up would open it twice. The guard lifts when the user comes back to the
  * app, or at once when the launch fails, so it never depends on how fast the app starts.
  */
 class EmailAppLauncher internal constructor(
@@ -20,17 +20,22 @@ class EmailAppLauncher internal constructor(
     private var isOpening = false
 
     // Why: false tells the screen to offer the address, since a tap that opens nothing looks broken.
-    fun open(mailto: String): Boolean {
-        if (!isOpening) isOpening = launchEmailApp(mailto)
-        return isOpening
-    }
+    fun open(mailto: String): Boolean = openOnce(Intent(Intent.ACTION_SENDTO, Uri.parse(mailto)))
+
+    // Why: for a message that starts on a web address, such as WhatsApp's, whose app or a browser opens it.
+    fun openPage(url: String): Boolean = openOnce(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
     internal fun onResumed() {
         isOpening = false
     }
 
-    private fun launchEmailApp(mailto: String): Boolean = try {
-        context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(mailto)))
+    private fun openOnce(intent: Intent): Boolean {
+        if (!isOpening) isOpening = launch(intent)
+        return isOpening
+    }
+
+    private fun launch(intent: Intent): Boolean = try {
+        context.startActivity(intent)
         true
     } catch (_: ActivityNotFoundException) {
         false

@@ -4,12 +4,15 @@ using BiblePlanner.Client.Help;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Windows.UI.ViewManagement;
 
 namespace BiblePlanner.App.Help;
 
 /// <summary>Writes to support: says what goes in the message, and stays for who has no email app to copy the address.</summary>
 public sealed partial class SupportDialog : RouteDialog
 {
+    private const double LargestTextSideBySide = 1.3;
+
     private readonly AppTexts _texts;
     private readonly Func<object, Task> _send;
     private readonly TextBlock _description = new() { TextWrapping = TextWrapping.Wrap };
@@ -22,7 +25,6 @@ public sealed partial class SupportDialog : RouteDialog
     private readonly SupportAddress _address;
     private readonly Grid _channels;
     private readonly StatusMessage _message;
-    private bool _isOpeningWhatsApp;
 
     public SupportDialog(AppTexts texts, Func<object, Task> send)
     {
@@ -31,7 +33,7 @@ public sealed partial class SupportDialog : RouteDialog
         _address = new SupportAddress(strings, () => _send(HelpEvents.CopySupportEmail));
         _message = new StatusMessage(strings);
         _channels = Channels(
-            ChannelButton(strings.Get("contact_support_whatsapp"), new DrawnIcon { Drawing = Drawing.WhatsApp, Width = 18, Height = 18 }, OpenWhatsAppAsync),
+            ChannelButton(strings.Get("contact_support_whatsapp"), new DrawnIcon { Drawing = Drawing.WhatsApp, Width = 18, Height = 18 }, () => _send(HelpEvents.OpenSupportWhatsApp)),
             ChannelButton(strings.Get("contact_support_email"), new FontIcon { FontSize = 16, Glyph = "\uE715" }, ConfirmAsync));
         PassFirstFocusOver(_address.CopyButton);
         Title = strings.Get("contact_support_title");
@@ -61,9 +63,6 @@ public sealed partial class SupportDialog : RouteDialog
         _description.Text = strings.Get(hasWhatsApp ? "contact_support_channels_description" : "contact_support_description");
         _header.Text = strings.Get(hasWhatsApp ? "contact_support_message_diagnostics_header" : "contact_support_diagnostics_header");
         _address.Show(state.Email, hasWhatsApp ? "contact_support_address_label" : "contact_support_email_to_label");
-        // A tap on WhatsApp as it goes away gets no answer, and the dialog would wait for it forever.
-        if (_isOpeningWhatsApp && !hasWhatsApp) AskAgain();
-        _isOpeningWhatsApp &= hasWhatsApp;
         // Windows' own buttons of a dialog have no icon, so the two ways to write are inside it.
         _channels.Visibility = hasWhatsApp ? Visibility.Visible : Visibility.Collapsed;
         PrimaryButtonText = hasWhatsApp ? "" : strings.Get("contact_support_open_email");
@@ -82,7 +81,6 @@ public sealed partial class SupportDialog : RouteDialog
 
     public async void Handle(SupportAction action)
     {
-        _isOpeningWhatsApp = false;
         if (action.IsWhatsApp)
         {
             if (!await Browser.OpenAsync(action.Url)) _message.Say("contact_support_whatsapp_not_opened");
@@ -96,19 +94,23 @@ public sealed partial class SupportDialog : RouteDialog
 
     protected override Task CancelAsync() => _send(HelpEvents.Cancel);
 
-    private Task OpenWhatsAppAsync()
-    {
-        _isOpeningWhatsApp = true;
-        return _send(HelpEvents.OpenSupportWhatsApp);
-    }
-
     private static Grid Channels(params Button[] buttons)
     {
-        var grid = new Grid { ColumnSpacing = 8 };
+        var grid = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
+        // One above the other with a large text, where half of the dialog would cut a name.
+        var isStacked = new UISettings().TextScaleFactor > LargestTextSideBySide;
         foreach (var button in buttons)
         {
-            Grid.SetColumn(button, grid.ColumnDefinitions.Count);
-            grid.ColumnDefinitions.Add(new ColumnDefinition());
+            if (isStacked)
+            {
+                Grid.SetRow(button, grid.RowDefinitions.Count);
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            }
+            else
+            {
+                Grid.SetColumn(button, grid.ColumnDefinitions.Count);
+                grid.ColumnDefinitions.Add(new ColumnDefinition());
+            }
             grid.Children.Add(button);
         }
         return grid;

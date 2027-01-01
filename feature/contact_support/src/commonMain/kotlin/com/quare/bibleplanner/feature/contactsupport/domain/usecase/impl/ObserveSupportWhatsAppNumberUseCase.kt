@@ -16,14 +16,19 @@ internal class ObserveSupportWhatsAppNumberUseCase(
         observeStringRemoteConfig(NUMBER_KEY),
         getAppLanguageFlow(),
     ) { number, language ->
-        // Why: wa.me takes digits only, and the console may hold the number as people write it, "+55 31 …".
+        /*
+         * Why: wa.me takes the country code and the number in digits only, and the console may hold them as people write
+         * them, "+55 31 …" or "0055 31 …".
+         */
         number
             .filter { char ->
                 char in '0'..'9'
-            }.takeIf { digits -> digits.isNotEmpty() && language.isPortugueseBrazil }
+            }.removePrefix(INTERNATIONAL_CALL_PREFIX)
+            .takeIf { digits -> digits.isNotEmpty() && language.isPortugueseBrazil }
     }
 
     private companion object {
         const val NUMBER_KEY = "support_whatsapp_number"
+        const val INTERNATIONAL_CALL_PREFIX = "00"
     }
 }
