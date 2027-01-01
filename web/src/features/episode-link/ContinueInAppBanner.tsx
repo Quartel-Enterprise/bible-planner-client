@@ -1,4 +1,4 @@
-import { logAnalyticsEvent } from '@/bridge/analytics'
+import { logAnalyticsEvent, WebEvent } from '@/bridge/analytics'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 
@@ -22,7 +22,7 @@ export function ContinueInAppBanner({ href }: { href: string }) {
         <a
           href={href}
           onClick={() => {
-            logAnalyticsEvent('continue_in_app_clicked')
+            logAnalyticsEvent(WebEvent.continueInAppClicked)
           }}
         >
           {strings.episodeLink.open}

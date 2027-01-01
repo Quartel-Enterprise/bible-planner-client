@@ -35,6 +35,12 @@ export function AppFrame({ shownKind, stackSize, ownerTab, onPopToMain, children
     },
     [presenter],
   )
+  const onTabClick = useCallback(
+    (key: TabKey) => {
+      presenter?.handleTabClick(key)
+    },
+    [presenter],
+  )
   return (
     <AppFrameContent
       // Why: a tab the shared ViewModel lists but the web doesn't draw yet would be an item that opens nothing.
@@ -47,9 +53,7 @@ export function AppFrame({ shownKind, stackSize, ownerTab, onPopToMain, children
       stackSize={stackSize}
       ownerTab={ownerTab}
       onPopToMain={onPopToMain}
-      onTabClick={(key) => {
-        presenter?.handleTabClick(key)
-      }}
+      onTabClick={onTabClick}
       onTabShown={onTabShown}
       sidebarFooter={
         presenter && isMobileAppCalloutVisible ? (

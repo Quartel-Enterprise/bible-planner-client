@@ -92,7 +92,7 @@ Parameters shared across many events are defined once here; event files referenc
 
 - **Where it goes**: the "Bible Planner Web" Firebase app, which App Check and Crashlytics share, and its GA4 data stream "Bible Planner Web" (`G-NB0EFEKLPG`, in `web/src/bridge/firebaseApp.ts`). No secret is involved: the Measurement Protocol's `api_secret` never reaches the browser.
 - **No consent notice**: events are sent as soon as the published site is used, by the product's decision (January 2027): no banner, no Consent Mode, no opt out in the app. GA stores its client id in the `_ga` and `_ga_NB0EFEKLPG` cookies, which clearing the site's data removes. Google signals and ad personalization are off.
-- **Silent where it isn't the published site**: the dev server, `localhost`, `*.localhost`, `127.0.0.1`, `[::1]` and the store screenshot captures send nothing, as crash reporting (`web/src/bridge/publishedPage.ts`).
+- **Silent where it isn't the published site**: only `web.bibleplanner.app` sends events, so the dev server, `localhost`, the `*.pages.dev` previews, a preview opened over the local network and the store screenshot captures send nothing (`web/src/bridge/analytics.ts`).
 - **User properties**: `platform = web` and `is_tester`.
 - **App instance id**: GA's client id of the browser. RevenueCat doesn't get it on the web.
 - **Automatic events**: the SDK collects `first_visit`, `session_start` and `user_engagement`. The app sends no `page_view` (it logs its own `screen_view`; `send_page_view=false`), and the stream's enhanced measurement is off.

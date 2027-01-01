@@ -1,4 +1,4 @@
-import { logAnalyticsEvent } from '@/bridge/analytics'
+import { logAnalyticsEvent, WebEvent } from '@/bridge/analytics'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 
@@ -15,7 +15,7 @@ export function OpenElsewhereScreen({ onTakeOver }: { onTakeOver?: () => void })
       {onTakeOver && (
         <Button
           onClick={() => {
-            logAnalyticsEvent('tab_take_over_clicked')
+            logAnalyticsEvent(WebEvent.tabTakeOverClicked)
             onTakeOver()
           }}
         >

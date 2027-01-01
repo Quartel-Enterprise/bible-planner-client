@@ -13,6 +13,22 @@ type PageAddress = Pick<Location, 'origin' | 'pathname' | 'search'>
 
 export type AnalyticsParams = Readonly<Record<string, unknown>>
 
+/*
+ * The events only the web has, which React logs itself. Each is declared in the shared AnalyticsEventNames.kt too, as
+ * every event of the catalog is, which a test checks.
+ */
+export const WebEvent = {
+  appErrorRetryClicked: 'app_error_retry_clicked',
+  continueInAppClicked: 'continue_in_app_clicked',
+  newVersionPromptDismissed: 'new_version_prompt_dismissed',
+  newVersionPromptShown: 'new_version_prompt_shown',
+  newVersionReloadClicked: 'new_version_reload_clicked',
+  tabTakeOverClicked: 'tab_take_over_clicked',
+} as const
+
+// Why: the deployment's other addresses (*.pages.dev previews, a LAN preview) must not reach the product's reports.
+const PUBLISHED_HOSTNAME = 'web.bibleplanner.app'
+
 // Why: an ad blocker can stop gtag.js from ever answering, and the shared library waits for this id.
 export const APP_INSTANCE_ID_TIMEOUT_MS = 3000
 
@@ -53,7 +69,7 @@ function applyUserProperties(target: Analytics, properties: Record<string, strin
 
 /** Starts Analytics on the published site. Everywhere else nothing of it loads and the events are dropped. */
 export function startAnalytics(env: PublishedPageEnv, location: PageAddress = window.location) {
-  if (!isPublishedPage(env)) return
+  if (!isPublishedPage(env) || env.hostname !== PUBLISHED_HOSTNAME) return
   try {
     queueGtagSet({ page_location: cleanLocation(location), send_page_view: false })
     analytics = initializeAnalytics(getFirebaseApp(), {

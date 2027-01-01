@@ -17,7 +17,7 @@ interface Props {
   onPopToMain: () => void
   /** Hears each pick of a tab that the navigation acts on. */
   onTabClick: (key: TabKey) => void
-  /** Hears the tab the main screen shows, each time it comes on screen. */
+  /** Hears the tab the main screen shows, when it changes and when going back brings it on screen again. */
   onTabShown: (key: TabKey) => void
   /** What the desktop's sidebar shows at its end, undefined for nothing. */
   sidebarFooter?: ReactNode
@@ -96,9 +96,24 @@ export function AppFrameContent({
     startsFromTop.current = false
     if (isMainShown) window.scrollTo({ top: 0 })
   }, [shownKind, isMainShown, pendingKey])
+  /*
+   * Why: the main screen also shows again with nothing navigated, when a wide window turns a screen into a dialog over
+   * it, so it coming back only counts once the stack got shorter than it was while covered.
+   */
+  const shownTab = useRef<{ key: TabKey; onTabShown: Props['onTabShown'] } | null>(null)
+  const coveredStackSize = useRef<number | null>(null)
   useEffect(() => {
-    if (isMainShown) onTabShown(currentKey)
-  }, [isMainShown, currentKey, onTabShown])
+    if (!isMainShown) {
+      coveredStackSize.current = stackSize
+      return
+    }
+    const isBack = coveredStackSize.current !== null && stackSize < coveredStackSize.current
+    coveredStackSize.current = null
+    const last = shownTab.current
+    if (!isBack && last?.key === currentKey && last.onTabShown === onTabShown) return
+    shownTab.current = { key: currentKey, onTabShown }
+    onTabShown(currentKey)
+  }, [isMainShown, stackSize, currentKey, onTabShown])
   const frame = frameOf(shownKind)
   return (
     <MainTabsContext value={mainTabs}>

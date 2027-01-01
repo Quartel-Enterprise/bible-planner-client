@@ -1,7 +1,7 @@
 import { X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { logAnalyticsEvent } from '@/bridge/analytics'
+import { logAnalyticsEvent, WebEvent } from '@/bridge/analytics'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import { FLOATING_BOTTOM_LAYER } from '@/lib/floatingBottomLayer'
@@ -25,8 +25,12 @@ export function NewVersionBanner({ currentVersion, isEnabled, onReload }: Props)
   // Why: reloading stops the audio and drops what is half written, so the banner can be put away until a later version.
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null)
   const offeredVersion = newVersion !== dismissedVersion ? newVersion : null
+  // Why: an edge still serving the old version.json takes the banner away and back for the same version.
+  const loggedVersion = useRef<string | null>(null)
   useEffect(() => {
-    if (offeredVersion !== null) logAnalyticsEvent('new_version_prompt_shown')
+    if (offeredVersion === null || offeredVersion === loggedVersion.current) return
+    loggedVersion.current = offeredVersion
+    logAnalyticsEvent(WebEvent.newVersionPromptShown)
   }, [offeredVersion])
   return (
     <div role="status" aria-live="polite" className={`${FLOATING_BOTTOM_LAYER} z-30 flex justify-center`}>
@@ -36,7 +40,7 @@ export function NewVersionBanner({ currentVersion, isEnabled, onReload }: Props)
           <Button
             size="sm"
             onClick={() => {
-              logAnalyticsEvent('new_version_reload_clicked')
+              logAnalyticsEvent(WebEvent.newVersionReloadClicked)
               onReload()
             }}
           >
@@ -48,7 +52,7 @@ export function NewVersionBanner({ currentVersion, isEnabled, onReload }: Props)
             className="size-8"
             aria-label={close}
             onClick={() => {
-              logAnalyticsEvent('new_version_prompt_dismissed')
+              logAnalyticsEvent(WebEvent.newVersionPromptDismissed)
               setDismissedVersion(offeredVersion)
             }}
           >

@@ -1,6 +1,8 @@
 import * as sdk from 'firebase/analytics'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import eventNames from '../../../core/provider/analytics/src/commonMain/kotlin/com/quare/bibleplanner/core/provider/analytics/domain/model/AnalyticsEventNames.kt?raw'
+import { WebEvent } from './analytics'
 import type { PublishedPageEnv } from './publishedPage'
 
 vi.mock('firebase/analytics', () => ({
@@ -38,6 +40,8 @@ describe('analytics', () => {
     ['the dev server', { ...published, PROD: false }],
     ['localhost', { ...published, hostname: 'localhost' }],
     ['a subdomain of localhost', { ...published, hostname: 'app.localhost' }],
+    ['a preview deployment', { ...published, hostname: 'abc123.bible-planner-web.pages.dev' }],
+    ['a preview opened from the local network', { ...published, hostname: '192.168.0.10' }],
     ['a store screenshot capture', { ...published, isStoreScreenshots: true }],
   ])('sends nothing on %s', async (_, env) => {
     const analytics = await load(env)
@@ -77,6 +81,10 @@ describe('analytics', () => {
 
     expect(sdk.logEvent).toHaveBeenCalledWith(expect.anything(), 'chapter_clicked', { book: 'genesis' })
     expect(sdk.setUserProperties).toHaveBeenLastCalledWith(expect.anything(), { is_tester: 'true' }, { global: true })
+  })
+
+  it.each(Object.values(WebEvent))('has %s in the shared event names', (name) => {
+    expect(eventNames).toContain(`= "${name}"`)
   })
 
   it('names a screen view by its page title too', async () => {

@@ -83,6 +83,17 @@ describe('AppFrameContent', () => {
     expect(onTabShown.mock.calls).toEqual([['plans']])
   })
 
+  it('tells nothing when a resize only turns the screen over the tab into a dialog and back', () => {
+    const { onTabShown, rerender } = renderFrame('main', undefined, 1)
+
+    rerender('day', 'plans', 2)
+    rerender('main', 'plans', 2)
+    rerender('day', 'plans', 2)
+    rerender('main', 'plans', 2)
+
+    expect(onTabShown.mock.calls).toEqual([['plans']])
+  })
+
   it('switches tab on the main screen, from its top, after telling the main screen', () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
     const { onBeforeSelect, onPopToMain } = renderFrame('main')
