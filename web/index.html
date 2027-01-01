@@ -99,7 +99,7 @@
         height: 100%;
         border-radius: 2px;
         background: var(--primary, #264dd9);
-        animation: splash-progress 1.2s ease-in-out infinite;
+        animation: splash-progress 1.2s ease-in-out var(--splash-delay, 0s) infinite;
       }
       :root[data-theme='dark'] #splash div::before {
         background: var(--primary, #b8c3ff);
@@ -137,6 +137,9 @@
     <!-- Why: a screen reader hears the splash in the browser's language, which the app picks the same way. -->
     <script>
       ;(function () {
+        var splash = document.getElementById('splash')
+        // Why: the bar's place follows the page's clock, so AppSplash's copy carries on the sweep instead of restarting it.
+        splash.style.setProperty('--splash-delay', -(performance.now() % 1200) + 'ms')
         var labels = {
           en: { tag: 'en', text: 'Loading' },
           pt: { tag: 'pt-BR', text: 'Carregando' },
@@ -146,7 +149,6 @@
         for (var i = 0; i < languages.length; i++) {
           var label = labels[String(languages[i]).toLowerCase().split('-')[0]]
           if (label) {
-            var splash = document.getElementById('splash')
             splash.setAttribute('aria-label', label.text)
             splash.lang = label.tag
             return

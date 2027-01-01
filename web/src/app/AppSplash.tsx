@@ -1,3 +1,5 @@
+import { useState, type CSSProperties } from 'react'
+
 import { useMessages } from '@/i18n/I18nProvider'
 
 /*
@@ -6,8 +8,10 @@ import { useMessages } from '@/i18n/I18nProvider'
  */
 export function AppSplash() {
   const strings = useMessages()
+  // Why: the same phase as the one index.html draws, so the bar doesn't jump back when this replaces it.
+  const [delay] = useState(() => String(-(performance.now() % 1200)) + 'ms')
   return (
-    <div id="splash" role="status" aria-label={strings.loading}>
+    <div id="splash" role="status" aria-label={strings.loading} style={{ '--splash-delay': delay } as CSSProperties}>
       <img src="/logo.svg" alt="" />
       <div />
     </div>

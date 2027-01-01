@@ -970,7 +970,11 @@ store the user's choice, as on the other platforms, where the app root applies i
 watches `AppPreferencesPresenter` (the theme, the contrast and the app language's locale tag), gives the screens their
 locale, and sets `<html data-theme>` (the light or dark scheme, the system's for the system theme) and
 `<html data-contrast>`, which pick the tokens in `index.css`; an inline script in `index.html` paints the first frame
-in the system's scheme. Book names, titles and synopses are bundled strings of the shared code: `useLoaded` reads them
+in the system's scheme. That script also gives the `theme-color` metas the scheme's color, as `applyAppearance` does
+later, and the file draws the splash (logo and bar) that `AppSplash` repeats until the back stack arrives. The page
+can't read `index.css` before it loads, so a change of `--background` or `--primary` also goes to `index.html` (metas,
+script, splash style), to `themeColors` in `appearance.ts` and to `public/manifest.webmanifest`, which makes the site
+installable (no service worker). Book names, titles and synopses are bundled strings of the shared code: `useLoaded` reads them
 once per locale, passing the locale to the loader (`loadBookNames`, `loadBookTitles`, `loadBookSynopsis`), which
 reads that language, so a new language reads them again and a read can't land in another one. Every other bundled
 string reads `readAppLanguage()`, which on the web is the language `AppPreferencesPresenter` applied (the web's

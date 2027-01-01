@@ -6,6 +6,10 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: credentialless
 
+# Why: the project's pages.dev address serves the same pages as web.bibleplanner.app, and shouldn't be indexed twice.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
 # Why: Vite names these bundles by their content hash, so a changed file always gets a new URL.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
