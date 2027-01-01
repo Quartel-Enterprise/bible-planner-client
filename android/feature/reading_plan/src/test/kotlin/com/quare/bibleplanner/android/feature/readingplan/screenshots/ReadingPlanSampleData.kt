@@ -21,8 +21,8 @@ import kotlinx.datetime.LocalDate
 // StoreScreenshotsSeed).
 
 /**
- * The week the plan screenshot shows: 1 Kings walked three chapters a day, which is roughly where a
- * whole-Bible year plan sits at week 16.
+ * The week the plan screenshot shows: week 16 of the app's books order plan
+ * (core/plan/src/commonMain/bundledFiles/books_order), in 1 Kings.
  *
  * The day, read and study screenshots open on Genesis instead, because that is the passage a
  * shopper recognises from a thumbnail. Genesis is day 1 of the plan, where the progress card has
@@ -41,13 +41,13 @@ private val weekStartDate = LocalDate(
     day = 20,
 )
 private val currentWeekChapters = listOf(
-    1 to 3,
-    4 to 6,
-    7 to 9,
-    10 to 12,
-    13 to 15,
-    16 to 18,
-    19 to 22,
+    7 to 7,
+    8 to 9,
+    10 to 11,
+    12 to 14,
+    15 to 17,
+    18 to 19,
+    20 to 21,
 )
 
 private fun passage(
@@ -64,7 +64,7 @@ private fun passage(
         )
     },
     isRead = false,
-    chapterRanges = "$firstChapter-$lastChapter",
+    chapterRanges = if (firstChapter == lastChapter) "$firstChapter" else "$firstChapter-$lastChapter",
 )
 
 private fun currentWeekDays(): List<DayPlanPresentationModel> =

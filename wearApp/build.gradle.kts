@@ -240,6 +240,7 @@ dependencies {
     testImplementation(libs.koin.test)
     testImplementation(libs.androidx.compose.ui.testJunit4Android)
     testImplementation(libs.robolectric)
+    testImplementation(projects.android.screenshots.testing)
     testImplementation(project.dependencies.platform(libs.firebase.bom))
     testImplementation(libs.firebase.analytics)
     testImplementation(project.dependencies.platform(libs.supabase.bom))
