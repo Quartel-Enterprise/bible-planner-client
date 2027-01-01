@@ -23,6 +23,7 @@ const SOURCES = ['covers', 'thumbnails/genesis', 'thumbnails/exodus', 'animation
 const WIDTH = 1280
 const HEIGHT = 720
 const BOOKS = 66
+const PLAYER_SCENE = 'origins.webp'
 
 // Why: a worktree is inside the main checkout, so the repository beside the project is found from git's own folder.
 function mediaRepository() {
@@ -57,6 +58,10 @@ try {
 
   const files = SOURCES.slice(0, 3).flatMap((folder) => readdirSync(join(work, folder)).map((name) => `${folder}/${name}`))
   const drawings = drawingsOf(files)
+  // Why: a picture left from the versioned ones would put an old painting in the listing. The player's scene is one of them.
+  const drawn = new Set(drawings.map(({ to }) => to))
+  const undrawn = readdirSync(join(TABLES, 'episodes')).filter((name) => name !== PLAYER_SCENE && !drawn.has(name))
+  if (undrawn.length) throw new Error(`${REF} of ${media} has no drawing for ${undrawn.join(', ')}`)
   const chrome = await launchChrome()
   try {
     await chrome.setViewport(WIDTH, HEIGHT, 1)

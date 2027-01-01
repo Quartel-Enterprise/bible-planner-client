@@ -23,6 +23,7 @@
 #   Needs a Mac with Xcode and a watchOS simulator runtime.
 # - windows: never captured here, since only Windows can: the image takes the captures versioned in
 #   scripts/readme-hero/windows, which capture-windows.ps1 makes.
+# ios, mac and watch also need the illustrated covers' checkout (docs/store-listing-screenshots.md#the-covers).
 # The store screenshots' reading_plan and reading_plan_light are the plan, dark and light, and the image takes
 # them as they are. Then compose.mjs lays them out (hero.html) and photographs the page.
 

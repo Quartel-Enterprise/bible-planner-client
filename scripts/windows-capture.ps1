@@ -1,10 +1,12 @@
 # What the captures of the Windows app share: scripts/readme-hero/capture-windows.ps1 and
 # scripts/store-screenshots/capture-windows.ps1, which dot-source it. It builds the app with the sample reading, opens it in
-# a data folder of its own without taking the focus, and photographs its window.
+# a data folder of its own, on a desktop nobody sees, and photographs its window.
 $root = (Resolve-Path "$PSScriptRoot\..").Path
 $app = "$root\build\windows-capture\app"
 $data = "$root\build\windows-capture\data"
 $startTimeout = 90
+# Several times what the three languages take.
+$captureMinutes = 20
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
 Add-Type @'
@@ -16,6 +18,45 @@ public static class CaptureWindow {
   [DllImport("user32.dll")] public static extern uint GetDpiForSystem();
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr target, uint flags);
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct StartupInfo {
+    public int Size; public string Reserved, Desktop, Title; public int X, Y, Width, Height, Columns, Rows, Fill, Flags;
+    public short Show, ReservedSize; public IntPtr ReservedBytes, Input, Output, Error;
+  }
+  [StructLayout(LayoutKind.Sequential)] struct ProcessInfo { public IntPtr Process, Thread; public int ProcessId, ThreadId; }
+  [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateDesktopW(string name, IntPtr device, IntPtr mode, int flags, uint access, IntPtr security);
+  [DllImport("user32.dll")] static extern bool CloseDesktop(IntPtr desktop);
+  [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int which);
+  [DllImport("kernel32.dll")] static extern bool SetHandleInformation(IntPtr handle, int mask, int flags);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool CreateProcessW(string file, System.Text.StringBuilder command, IntPtr process, IntPtr thread, bool inherits, uint flags, IntPtr environment, string folder, ref StartupInfo startup, out ProcessInfo started);
+  [DllImport("kernel32.dll")] static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
+  [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr process, out int code);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+  // Runs the command on a desktop of its own, with this process' output, and returns its exit code. Ends it, with all it opened, when
+  // it takes longer: nobody would see what it is stuck on.
+  public static int RunOnOwnDesktop(string command, string folder, uint minutes) {
+    const string name = "BiblePlannerCapture";
+    var desktop = CreateDesktopW(name, IntPtr.Zero, IntPtr.Zero, 0, 0x10000000, IntPtr.Zero);
+    if (desktop == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
+    try {
+      var startup = new StartupInfo { Desktop = name, Flags = 0x100, Input = GetStdHandle(-10), Output = GetStdHandle(-11), Error = GetStdHandle(-12) };
+      startup.Size = Marshal.SizeOf(startup);
+      foreach (var handle in new[] { startup.Input, startup.Output, startup.Error }) SetHandleInformation(handle, 1, 1);
+      ProcessInfo started;
+      if (!CreateProcessW(null, new System.Text.StringBuilder(command), IntPtr.Zero, IntPtr.Zero, true, 0, IntPtr.Zero, folder, ref startup, out started)) throw new System.ComponentModel.Win32Exception();
+      try {
+        if (WaitForSingleObject(started.Process, minutes * 60000) != 0) {
+          System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("taskkill.exe", "/T /F /PID " + started.ProcessId) { UseShellExecute = false }).WaitForExit();
+          throw new TimeoutException("The capture took longer than " + minutes + " minutes");
+        }
+        int code;
+        GetExitCodeProcess(started.Process, out code);
+        return code;
+      } finally {
+        CloseHandle(started.Thread);
+        CloseHandle(started.Process);
+      }
+    } finally { CloseDesktop(desktop); }
+  }
   [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out Rect rect, int size);
 }
 '@
@@ -38,6 +79,16 @@ function Build-SampleApp {
 function Restore-Bridge {
     Write-Output 'Building the bridge again without the sample reading'
     Invoke-Gradle ':windows:bridge:bridgeRuntime'
+}
+
+# Runs a capture script again with -OnOwnDesktop, for the part that opens the app. Pressing a tab by UI Automation focuses it, which
+# brings its window over whatever the person is doing. On another desktop it never reaches them, and Windows draws it all the same.
+# UI Automation only sees the desktop it is on, so the script goes there too. The builds stay out, since their daemons live on.
+function Invoke-OnOwnDesktop([string]$Script, [string]$Arguments) {
+    # The PowerShell this one is, Windows PowerShell or pwsh, so both parts run alike.
+    $shell = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+    $code = [CaptureWindow]::RunOnOwnDesktop("`"$shell`" -NoProfile -ExecutionPolicy Bypass -File `"$Script`" -OnOwnDesktop $Arguments", $root, $captureMinutes)
+    if ($code -ne 0) { throw "The capture failed: $code" }
 }
 
 # The window alone, without the see-through border Windows keeps around it to be resized by, nor the line it draws there.

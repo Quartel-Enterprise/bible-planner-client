@@ -48,8 +48,8 @@ internal class StoreScreenshotsSeed(
     )
 
     /*
-     * Why: the Play shot's series, one finished, one begun and one well on its way, heard last, so it is the
-     * one the tab goes on with (EpisodesSampleData).
+     * Why: the Play shot's series, one finished, one well on its way and one begun (EpisodesSampleData). Exodus is heard
+     * last, since the Episodes tab first offers the next one of that series, the only one named there.
      */
     private val sampleListenedEpisodes = when (reader) {
         StoreScreenshotsReader.WEEKS_IN -> mapOf(
