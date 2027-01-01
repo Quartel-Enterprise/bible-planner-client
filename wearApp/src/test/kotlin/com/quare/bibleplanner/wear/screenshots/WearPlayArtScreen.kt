@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.wear.screenshots
 
 import androidx.compose.runtime.Composable
+import com.quare.bibleplanner.android.screenshots.testing.getSamplePicturePath
 import com.quare.bibleplanner.core.watch.storescreenshots.createSampleDayComplete
 import com.quare.bibleplanner.core.watch.storescreenshots.createSampleEpisodeList
 import com.quare.bibleplanner.core.watch.storescreenshots.createSampleEpisodePlayer
@@ -62,7 +63,10 @@ internal enum class WearPlayArtScreen(
         fileName = "episode_list",
         content = { tag ->
             WearEpisodeListScreen(
-                uiState = createSampleEpisodeList(tag),
+                uiState = createSampleEpisodeList(
+                    tag = tag,
+                    coverUrl = getSamplePicturePath("genesis"),
+                ),
                 onEvent = {},
             )
         },
@@ -71,7 +75,10 @@ internal enum class WearPlayArtScreen(
         fileName = "episode_player",
         content = { tag ->
             WearEpisodePlayerScreen(
-                uiState = createSampleEpisodePlayer(tag),
+                uiState = createSampleEpisodePlayer(
+                    tag = tag,
+                    coverUrl = getSamplePicturePath("episode_0"),
+                ),
                 onEvent = {},
             )
         },

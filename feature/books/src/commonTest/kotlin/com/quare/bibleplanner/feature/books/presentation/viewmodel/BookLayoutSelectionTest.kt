@@ -10,11 +10,11 @@ internal class BookLayoutSelectionTest {
     @Test
     fun `GIVEN two picks in a row WHEN the first one is delivered late THEN the second one stays`() {
         // Given
-        selection.select(BookLayoutFormat.GridMedium)
+        selection.select(BookLayoutFormat.Grid)
         selection.select(BookLayoutFormat.GridDense)
 
         // When
-        selection.restore(BookLayoutFormat.GridMedium.name)
+        selection.restore(BookLayoutFormat.Grid.name)
 
         // Then
         assertEquals(
@@ -40,7 +40,7 @@ internal class BookLayoutSelectionTest {
     }
 
     @Test
-    fun `GIVEN nothing picked WHEN restoring an unknown name THEN keeps the list`() {
+    fun `GIVEN nothing picked WHEN restoring an unknown name THEN keeps the medium grid`() {
         // Given
         val unknownName = "Carousel"
 
@@ -49,7 +49,7 @@ internal class BookLayoutSelectionTest {
 
         // Then
         assertEquals(
-            expected = BookLayoutFormat.List,
+            expected = BookLayoutFormat.GridMedium,
             actual = selection.current,
         )
     }

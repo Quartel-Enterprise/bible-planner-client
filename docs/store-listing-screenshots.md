@@ -35,7 +35,7 @@ The listings' words are versioned instead of generated — see
 ```bash
 ./scripts/store-screenshots/listing-art/frame-app-store.sh  # the SwiftUI captures, the art and the staging, needs a Mac
 ./scripts/store-screenshots/listing-art/frame-mac.sh        # the Mac's window, its art and its staging, needs a Mac
-./scripts/store-screenshots/listing-art/frame-play.sh       # Play's captures, art and staging, any machine
+./scripts/store-screenshots/listing-art/frame-play.sh       # Play's captures, art and staging, any machine with the covers
 ```
 
 `frame-app-store.sh` takes the [SwiftUI captures](#swiftui-captures) (`capture-ios.sh`, for the languages of
@@ -62,6 +62,27 @@ shelf by file name, so the `01_`… prefix is the order there too.
 Both staging scripts check everything first: a device and language missing an image of its shelf, or holding one no
 shelf shows, stages nothing. The watch's are the exception: a language with a capture that is missing, or that Google
 Play would refuse, is staged without them, with a warning, so they never hold the phone's back.
+
+### The covers
+
+The books' and series' illustrated covers and the episodes' drawings are published from the private repository
+`bible-planner-media`, and never enter this public one. `prepare-pictures.mjs`, which every capture script runs first,
+reads them from its local checkout, beside this project's or at `BIBLE_PLANNER_MEDIA`, on `origin/main` or
+`BIBLE_PLANNER_MEDIA_REF`, which it fetches first, into the git-ignored `build/store-screenshots/pictures/`, over a copy of
+`scripts/store-screenshots/episodes`. Without that checkout the scripts stop.
+
+- The covers are still in every capture, and none gives a book's finale away.
+- On Apple, `StoreScreenshotsCovers` (`shared/src/appleStoreScreenshots`) gives the app the books' covers in place of its
+  server. On Android, `SampleCovers` gives them to the Books capture, and `playArt.episodesDir` is the prepared folder.
+- An ordinary unit test run in a checkout without the prepared folder, CI's, draws the versioned pictures and the books' icons.
+- Run `node scripts/store-screenshots/prepare-pictures.mjs` before a `./gradlew … -PplayArt` of your own: without the
+  folder it fails, rather than draw a listing with the old pictures.
+- The README's image takes the iPhone, the Mac and the Apple Watch through the same scripts, so capturing those needs the
+  checkout too. Its Android and Wear OS captures (`-PreadmeHero`) don't.
+- The `store screenshots` workflow has no access to the private repository, so its render stops there and Google Play keeps
+  the images it has, also in a release with `screenshots` on. Make the set with `frame-play.sh` on a machine with the
+  checkout, look at it, and send it from there with `fastlane android upload_screenshots skip_render:true`, which takes the
+  Play service account's key.
 
 The captures build the app for real, so they need the same local files a debug build does:
 `local.properties`, and `androidApp/google-services.json` or `iosApp/iosApp/GoogleService-Info.plist`.
@@ -152,7 +173,7 @@ SKIP_IOS_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-app-store.s
 
 1. **The launch.** `StoreScreenshotsUITests` (the `iosAppStoreScreenshots` UI test target) launches the app once
    per language of `locales.tsv` and screen of `screens.tsv`, with `-StoreScreenshotsLanguage <tag>
-   -StoreScreenshotsTheme dark|light -StoreScreenshotsScreen <code> -StoreScreenshotsPictures <folder>`, plus
+   -StoreScreenshotsTheme dark|light -StoreScreenshotsScreen <code> -StoreScreenshotsPictures <folder>` ([the covers](#the-covers)), plus
    `-AppleLanguages` and `-AppleLocale`. The iPad is turned on its side before the launch.
    It waits for the screen to settle, and writes the whole screen to
    `build/outputs/swiftui-screenshot-captures/<module>/<slot>/<locale>/<fileName>.png`. The app hides its status
@@ -184,9 +205,10 @@ SKIP_IOS_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-app-store.s
      [store video](store-video.md)) swaps what only real users reach: the
      episodes' repository (`StoreScreenshotsEpisodes`, every published series with its real count),
      the chapter's audio and its access, the study of Genesis 1 a wide reader shows beside the text
-     (`StoreScreenshotsChapterStudy`), and Pro, so no lock covers a series. The pictures are the published ones, the
-     files of `scripts/store-screenshots/episodes`: scenes with no words on them, since a painted thumbnail carries its
-     title. They aren't the episodes' drawings yet. The players run for real on a silent file. Spanish gets no narration, as in the app.
+     (`StoreScreenshotsChapterStudy`), and Pro, so no lock covers a series. The pictures are the published drawings
+     ([the covers](#the-covers)). The store video, Windows (for the
+     episodes alone) and the [header image](#the-search-and-header-images)'s days still take the painted scenes of
+     `scripts/store-screenshots/episodes`. The players run for real on a silent file. Spanish gets no narration, as in the app.
    - **The screen.** Last, `seedAndOpen` opens the screen's tab or pushes its route (`StoreScreenshotsScreen`): no
      capture taps anything.
    - **Compiled out of a release.** The seed lives in `shared/src/storeScreenshots` (shared with the
@@ -270,6 +292,12 @@ powershell -ExecutionPolicy Bypass -File scripts/store-screenshots/capture-windo
   them by the ids of the XAML and, where a list makes the element, by a pattern of its name that holds in every language.
 - The episodes' pictures are files here, while the app only loads `https`: the captures' build is made with `-p:SampleReading=true`,
   which makes `EpisodeItem` take files too. The package's build never has it.
+- The books' and the series' covers are the published ones, which are never in this repository: `StoreScreenshotsServer` asks the real
+  `get-episode-access` for them (`SupabaseCoversAccess`), with the App Check debug token and no account, and nothing else leaves the
+  sample. So the run needs the internet and the `SUPABASE_URL` and App Check keys of `local.properties`, and stops when they don't come.
+  The other platforms' captures take them from a local checkout instead ([the covers](#the-covers)).
+- The app opens on a desktop of its own (`Invoke-OnOwnDesktop`), which nobody sees: a tab pressed by UI Automation takes the focus, and
+  would bring the window over whatever the person is doing. Nothing shows on the screen while it runs, except its output.
 - An image outside the 1366x768 to 3840x2160 the Store takes stops the run.
 
 ## Apple Watch captures
@@ -439,7 +467,7 @@ per display size, so Play takes the first eight.
 | The search and header images | their words in `listing-art/search-copy.tsv`, their layout in `ASSETS` and `DAYS` of `listing-art/search-art.mjs` |
 | The order, a screen in or out of a store | `storyOf` in `listing-art/compose.mjs` and the table above |
 | The part of a screen drawn larger | `CALLOUTS` in `compose.mjs` |
-| The episodes' pictures | `scripts/store-screenshots/episodes` |
+| The episodes' pictures and the covers | `bible-planner-media`, read by `scripts/store-screenshots/prepare-pictures.mjs` ([the covers](#the-covers)) |
 | The look, a device's size or layout | `DEVICES`, `PHONE`, `TABLET` and the page's CSS in `compose.mjs` |
 | A language | a row of `locales.tsv`, its rows of `copy.tsv` and `search-copy.tsv`, and the app's own translations (`add-translation`) |
 | What an App Store or Mac screen shows | its seed in `shared/src/storeScreenshots` ([SwiftUI captures](#swiftui-captures)) |
@@ -508,7 +536,7 @@ and each watch's is its Today, as they are, into `build/outputs/readme-hero/<pla
   (`src/storeScreenshots`; every other build has the `storeScreenshotsOff` twin), and runs the app with
   `BIBLE_PLANNER_SAMPLE_READING` set to the theme, in a data folder of its own, which it marks: the seed refuses any other,
   so it never reaches the reading of whoever runs it. The window opens
-  for about half a minute without taking the focus.
+  for about half a minute on a desktop of its own, which nobody sees.
 
 Then `compose.mjs` fills `hero.html` (the devices' bezels and cases, the browser's bar and the captions) with the captures and
 photographs it at 1280x1010, twice that in pixels, as a transparent WebP per theme, so the image sits on GitHub's
@@ -548,7 +576,9 @@ goes into `wearApp/build.gradle.kts` too.
 
 ## How they reach the stores
 
-- **A production release started with `screenshots` on refreshes Play's listing.** It is off by default. `release.yml` calls the `store screenshots`
+- **Google Play's are made and sent from a machine with [the covers](#the-covers)**, since the workflow below can't draw
+  them yet: its render fails, and the listing keeps its images.
+- **A production release started with `screenshots` on would refresh Play's listing.** It is off by default. `release.yml` calls the `store screenshots`
   workflow (`listing-art/frame-play.sh`, on Linux) after the AAB is on the production track with a
   completed rollout. It is non-blocking: a failure ships the release with the previous images,
   visibly, and never holds the binary. Betas, test tracks and drafts skip it.
@@ -580,7 +610,7 @@ goes into `wearApp/build.gradle.kts` too.
   whose SHA-256 differs from what Play holds (`sync_image_upload`), so a release whose screenshots
   did not change, or a re-run of an upload that already landed, uploads nothing.
 - **Between releases**, the `store screenshots` workflow (Actions → *store screenshots* → Run
-  workflow) republishes Play's listing on demand; App Store screenshots can only change with a new
+  workflow) would republish Play's listing on demand, once it has the covers; App Store screenshots can only change with a new
   version. It defaults to `validate_only`, which regenerates and validates against the Play API
   without publishing, and uploads the rendered Play images as a `store-screenshots` artifact either
   way. To look at the App Store images between releases, run `frame-app-store.sh` on a Mac.

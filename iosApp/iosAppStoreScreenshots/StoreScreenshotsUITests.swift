@@ -18,6 +18,7 @@ final class StoreScreenshotsUITests: XCTestCase {
         let environment = ProcessInfo.processInfo.environment
         guard let output = environment["STORE_SCREENSHOTS_OUTPUT"],
               let tables = environment["STORE_SCREENSHOTS_TABLES"],
+              let pictures = environment["STORE_SCREENSHOTS_PICTURES"],
               let slot = environment["STORE_SCREENSHOTS_SLOT"] else {
             throw XCTSkip("Run through scripts/store-screenshots/capture-ios.sh")
         }
@@ -42,12 +43,12 @@ final class StoreScreenshotsUITests: XCTestCase {
 
         for locale in locales {
             for screen in screens {
-                try capture(screen: screen, locale: locale, slot: slot, tables: tables, output: output)
+                try capture(screen: screen, locale: locale, slot: slot, pictures: pictures, output: output)
             }
         }
     }
 
-    private func capture(screen: [String], locale: [String], slot: String, tables: String, output: String) throws {
+    private func capture(screen: [String], locale: [String], slot: String, pictures: String, output: String) throws {
         let (code, module, fileName, theme) = (screen[0], screen[1], screen[2], screen[3])
         let (tag, appleLanguage, appleLocale) = (locale[0], locale[1], locale[2])
         let app = XCUIApplication()
@@ -55,7 +56,7 @@ final class StoreScreenshotsUITests: XCTestCase {
             "-StoreScreenshotsLanguage", tag,
             "-StoreScreenshotsTheme", theme,
             "-StoreScreenshotsScreen", code,
-            "-StoreScreenshotsPictures", "\(tables)/episodes",
+            "-StoreScreenshotsPictures", pictures,
             "-AppleLanguages", "(\(appleLanguage))",
             "-AppleLocale", appleLocale,
         ]

@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "text": {
+        "en": "The Books screen now opens in a grid that shows more books at once. If you already picked a layout, it stays as you left it.",
+        "pt": "A tela Livros agora abre em uma grade que mostra mais livros de uma vez. Se você já escolheu um formato, ele continua como estava.",
+        "es": "La pantalla Libros ahora se abre en una cuadrícula que muestra más libros a la vez. Si ya elegiste un formato, se mantiene como estaba."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["android"],
+      "text": {
+        "en": "With large text turned on, the grids of the Books screen use wider cards, so the names are easier to read.",
+        "pt": "Com o texto grande ativado, as grades da tela Livros usam cartões mais largos, para facilitar a leitura dos nomes.",
+        "es": "Con el texto grande activado, las cuadrículas de la pantalla Libros usan tarjetas más anchas para que los nombres se lean mejor."
+      }
+    }
+  ]
+}

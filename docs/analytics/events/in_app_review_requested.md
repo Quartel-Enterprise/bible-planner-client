@@ -11,7 +11,7 @@ About 2 seconds after an achievement, when the review policy allows a prompt and
 | `trigger` | The moment |
 |---|---|
 | `day_completed` | The person closes the sheet or banner that celebrates the day's reading, from the 3rd day read of the selected plan on. With the study suggestion turned off nothing is shown to close, so the day itself is the moment. Only while they stay in the reader: going on to the study, the paywall or the login asks nothing. |
-| `book_completed` | A book becomes fully read, whichever screen it is marked from: the reader, the plan, the day screen or the book's own page. Where the covers are on, once the book's finale is over or, with no moment for it, right away. |
+| `book_completed` | A book becomes fully read, whichever screen it is marked from: the reader, the plan, the day screen or the book's own page. In an app that draws the finale, once the book's finale is over or, with no moment for it, right away. |
 | `streak_milestone` | [reading_streak_milestone](reading_streak_milestone.md). |
 | `progress_milestone` | [bible_progress_milestone](bible_progress_milestone.md), for a step of up to 1% of the Bible. |
 

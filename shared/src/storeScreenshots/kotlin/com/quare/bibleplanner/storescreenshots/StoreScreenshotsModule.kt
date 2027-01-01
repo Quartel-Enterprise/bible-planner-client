@@ -14,11 +14,18 @@ import org.koin.dsl.module
 internal fun createStoreScreenshotsModule(
     run: StoreScreenshotsRun,
     clock: StoreScreenshotsClock,
+    // Why: Windows' captures ask the server for the covers; Apple's read them from files (StoreScreenshotsCovers).
+    coversAccess: StoreScreenshotsCoversAccess? = null,
 ): Module = module {
     includes(
         createStoreScreenshotsAccountModule(
             clock = clock,
-            createServerEngine = { StoreScreenshotsServer(getSampleLanguage(run.languageTag)).createEngine() },
+            createServerEngine = {
+                StoreScreenshotsServer(
+                    language = getSampleLanguage(run.languageTag),
+                    coversAccess = coversAccess,
+                ).createEngine()
+            },
         ),
     )
     single<AnalyticsService> { SilentAnalyticsService }

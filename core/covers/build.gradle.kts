@@ -32,7 +32,6 @@ kotlin {
             implementation(projects.core.date)
             // Why: the slug each book's files are named by, which the episodes read too.
             implementation(projects.core.episodes)
-            implementation(projects.core.remoteConfig)
             implementation(projects.core.utils)
             implementation(projects.core.provider.analytics)
             implementation(projects.core.provider.appCheck)

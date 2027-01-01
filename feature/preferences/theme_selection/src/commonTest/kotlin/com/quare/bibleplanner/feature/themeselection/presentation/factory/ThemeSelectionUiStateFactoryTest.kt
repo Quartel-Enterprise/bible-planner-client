@@ -6,11 +6,8 @@ import com.quare.bibleplanner.core.preferences.themeselection.testing.FakeThemeS
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -89,28 +86,26 @@ internal class ThemeSelectionUiStateFactoryTest {
     }
 
     @Test
-    fun `GIVEN the flag of the covers still loading WHEN creating the state THEN has the preferences and no switch`() =
-        runTest {
-            // Given
-            prepareScenario(
-                theme = Theme.DARK,
-                coversEnabled = MutableSharedFlow(),
-            )
-
-            // When
-            val state = factory.create().first()
-
-            // Then
-            assertEquals(Theme.DARK, state.options.single { it.isActive }.preference)
-            assertNull(state.isCoverAnimationsToggleOn)
-        }
-
-    @Test
-    fun `GIVEN the covers on WHEN creating the state THEN shows the stored switch`() = runTest {
+    fun `GIVEN the switch still loading WHEN creating the state THEN has the preferences and no switch`() = runTest {
         // Given
         prepareScenario(
-            coversEnabled = flowOf(true),
-            areCoverAnimationsEnabled = false,
+            theme = Theme.DARK,
+            coverAnimationsEnabled = MutableSharedFlow(),
+        )
+
+        // When
+        val state = factory.create().first()
+
+        // Then
+        assertEquals(Theme.DARK, state.options.single { it.isActive }.preference)
+        assertNull(state.isCoverAnimationsToggleOn)
+    }
+
+    @Test
+    fun `GIVEN a stored switch WHEN creating the state THEN shows it`() = runTest {
+        // Given
+        prepareScenario(
+            coverAnimationsEnabled = flowOf(false),
         )
 
         // When
@@ -120,22 +115,6 @@ internal class ThemeSelectionUiStateFactoryTest {
         assertEquals(false, state.isCoverAnimationsToggleOn)
     }
 
-    @Test
-    fun `GIVEN the switch showing WHEN the covers are turned off THEN hides it`() =
-        runTest(UnconfinedTestDispatcher()) {
-            // Given
-            val coversEnabled = MutableStateFlow(true)
-            prepareScenario(coversEnabled = coversEnabled)
-            val switches = mutableListOf<Boolean?>()
-            backgroundScope.launch { factory.create().collect { switches += it.isCoverAnimationsToggleOn } }
-
-            // When
-            coversEnabled.value = false
-
-            // Then
-            assertEquals(listOf(null, true, null), switches)
-        }
-
     private fun prepareScenario(
         theme: Theme = Theme.SYSTEM,
         contrast: ContrastType = ContrastType.Standard,
@@ -143,8 +122,7 @@ internal class ThemeSelectionUiStateFactoryTest {
         userId: String? = "user-1",
         isDynamicColorSupported: Boolean = true,
         isDynamicColorsEnabled: Boolean = false,
-        coversEnabled: Flow<Boolean> = flowOf(false),
-        areCoverAnimationsEnabled: Boolean = true,
+        coverAnimationsEnabled: Flow<Boolean> = flowOf(true),
     ) {
         val repository = FakeThemeSelectionRepository(
             initialTheme = theme,
@@ -158,8 +136,7 @@ internal class ThemeSelectionUiStateFactoryTest {
             isDynamicColorSupported = { isDynamicColorSupported },
             getThemeSyncEnabledFlow = repository::getThemeSyncEnabledFlow,
             observeAuthenticatedUserId = { flowOf(userId) },
-            observeCoversEnabled = { coversEnabled },
-            observeCoverAnimationsEnabled = { flowOf(areCoverAnimationsEnabled) },
+            observeCoverAnimationsEnabled = { coverAnimationsEnabled },
         )
     }
 }

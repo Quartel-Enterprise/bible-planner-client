@@ -6,7 +6,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import kotlinx.coroutines.flow.Flow
 
 /*
- * Why: null while there is no cover to draw (the flag is off, no App Check token, nothing downloaded yet), and the
+ * Why: null while there is no cover to draw (no App Check token, nothing downloaded yet), and the
  * screen keeps today's icon. It holds a whole file, so observe it only for the covers near the screen.
  */
 fun interface ObserveCover {

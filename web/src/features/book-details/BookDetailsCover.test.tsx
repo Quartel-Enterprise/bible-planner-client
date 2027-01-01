@@ -143,7 +143,7 @@ describe('the cover of BookDetailsContent', () => {
   })
 
   it.each<[string, BookDetailsState, DrawableCover | null]>([
-    ['the covers are off', aCoveredState({ cover: null }), files],
+    ['there is no cover', aCoveredState({ cover: null }), files],
     ['its files are not there', aCoveredState(), null],
   ])('leaves the page as it was, line included, while %s', (_, state, coverFiles) => {
     const { container } = renderBook(state, { coverFiles })

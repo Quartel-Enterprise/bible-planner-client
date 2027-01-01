@@ -17,9 +17,8 @@ import kotlinx.coroutines.flow.update
  * awaitOnPage waiting until it completes, as a finale on screen does. hasMovedOn keeps what comes after from running.
  */
 class FakeBookFinales(
-    areShown: Boolean = false,
+    override val areShown: Boolean = false,
 ) : BookFinales {
-    override val areShown = MutableStateFlow(areShown)
     override var isPresenting = false
     override val settledBooks = MutableSharedFlow<BookId>(extraBufferCapacity = 8)
     val canPlay = MutableStateFlow(false)

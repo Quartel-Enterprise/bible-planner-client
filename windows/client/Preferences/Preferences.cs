@@ -4,7 +4,7 @@ namespace BiblePlanner.Client.Preferences;
 
 /// <param name="Theme">Null while it loads.</param>
 /// <param name="IsSyncOn">Whether the choice goes with the account to the other devices, which takes one.</param>
-/// <param name="IsCoverAnimationsOn">Null while the covers are off, which have no switch then.</param>
+/// <param name="IsCoverAnimationsOn">Null until the setting is read, with no switch then.</param>
 public sealed record ThemeState(
     AppTheme? Theme,
     IReadOnlyList<AppTheme> Themes,

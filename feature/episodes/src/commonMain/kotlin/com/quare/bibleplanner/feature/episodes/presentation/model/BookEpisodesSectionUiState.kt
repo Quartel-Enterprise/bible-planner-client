@@ -13,7 +13,7 @@ sealed interface BookEpisodesSectionUiState {
     data class Loaded(
         val bookId: BookId,
         val coverUrl: String?,
-        // Why: false while the covers are off too, when the series keeps the picture it has.
+        // Why: false until the setting is read too, when the series keeps the picture it has.
         val areCoverAnimationsEnabled: Boolean,
         val episodeCount: Int,
         val listenedCount: Int,

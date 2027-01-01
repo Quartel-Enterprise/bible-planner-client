@@ -3,9 +3,11 @@
 #
 #   powershell -ExecutionPolicy Bypass -File scripts/store-screenshots/capture-windows.ps1 [-Languages pt-BR,es]
 #
-# Needs Windows, JDK 21 (JAVA_HOME) and the .NET 11 SDK. The app runs on the sample reading, in a data folder of its own,
-# without taking the focus or making a sound. It stays on screen for about a minute per language.
-param([string[]]$Languages = @())
+# Needs Windows, JDK 21 (JAVA_HOME), the .NET 11 SDK and, for the books' covers, which are downloaded, the SUPABASE_URL and
+# App Check keys of local.properties (docs/getting-started.md). The app runs on the sample reading, in a data folder of its own,
+# on a desktop nobody sees and without making a sound, for about a minute per language.
+# -OnOwnDesktop is the script's own, for the part it runs there.
+param([string[]]$Languages = @(), [switch]$OnOwnDesktop)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\..\windows-capture.ps1"
 $output = "$root\build\outputs\microsoft-store"
@@ -16,6 +18,10 @@ $minimumHeight = 768
 $maximumWidth = 3840
 $maximumHeight = 2160
 $elementTimeout = 15
+$coversTimeout = 90
+# Written as Gradle reads it (java.util.Properties), which takes spaces and a colon around the key too.
+$coversServer = Get-Content "$root\local.properties" -ErrorAction SilentlyContinue | Where-Object { $_ -match '^\s*SUPABASE_URL\s*[=:]\s*(.+)$' } | ForEach-Object { $Matches[1].Trim().Replace('\:', ':') } | Select-Object -First 1
+if (-not $coversServer) { throw "SUPABASE_URL isn't in local.properties, so the books' covers can't be downloaded" }
 
 # -File hands a list over as one text.
 $Languages = @($Languages -split ',' | Where-Object { $_ })
@@ -69,6 +75,22 @@ function Save-Screen([Diagnostics.Process]$Process, [string]$Folder, [string]$Fi
     } finally { $image.Dispose() }
 }
 
+# Until the app has the covers $Field of its state.json tells of (SavedCoversDto), or the screen would show icons or pictures instead.
+function Wait-Covers([string]$Field) {
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    while ($watch.Elapsed.TotalSeconds -lt $coversTimeout) {
+        $state = Get-ChildItem $data -Recurse -Filter 'state.json.z' -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($state -and (Read-Compressed $state.FullName | ConvertFrom-Json).$Field) { return }
+        Start-Sleep -Milliseconds 500
+    }
+    throw "The covers didn't download in $coversTimeout seconds: $Field"
+}
+
+function Read-Compressed([string]$Path) {
+    $reader = New-Object IO.StreamReader (New-Object IO.Compression.GZipStream ([IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite, Delete')), ([IO.Compression.CompressionMode]::Decompress))
+    try { $reader.ReadToEnd() } finally { $reader.Dispose() }
+}
+
 # Genesis 1-3, the first day of the plan, which every other listing's captures show too.
 function Open-SampleDay([Windows.Automation.AutomationElement]$Window) {
     Open-Element $Window -Id 'PlansItem'
@@ -84,11 +106,14 @@ function Save-Listing([string]$Tag) {
     if (Test-Path $folder) { Remove-Item -Recurse -Force $folder }
     [void](New-Item -ItemType Directory -Force $folder)
     $variables = @{ BIBLE_PLANNER_SAMPLE_LANGUAGE = $Tag; BIBLE_PLANNER_SAMPLE_PICTURES = $pictures }
-    Use-SampleApp -Width 1400 -Height 800 -Variables ($variables + @{ BIBLE_PLANNER_SAMPLE_READING = 'dark'; BIBLE_PLANNER_SAMPLE_LISTING = 'true' }) -Capture {
+    # Only this run shows covers; the light one would download them all again for a screen without any.
+    $listing = @{ BIBLE_PLANNER_SAMPLE_READING = 'dark'; BIBLE_PLANNER_SAMPLE_LISTING = 'true'; BIBLE_PLANNER_SAMPLE_COVERS_SERVER = $coversServer }
+    Use-SampleApp -Width 1400 -Height 800 -Variables ($variables + $listing) -Capture {
         param($process)
         $window = [Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
         Save-Screen $process $folder '01_reading_plan'
         Open-Element $window -Id 'EpisodesItem'
+        Wait-Covers 'has_series_covers'
         Save-Screen $process $folder '02_episodes'
         Open-SampleDay $window
         Open-Element $window -Name '^G\S+ 1$'
@@ -100,11 +125,13 @@ function Save-Listing([string]$Tag) {
         Open-Element $window -Id 'AskAiButton'
         Save-Screen $process $folder '06_chat'
         Open-Element $window -Id 'BooksItem'
+        Wait-Covers 'has_book_covers'
         Save-Screen $process $folder '07_books'
         # Last, since its bar stays under the other screens.
         Open-Element $window -Id 'EpisodesItem'
         Open-Element $window -Name '^G\S+, 16 / 16'
-        Open-Element $window -Name '\. 0, '
+        # The introduction: "Introduction, ", "Introdução, " or "Introducción, ".
+        Open-Element $window -Name '^Introdu\S+, '
         Save-Screen $process $folder '05_episode_player'
     }
     Use-SampleApp -Width 1400 -Height 800 -Variables ($variables + @{ BIBLE_PLANNER_SAMPLE_READING = 'light' }) -Capture {
@@ -113,9 +140,13 @@ function Save-Listing([string]$Tag) {
     }
 }
 
+if ($OnOwnDesktop) {
+    foreach ($tag in $tags) { Save-Listing $tag }
+    exit 0
+}
 try {
     Build-SampleApp
-    foreach ($tag in $tags) { Save-Listing $tag }
+    Invoke-OnOwnDesktop $PSCommandPath "-Languages $($tags -join ',')"
 } finally {
     Restore-Bridge
 }

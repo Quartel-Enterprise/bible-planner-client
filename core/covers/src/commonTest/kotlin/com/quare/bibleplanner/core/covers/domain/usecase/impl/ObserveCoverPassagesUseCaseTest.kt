@@ -13,7 +13,6 @@ import com.quare.bibleplanner.core.covers.testing.FakeCoverRepository
 import com.quare.bibleplanner.core.model.book.BookChapterModel
 import com.quare.bibleplanner.core.model.book.BookId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -35,7 +34,6 @@ internal class ObserveCoverPassagesUseCaseTest {
         scene = listOf(verses(1, 1..1)),
         finale = listOf(verses(5, 24..24), verses(5, 8..8)),
     )
-    private lateinit var isEnabled: MutableStateFlow<Boolean>
     private lateinit var finaleRepository: FakeBookFinaleRepository
     private lateinit var repository: FakeCoverRepository
     private lateinit var observePassages: ObserveCoverPassagesUseCase
@@ -181,24 +179,6 @@ internal class ObserveCoverPassagesUseCaseTest {
         assertEquals(emptyList(), passages)
     }
 
-    @Test
-    fun `GIVEN the covers turned off WHEN observing the passages THEN gives none`() = runTest {
-        // Given
-        prepareScenario(
-            bookId = BookId.RUT,
-            verses = ruth,
-            isFinaleSeen = true,
-        )
-        isEnabled.value = false
-
-        // When
-        val passages = observePassages(BookId.RUT).first()
-
-        // Then
-        assertEquals(emptyList(), passages)
-        assertEquals(emptyList(), repository.observedVerses)
-    }
-
     private fun verses(
         chapter: Int,
         range: IntRange,
@@ -226,12 +206,10 @@ internal class ObserveCoverPassagesUseCaseTest {
         isFinaleSeen: Boolean,
         chapters: List<BookChapterModel> = listOf(readChapter(FIRST_CHAPTER, COMPLETED_AT)),
     ) {
-        isEnabled = MutableStateFlow(true)
         finaleRepository = FakeBookFinaleRepository()
         if (isFinaleSeen) finaleRepository.seenCompletions.value = mapOf(bookId to COMPLETED_AT)
         repository = FakeCoverRepository().also { it.verses.value = verses }
         observePassages = ObserveCoverPassagesUseCase(
-            observeCoversEnabled = { isEnabled },
             coverRepository = repository,
             booksRepository = FakeBooksRepository(
                 listOf(

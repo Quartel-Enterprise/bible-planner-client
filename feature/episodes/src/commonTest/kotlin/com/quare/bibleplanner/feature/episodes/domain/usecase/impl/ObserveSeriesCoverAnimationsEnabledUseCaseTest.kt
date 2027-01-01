@@ -19,19 +19,7 @@ internal class ObserveSeriesCoverAnimationsEnabledUseCaseTest {
     private lateinit var emissions: MutableList<Boolean>
 
     @Test
-    fun `GIVEN the flag off and the switch on WHEN observing THEN only says false`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario(coversEnabled = MutableStateFlow(false))
-
-        // When
-        val observed = emissions.toList()
-
-        // Then
-        assertEquals(listOf(false), observed)
-    }
-
-    @Test
-    fun `GIVEN the flag on and the switch off WHEN observing THEN only says false`() = runTest(testDispatcher) {
+    fun `GIVEN the switch off WHEN observing THEN only says false`() = runTest(testDispatcher) {
         // Given
         prepareScenario(animationsEnabled = MutableStateFlow(false))
 
@@ -43,7 +31,7 @@ internal class ObserveSeriesCoverAnimationsEnabledUseCaseTest {
     }
 
     @Test
-    fun `GIVEN the flag and the switch on WHEN observing THEN says true`() = runTest(testDispatcher) {
+    fun `GIVEN the switch on WHEN observing THEN says true`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
 
@@ -55,7 +43,7 @@ internal class ObserveSeriesCoverAnimationsEnabledUseCaseTest {
     }
 
     @Test
-    fun `GIVEN the flag on WHEN the switch turns on and off THEN follows it`() = runTest(testDispatcher) {
+    fun `GIVEN the switch off WHEN it turns on and off THEN follows it`() = runTest(testDispatcher) {
         // Given
         val animationsEnabled = MutableStateFlow(false)
         prepareScenario(animationsEnabled = animationsEnabled)
@@ -66,35 +54,6 @@ internal class ObserveSeriesCoverAnimationsEnabledUseCaseTest {
 
         // Then
         assertEquals(listOf(false, true, false), emissions)
-    }
-
-    @Test
-    fun `GIVEN the switch on WHEN the flag turns on and off THEN follows it`() = runTest(testDispatcher) {
-        // Given
-        val coversEnabled = MutableStateFlow(false)
-        prepareScenario(coversEnabled = coversEnabled)
-
-        // When
-        coversEnabled.value = true
-        coversEnabled.value = false
-
-        // Then
-        assertEquals(listOf(false, true, false), emissions)
-    }
-
-    @Test
-    fun `GIVEN a flag still fetching WHEN it answers on THEN goes from false to true`() = runTest(testDispatcher) {
-        // Given
-        val coversEnabled = MutableSharedFlow<Boolean>()
-        prepareScenario(coversEnabled = coversEnabled)
-        val emissionsBeforeAnswer = emissions.toList()
-
-        // When
-        coversEnabled.emit(true)
-
-        // Then
-        assertEquals(listOf(false), emissionsBeforeAnswer)
-        assertEquals(listOf(false, true), emissions)
     }
 
     @Test
@@ -113,18 +72,6 @@ internal class ObserveSeriesCoverAnimationsEnabledUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a flag that can not be read WHEN observing THEN only says false`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario(coversEnabled = flow { error("no flag") })
-
-        // When
-        val observed = emissions.toList()
-
-        // Then
-        assertEquals(listOf(false), observed)
-    }
-
-    @Test
     fun `GIVEN a switch that can not be read WHEN observing THEN only says false`() = runTest(testDispatcher) {
         // Given
         prepareScenario(animationsEnabled = flow { error("no switch") })
@@ -134,19 +81,6 @@ internal class ObserveSeriesCoverAnimationsEnabledUseCaseTest {
 
         // Then
         assertEquals(listOf(false), observed)
-    }
-
-    @Test
-    fun `GIVEN covers allowed to move WHEN reading the flag fails THEN goes back to false`() = runTest(testDispatcher) {
-        // Given
-        val failure = CompletableDeferred<Unit>()
-        prepareScenario(coversEnabled = createTrueUntilFailure(failure))
-
-        // When
-        failure.complete(Unit)
-
-        // Then
-        assertEquals(listOf(false, true, false), emissions)
     }
 
     @Test
@@ -164,44 +98,17 @@ internal class ObserveSeriesCoverAnimationsEnabledUseCaseTest {
         }
 
     @Test
-    fun `GIVEN a switch that failed once WHEN the flag turns off and on THEN reads the switch again`() =
+    fun `GIVEN covers allowed to move WHEN the switch repeats itself THEN emits nothing new`() =
         runTest(testDispatcher) {
             // Given
-            val coversEnabled = MutableStateFlow(true)
-            var readCount = 0
-            prepareScenario(
-                coversEnabled = coversEnabled,
-                animationsEnabled = flow {
-                    readCount++
-                    check(readCount > 1) { "no switch yet" }
-                    emit(true)
-                },
-            )
-
-            // When
-            coversEnabled.value = false
-            coversEnabled.value = true
-
-            // Then
-            assertEquals(listOf(false, true), emissions)
-        }
-
-    @Test
-    fun `GIVEN covers allowed to move WHEN the flag and the switch repeat themselves THEN emits nothing new`() =
-        runTest(testDispatcher) {
-            // Given
-            val coversEnabled = MutableSharedFlow<Boolean>(replay = 1)
             val animationsEnabled = MutableSharedFlow<Boolean>(replay = 1)
-            coversEnabled.emit(true)
             animationsEnabled.emit(true)
             prepareScenario(
-                coversEnabled = coversEnabled,
                 animationsEnabled = animationsEnabled,
             )
 
             // When
             animationsEnabled.emit(true)
-            coversEnabled.emit(true)
 
             // Then
             assertEquals(listOf(false, true), emissions)
@@ -213,12 +120,8 @@ internal class ObserveSeriesCoverAnimationsEnabledUseCaseTest {
         error("can not be read any more")
     }
 
-    private fun TestScope.prepareScenario(
-        coversEnabled: Flow<Boolean> = MutableStateFlow(true),
-        animationsEnabled: Flow<Boolean> = MutableStateFlow(true),
-    ) {
+    private fun TestScope.prepareScenario(animationsEnabled: Flow<Boolean> = MutableStateFlow(true)) {
         val useCase = ObserveSeriesCoverAnimationsEnabledUseCase(
-            observeCoversEnabled = { coversEnabled },
             observeCoverAnimationsEnabled = { animationsEnabled },
         )
         emissions = mutableListOf()

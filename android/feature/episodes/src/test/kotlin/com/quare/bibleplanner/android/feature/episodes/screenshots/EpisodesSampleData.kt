@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.android.feature.episodes.screenshots
 
+import com.quare.bibleplanner.android.screenshots.testing.getSamplePicturePath
 import com.quare.bibleplanner.core.books.presentation.model.BookGroup
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepTimerOption
@@ -30,10 +31,10 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiStat
 import kotlin.time.Duration.Companion.seconds
 
 // The Play shots' episodes: the published series' own names, counts, titles and lengths (bible-planner-media), and
-// the covers and scene of scripts/store-screenshots/episodes, which the Apple seed serves too
-// (shared/src/storeScreenshots, StoreScreenshotsEpisodes): keep both in sync.
+// the covers and drawings prepare-pictures.mjs brings, or the versioned scripts/store-screenshots/episodes in a checkout
+// without them. The Apple seed has the same series (shared/src/storeScreenshots, StoreScreenshotsEpisodes): keep both in
+// sync.
 
-private const val EPISODES_DIRECTORY_PROPERTY = "playArt.episodesDir"
 private const val SECONDS_PER_MINUTE = 60
 private const val FULL_PERCENT = 100
 private const val GENESIS_EPISODES = 16
@@ -236,7 +237,7 @@ private fun createContinueListening(locale: String): EpisodesContinueUiModel {
         bookName = exodus.names.getValue(locale),
         episodeNumber = exodus.listenedCount,
         title = nextExodusTitles.getValue(locale),
-        thumbnailUrl = getPicturePath(exodus.slug),
+        thumbnailUrl = getSamplePicturePath("exodus_9"),
         progressPercent = 0,
         durationMinutes = NEXT_EXODUS_MINUTES,
         kind = ContinueEpisodeKind.START,
@@ -272,7 +273,7 @@ internal fun sampleEpisodePlayerUiState(locale: String): EpisodePlayerUiState {
             scenes = listOf(
                 ActiveSceneModel(
                     scene = TimelineSceneModel(
-                        imageUrl = getPicturePath("origins"),
+                        imageUrl = getSamplePicturePath("origins"),
                         imageCacheKey = "origins",
                         motion = SceneMotionModel.ZOOM_IN,
                         fromSeconds = 0.0,
@@ -357,7 +358,7 @@ private fun SampleEpisode.toRow(
 ): EpisodeRowUiModel = EpisodeRowUiModel(
     number = number,
     title = titles.getValue(locale),
-    thumbnailUrl = getPicturePath("episode_$number"),
+    thumbnailUrl = getSamplePicturePath("episode_$number"),
     firstChapter = chapters?.first,
     lastChapter = chapters?.last,
     durationMinutes = rowMinutes,
@@ -371,7 +372,7 @@ private fun SampleEpisode.toRow(
 private fun SampleSeries.toUiModel(locale: String): EpisodeBookUiModel = EpisodeBookUiModel(
     bookId = bookId,
     name = names.getValue(locale),
-    coverUrl = getPicturePath(slug),
+    coverUrl = getSamplePicturePath(slug),
     listenedCount = listenedCount,
     episodeCount = episodeCount,
     percent = FULL_PERCENT * listenedCount / episodeCount,
@@ -379,7 +380,3 @@ private fun SampleSeries.toUiModel(locale: String): EpisodeBookUiModel = Episode
     isComingSoon = false,
     unstartedAccess = EpisodeBookAccess.INCLUDED.takeIf { listenedCount == 0 },
 )
-
-private fun getPicturePath(name: String): String = checkNotNull(System.getProperty(EPISODES_DIRECTORY_PROPERTY)) {
-    "$EPISODES_DIRECTORY_PROPERTY is not set: configurePlayStoreScreenshots sets it"
-} + "/$name.webp"

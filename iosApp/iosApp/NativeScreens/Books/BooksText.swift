@@ -20,6 +20,15 @@ struct BooksText: Equatable, LocalizedStringTable {
         return testamentTitles[testament.name] ?? ""
     }
 
+    /// The bar has no room for a testament's whole name beside its buttons.
+    func testamentShortTitle(_ filter: BookTestamentFilter) -> String {
+        switch BookTestamentFilterKind(filter) {
+        case .all: text("testament_all")
+        case .oldTestament: text("testament_old_short")
+        case .newTestament: text("testament_new_short")
+        }
+    }
+
     func testamentSymbol(_ filter: BookTestamentFilter) -> String {
         switch BookTestamentFilterKind(filter) {
         case .all: "books.vertical"

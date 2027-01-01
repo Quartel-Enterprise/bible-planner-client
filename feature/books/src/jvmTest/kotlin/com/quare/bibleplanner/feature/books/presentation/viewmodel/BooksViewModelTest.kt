@@ -16,6 +16,7 @@ import com.quare.bibleplanner.core.books.presentation.search.BookNameSearch
 import com.quare.bibleplanner.core.books.presentation.search.BookSearch
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.books.util.getBookNames
+import com.quare.bibleplanner.core.covers.domain.repository.BookFinaleRepository
 import com.quare.bibleplanner.core.covers.testing.FakeBookFinaleRepository
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -50,7 +51,9 @@ import com.quare.bibleplanner.feature.books.presentation.model.BooksUiState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -224,44 +227,45 @@ internal class BooksViewModelTest {
     }
 
     @Test
-    fun `GIVEN a persisted old testament WHEN opening THEN lists its books in a list`() = runTest(testDispatcher) {
-        // Given
-        prepareScenario(selectedTestament = BookTestamentFilter.OldTestament.name)
+    fun `GIVEN a persisted old testament WHEN opening THEN lists its books in the medium grid`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(selectedTestament = BookTestamentFilter.OldTestament.name)
 
-        // When
-        val state = successState()
+            // When
+            val state = successState()
 
-        // Then
-        assertEquals(BookTestamentFilter.OldTestament, state.selectedTestamentFilter)
-        assertEquals(BookLayoutFormat.List, state.layoutFormat)
-        assertTrue(state.shouldShowTestamentToggle)
-        assertEquals(
-            listOf(
-                BookPresentationModel(
-                    id = BookId.GEN,
-                    name = "Genesis",
-                    chapterProgressText = "2 / 2",
-                    progress = 1f,
-                    percentageText = "100%",
-                    isCompleted = true,
-                    isFavorite = false,
-                    cover = null,
+            // Then
+            assertEquals(BookTestamentFilter.OldTestament, state.selectedTestamentFilter)
+            assertEquals(BookLayoutFormat.GridMedium, state.layoutFormat)
+            assertTrue(state.shouldShowTestamentToggle)
+            assertEquals(
+                listOf(
+                    BookPresentationModel(
+                        id = BookId.GEN,
+                        name = "Genesis",
+                        chapterProgressText = "2 / 2",
+                        progress = 1f,
+                        percentageText = "100%",
+                        isCompleted = true,
+                        isFavorite = false,
+                        cover = null,
+                    ),
+                    BookPresentationModel(
+                        id = BookId.EXO,
+                        name = "Exodus",
+                        chapterProgressText = "1 / 2",
+                        progress = 0.5f,
+                        percentageText = "50%",
+                        isCompleted = false,
+                        isFavorite = false,
+                        cover = null,
+                    ),
                 ),
-                BookPresentationModel(
-                    id = BookId.EXO,
-                    name = "Exodus",
-                    chapterProgressText = "1 / 2",
-                    progress = 0.5f,
-                    percentageText = "50%",
-                    isCompleted = false,
-                    isFavorite = false,
-                    cover = null,
-                ),
-            ),
-            state.filteredBooks,
-        )
-        assertEquals(listOf(BookGroup.Pentateuch), state.visibleGroups.map { it.group })
-    }
+                state.filteredBooks,
+            )
+            assertEquals(listOf(BookGroup.Pentateuch), state.visibleGroups.map { it.group })
+        }
 
     @Test
     fun `GIVEN the book names still loading WHEN the books change twice THEN reads the names once`() =
@@ -334,7 +338,7 @@ internal class BooksViewModelTest {
         val state = successState()
 
         // Then
-        assertEquals(BookLayoutFormat.List, state.layoutFormat)
+        assertEquals(BookLayoutFormat.GridMedium, state.layoutFormat)
         assertEquals(BookTestamentFilter.All, state.selectedTestamentFilter)
     }
 
@@ -725,7 +729,7 @@ internal class BooksViewModelTest {
     fun `GIVEN the list layout WHEN selecting the grid layout THEN persists it and scrolls to the top`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario()
+            prepareScenario(layoutFormat = BookLayoutFormat.List.name)
 
             // When
             sendEvent(BooksUiEvent.OnLayoutFormatSelect(BookLayoutFormat.Grid))
@@ -749,7 +753,7 @@ internal class BooksViewModelTest {
     fun `GIVEN the list layout WHEN selecting the medium grid THEN shows persists and tracks it`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario()
+            prepareScenario(layoutFormat = BookLayoutFormat.List.name)
 
             // When
             sendEvent(BooksUiEvent.OnLayoutFormatSelect(BookLayoutFormat.GridMedium))
@@ -773,7 +777,7 @@ internal class BooksViewModelTest {
     fun `GIVEN the list layout WHEN selecting the dense grid THEN shows persists and tracks it`() =
         runTest(testDispatcher) {
             // Given
-            prepareScenario()
+            prepareScenario(layoutFormat = BookLayoutFormat.List.name)
 
             // When
             sendEvent(BooksUiEvent.OnLayoutFormatSelect(BookLayoutFormat.GridDense))
@@ -817,15 +821,18 @@ internal class BooksViewModelTest {
     }
 
     @Test
-    fun `GIVEN a persisted medium grid WHEN opening THEN restores it`() = runTest(testDispatcher) {
+    fun `GIVEN a persisted list WHEN the medium grid is saved THEN follows it`() = runTest(testDispatcher) {
         // Given
-        prepareScenario(layoutFormat = BookLayoutFormat.GridMedium.name)
+        prepareScenario(layoutFormat = BookLayoutFormat.List.name)
+        val initialFormat = successState().layoutFormat
 
         // When
-        val state = successState()
+        repository.layoutFormat.value = BookLayoutFormat.GridMedium.name
+        runCurrent()
 
         // Then
-        assertEquals(BookLayoutFormat.GridMedium, state.layoutFormat)
+        assertEquals(BookLayoutFormat.List, initialFormat)
+        assertEquals(BookLayoutFormat.GridMedium, successState().layoutFormat)
     }
 
     @Test
@@ -958,7 +965,7 @@ internal class BooksViewModelTest {
     @Test
     fun `GIVEN the list layout WHEN zooming to smaller cards THEN does nothing`() = runTest(testDispatcher) {
         // Given
-        prepareScenario()
+        prepareScenario(layoutFormat = BookLayoutFormat.List.name)
         val stateBefore = successState()
 
         // When
@@ -979,7 +986,7 @@ internal class BooksViewModelTest {
     @Test
     fun `GIVEN the list layout WHEN zooming to larger cards THEN does nothing`() = runTest(testDispatcher) {
         // Given
-        prepareScenario()
+        prepareScenario(layoutFormat = BookLayoutFormat.List.name)
         val stateBefore = successState()
 
         // When
@@ -3572,9 +3579,11 @@ internal class BooksViewModelTest {
                 trackEvent = { name, params -> recordedEvents += name to params },
             ),
             covers = BooksCovers(
-                observeCoversEnabled = { flowOf(false) },
                 observeCoverAnimationsEnabled = { flowOf(true) },
-                finaleRepository = FakeBookFinaleRepository(),
+                // Why: the seen finales never answer, so the books of these tests have no covers.
+                finaleRepository = object : BookFinaleRepository by FakeBookFinaleRepository() {
+                    override fun observeSeenCompletions(): Flow<Map<BookId, Long>> = emptyFlow()
+                },
                 getBookCoverState = { _, _ -> error("Unexpected call") },
             ),
             trackEvent = { name, params -> recordedEvents += name to params },

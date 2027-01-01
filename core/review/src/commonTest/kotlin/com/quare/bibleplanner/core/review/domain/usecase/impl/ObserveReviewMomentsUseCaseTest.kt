@@ -304,21 +304,6 @@ internal class ObserveReviewMomentsUseCaseTest {
         )
     }
 
-    // The flag of the finales answers after the app opens, so it is read when each book is completed.
-    @Test
-    fun `GIVEN finales start to show after the app opened WHEN a book is completed THEN nothing is asked`() = runTest {
-        // Given
-        prepareScenario()
-        bookFinales.areShown.value = true
-
-        // When
-        bookCompletionNotifier.onBookCompleted(BookId.GEN)
-        runCurrent()
-
-        // Then
-        assertEquals(emptyList(), requests)
-    }
-
     @Test
     fun `GIVEN a request after a finale that failed WHEN another finale settles THEN still asks for it`() = runTest {
         // Given
