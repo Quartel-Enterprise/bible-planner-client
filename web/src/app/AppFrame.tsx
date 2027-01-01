@@ -1,5 +1,5 @@
 import { MainPresenter, type JsMainTab } from 'bibleplanner-shared'
-import type { ReactNode } from 'react'
+import { useCallback, type ReactNode } from 'react'
 
 import { AppFrameContent } from '@/app/AppFrameContent'
 import { isTabKey, type TabKey } from '@/app/mainTabs'
@@ -29,6 +29,12 @@ export function AppFrame({ shownKind, stackSize, ownerTab, onPopToMain, children
   const isMobileAppCalloutVisible = useWatch(presenter, (p, onChange: (isVisible: boolean) => void) =>
     p.observeMobileAppCalloutVisible(onChange),
   )
+  const onTabShown = useCallback(
+    (key: TabKey) => {
+      presenter?.handleTabShown(key)
+    },
+    [presenter],
+  )
   return (
     <AppFrameContent
       // Why: a tab the shared ViewModel lists but the web doesn't draw yet would be an item that opens nothing.
@@ -41,6 +47,10 @@ export function AppFrame({ shownKind, stackSize, ownerTab, onPopToMain, children
       stackSize={stackSize}
       ownerTab={ownerTab}
       onPopToMain={onPopToMain}
+      onTabClick={(key) => {
+        presenter?.handleTabClick(key)
+      }}
+      onTabShown={onTabShown}
       sidebarFooter={
         presenter && isMobileAppCalloutVisible ? (
           <MobileAppCallout

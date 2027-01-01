@@ -20,4 +20,4 @@ None.
 
 - Fires at most once per device: the callout doesn't come back, and the Profile tab's row keeps opening the dialog.
 - Related: [mobile_app_callout_clicked](mobile_app_callout_clicked.md).
-- Only the web and the Mac fire it, and the web binds `SilentAnalyticsService` (see [Architecture](../README.md#architecture)): nothing reaches GA4 from the web until it has an analytics service.
+- Only the web and the Mac fire it.

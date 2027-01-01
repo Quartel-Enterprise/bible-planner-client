@@ -10,7 +10,7 @@ User taps a tab in the bottom navigation bar.
 
 ## Trigger source
 
-`feature/main/src/commonMain/kotlin/com/quare/bibleplanner/feature/main/presentation/viewmodel/MainScreenViewModel.kt` — `MainScreenUiEvent.BottomNavItemClicked`. The Windows app's bridge sends the same event from `windows/bridge/.../screen/navigation/HandleNavigationEvent.kt`.
+`feature/main/src/commonMain/kotlin/com/quare/bibleplanner/feature/main/presentation/viewmodel/MainScreenViewModel.kt` — `MainScreenUiEvent.BottomNavItemClicked`. The Windows app's bridge sends the same event from `windows/bridge/.../screen/navigation/HandleNavigationEvent.kt`. The React app hands the tap to that ViewModel through `MainPresenter.handleTabClick` (`webBridge`).
 
 ## Parameters
 
@@ -20,4 +20,4 @@ User taps a tab in the bottom navigation bar.
 
 ## Notes
 
-- The subsequent screen impression is separately captured by [screen_view](screen_view.md); this event only covers the tap itself, including taps on the already-selected tab.
+- The subsequent screen impression is separately captured by [screen_view](screen_view.md); this event only covers the tap itself, including taps on the already-selected tab. The web logs none while the selected tab itself is on screen, since its navigation ignores that click.

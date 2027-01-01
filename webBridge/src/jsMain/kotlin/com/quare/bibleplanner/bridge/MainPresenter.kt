@@ -5,6 +5,7 @@ package com.quare.bibleplanner.bridge
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.profile.domain.model.photoUrl
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackDestination
 import com.quare.bibleplanner.feature.main.presentation.model.MainNavigationIcon
 import com.quare.bibleplanner.feature.main.presentation.model.MainNavigationItemModel
 import com.quare.bibleplanner.feature.main.presentation.model.MainScreenUiEvent
@@ -42,6 +43,16 @@ class MainPresenter {
         return JsWatch(watch::cancel)
     }
 
+    // Why: React keeps the picked tab itself, so the ViewModel only hears the pick to track it, by the tab's key.
+    fun handleTabClick(key: String) {
+        holder.viewModel.onEvent(MainScreenUiEvent.BottomNavItemClicked(toTabRoute(key)))
+    }
+
+    // Why: the tabs are no entries of the back stack here, so its host never tracks their screen_view.
+    fun handleTabShown(key: String) {
+        KoinPlatform.getKoin().get<TrackDestination>()(toTabRoute(key))
+    }
+
     fun handleMobileAppCalloutClick() {
         holder.viewModel.onEvent(MainScreenUiEvent.MobileAppCalloutClicked)
     }
@@ -49,6 +60,9 @@ class MainPresenter {
     fun handleMobileAppCalloutDismiss() {
         holder.viewModel.onEvent(MainScreenUiEvent.MobileAppCalloutDismissed)
     }
+
+    private fun toTabRoute(key: String): MainNavRouteDestination =
+        holder.viewModel.tabRoutes.first { toTabKey(it) == key }
 
     fun dispose() {
         holder.clear()

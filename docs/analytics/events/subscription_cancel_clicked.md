@@ -20,4 +20,4 @@ The user taps "Cancel subscription" in the subscription details and the confirma
 
 ## Notes
 
-- The native Android sheet, the SwiftUI sheet (iOS, iPadOS and macOS) and the web dialog all track it; the web binds `SilentAnalyticsService`, so nothing is sent from there yet.
+- The native Android sheet, the SwiftUI sheet (iOS, iPadOS and macOS) and the web dialog all track it.

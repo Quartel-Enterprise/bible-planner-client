@@ -21,4 +21,4 @@ The user taps "Cancel on Google Play", "Cancel on the App Store" or "Cancel in t
 ## Notes
 
 - Apple's sheet opens in the app on iOS and iPadOS, and on the Mac from macOS 27.3; earlier Macs open the App Store's subscriptions page.
-- The native Android sheet, the SwiftUI sheet (iOS, iPadOS and macOS) and the web dialog all track it; the web binds `SilentAnalyticsService`, so nothing is sent from there yet.
+- The native Android sheet, the SwiftUI sheet (iOS, iPadOS and macOS) and the web dialog all track it.

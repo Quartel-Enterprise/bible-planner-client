@@ -14,7 +14,8 @@ Events flow through the `AnalyticsService` abstraction in `core/provider/analyti
 - **Windows**: `MeasurementProtocolAnalyticsService`, bound by the app's bridge (`windows/bridge`), posts each event to GA4's Measurement Protocol, since Firebase has no SDK for Windows. The sender is `:core:provider:measurement_protocol`, which the Apple Watch app shares. The events go to a data stream of their own, with a `platform = windows` user property, a random id per install and a session that ends after 30 minutes without events, as Firebase's does. Only an installed app sends: a run from a checkout is silent. See [Analytics and crash reports](../architecture/windows-app.md#analytics-and-crash-reports).
 - **Wear OS**: `AndroidAnalyticsService`, as the phone, whose Firebase app it shares. Nothing marks its events but its screens and what Firebase attaches: the device and an app version code of its own.
 - **Apple Watch**: the Measurement Protocol too, since Google's Analytics SDK has no watchOS version. Its events share Windows' data stream, told apart by a `platform = watchos` user property, and one that finds no network is sent later. A build without the watch's `GoogleService-Info.plist` is silent. See [Analytics and errors](../architecture/watchos-app.md#analytics-and-errors).
-- **Web and the JVM**: `SilentAnalyticsService`, which sends nothing. The JVM target runs tests and tools, besides the Windows app's bridge, which brings its own service; `agent-cli` binds a recording service to print the events an action logs.
+- **Web**: `BrowserAnalyticsService`, bound by the web's bridge (`webBridge`) over the shared `SilentAnalyticsService`, hands each event and user property to the React page, whose Firebase JS SDK sends them (`web/src/bridge/analytics.ts`). See [Web](#web).
+- **The JVM**: `SilentAnalyticsService`, which sends nothing. The JVM target runs tests and tools, besides the Windows app's bridge, which brings its own service; `agent-cli` binds a recording service to print the events an action logs.
 
 `AnalyticsService` exposes `setUserProperty` and `logEvent(name, params)`. ViewModels never touch `AnalyticsService` directly — they go through the `TrackEvent` use case (`core/provider/analytics/.../domain/usecase/TrackEvent.kt`). This folder is the source of truth for *what* to track; the sections below describe *how* tracking is enforced in code.
 
@@ -87,9 +88,21 @@ Parameters shared across many events are defined once here; event files referenc
 | `is_listened` | string | `"true"` | Whether an episode was marked as listened (`"true"`) or as not listened (`"false"`) |
 | `surface` | string | `chapter_study` \| `day_study` \| `day_reading_complete` \| `chapter_listening` \| `sheet` \| `page` | Which locked surface offered a rewarded unlock, or where a book's finale plays |
 
+## Web
+
+- **Where it goes**: the "Bible Planner Web" Firebase app, which App Check and Crashlytics share, and its GA4 data stream "Bible Planner Web" (`G-NB0EFEKLPG`, in `web/src/bridge/firebaseApp.ts`). No secret is involved: the Measurement Protocol's `api_secret` never reaches the browser.
+- **No consent notice**: events are sent as soon as the published site is used, by the product's decision (January 2027): no banner, no Consent Mode, no opt out in the app. GA stores its client id in the `_ga` and `_ga_NB0EFEKLPG` cookies, which clearing the site's data removes. Google signals and ad personalization are off.
+- **Silent where it isn't the published site**: the dev server, `localhost`, `*.localhost`, `127.0.0.1`, `[::1]` and the store screenshot captures send nothing, as crash reporting (`web/src/bridge/publishedPage.ts`).
+- **User properties**: `platform = web` and `is_tester`.
+- **App instance id**: GA's client id of the browser. RevenueCat doesn't get it on the web.
+- **Automatic events**: the SDK collects `first_visit`, `session_start` and `user_engagement`. The app sends no `page_view` (it logs its own `screen_view`; `send_page_view=false`), and the stream's enhanced measurement is off.
+- **Privacy of the address**: events carry only the page's origin, path and campaign parameters (`utm_*`, `gclid`), never a sign in's code or token.
+- **Actions only the web has**, logged by the page itself, with no ViewModel: the [new_version_prompt_shown](events/new_version_prompt_shown.md), [new_version_reload_clicked](events/new_version_reload_clicked.md), [new_version_prompt_dismissed](events/new_version_prompt_dismissed.md), [tab_take_over_clicked](events/tab_take_over_clicked.md), [app_error_retry_clicked](events/app_error_retry_clicked.md) and [continue_in_app_clicked](events/continue_in_app_clicked.md).
+- **Seeing events live**: turn on the [Google Analytics Debugger](https://chromewebstore.google.com/detail/google-analytics-debugger/jnkmfdileelhofjcijamephohjechhna) extension on the published site and open GA4's DebugView.
+
 ## Auto-collected events
 
-Firebase automatically logs `first_open`, `app_open`, `session_start`, `user_engagement`, `os_update` and `app_update` on Android, iOS and the Mac — do not log these manually. Windows and the Apple Watch get **none** of them, since the Measurement Protocol only has what the app posts and refuses these names, and their engagement time isn't measured: compare them by their events and `screen_view`s.
+Firebase automatically logs `first_open`, `app_open`, `session_start`, `user_engagement`, `os_update` and `app_update` on Android, iOS and the Mac — do not log these manually. The web has its own set (see [Web](#web)). Windows and the Apple Watch get **none** of them, since the Measurement Protocol only has what the app posts and refuses these names, and their engagement time isn't measured: compare them by their events and `screen_view`s.
 
 ### Purchase revenue
 
@@ -736,6 +749,17 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [login_row_clicked](events/login_row_clicked.md) | P2 | Settings |
 | [logout_clicked](events/logout_clicked.md) | P2 | Settings |
 | [bottom_tab_clicked](events/bottom_tab_clicked.md) | P2 | Settings |
+
+### Web only
+
+| Event | Tier | Domain |
+|---|---|---|
+| [new_version_prompt_shown](events/new_version_prompt_shown.md) | P2 | Web |
+| [new_version_reload_clicked](events/new_version_reload_clicked.md) | P2 | Web |
+| [new_version_prompt_dismissed](events/new_version_prompt_dismissed.md) | P2 | Web |
+| [tab_take_over_clicked](events/tab_take_over_clicked.md) | P2 | Web |
+| [app_error_retry_clicked](events/app_error_retry_clicked.md) | P2 | Web |
+| [continue_in_app_clicked](events/continue_in_app_clicked.md) | P2 | Web |
 
 ### App updates
 

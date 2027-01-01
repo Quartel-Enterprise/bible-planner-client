@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { MainNavigation, type MainTab } from '@/app/MainNavigation'
 import { MainTabsContext, type MainTabs, type TabKey } from '@/app/mainTabs'
@@ -15,6 +15,10 @@ interface Props {
   ownerTab: TabKey | undefined
   /** Goes back on the shared back stack until the main screen shows. */
   onPopToMain: () => void
+  /** Hears each pick of a tab that the navigation acts on. */
+  onTabClick: (key: TabKey) => void
+  /** Hears the tab the main screen shows, each time it comes on screen. */
+  onTabShown: (key: TabKey) => void
   /** What the desktop's sidebar shows at its end, undefined for nothing. */
   sidebarFooter?: ReactNode
   /** The screens of the back stack. */
@@ -32,6 +36,8 @@ export function AppFrameContent({
   stackSize,
   ownerTab,
   onPopToMain,
+  onTabClick,
+  onTabShown,
   sidebarFooter,
   children,
 }: Props) {
@@ -90,6 +96,9 @@ export function AppFrameContent({
     startsFromTop.current = false
     if (isMainShown) window.scrollTo({ top: 0 })
   }, [shownKind, isMainShown, pendingKey])
+  useEffect(() => {
+    if (isMainShown) onTabShown(currentKey)
+  }, [isMainShown, currentKey, onTabShown])
   const frame = frameOf(shownKind)
   return (
     <MainTabsContext value={mainTabs}>
@@ -101,6 +110,7 @@ export function AppFrameContent({
         hasBottomBar={frame?.hasBottomBar ?? false}
         sidebarFooter={sidebarFooter}
         onTabSelect={(key) => {
+          onTabClick(key)
           for (const listener of beforeTabSelect) listener()
           onPopToMain()
           // Why: the tab a screen goes back to keeps where it was scrolled; another tab starts from its top.

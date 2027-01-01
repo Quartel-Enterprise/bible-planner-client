@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from '@/app/App'
 import { OpenElsewhereScreen } from '@/app/OpenElsewhereScreen'
 import { ErrorFallback, RootErrorBoundary } from '@/app/RootErrorBoundary'
+import { startAnalytics } from '@/bridge/analytics'
 import { reportCaughtError, startCrashReporting } from '@/bridge/crashReporting'
 import { startShared, startStoreScreenshotsIfAsked } from '@/bridge/shared'
 import { ownTab, waitForDatabase } from '@/bridge/tabLock'
@@ -15,6 +16,9 @@ import { I18nProvider } from '@/i18n/I18nProvider'
 import { applyDocumentLocale, detectLocale } from '@/i18n/locale'
 import './index.css'
 
+// Why: taken before a share link's address goes back to the root, which drops the campaign Analytics reads from it.
+const openedAt = new URL(window.location.href)
+
 // Why: only the dev server signs in to a test account, so no other page reads or changes its address for one.
 const testAccount = __DEV_SERVER__ ? takeTestAccount(window.location, window.history) : null
 
@@ -24,15 +28,16 @@ const testAccount = __DEV_SERVER__ ? takeTestAccount(window.location, window.his
  */
 const addressLink = takeAddressLink(window.location, window.history, sessionLinkStorage(), Date.now())
 
+const pageEnv = {
+  PROD: import.meta.env.PROD,
+  hostname: window.location.hostname,
+  isStoreScreenshots: window.__storeScreenshots !== undefined,
+}
+
 // Why: before startShared, so an error of that start is reported too. One thrown while the modules above load isn't.
-const isReportingErrors = startCrashReporting(
-  {
-    PROD: import.meta.env.PROD,
-    hostname: window.location.hostname,
-    isStoreScreenshots: window.__storeScreenshots !== undefined,
-  },
-  __APP_VERSION__,
-)
+const isReportingErrors = startCrashReporting(pageEnv, __APP_VERSION__)
+// Why: before startShared, whose events and user properties it takes.
+startAnalytics(pageEnv, openedAt)
 
 const locale = detectLocale()
 applyDocumentLocale(locale)

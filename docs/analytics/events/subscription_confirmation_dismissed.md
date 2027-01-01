@@ -21,4 +21,4 @@ The user closes the switch or cancel confirmation with "Not now", back, Escape o
 ## Notes
 
 - "Keep Pro" in the cancel confirmation sends [subscription_cancel_kept](subscription_cancel_kept.md) instead.
-- The native Android sheet, the SwiftUI sheet (iOS, iPadOS and macOS) and the web dialog all track it; the web binds `SilentAnalyticsService`, so nothing is sent from there yet.
+- The native Android sheet, the SwiftUI sheet (iOS, iPadOS and macOS) and the web dialog all track it.

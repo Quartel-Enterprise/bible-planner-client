@@ -22,6 +22,8 @@ function Tab({ onBeforeSelect }: { onBeforeSelect: () => void }) {
 function renderFrame(shownKind: string, ownerTab?: TabKey, stackSize = 2) {
   const onPopToMain = vi.fn<() => void>()
   const onBeforeSelect = vi.fn<() => void>()
+  const onTabClick = vi.fn<(key: TabKey) => void>()
+  const onTabShown = vi.fn<(key: TabKey) => void>()
   const frame = (kind: string, owner: TabKey | undefined, size: number) => (
     <AppFrameContent
       tabs={tabs}
@@ -29,6 +31,8 @@ function renderFrame(shownKind: string, ownerTab?: TabKey, stackSize = 2) {
       stackSize={size}
       ownerTab={owner}
       onPopToMain={onPopToMain}
+      onTabClick={onTabClick}
+      onTabShown={onTabShown}
     >
       <Tab onBeforeSelect={onBeforeSelect} />
     </AppFrameContent>
@@ -37,6 +41,8 @@ function renderFrame(shownKind: string, ownerTab?: TabKey, stackSize = 2) {
   return {
     onPopToMain,
     onBeforeSelect,
+    onTabClick,
+    onTabShown,
     rerender: (kind: string, owner?: TabKey, size = 2) => {
       view.rerender(frame(kind, owner, size))
     },
@@ -56,6 +62,25 @@ function railTab(name: string): HTMLElement {
 describe('AppFrameContent', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it('tells a pick of a tab, and the tab the main screen shows', () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+    const { onTabClick, onTabShown } = renderFrame('main')
+
+    fireEvent.click(railTab('Books'))
+
+    expect(onTabClick.mock.calls).toEqual([['books']])
+    expect(onTabShown.mock.calls).toEqual([['plans'], ['books']])
+  })
+
+  it('tells the tab again when the main screen comes back, and none while a screen covers it', () => {
+    const { onTabShown, rerender } = renderFrame('day', 'plans')
+
+    expect(onTabShown).not.toHaveBeenCalled()
+    rerender('main', undefined, 1)
+
+    expect(onTabShown.mock.calls).toEqual([['plans']])
   })
 
   it('switches tab on the main screen, from its top, after telling the main screen', () => {
@@ -201,6 +226,8 @@ describe('AppFrameContent', () => {
           stackSize={2}
           ownerTab={owner}
           onPopToMain={onPopToMain}
+          onTabClick={vi.fn<(key: TabKey) => void>()}
+          onTabShown={vi.fn<(key: TabKey) => void>()}
         >
           <Tab onBeforeSelect={vi.fn<() => void>()} />
         </AppFrameContent>
