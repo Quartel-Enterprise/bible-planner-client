@@ -1,3 +1,5 @@
+@file:OptIn(KoinInternalApi::class)
+
 package com.quare.bibleplanner.core.provider.koin
 
 import androidx.room3.RoomDatabase
@@ -39,13 +41,22 @@ import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.io.files.Path
+import org.koin.core.annotation.KoinInternalApi
+import org.koin.core.module.flatten
 import org.koin.dsl.module
 import org.koin.test.verify.verify
 import kotlin.reflect.KClass
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.time.Duration
 
 internal class CommonKoinGraphTest {
+    private val desktopModules = CommonKoinUtils.modules + listOf(
+        jvmAppLanguageModule,
+        jvmLanguageProviderModule,
+        jvmLoginModule,
+        languageProviderModule,
+    )
     private val hostProvidedTypes: List<KClass<*>> = listOf(
         RoomDatabase.Builder::class,
         BibleVersionDownloadNotifier::class,
@@ -93,16 +104,7 @@ internal class CommonKoinGraphTest {
     @Test
     fun `GIVEN the desktop koin graph WHEN verifying it THEN every dependency has a definition`() {
         // Given
-        val desktopGraph = module {
-            includes(
-                CommonKoinUtils.modules + listOf(
-                    jvmAppLanguageModule,
-                    jvmLanguageProviderModule,
-                    jvmLoginModule,
-                    languageProviderModule,
-                ),
-            )
-        }
+        val desktopGraph = module { includes(desktopModules) }
 
         // When
         val verification = runCatching {
@@ -111,5 +113,36 @@ internal class CommonKoinGraphTest {
 
         // Then
         verification.getOrThrow()
+    }
+
+    // Why: Koin on the web keys a type by its simple name, so the later of two such bindings takes the other's place.
+    @Test
+    fun `GIVEN the koin bound types WHEN keying them as the web does THEN no two share a key`() {
+        // Given
+        val definitions = flatten(desktopModules).flatMap { it.mappings.values }.map { it.beanDefinition }
+
+        // When
+        val collisions = definitions
+            .flatMap { definition ->
+                (definition.secondaryTypes + definition.primaryType).map { type ->
+                    val key = Triple(
+                        first = type.simpleName,
+                        second = definition.qualifier,
+                        third = definition.scopeQualifier,
+                    )
+                    key to type.qualifiedName
+                }
+            }.groupBy(
+                keySelector = { it.first },
+                valueTransform = { it.second },
+            ).mapValues { (_, types) -> types.toSet() }
+            .filterValues { it.size > 1 }
+
+        // Then
+        assertEquals(
+            expected = emptyMap(),
+            actual = collisions,
+            message = "Koin can't tell these apart on the web: rename one of each pair",
+        )
     }
 }
