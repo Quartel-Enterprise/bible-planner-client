@@ -41,6 +41,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.InitializeBil
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsFreeUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsFreeUserUseCaseImpl
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.IsProUserDesktopUseCase
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.KeepSubscriptionStatusCurrentUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveInstagramLinkVisible
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveIsProUserUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObservePendingPlanChange
@@ -51,6 +52,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.OpenUrl
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ReopenCheckout
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserId
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserIdUseCase
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncDesktopBillingUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpression
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.UndoSubscriptionPlanChange
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
@@ -118,7 +120,9 @@ actual val billingProviderModule = module {
     factoryOf(::GetSubscriptionStatusFlowUseCaseImpl).bind<GetSubscriptionStatusFlowUseCase>()
     factoryOf(::ObserveIsProUserUseCase).bind<ObserveIsProUser>()
     factoryOf(::BillingUserAccountDesktop).bind<BillingUserAccount>()
-    factoryOf(::SyncBillingUserIdUseCase).bind<SyncBillingUserId>()
+    factoryOf(::SyncBillingUserIdUseCase)
+    factoryOf(::KeepSubscriptionStatusCurrentUseCase)
+    factoryOf(::SyncDesktopBillingUseCase).bind<SyncBillingUserId>()
     factory {
         InitializeBillingUseCase {
         }

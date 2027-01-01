@@ -70,6 +70,7 @@ to RevenueCat over its public REST API and delegates the checkout to a Web Purch
 | Paywall packages and prices | `GET /v1/subscribers/{app_user_id}/offerings` + `GET /rcbilling/v1/subscribers/{app_user_id}/products` |
 | Purchase | Web Purchase Link (`https://pay.rev.cat/<token>/<app_user_id>?package_id=<package>`) opened in the browser, then the app polls the subscriber endpoint until the entitlement turns active (10 min) |
 | Restore | Re-fetch the subscriber for the same `app_user_id` — no separate restore flow |
+| Renewal and expiration | RevenueCat pushes nothing, so `KeepSubscriptionStatusCurrentUseCase` re-fetches the subscriber, only in the foreground: when the app or the tab comes back to it, once the subscription ends (10 minutes later for one that renews), and every 15 minutes while that end is unsettled (offline, a grace period, a late renewal) |
 
 Where the values come from:
 
