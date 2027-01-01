@@ -43,6 +43,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.io.files.Path
 import org.koin.core.annotation.KoinInternalApi
 import org.koin.core.module.flatten
+import org.koin.core.qualifier.Qualifier
+import org.koin.core.qualifier.TypeQualifier
 import org.koin.dsl.module
 import org.koin.test.verify.verify
 import kotlin.reflect.KClass
@@ -127,16 +129,12 @@ internal class CommonKoinGraphTest {
                 (definition.secondaryTypes + definition.primaryType).map { type ->
                     val key = Triple(
                         first = type.simpleName,
-                        second = definition.qualifier,
-                        third = definition.scopeQualifier,
+                        second = definition.qualifier?.toWebValue(),
+                        third = definition.scopeQualifier.toWebValue(),
                     )
                     key to type.qualifiedName
                 }
-            }.groupBy(
-                keySelector = { it.first },
-                valueTransform = { it.second },
-            ).mapValues { (_, types) -> types.toSet() }
-            .filterValues { it.size > 1 }
+            }.findCollisions()
 
         // Then
         assertEquals(
@@ -145,4 +143,7 @@ internal class CommonKoinGraphTest {
             message = "Koin can't tell these apart on the web: rename one of each pair",
         )
     }
+
+    // Why: on the web a type qualifier's value is the type's simple name too, as in named<Mode>() or scope<Host>.
+    private fun Qualifier.toWebValue(): String? = if (this is TypeQualifier) type.simpleName else value
 }

@@ -149,6 +149,8 @@ tasks.named<Test>("jvmTest") {
                     webSourceSets.forEach { sourceSet -> include("**/src/$sourceSet/**/*.kt") }
                     // Why: a tree that reaches the build folders reads what other tasks write.
                     exclude("**/build/**")
+                    // Why: the fakes of the :testing modules reach no app, and the test skips them.
+                    exclude("**/testing/src/**")
                 }
             },
         ).withPropertyName("webSources")

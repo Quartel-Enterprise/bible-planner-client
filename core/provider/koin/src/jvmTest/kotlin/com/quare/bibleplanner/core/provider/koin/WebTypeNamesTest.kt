@@ -14,15 +14,24 @@ internal class WebTypeNamesTest {
     private val repositoryRoot = File(readProperty("webTypeNames.root"))
     private val moduleFolders = readProperty("webTypeNames.folders").split(",")
     private val webSourceSets = readProperty("webTypeNames.sourceSets").split(",")
+    private val sharedSourceSets = listOf("commonMain")
     private val packageDeclaration = Regex(
         pattern = """^package\s+(\S+)""",
         option = RegexOption.MULTILINE,
     )
 
-    // Why: only top-level declarations, which start their line; a nested one is named by its outer type too often.
-    private val typeDeclaration = Regex(
-        pattern = """^(?:@\S+\s+)*(?:(?:public|internal|private|expect|actual|external|abstract|open|sealed|""" +
-            """data|value|enum|annotation|fun)\s+)*(?:class|interface|object)\s+(\w+)""",
+    private val declaration =
+        """(?:@[\w.:]+(?:\([^)\n]*\))?\s+)*(?:(?:public|internal|private|expect|actual|external|abstract|open|""" +
+            """final|sealed|inner|companion|data|value|inline|enum|annotation|fun)\s+)*(?:class|interface|object)\s+(\w+)"""
+
+    // Why: in what other platforms share, only top-level declarations, which start their line: nested states and events
+    // repeat names all over it. What only the web compiles has none repeated, so its nested types count as well.
+    private val topLevelDeclaration = Regex(
+        pattern = "^$declaration",
+        option = RegexOption.MULTILINE,
+    )
+    private val anyDeclaration = Regex(
+        pattern = """^([ \t]*)$declaration""",
         option = RegexOption.MULTILINE,
     )
 
@@ -34,11 +43,7 @@ internal class WebTypeNamesTest {
         // When
         val collisions = sources
             .flatMap(::findTypeNames)
-            .groupBy(
-                keySelector = { it.first },
-                valueTransform = { it.second },
-            ).mapValues { (_, qualifiedNames) -> qualifiedNames.toSet() }
-            .filterValues { it.size > 1 }
+            .findCollisions()
 
         // Then
         assertTrue(
@@ -59,10 +64,15 @@ internal class WebTypeNamesTest {
     private fun findWebSources(folder: String): List<File> = repositoryRoot
         .resolve(folder)
         .walkTopDown()
-        .onEnter { it.name != "build" }
+        .onEnter { it.name != "build" && !it.isTestingModule() }
         .filter { file -> file.extension == "kt" && webSourceSets.any { "/src/$it/" in file.invariantSeparatorsPath } }
         .toList()
 
+    // Why: a :testing module's fakes reach no app. Its sources are the folder that holds src, unlike a package.
+    private fun File.isTestingModule(): Boolean = name == "testing" && resolve("src").isDirectory
+
+    // Why: a nested type is another one wherever it is declared, while an expect and its actual share a name. Two
+    // top-level types of one name in one package don't compile, private ones neither.
     private fun findTypeNames(source: File): List<Pair<String, String>> {
         val text = source.readText()
         val packageName = packageDeclaration
@@ -70,9 +80,21 @@ internal class WebTypeNamesTest {
             ?.groupValues
             ?.get(1)
             .orEmpty()
-        return typeDeclaration
+        val isWebOnly = sharedSourceSets.none { "/src/$it/" in source.invariantSeparatorsPath }
+        if (!isWebOnly) {
+            return topLevelDeclaration
+                .findAll(text)
+                .map { match ->
+                    val (name) = match.destructured
+                    name to "$packageName.$name"
+                }.toList()
+        }
+        return anyDeclaration
             .findAll(text)
-            .map { match -> match.groupValues[1] to "$packageName.${match.groupValues[1]}" }
-            .toList()
+            .map { match ->
+                val (indent, name) = match.destructured
+                val qualifiedName = "$packageName.$name"
+                name to if (indent.isEmpty()) qualifiedName else "$qualifiedName in ${source.path}:${match.range.first}"
+            }.toList()
     }
 }
