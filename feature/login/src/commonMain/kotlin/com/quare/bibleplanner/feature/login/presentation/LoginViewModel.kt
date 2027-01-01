@@ -84,8 +84,13 @@ class LoginViewModel internal constructor(
                 viewModelScope.launch {
                     signInStarter(uiEvent.provider)
                         .onSuccess { start ->
-                            if (start == SignInStart.IN_UI) {
-                                uiAction.emit(LoginUiAction.StartNativeSignIn(uiEvent.provider))
+                            when (start) {
+                                SignInStart.STARTED -> Unit
+
+                                SignInStart.IN_UI ->
+                                    uiAction.emit(LoginUiAction.StartNativeSignIn(uiEvent.provider))
+
+                                SignInStart.CANCELED -> state.update { it.copy(loadingProvider = null) }
                             }
                         }.onFailure { throwable ->
                             val error = throwableToLoginErrorMapper(throwable)

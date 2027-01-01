@@ -8,8 +8,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.FileNotFoundException
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.UnknownHostException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.zip.GZIPInputStream
 import kotlin.test.AfterTest
@@ -127,6 +129,34 @@ internal class SentryCrashReporterTest {
             getReportedEvent().getExceptionMessages().toSet(),
         )
         assertFalse(envelopes.any { envelope -> envelope.contains("someone", ignoreCase = true) })
+    }
+
+    @Test
+    fun `GIVEN collection on WHEN recording a request that failed offline THEN reports nothing`() {
+        // Given
+        prepareScenario()
+        crashReporter.setCollectionEnabled(true)
+        val cause = UnknownHostException("api.revenuecat.com")
+
+        // When
+        crashReporter.recordException(IllegalStateException("No subscriber", cause))
+
+        // Then
+        Sentry.flush(flushTimeout.inWholeMilliseconds)
+        assertFalse(envelopes.any { envelope -> envelope.contains("revenuecat") })
+    }
+
+    @Test
+    fun `GIVEN collection on WHEN recording a file that was not read THEN reports it`() {
+        // Given
+        prepareScenario()
+        crashReporter.setCollectionEnabled(true)
+
+        // When
+        crashReporter.recordException(FileNotFoundException("verses.json"))
+
+        // Then
+        assertEquals(listOf("verses.json"), getReportedEvent().getExceptionMessages())
     }
 
     @Test

@@ -15,6 +15,11 @@ internal class SentryCrashReporter(
     }
 
     override fun recordException(throwable: Throwable) {
+        /*
+         * Why: the shared code logs each request that fails offline as an error, which would bury the real ones. What ends
+         * the process reaches Sentry by itself, whatever it is.
+         */
+        if (throwable.isNetworkFailure()) return
         Sentry.captureException(throwable)
     }
 

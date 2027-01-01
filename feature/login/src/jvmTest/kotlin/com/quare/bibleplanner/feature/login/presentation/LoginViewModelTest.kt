@@ -232,6 +232,20 @@ internal class LoginViewModelTest {
     }
 
     @Test
+    fun `GIVEN a browser sign in WHEN the person cancels it there THEN offers the providers again with no error`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(signInResult = Result.success(SignInStart.CANCELED))
+
+            // When
+            viewModel.onEvent(LoginUiEvent.SocialLoginClick(LoginProvider.GOOGLE))
+
+            // Then
+            assertNull(viewModel.state.value.loadingProvider)
+            assertNull(viewModel.state.value.error)
+        }
+
+    @Test
     fun `GIVEN the sign in flow cannot start WHEN clicking a provider THEN stops loading and shows the error`() =
         runTest(testDispatcher) {
             // Given

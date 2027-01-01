@@ -8,20 +8,21 @@ import kotlinx.coroutines.flow.combine
 
 /*
  * Why: rendering errors (e.g. a missing classpath resource) are emitted as Result.failure so the
- * synchronizer reports them instead of crashing the OAuth flow.
+ * sign-in shows a plain page instead of failing for it.
  */
 internal class GetDesktopAuthSuccessHtmlFlow(
     private val getThemeOptionFlow: GetThemeOptionFlow,
     private val getAppLanguageFlow: GetAppLanguageFlow,
     private val desktopAuthSuccessHtmlFactory: DesktopAuthSuccessHtmlFactory,
 ) {
-    operator fun invoke(): Flow<Result<String>> = combine(
+    operator fun invoke(isSignedIn: Boolean = true): Flow<Result<String>> = combine(
         getThemeOptionFlow(),
         getAppLanguageFlow(),
     ) { theme, language ->
         desktopAuthSuccessHtmlFactory.create(
             theme = theme,
             language = language,
+            isSignedIn = isSignedIn,
         )
     }
 }

@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.feature.login.di
 
 import com.quare.bibleplanner.feature.login.presentation.AddGoogleAccountLauncher
-import com.quare.bibleplanner.feature.login.presentation.DesktopAuthRedirectHtmlSynchronizer
 import com.quare.bibleplanner.feature.login.presentation.GetDesktopAuthSuccessHtmlFlow
 import com.quare.bibleplanner.feature.login.presentation.GetResourcesAsTextResult
 import com.quare.bibleplanner.feature.login.presentation.IsGoogleCredentialUnavailable
@@ -20,7 +19,6 @@ val jvmLoginModule = module {
     factoryOf(::LanguageToDesktopAuthSuccessStringsMapper)
     factoryOf(::DesktopAuthSuccessHtmlFactory)
     factoryOf(::GetDesktopAuthSuccessHtmlFlow)
-    factoryOf(::DesktopAuthRedirectHtmlSynchronizer)
     factoryOf(::JvmSignInStarter).bind<SignInStarter>()
     factory<PendingRedirectSignIn> { NoPendingRedirectSignIn }
     factory<IsGoogleCredentialUnavailable> { IsGoogleCredentialUnavailable { false } }

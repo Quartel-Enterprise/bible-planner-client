@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.AppViewModel
 import com.quare.bibleplanner.core.devsignin.domain.usecase.SignInToTestAccountAtLaunch
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
@@ -29,6 +30,7 @@ import com.quare.bibleplanner.windows.bridge.di.windowsEpisodesModule
 import com.quare.bibleplanner.windows.bridge.di.windowsReaderModule
 import com.quare.bibleplanner.windows.bridge.di.windowsRemindersModule
 import com.quare.bibleplanner.windows.bridge.di.windowsStoreModule
+import com.quare.bibleplanner.windows.bridge.network.trustWindowsCertificates
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
 import com.quare.bibleplanner.windows.bridge.reporting.WindowsAppException
 import com.quare.bibleplanner.windows.bridge.samplereading.createSampleReadingOrNull
@@ -54,6 +56,7 @@ private val lastEventsTimeout: Duration = 2.seconds
 private const val TEST_ACCOUNT_VARIABLE = "BIBLE_PLANNER_TEST_ACCOUNT"
 
 fun main() {
+    trustWindowsCertificates()
     // Why: a failure must end the process too, or the threads the app started would keep it alive after the window.
     val exitCode = try {
         runBridge()
@@ -133,6 +136,7 @@ private fun runBridge() {
                     appHolder.viewModel.onAppBackgrounded()
                 }
             },
+            onReturn = { koin.get<AppForegroundStateHolder>().onReturned() },
             onAppFailure = { failure -> koin.get<CrashReporter>().recordException(WindowsAppException(failure)) },
             emit = connection::emit,
         )

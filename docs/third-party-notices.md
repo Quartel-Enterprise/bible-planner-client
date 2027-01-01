@@ -1,8 +1,8 @@
 # Third-party notices
 
 Some licenses require the app to ship a notice and the license text with every copy (LGPL, MPL, an
-Apache `NOTICE` file, BSD, MIT). Of the apps the project ships, two carry such a library: the Apple Watch one, `libwebp`, and the
-iPhone, iPad and Mac one, `lottie-ios`, both below.
+Apache `NOTICE` file, BSD, MIT). Of the apps the project ships, three carry such a library: the Apple Watch one, `libwebp`, the
+iPhone, iPad and Mac one, `lottie-ios`, and the Windows one, several, all below.
 
 [JLayer](http://www.javazoom.net/javalayer/javalayer.html) (`javazoom:jlayer`, LGPL 2.1) decodes
 chapter listening MP3s on the JVM target, which runs the tests and `agent-cli`. Neither is distributed, so it needs no notice.
@@ -46,7 +46,9 @@ file), copied as one path each.
 
 The Windows app plays the animated covers with [Lottie-Windows](https://github.com/CommunityToolkit/Lottie-Windows)
 (`CommunityToolkit.WinUI.Lottie`, MIT license, copyright .NET Foundation and Contributors), unmodified, which draws with Microsoft's
-[Win2D](https://github.com/microsoft/Win2D) (`Microsoft.Graphics.Win2D`, MIT license, copyright Microsoft Corporation).
+[Win2D](https://github.com/microsoft/Win2D) (`Microsoft.Graphics.Win2D`, MIT license, copyright Microsoft Corporation). Of the jars its process runs, [supabase-kt](https://github.com/supabase-community/supabase-kt)
+(copyright Jan Tennert) and [FileKit](https://github.com/vinceglb/FileKit) (copyright Vincent Guillebaud) have the MIT license too and no copy of it inside.
+The four license texts are in the package, `windows/app/Licenses`: bring them up to date with the libraries.
 
 The store buttons of the web's download page (`web/public/download/index.html`) draw the App Store's mark with
 the `apple` icon of [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0 1.0) and Google Play's with the

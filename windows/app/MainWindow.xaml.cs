@@ -75,6 +75,7 @@ public sealed partial class MainWindow : Window
     private bool _isClosing;
     private bool _isWantedAgain;
     private bool? _isForeground;
+    private bool _wasBehind;
 
     public MainWindow()
     {
@@ -146,6 +147,8 @@ public sealed partial class MainWindow : Window
         }
         if (IsMinimized) ((OverlappedPresenter)AppWindow.Presenter).Restore();
         Present();
+        // Activating is not enough from behind another program. The one that was just opened passed on its right to (Program.cs).
+        if (TestArea is null) ForegroundWindow.Show(WindowNative.GetWindowHandle(this));
     }
 
     // An automated run must not take the focus from what the person is doing.
@@ -166,7 +169,7 @@ public sealed partial class MainWindow : Window
         BridgeClient? bridge = null;
         try
         {
-            _process = BridgeProcess.Start(BridgeRuntime.Find(AppContext.BaseDirectory), AppLog.PathOf("bridge.log"));
+            _process = BridgeProcess.Start(BridgeRuntime.Find(AppContext.BaseDirectory), AppLog.PathOf("bridge.log"), WindowsProxy.Find());
             bridge = new BridgeClient(
                 _process,
                 action => DispatcherQueue.TryEnqueue(() => action()));
@@ -369,6 +372,10 @@ public sealed partial class MainWindow : Window
     // Windows doesn't tell when notifications are turned on or off, which is done in its settings, so it is asked on return.
     private async void OnActivated(object sender, WindowActivatedEventArgs args)
     {
+        var isReturn = _wasBehind && args.WindowActivationState != WindowActivationState.Deactivated;
+        _wasBehind = args.WindowActivationState == WindowActivationState.Deactivated;
+        // From the browser, where the subscription is paid for.
+        if (isReturn && _bridge is { } bridge) await bridge.SetReturnedAsync();
         if (args.WindowActivationState == WindowActivationState.Deactivated || _remindersScreen is null) return;
         var isAllowed = _notifications?.IsAllowed ?? true;
         if (isAllowed != _wasAllowed) await RouteHost.SendAsync(_remindersScreen, ReminderEvents.SetAllowed(isAllowed));

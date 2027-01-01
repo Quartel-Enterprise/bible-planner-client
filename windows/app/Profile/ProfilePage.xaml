@@ -15,7 +15,7 @@
             <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->
             <Grid>
                 <StackPanel
-                    MaxWidth="900"
+                    MaxWidth="1200"
                     Padding="24"
                     Spacing="8">
                     <TextBlock
@@ -88,149 +88,167 @@
                                 Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
                         </Grid>
                     </Border>
-                    <local:ProfileRow
-                        x:Name="ProRow"
-                        Glyph="&#xE734;"
-                        Item="BecomePro"
-                        Opened="OnOpened"
-                        Visibility="{x:Bind app:Visible.When(Model.CanBecomePro), Mode=OneWay}" />
-                    <local:ProfileRow
-                        x:Name="SubscriptionRow"
-                        Glyph="&#xE735;"
-                        Opened="OnSubscriptionOpened"
-                        Visibility="{x:Bind app:Visible.When(Model.IsPro), Mode=OneWay}" />
-                    <local:ProfileRow
-                        x:Name="AnnotationsRow"
-                        Glyph="&#xE7E6;"
-                        Item="Annotations"
-                        Note="{x:Bind Model.OtherVersions, Mode=OneWay}"
-                        Opened="OnOpened"
-                        Subtitle="{x:Bind Model.Annotations, Mode=OneWay}" />
-                    <TextBlock
-                        x:Name="PreferencesTitle"
-                        Margin="0,16,0,0"
-                        AutomationProperties.HeadingLevel="Level2"
-                        Style="{StaticResource KickerStyle}" />
-                    <local:ProfileRow
-                        x:Name="ThemeRow"
-                        Glyph="&#xE790;"
-                        Item="Theme"
-                        Opened="OnOpened"
-                        Subtitle="{x:Bind Model.Theme, Mode=OneWay}" />
-                    <local:ProfileRow
-                        x:Name="LanguageRow"
-                        Glyph="&#xF2B7;"
-                        Item="Language"
-                        Opened="OnOpened"
-                        Subtitle="{x:Bind Model.Language, Mode=OneWay}" />
-                    <local:ProfileRow
-                        x:Name="BibleVersionRow"
-                        Glyph="&#xE82D;"
-                        Item="BibleVersion"
-                        Opened="OnOpened"
-                        Subtitle="{x:Bind Model.BibleVersion, Mode=OneWay}" />
-                    <local:ProfileRow
-                        x:Name="StartDateRow"
-                        Glyph="&#xE787;"
-                        Item="StartDate"
-                        Opened="OnOpened"
-                        Subtitle="{x:Bind Model.StartDate, Mode=OneWay}" />
-                    <local:ProfileRow
-                        x:Name="ReadingReminderRow"
-                        Glyph="&#xEA8F;"
-                        Item="ReadingReminder"
-                        Opened="OnOpened"
-                        Subtitle="{x:Bind Model.ReadingReminder, Mode=OneWay}" />
-                    <local:ProfileRow
-                        x:Name="StudySuggestionRow"
-                        Drawing="Sparkle"
-                        Item="StudySuggestion"
-                        Opened="OnOpened"
-                        Subtitle="{x:Bind Model.StudySuggestion, Mode=OneWay}" />
-                    <local:ProfileRow
-                        x:Name="WatchRow"
-                        Drawing="Watch"
-                        Item="Watch"
-                        Opened="OnOpened"
-                        Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
-                    <TextBlock
-                        x:Name="SupportTitle"
-                        Margin="0,16,0,0"
-                        AutomationProperties.HeadingLevel="Level2"
-                        Style="{StaticResource KickerStyle}" />
-                    <local:ProfileRow
-                        x:Name="SupportRow"
-                        Glyph="&#xE715;"
-                        Item="Support"
-                        Opened="OnOpened" />
-                    <local:ProfileRow
-                        x:Name="RateAppRow"
-                        Glyph="&#xE8E1;"
-                        IsLink="True"
-                        Item="RateApp"
-                        Opened="OnOpened" />
-                    <local:ProfileRow
-                        x:Name="DonateRow"
-                        Glyph="&#xEB51;"
-                        Item="Donate"
-                        Opened="OnOpened"
-                        Visibility="{x:Bind app:Visible.When(Model.CanDonate), Mode=OneWay}" />
-                    <local:ProfileRow
-                        x:Name="ReleaseNotesRow"
-                        Glyph="&#xE8A1;"
-                        Item="ReleaseNotes"
-                        Opened="OnOpened" />
-                    <local:ProfileRow
-                        x:Name="UpdateRow"
-                        Glyph="&#xE895;"
-                        IsBusy="{x:Bind Model.IsBusyWithUpdate, Mode=OneWay}"
-                        Item="CheckForUpdate"
-                        Opened="OnOpened"
-                        OpensNothing="True"
-                        Subtitle="{x:Bind Model.UpdateStatus, Mode=OneWay}" />
-                    <local:ProfileRow
-                        x:Name="MobileAppRow"
-                        Glyph="&#xE8EA;"
-                        Item="MobileApp"
-                        Opened="OnOpened" />
-                    <TextBlock
-                        x:Name="DataTitle"
-                        Margin="0,16,0,0"
-                        AutomationProperties.HeadingLevel="Level2"
-                        Style="{StaticResource KickerStyle}" />
-                    <local:ProfileRow
-                        x:Name="LogoutRow"
-                        Glyph="&#xF3B1;"
-                        IsOneLine="True"
-                        Opened="OnLogoutOpened"
-                        Subtitle="{x:Bind Model.Email, Mode=OneWay}"
-                        Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
-                    <local:ProfileRow
-                        x:Name="DeleteProgressRow"
-                        Glyph="&#xE74D;"
-                        Item="DeleteProgress"
-                        Opened="OnOpened" />
-                    <local:ProfileRow
-                        x:Name="DeleteAccountRow"
-                        Glyph="&#xE8F8;"
-                        Item="DeleteAccount"
-                        Opened="OnOpened"
-                        Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
-                    <StackPanel
-                        Margin="0,16,0,0"
-                        Spacing="8"
-                        Visibility="{x:Bind app:Visible.When(Model.HasInstagram), Mode=OneWay}">
-                        <TextBlock
-                            x:Name="SocialTitle"
-                            AutomationProperties.HeadingLevel="Level2"
-                            Style="{StaticResource KickerStyle}" />
-                        <local:ProfileRow
-                            x:Name="InstagramRow"
-                            Glyph="&#xE722;"
-                            IsLink="True"
-                            Item="Instagram"
-                            Opened="OnOpened" />
-                    </StackPanel>
+                    <Grid x:Name="Columns" RowSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition x:Name="SecondColumn" Width="0" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Spacing="8">
+                            <local:ProfileRow
+                                x:Name="ProRow"
+                                Glyph="&#xE734;"
+                                Item="BecomePro"
+                                Opened="OnOpened"
+                                Visibility="{x:Bind app:Visible.When(Model.CanBecomePro), Mode=OneWay}" />
+                            <local:ProfileRow
+                                x:Name="SubscriptionRow"
+                                Glyph="&#xE735;"
+                                Opened="OnSubscriptionOpened"
+                                Visibility="{x:Bind app:Visible.When(Model.IsPro), Mode=OneWay}" />
+                            <local:ProfileRow
+                                x:Name="AnnotationsRow"
+                                Glyph="&#xE7E6;"
+                                Item="Annotations"
+                                Note="{x:Bind Model.OtherVersions, Mode=OneWay}"
+                                Opened="OnOpened"
+                                Subtitle="{x:Bind Model.Annotations, Mode=OneWay}" />
+                            <TextBlock
+                                x:Name="PreferencesTitle"
+                                Margin="0,16,0,0"
+                                AutomationProperties.HeadingLevel="Level2"
+                                Style="{StaticResource KickerStyle}" />
+                            <local:ProfileRow
+                                x:Name="ThemeRow"
+                                Glyph="&#xE790;"
+                                Item="Theme"
+                                Opened="OnOpened"
+                                Subtitle="{x:Bind Model.Theme, Mode=OneWay}" />
+                            <local:ProfileRow
+                                x:Name="LanguageRow"
+                                Glyph="&#xF2B7;"
+                                Item="Language"
+                                Opened="OnOpened"
+                                Subtitle="{x:Bind Model.Language, Mode=OneWay}" />
+                            <local:ProfileRow
+                                x:Name="BibleVersionRow"
+                                Glyph="&#xE82D;"
+                                Item="BibleVersion"
+                                Opened="OnOpened"
+                                Subtitle="{x:Bind Model.BibleVersion, Mode=OneWay}" />
+                            <local:ProfileRow
+                                x:Name="StartDateRow"
+                                Glyph="&#xE787;"
+                                Item="StartDate"
+                                Opened="OnOpened"
+                                Subtitle="{x:Bind Model.StartDate, Mode=OneWay}" />
+                            <local:ProfileRow
+                                x:Name="ReadingReminderRow"
+                                Glyph="&#xEA8F;"
+                                Item="ReadingReminder"
+                                Opened="OnOpened"
+                                Subtitle="{x:Bind Model.ReadingReminder, Mode=OneWay}" />
+                            <local:ProfileRow
+                                x:Name="StudySuggestionRow"
+                                Drawing="Sparkle"
+                                Item="StudySuggestion"
+                                Opened="OnOpened"
+                                Subtitle="{x:Bind Model.StudySuggestion, Mode=OneWay}" />
+                            <local:ProfileRow
+                                x:Name="WatchRow"
+                                Drawing="Watch"
+                                Item="Watch"
+                                Opened="OnOpened"
+                                Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
+                        </StackPanel>
+                        <!-- Under the first, or beside it where there is room (ApplyLayout). -->
+                        <StackPanel
+                            x:Name="SecondSections"
+                            Grid.Row="1"
+                            Spacing="8">
+                            <TextBlock
+                                x:Name="SupportTitle"
+                                Margin="0,16,0,0"
+                                AutomationProperties.HeadingLevel="Level2"
+                                Style="{StaticResource KickerStyle}" />
+                            <local:ProfileRow
+                                x:Name="SupportRow"
+                                Glyph="&#xE715;"
+                                Item="Support"
+                                Opened="OnOpened" />
+                            <local:ProfileRow
+                                x:Name="RateAppRow"
+                                Glyph="&#xE8E1;"
+                                IsLink="True"
+                                Item="RateApp"
+                                Opened="OnOpened" />
+                            <local:ProfileRow
+                                x:Name="DonateRow"
+                                Glyph="&#xEB51;"
+                                Item="Donate"
+                                Opened="OnOpened"
+                                Visibility="{x:Bind app:Visible.When(Model.CanDonate), Mode=OneWay}" />
+                            <local:ProfileRow
+                                x:Name="ReleaseNotesRow"
+                                Glyph="&#xE8A1;"
+                                Item="ReleaseNotes"
+                                Opened="OnOpened" />
+                            <local:ProfileRow
+                                x:Name="UpdateRow"
+                                Glyph="&#xE895;"
+                                IsBusy="{x:Bind Model.IsBusyWithUpdate, Mode=OneWay}"
+                                Item="CheckForUpdate"
+                                Opened="OnOpened"
+                                OpensNothing="True"
+                                Subtitle="{x:Bind Model.UpdateStatus, Mode=OneWay}" />
+                            <local:ProfileRow
+                                x:Name="MobileAppRow"
+                                Glyph="&#xE8EA;"
+                                Item="MobileApp"
+                                Opened="OnOpened" />
+                            <TextBlock
+                                x:Name="DataTitle"
+                                Margin="0,16,0,0"
+                                AutomationProperties.HeadingLevel="Level2"
+                                Style="{StaticResource KickerStyle}" />
+                            <local:ProfileRow
+                                x:Name="LogoutRow"
+                                Glyph="&#xF3B1;"
+                                IsOneLine="True"
+                                Opened="OnLogoutOpened"
+                                Subtitle="{x:Bind Model.Email, Mode=OneWay}"
+                                Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
+                            <local:ProfileRow
+                                x:Name="DeleteProgressRow"
+                                Glyph="&#xE74D;"
+                                Item="DeleteProgress"
+                                Opened="OnOpened" />
+                            <local:ProfileRow
+                                x:Name="DeleteAccountRow"
+                                Glyph="&#xE8F8;"
+                                Item="DeleteAccount"
+                                Opened="OnOpened"
+                                Visibility="{x:Bind app:Visible.When(Model.IsLoggedIn), Mode=OneWay}" />
+                            <StackPanel
+                                Margin="0,16,0,0"
+                                Spacing="8"
+                                Visibility="{x:Bind app:Visible.When(Model.HasInstagram), Mode=OneWay}">
+                                <TextBlock
+                                    x:Name="SocialTitle"
+                                    AutomationProperties.HeadingLevel="Level2"
+                                    Style="{StaticResource KickerStyle}" />
+                                <local:ProfileRow
+                                    x:Name="InstagramRow"
+                                    Glyph="&#xE722;"
+                                    IsLink="True"
+                                    Item="Instagram"
+                                    Opened="OnOpened" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
                     <StackPanel
                         Margin="0,16,0,0"
                         HorizontalAlignment="Center"

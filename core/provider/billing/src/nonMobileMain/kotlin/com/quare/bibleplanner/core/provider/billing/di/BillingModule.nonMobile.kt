@@ -24,6 +24,7 @@ import com.quare.bibleplanner.core.provider.billing.data.repository.DesktopBilli
 import com.quare.bibleplanner.core.provider.billing.domain.model.AppSubscriptionCatalog
 import com.quare.bibleplanner.core.provider.billing.domain.model.BrowserCheckoutApp
 import com.quare.bibleplanner.core.provider.billing.domain.model.CheckoutKind
+import com.quare.bibleplanner.core.provider.billing.domain.model.UnsettledFreeStatusHolder
 import com.quare.bibleplanner.core.provider.billing.domain.repository.DesktopBillingRepository
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.AwaitProEntitlementUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.BillingUserAccount
@@ -98,6 +99,7 @@ actual val billingProviderModule = module {
             getAppUserId = get(),
         )
     }
+    singleOf(::UnsettledFreeStatusHolder)
     singleOf(::DesktopBillingRepositoryImpl).bind<DesktopBillingRepository>()
     factoryOf(::EpochMillisMapper)
     factoryOf(::PriceFormatter)

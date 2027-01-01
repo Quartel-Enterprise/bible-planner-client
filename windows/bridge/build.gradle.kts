@@ -38,6 +38,22 @@ configurations.runtimeClasspath {
     )
 }
 
+// Why: the app draws the screens, so nothing here paints with Skia, whose libraries for every system are some 45 MB.
+configurations.runtimeClasspath {
+    exclude(
+        group = "org.jetbrains.skiko",
+        module = "skiko-awt-runtime-all",
+    )
+}
+
+// Why: the library would copy its DLL to the temporary folder on every start and leave it there, since Windows deletes no
+// file in use, and can't load it from a folder whose name has letters Java doesn't take. The app says where this one is.
+val sqliteLibrary = configurations.runtimeClasspath.map { classpath ->
+    classpath
+        .filter { jar -> jar.name.startsWith("sqlite-bundled-jvm") }
+        .map { jar -> zipTree(jar).matching { include("natives/windows_x64/sqliteJni.dll") }.singleFile }
+}
+
 dependencies {
     implementation(projects.shared)
     implementation(projects.core.chapterListening)
@@ -209,6 +225,7 @@ tasks.register<Sync>("bridgeRuntime") {
     description = "Collects the jars the Windows app starts the bridge with into build/bridge-runtime."
     val jars = files(tasks.jar, configurations.runtimeClasspath)
     from(jars)
+    from(sqliteLibrary)
     into(layout.buildDirectory.dir("bridge-runtime"))
     duplicatesStrategy = DuplicatesStrategy.FAIL
     val duplicatedNames = jars.elements.map { elements ->
@@ -226,8 +243,8 @@ tasks.register<Sync>("bridgeRuntime") {
 
 /*
  * Why: the installer carries its own Java, so nobody has to install one. Only what the bridge uses: `jdeps
- * --print-module-deps` lists the modules, all but the last two, which are only found by name at run time (the elliptic
- * curves of HTTPS, and the dates of every language but English).
+ * --print-module-deps` lists the modules, all but the last three, which are only found by name at run time (the elliptic
+ * curves of HTTPS, Windows' certificates, and the dates of every language but English).
  */
 abstract class JavaRuntimeTask : DefaultTask() {
     @get:Nested
@@ -304,8 +321,10 @@ tasks.register<JavaRuntimeTask>("javaRuntime") {
             "java.logging",
             "java.management",
             "java.prefs",
+            "jdk.httpserver",
             "jdk.unsupported",
             "jdk.crypto.ec",
+            "jdk.crypto.mscapi",
             "jdk.localedata",
         ),
     )

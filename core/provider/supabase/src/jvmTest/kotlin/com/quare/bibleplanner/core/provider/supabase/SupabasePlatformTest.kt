@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.provider.supabase
 
 import com.quare.bibleplanner.core.provider.supabase.session.createPlatformSessionManager
 import io.github.jan.supabase.auth.AuthConfig
+import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.auth.SettingsSessionManager
 import io.ktor.client.engine.cio.CIOEngineConfig
 import kotlin.test.Test
@@ -10,7 +11,7 @@ import kotlin.test.assertIs
 
 internal class SupabasePlatformTest {
     @Test
-    fun `GIVEN the desktop app WHEN configuring auth THEN titles the OAuth callback page with the app name`() {
+    fun `GIVEN the desktop app WHEN configuring auth THEN signs in with PKCE`() {
         // Given
         val authConfig = AuthConfig()
 
@@ -18,7 +19,7 @@ internal class SupabasePlatformTest {
         authConfig.platformConfig()
 
         // Then
-        assertEquals("Bible Planner", authConfig.httpCallbackConfig.htmlTitle)
+        assertEquals(FlowType.PKCE, authConfig.flowType)
     }
 
     @Test

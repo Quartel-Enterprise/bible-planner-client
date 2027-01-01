@@ -8,6 +8,8 @@ public sealed class BridgeProcess : IBridgeTransport
 {
     // Longer than all the waits for the last saves at the end of the bridge's Main.kt together.
     private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(40);
+    // Far more than a run writes, unless something fails over and over.
+    private const long LogLimit = 5_000_000;
     private readonly Process _process;
 
     private readonly ClassArchive? _classArchive;
@@ -27,14 +29,19 @@ public sealed class BridgeProcess : IBridgeTransport
 
     /// <param name="runtime">The java and the jars to run.</param>
     /// <param name="logFile">Where the process's own log goes; it starts over on every run.</param>
-    public static BridgeProcess Start(BridgeRuntime runtime, string logFile)
+    /// <param name="proxy">The proxy Windows is set to, or null.</param>
+    public static BridgeProcess Start(BridgeRuntime runtime, string logFile, SystemProxy? proxy = null)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(logFile)!);
+        var folder = Path.GetDirectoryName(logFile)!;
+        Directory.CreateDirectory(folder);
         // The classpath may pass the 32,767 characters Windows takes in a command line, so java reads it from a file.
         var argumentFile = ArgumentFileOf(logFile);
         File.WriteAllText(argumentFile, runtime.ClasspathArgument, new UTF8Encoding(false));
         var start = new ProcessStartInfo(runtime.JavaExecutable)
         {
+            // Java reads its command line in the computer's old code page, which may lack letters of the person's name and so of
+            // this folder's. From inside it, its files need only their names.
+            WorkingDirectory = folder,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardInput = true,
@@ -44,8 +51,8 @@ public sealed class BridgeProcess : IBridgeTransport
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
-        var classArchive = OpenClassArchive(runtime, Path.GetDirectoryName(logFile)!, argumentFile);
-        foreach (var argument in ArgumentsFor(runtime, argumentFile, classArchive))
+        var classArchive = OpenClassArchive(runtime, folder, argumentFile);
+        foreach (var argument in ArgumentsFor(runtime, argumentFile, classArchive, proxy))
         {
             start.ArgumentList.Add(argument);
         }
@@ -82,7 +89,8 @@ public sealed class BridgeProcess : IBridgeTransport
         }
     }
 
-    internal static IEnumerable<string> ArgumentsFor(BridgeRuntime runtime, string argumentFile, ClassArchive? classArchive)
+    internal static IEnumerable<string> ArgumentsFor(
+        BridgeRuntime runtime, string argumentFile, ClassArchive? classArchive, SystemProxy? proxy = null)
     {
         yield return "-Djava.awt.headless=true";
         if (runtime.AppCheckDebugFile is { } debugFile) yield return $"-Dbibleplanner.appCheckDebug={debugFile}";
@@ -91,8 +99,11 @@ public sealed class BridgeProcess : IBridgeTransport
         // Java waits for the network through a socket file in the temporary folder. Windows moves that folder for an
         // installed app and can't connect to a socket there, so nothing would load. With no folder, Java uses TCP.
         else yield return $"-Djdk.net.unixdomain.tmpdir={Path.Combine(runtime.JarFolder, "none")}";
+        // Beside the jars, or the library would leave a copy of it in the temporary folder on every start.
+        yield return $"-Dandroidx.sqlite.driver.bundled.path={runtime.JarFolder}";
+        foreach (var argument in proxy?.Arguments() ?? []) yield return argument;
         foreach (var argument in classArchive?.Arguments() ?? []) yield return argument;
-        yield return "@" + argumentFile;
+        yield return "@" + Path.GetFileName(argumentFile);
         yield return "com.quare.bibleplanner.windows.bridge.MainKt";
     }
 
@@ -119,14 +130,14 @@ public sealed class BridgeProcess : IBridgeTransport
             await _process.WaitForExitAsync(timeout.Token);
             if (_hasSpoken && !IsBeingReplaced && _process.ExitCode == 0 && _classArchive is not null) await Task.Run(_classArchive.MakeInBackground);
         }
-        catch (Exception exception) when (exception is OperationCanceledException or IOException)
+        // The last one is a write that never ended, to a process that reads no more.
+        catch (Exception exception) when (exception is OperationCanceledException or IOException or InvalidOperationException)
         {
             if (!_process.HasExited) _process.Kill();
         }
         _process.Dispose();
     }
 
-    // Read to its end whatever happens to the file, or a full pipe would block the process.
     private static async Task CopyLogAsync(StreamReader errors, string logFile)
     {
         StreamWriter? log = null;
@@ -138,12 +149,45 @@ public sealed class BridgeProcess : IBridgeTransport
         {
             // A second copy of the app holds the file: this one goes on without a log.
         }
-        await using (log)
+        await CopyLogAsync(errors, log);
+    }
+
+    // Read to its end whatever happens to the file, as on a full disk, or a full pipe would block the process.
+    internal static async Task CopyLogAsync(TextReader errors, TextWriter? log, long limit = LogLimit)
+    {
+        var length = 0L;
+        while (await errors.ReadLineAsync().ConfigureAwait(false) is { } line)
         {
-            while (await errors.ReadLineAsync() is { } line)
+            if (log is null) continue;
+            length += line.Length;
+            try
             {
-                if (log is not null) await log.WriteLineAsync(line);
+                if (length <= limit)
+                {
+                    await log.WriteLineAsync(line).ConfigureAwait(false);
+                    continue;
+                }
+                await log.WriteLineAsync("The log stops here: it is too long").ConfigureAwait(false);
             }
+            catch (IOException)
+            {
+                // The process matters more than its log.
+            }
+            Close(log);
+            log = null;
+        }
+        Close(log);
+    }
+
+    private static void Close(TextWriter? log)
+    {
+        try
+        {
+            log?.Dispose();
+        }
+        catch (IOException)
+        {
+            // What it still held has nowhere to go.
         }
     }
 }

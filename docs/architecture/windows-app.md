@@ -86,6 +86,9 @@ The package, some 210 MB, is in `windows/app/bin/installer-package`. It is only 
   Partner Center gave the app, on its "Product identity" page: the Store takes no package with others. Its Store ID is
   `9PLK9PWG0G7W`. For a test package that installs beside the Store's, pass others with `-p:StoreIdentityName=...`: an
   environment variable of that name changes nothing.
+- The bridge's folder also has SQLite's DLL, which the library would otherwise copy to the temporary folder on every start and leave there.
+  It has no Skia, which nothing here draws with: a call that needs it fails with an `UnsatisfiedLinkError`.
+- `app/Licenses` has the notices that the libraries' licenses ask for (see [the notices](../third-party-notices.md)).
 - `Package/draw-images.ps1` draws the icons from the shared logo: the package's, the program's (`Assets/AppIcon.ico`) and the title
   bar's (`Assets/TitleIcon.png`, since the bar takes the smallest picture of an `.ico` and stretches it).
 - The build signs nothing, since the Store signs what it publishes, and Windows doesn't install an unsigned package.
@@ -103,6 +106,9 @@ with the app. It still reads what was already there, so on a developer's compute
 runs from the checkout. Once `com.quare.bibleplanner` exists in one of the real folders, though, the installed app writes there and not
 in a copy, its logs included. So no test may use the real folders: `check-install.ps1` fails on CI when one was left.
 
+Java reads its command line in the computer's old code page, where a person's name, and so their folder's, may have letters it lacks. So
+`BridgeProcess` starts it inside the logs' folder and names the files there without their path: never pass it one of the person's folders.
+
 Two things fail only in an installed app. Java can't connect to a socket file in the temporary folder, which is moved too and which
 its network needs, so `BridgeProcess` sends it to TCP. And a program from outside the package, as `cmd`, can't start the package's
 `java`: only the app can.
@@ -119,6 +125,7 @@ stderr.
 | `{"type":"send","id":1,"event":{…}}` | Sends the screen one of its events |
 | `{"type":"close","id":1}` | Clears the ViewModel and frees the id |
 | `{"type":"foreground","isForeground":true}` | Tells whether the app is in the foreground, which sync follows |
+| `{"type":"returned"}` | The person came back to the window from another one, as from the browser they paid in. It was in the foreground all along |
 | `{"type":"appFailure","name":"…","message":"…","frames":[…]}` | A failure of the app itself, for the process to report |
 
 | Message | When |
@@ -127,6 +134,10 @@ stderr.
 | `{"type":"state","id":1,"state":{…}}` | The screen opened, and every time its state changes |
 | `{"type":"action","id":1,"action":{…}}` | Something happened once, such as a notice to show |
 | `{"type":"failure","id":1,"message":"…"}` | A request failed; the other screens go on. `id` is null when the line couldn't be read |
+
+Java knows neither the proxy nor the certificates of Windows, which a company or an antivirus sets. The app passes the proxy set by hand
+(`SystemProxy`), not one a script picks, whose search may take seconds on every start, and the process trusts Windows' certificates
+along with Java's (`trustWindowsCertificates`).
 
 The process ends when stdin does, so it never outlives the app, crashes included. It then waits for
 the saves in progress before it clears the ViewModels, since a screen shows a change before it is saved: a second for any of
@@ -158,6 +169,9 @@ under the title when they don't fit: the day's and the series' on a book's page.
 under the other the same way. The episode player moves its time under the
 slider, and the reader's bar keeps the picture of its read button and gives up the words.
 
+The profile goes the other way: from 768 units of page, as on the web, its sections stand in two columns under the account
+(`ProfilePage.ApplyLayout`), and the keyboard goes down the first before the second.
+
 ### Buttons and brushes of its own
 
 `RowButtonStyle`, for a row or an icon, has a copy of the template of Windows' button: only the copy can leave out the box
@@ -166,7 +180,10 @@ the chapters of a book, is the app's own since Windows' brush for it can't be se
 
 ### Signing in
 
-`JvmSignInStarter` asks for Google's or Apple's page and waits for its answer on a local port. The bridge is headless, where Java
+`JvmSignInStarter` asks for Google's or Apple's page and waits ten minutes for its answer on a port only this computer reaches
+(`SignInCallbackServer`). supabase-kt's own server listens on the whole network, which makes the firewall ask, and goes away after a
+minute without telling. The page brings a code and not the session (PKCE), which only this process can exchange. One the person
+cancels gives the buttons back with no error. The bridge is headless, where Java
 can't open a browser, so `SignInPages` hands the page to the app, which opens it and shows that the sign-in goes on there. The
 session closes the login entry, wherever it is in the stack. Closing the dialog clears its
 ViewModel, which stops waiting. supabase-kt keeps the session in Java's preferences, which Windows has in the registry
@@ -456,7 +473,9 @@ The paywall (`PaywallPage`) is paid for in the browser, as on the website, and n
 `createWindowsBillingModule` tells the shared billing that this app sells the `windows` offering through its own purchase
 link (see [setup_revenuecat.md](../setup_revenuecat.md#5-web-billing)). The bridge is headless, so `CheckoutPages` hands
 the checkout's address to the paywall on screen, which opens it and waits. The shared code asks RevenueCat until the
-subscription is there and then puts the congratulations in the paywall's place. A run from a checkout pays in the
+subscription is there and then puts the congratulations in the paywall's place. Who leaves the paywall first, or takes longer than
+its ten minutes, still gets Pro: for an hour after a checkout opens, `KeepSubscriptionStatusCurrentUseCase` asks once a minute, and it
+asks when the person comes back to the window (`returned`). So it does while RevenueCat hasn't answered at all. A run from a checkout pays in the
 sandbox, with a test card; an installed app pays for real.
 
 The profile opens the subscription's page (`SubscriptionPage`). A plan is only changed and canceled in RevenueCat's
@@ -495,7 +514,7 @@ Firebase has no SDK for Windows, so an installed app reports in two other ways, 
 - **Analytics** go to GA4 by its [Measurement Protocol](https://developers.google.com/analytics/devguides/collection/protocol/ga4),
   through `:core:provider:measurement_protocol`, with the same events as the other platforms and `platform = windows`. See [the analytics docs](../analytics/README.md).
 - **Crash reports** go to [Sentry](https://sentry.io): what ends the process, what the shared code logs as an error with its
-  exception, as Crashlytics gets, and the app's own failures, which cross as `appFailure` with their C# stack. The computer's
+  exception, as Crashlytics gets, but for requests that failed on the network (`isNetworkFailure`), and the app's own failures, which cross as `appFailure` with their C# stack. The computer's
   name is never sent, and the home folder, named after the person, is `~` in the messages. A crash of Windows' own code, under
   the app, reaches neither side: the Partner Center lists those of the app from the Store.
 

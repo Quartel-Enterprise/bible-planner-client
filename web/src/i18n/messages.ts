@@ -4656,7 +4656,7 @@ export const messages: Record<Locale, Messages> = {
       sizeProgress: (done, total) => `${done} de ${total}`,
       megabytes: (whole, tenth) => `${String(whole)},${String(tenth)} MB`,
       loadError:
-        'No pudimos descargar las versiones de la Biblia a su dispositivo. Verifique su conexión a Internet e intente nuevamente.',
+        'No pudimos descargar las versiones de la Biblia a tu dispositivo. Verifica tu conexión a Internet e inténtalo de nuevo.',
       tryAgain: 'Intentar Nuevamente',
       back: 'Volver',
       close: 'Cerrar',
@@ -5520,7 +5520,7 @@ export const messages: Record<Locale, Messages> = {
       pixQrCode: 'Código QR',
       pixQrTitle: 'Código QR PIX',
       pixQrDescription: 'Código QR PIX',
-      pixQrInstruction: 'Escanee este código QR con su aplicación bancaria',
+      pixQrInstruction: 'Escanea este código QR con tu aplicación bancaria',
       share: 'Compartir',
     },
     study: {

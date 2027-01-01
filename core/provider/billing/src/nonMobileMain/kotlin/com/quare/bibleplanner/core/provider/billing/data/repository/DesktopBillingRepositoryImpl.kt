@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.provider.billing.data.mapper.SubscriptionStat
 import com.quare.bibleplanner.core.provider.billing.data.mapper.WebPurchaseLinkBuilder
 import com.quare.bibleplanner.core.provider.billing.domain.model.BillingUnavailableException
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.domain.model.UnsettledFreeStatusHolder
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackage
 import com.quare.bibleplanner.core.provider.billing.domain.repository.DesktopBillingRepository
 import com.quare.bibleplanner.core.utils.suspendRunCatching
@@ -21,6 +22,7 @@ internal class DesktopBillingRepositoryImpl(
     private val storePackageMapper: StorePackageMapper,
     private val webPurchaseLinkBuilder: WebPurchaseLinkBuilder,
     private val config: DesktopBillingConfig,
+    private val unsettledFreeStatusHolder: UnsettledFreeStatusHolder,
 ) : DesktopBillingRepository {
     override val subscriptionStatus: StateFlow<SubscriptionStatus?>
         field = MutableStateFlow<SubscriptionStatus?>(null)
@@ -31,13 +33,20 @@ internal class DesktopBillingRepositoryImpl(
             subscriptionStatusMapper.map(revenueCatRestDataSource.getSubscriber())
         }.onFailure { throwable ->
             Logger.e(throwable) { "Failed to fetch the RevenueCat subscriber" }
-        }.getOrElse { subscriptionStatus.value ?: SubscriptionStatus.Free }
+        }.onSuccess {
+            unsettledFreeStatusHolder.isUnanswered = false
+        }.getOrElse {
+            // Why: nobody can wait for an answer offline, so it is Free for now, and is asked about again.
+            subscriptionStatus.value ?: SubscriptionStatus.Free.also { unsettledFreeStatusHolder.isUnanswered = true }
+        }
         subscriptionStatus.value = status
         return status
     }
 
     override fun clearSubscriptionStatus() {
         subscriptionStatus.value = null
+        unsettledFreeStatusHolder.isUnanswered = false
+        unsettledFreeStatusHolder.onCheckoutEnded()
     }
 
     override suspend fun getStorePackages(): List<StorePackage> {

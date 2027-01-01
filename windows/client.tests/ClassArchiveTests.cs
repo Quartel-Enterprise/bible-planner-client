@@ -40,7 +40,7 @@ public sealed class ClassArchiveTests : IDisposable
 
         var arguments = Open().Arguments().ToList();
 
-        Assert.Contains($"-XX:SharedArchiveFile={archive}", arguments);
+        Assert.Contains($"-XX:SharedArchiveFile={Path.GetFileName(archive)}", arguments);
         Assert.DoesNotContain(arguments, IsListing);
         Assert.False(Open().KeepClassList());
     }
@@ -139,7 +139,7 @@ public sealed class ClassArchiveTests : IDisposable
 
     private ClassArchive Open() => ClassArchive.Open(_runtime, _folder, Path.Combine(_folder, "bridge.args"));
 
-    private string ListedFile() => Open().Arguments().Single(IsListing).Split('=')[1];
+    private string ListedFile() => Path.Combine(_folder, Open().Arguments().Single(IsListing).Split('=')[1]);
 
     private static bool IsListing(string argument) => argument.StartsWith("-XX:DumpLoadedClassList=", StringComparison.Ordinal);
 

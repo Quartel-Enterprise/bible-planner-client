@@ -3,9 +3,12 @@ package com.quare.bibleplanner.core.provider.billing.domain.usecase
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.domain.model.UnsettledFreeStatusHolder
 import com.quare.bibleplanner.core.provider.billing.domain.repository.DesktopBillingRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
@@ -15,6 +18,7 @@ internal class KeepSubscriptionStatusCurrentUseCase(
     private val repository: DesktopBillingRepository,
     private val appForegroundStateHolder: AppForegroundStateHolder,
     private val currentTimestampProvider: CurrentTimestampProvider,
+    private val unsettledFreeStatusHolder: UnsettledFreeStatusHolder,
 ) {
     private val expirationCheckInterval: Duration = 1.minutes
 
@@ -35,7 +39,12 @@ internal class KeepSubscriptionStatusCurrentUseCase(
     private var lastReturnRefreshTimestamp: Long = 0L
 
     suspend operator fun invoke() {
-        appForegroundStateHolder.isForeground.collectLatest { isForeground ->
+        // Why: on Windows an app behind the browser is still in the foreground, so coming back to it is told apart.
+        combine(
+            appForegroundStateHolder.isForeground,
+            appForegroundStateHolder.returnCount,
+            ::Pair,
+        ).collectLatest { (isForeground, _) ->
             if (isForeground) keepCurrentInForeground() else forgetRenewalOnSignOut()
         }
     }
@@ -61,29 +70,44 @@ internal class KeepSubscriptionStatusCurrentUseCase(
                 SubscriptionStatus.Free -> lateRenewalDeadline
                 null -> null
             }
+            if (status is SubscriptionStatus.Pro) unsettledFreeStatusHolder.onCheckoutEnded()
             while (status != null) {
                 val now = currentTimestampProvider.getCurrentTimestamp()
                 val isReturnRefresh = isReturnRefreshDue && !isRenewalDue(status, now)
                 val isLateRenewal = status is SubscriptionStatus.Free && isBeforeLateRenewalDeadline(now)
-                val isRefreshDue = if (isLateRenewal) {
-                    isRetryDue(now, lastRefreshTimestamp)
-                } else {
-                    isEndedRefreshDue(
+                val isUnsettled = status is SubscriptionStatus.Free && unsettledFreeStatusHolder.isUnsettled()
+                val isRefreshDue = when {
+                    isUnsettled -> now - lastRefreshTimestamp >= expirationCheckInterval.inWholeMilliseconds
+
+                    isLateRenewal -> isRetryDue(now, lastRefreshTimestamp)
+
+                    else -> isEndedRefreshDue(
                         status = status,
                         now = now,
                         lastRefreshTimestamp = lastRefreshTimestamp,
                     )
                 }
                 if (isReturnRefresh || isRefreshDue) {
-                    if (isReturnRefresh) lastReturnRefreshTimestamp = now
                     isReturnRefreshDue = false
                     lastRefreshTimestamp = now
-                    repository.refreshSubscriptionStatus()
+                    if (isReturnRefresh) refreshOnReturn(now) else repository.refreshSubscriptionStatus()
                 }
-                if (status.expirationTimestampOrNull == null && !isLateRenewal) break
+                if (status.expirationTimestampOrNull == null && !isLateRenewal && !isUnsettled) break
                 // Why: a single wait until the date would stop counting while the computer sleeps.
                 delay(expirationCheckInterval)
             }
+        }
+    }
+
+    private suspend fun refreshOnReturn(now: Long) {
+        val previousTimestamp = lastReturnRefreshTimestamp
+        lastReturnRefreshTimestamp = now
+        try {
+            repository.refreshSubscriptionStatus()
+        } catch (exception: CancellationException) {
+            // Why: a second return ends the request of the first, which then never counted as an answer.
+            lastReturnRefreshTimestamp = previousTimestamp
+            throw exception
         }
     }
 

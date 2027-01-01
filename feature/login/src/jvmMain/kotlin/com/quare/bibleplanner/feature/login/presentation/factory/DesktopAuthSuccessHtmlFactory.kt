@@ -12,6 +12,7 @@ internal class DesktopAuthSuccessHtmlFactory(
     fun create(
         theme: Theme,
         language: Language,
+        isSignedIn: Boolean = true,
     ): Result<String> = runCatching {
         val template = loadOrThrow("$AUTH_RESOURCE_PREFIX/desktop_auth_success.html")
         val script = loadOrThrow("$AUTH_RESOURCE_PREFIX/desktop_auth_success.js")
@@ -36,8 +37,12 @@ internal class DesktopAuthSuccessHtmlFactory(
         // Why: base CSS first so the theme rules win in the cascade.
         val styles = "$baseCss\n$themeCss"
 
-        val strings = languageToDesktopAuthSuccessStringsMapper.map(language)
+        val strings = languageToDesktopAuthSuccessStringsMapper.map(
+            language = language,
+            isSignedIn = isSignedIn,
+        )
         template
+            .replace("{{ICON}}", if (isSignedIn) CHECK_POINTS else CROSS_POINTS)
             .replace("{{TITLE}}", "Bible Planner")
             .replace("{{HEADING}}", strings.heading)
             .replace("{{MESSAGE}}", strings.message)
@@ -50,5 +55,7 @@ internal class DesktopAuthSuccessHtmlFactory(
 
     private companion object {
         const val AUTH_RESOURCE_PREFIX: String = "com/quare/bibleplanner/feature/login/auth"
+        const val CHECK_POINTS: String = "M20 6 9 17 4 12"
+        const val CROSS_POINTS: String = "M18 6 6 18 M6 6l12 12"
     }
 }
