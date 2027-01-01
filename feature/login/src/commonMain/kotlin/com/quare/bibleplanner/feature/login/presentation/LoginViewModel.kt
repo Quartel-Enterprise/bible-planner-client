@@ -90,7 +90,13 @@ class LoginViewModel internal constructor(
                                 SignInStart.IN_UI ->
                                     uiAction.emit(LoginUiAction.StartNativeSignIn(uiEvent.provider))
 
-                                SignInStart.CANCELED -> state.update { it.copy(loadingProvider = null) }
+                                SignInStart.CANCELED -> {
+                                    trackLoginEvent(
+                                        name = AnalyticsEventNames.LOGIN_CANCELLED,
+                                        provider = uiEvent.provider,
+                                    )
+                                    state.update { it.copy(loadingProvider = null) }
+                                }
                             }
                         }.onFailure { throwable ->
                             val error = throwableToLoginErrorMapper(throwable)

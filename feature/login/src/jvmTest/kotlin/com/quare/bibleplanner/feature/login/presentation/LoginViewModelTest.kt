@@ -243,6 +243,10 @@ internal class LoginViewModelTest {
             // Then
             assertNull(viewModel.state.value.loadingProvider)
             assertNull(viewModel.state.value.error)
+            assertEquals(
+                AnalyticsEventNames.LOGIN_CANCELLED to mapOf<String, Any>(AnalyticsParams.METHOD to "google"),
+                trackedEvents.last(),
+            )
         }
 
     @Test

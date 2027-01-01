@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.provider.billing.domain.model
 
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 
@@ -12,9 +13,13 @@ internal class UnsettledFreeStatusHolder(
     private val currentTimestampProvider: CurrentTimestampProvider,
 ) {
     private val checkoutDuration: Duration = 1.hours
+
+    // Why: volatile, since the paywall, the requests and the checks run on different threads.
+    @Volatile
     private var checkoutTimestamp: Long? = null
 
     // Why: offline, Free only stands for an answer that never came.
+    @Volatile
     var isUnanswered: Boolean = false
 
     fun onCheckoutOpened() {

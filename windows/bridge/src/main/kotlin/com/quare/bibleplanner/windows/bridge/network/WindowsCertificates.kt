@@ -12,6 +12,7 @@ import javax.net.ssl.TrustManagerFactorySpi
 import javax.net.ssl.X509TrustManager
 
 private const val ALGORITHM = "BiblePlannerWindows"
+private const val JAVA_ALGORITHM = "PKIX"
 
 /*
  * Why: an antivirus or a company that reads HTTPS signs it with a certificate it installs in Windows, which every browser
@@ -36,7 +37,7 @@ class JavaAndWindowsTrustManagerFactory : TrustManagerFactorySpi() {
     private val factory: TrustManagerFactory = TrustManagerFactory.getInstance(JAVA_ALGORITHM)
 
     override fun engineInit(keyStore: KeyStore?) {
-        factory.init(keyStore ?: createJoinedKeyStoreOrNull())
+        factory.init(keyStore ?: JoinedKeyStore.keyStoreOrNull)
     }
 
     override fun engineInit(parameters: ManagerFactoryParameters?) {
@@ -44,8 +45,16 @@ class JavaAndWindowsTrustManagerFactory : TrustManagerFactorySpi() {
     }
 
     override fun engineGetTrustManagers(): Array<TrustManager> = factory.trustManagers
+}
 
+/*
+ * Why: read once. The HTTP client makes a factory for each connection it opens, and reading Windows' certificates and
+ * joining them with Java's each time would slow every one of them down.
+ */
+private object JoinedKeyStore {
     // Why: null is Java's own list, which is what there is when Windows' can't be read.
+    val keyStoreOrNull: KeyStore? by lazy { createJoinedKeyStoreOrNull() }
+
     private fun createJoinedKeyStoreOrNull(): KeyStore? = runCatching {
         val java = TrustManagerFactory.getInstance(JAVA_ALGORITHM).apply { init(null as KeyStore?) }
         val windows = KeyStore.getInstance("Windows-ROOT").apply { load(null, null) }
@@ -64,8 +73,4 @@ class JavaAndWindowsTrustManagerFactory : TrustManagerFactorySpi() {
     }.onFailure { throwable ->
         Logger.w(throwable) { "Windows' certificates weren't read" }
     }.getOrNull()
-
-    private companion object {
-        const val JAVA_ALGORITHM = "PKIX"
-    }
 }

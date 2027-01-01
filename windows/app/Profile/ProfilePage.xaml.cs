@@ -15,6 +15,7 @@ public sealed partial class ProfilePage : UserControl
 
     private Func<object, Task> _send = _ => Task.CompletedTask;
     private AppStrings? _strings;
+    private bool? _isWide;
 
     public ProfilePage()
     {
@@ -86,6 +87,9 @@ public sealed partial class ProfilePage : UserControl
 
     private void ApplyLayout(bool isWide)
     {
+        // Each step of a resize changes the size, and setting these again would lay the page out again for nothing.
+        if (_isWide == isWide) return;
+        _isWide = isWide;
         SecondColumn.Width = isWide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         Columns.ColumnSpacing = isWide ? 24 : 0;
         Columns.Margin = new Thickness(0, isWide ? 8 : 0, 0, 0);
