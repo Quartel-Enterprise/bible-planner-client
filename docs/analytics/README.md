@@ -721,6 +721,7 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [release_notes_tab_selected](events/release_notes_tab_selected.md) | P2 | Settings |
 | [github_release_opened](events/github_release_opened.md) | P2 | Settings |
 | [contact_support_email_opened](events/contact_support_email_opened.md) | P1 | Settings |
+| [contact_support_whatsapp_opened](events/contact_support_whatsapp_opened.md) | P1 | Settings |
 | [contact_support_email_copied](events/contact_support_email_copied.md) | P2 | Settings |
 | [contact_support_dismissed](events/contact_support_dismissed.md) | P2 | Settings |
 | [legal_document_back_clicked](events/legal_document_back_clicked.md) | P2 | Settings |

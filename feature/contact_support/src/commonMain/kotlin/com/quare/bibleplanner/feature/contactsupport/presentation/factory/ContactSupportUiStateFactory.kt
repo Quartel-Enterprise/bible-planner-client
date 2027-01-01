@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLangua
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.user.data.mapper.SessionUserMapper
 import com.quare.bibleplanner.feature.contactsupport.domain.model.SupportAccountStatusModel
+import com.quare.bibleplanner.feature.contactsupport.domain.usecase.ObserveSupportWhatsAppNumber
 import com.quare.bibleplanner.feature.contactsupport.generated.ContactSupportBuildKonfig
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiState
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -23,6 +24,7 @@ internal class ContactSupportUiStateFactory(
     private val getAppLanguageFlow: GetAppLanguageFlow,
     private val sessionStatus: StateFlow<SessionStatus>,
     private val sessionUserMapper: SessionUserMapper,
+    private val observeSupportWhatsAppNumber: ObserveSupportWhatsAppNumber,
     private val platform: Platform,
 ) {
     fun createInitialState(): ContactSupportUiState = ContactSupportUiState(
@@ -31,6 +33,7 @@ internal class ContactSupportUiStateFactory(
         selectedLanguage = Loadable.Loading,
         appVersion = ContactSupportBuildKonfig.APP_VERSION,
         platform = platform,
+        whatsAppNumber = null,
     )
 
     fun create(): Flow<ContactSupportUiState> = merge(
@@ -42,6 +45,9 @@ internal class ContactSupportUiStateFactory(
         },
         sessionStatus.map { status ->
             { state: ContactSupportUiState -> state.copy(accountStatusModel = status.toAccountStatusModel()) }
+        },
+        observeSupportWhatsAppNumber().map { number ->
+            { state: ContactSupportUiState -> state.copy(whatsAppNumber = number) }
         },
     ).scan(createInitialState()) { state, reduce -> reduce(state) }
 

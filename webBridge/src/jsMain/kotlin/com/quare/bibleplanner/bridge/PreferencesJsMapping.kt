@@ -61,6 +61,7 @@ internal fun AppLanguageUiState.toJs(): JsAppLanguageState = JsAppLanguageState(
 )
 
 internal fun ContactSupportUiState.toJs(): JsContactSupportState = JsContactSupportState(
+    hasWhatsApp = whatsAppNumber != null,
     supportEmail = SupportContact.EMAIL,
     appVersion = appVersion,
     platform = when (platform) {

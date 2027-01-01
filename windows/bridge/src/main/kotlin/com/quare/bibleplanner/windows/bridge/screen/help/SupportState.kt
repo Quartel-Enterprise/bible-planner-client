@@ -10,4 +10,5 @@ internal data class SupportState(
     val locale: String?,
     val accountEmail: String?,
     val isPro: Boolean?,
+    val hasWhatsApp: Boolean,
 )

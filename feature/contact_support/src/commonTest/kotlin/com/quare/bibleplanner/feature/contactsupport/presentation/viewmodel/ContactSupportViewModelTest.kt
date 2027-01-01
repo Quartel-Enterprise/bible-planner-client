@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.user.data.mapper.SessionUserMapper
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.feature.contactsupport.presentation.factory.ContactSupportMailtoFactory
 import com.quare.bibleplanner.feature.contactsupport.presentation.factory.ContactSupportUiStateFactory
+import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiAction
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiEvent
 import com.quare.bibleplanner.feature.contactsupport.presentation.model.ContactSupportUiState
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -21,6 +22,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -37,6 +40,8 @@ internal class ContactSupportViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var viewModel: ContactSupportViewModel
     private lateinit var trackedEvents: List<Pair<String, Map<String, Any>>>
+    private lateinit var linkRequests: List<Pair<String, ContactSupportUiState>>
+    private lateinit var actions: List<ContactSupportUiAction>
 
     @BeforeTest
     fun setUp() {
@@ -121,17 +126,7 @@ internal class ContactSupportViewModelTest {
             // Given
             prepareScenario(
                 sessionStatus = authenticated(),
-                subscriptionStatusFlow = flowOf(
-                    SubscriptionStatus.Pro(
-                        planType = ProPlanType.UNKNOWN,
-                        productIdentifier = "unknown_product",
-                        purchaseTimestamp = null,
-                        expirationTimestamp = null,
-                        willRenew = true,
-                        store = PurchaseStore.PLAY_STORE,
-                        managementUrl = null,
-                    ),
-                ),
+                subscriptionStatusFlow = flowOf(pro()),
             )
 
             // When
@@ -168,6 +163,194 @@ internal class ContactSupportViewModelTest {
             )
         }
 
+    @Test
+    fun `GIVEN a WhatsApp number WHEN tapping WhatsApp THEN opens the link of that number and state`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                sessionStatus = SessionStatus.NotAuthenticated(),
+                subscriptionStatusFlow = flowOf(SubscriptionStatus.Free),
+                whatsAppNumberFlow = flowOf(WHATSAPP_NUMBER),
+            )
+
+            // When
+            viewModel.onEvent(ContactSupportUiEvent.OnWhatsAppClick)
+
+            // Then
+            assertEquals(listOf(WHATSAPP_NUMBER to viewModel.uiState.value), linkRequests)
+            assertEquals(
+                listOf<ContactSupportUiAction>(ContactSupportUiAction.OpenWhatsApp(WHATSAPP_LINK)),
+                actions,
+            )
+        }
+
+    @Test
+    fun `GIVEN account and subscription loading WHEN tapping WhatsApp THEN logs event without params`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                sessionStatus = SessionStatus.Initializing,
+                subscriptionStatusFlow = emptyFlow(),
+                whatsAppNumberFlow = flowOf(WHATSAPP_NUMBER),
+            )
+
+            // When
+            viewModel.onEvent(ContactSupportUiEvent.OnWhatsAppClick)
+
+            // Then
+            assertEquals(
+                listOf("contact_support_whatsapp_opened" to emptyMap<String, Any>()),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN only the subscription loading WHEN tapping WhatsApp THEN logs is_logged_in alone`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                sessionStatus = SessionStatus.NotAuthenticated(),
+                subscriptionStatusFlow = emptyFlow(),
+                whatsAppNumberFlow = flowOf(WHATSAPP_NUMBER),
+            )
+
+            // When
+            viewModel.onEvent(ContactSupportUiEvent.OnWhatsAppClick)
+
+            // Then
+            assertEquals(
+                listOf(
+                    "contact_support_whatsapp_opened" to mapOf<String, Any>(
+                        "is_logged_in" to false,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN only the account loading WHEN tapping WhatsApp THEN logs is_pro alone`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(
+            sessionStatus = SessionStatus.Initializing,
+            subscriptionStatusFlow = flowOf(SubscriptionStatus.Free),
+            whatsAppNumberFlow = flowOf(WHATSAPP_NUMBER),
+        )
+
+        // When
+        viewModel.onEvent(ContactSupportUiEvent.OnWhatsAppClick)
+
+        // Then
+        assertEquals(
+            listOf(
+                "contact_support_whatsapp_opened" to mapOf<String, Any>(
+                    "is_pro" to false,
+                ),
+            ),
+            trackedEvents,
+        )
+    }
+
+    @Test
+    fun `GIVEN a logged out free user WHEN tapping WhatsApp THEN logs is_logged_in and is_pro as false`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                sessionStatus = SessionStatus.NotAuthenticated(),
+                subscriptionStatusFlow = flowOf(SubscriptionStatus.Free),
+                whatsAppNumberFlow = flowOf(WHATSAPP_NUMBER),
+            )
+
+            // When
+            viewModel.onEvent(ContactSupportUiEvent.OnWhatsAppClick)
+
+            // Then
+            assertEquals(
+                listOf(
+                    "contact_support_whatsapp_opened" to mapOf<String, Any>(
+                        "is_logged_in" to false,
+                        "is_pro" to false,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a logged in pro user WHEN tapping WhatsApp THEN logs is_logged_in and is_pro as true`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                sessionStatus = authenticated(),
+                subscriptionStatusFlow = flowOf(pro()),
+                whatsAppNumberFlow = flowOf(WHATSAPP_NUMBER),
+            )
+
+            // When
+            viewModel.onEvent(ContactSupportUiEvent.OnWhatsAppClick)
+
+            // Then
+            assertEquals(
+                listOf(
+                    "contact_support_whatsapp_opened" to mapOf<String, Any>(
+                        "is_logged_in" to true,
+                        "is_pro" to true,
+                    ),
+                ),
+                trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a WhatsApp number that went away WHEN tapping WhatsApp THEN opens and logs nothing`() =
+        runTest(testDispatcher) {
+            // Given
+            val whatsAppNumberFlow = MutableStateFlow<String?>(WHATSAPP_NUMBER)
+            prepareScenario(
+                sessionStatus = SessionStatus.NotAuthenticated(),
+                subscriptionStatusFlow = flowOf(SubscriptionStatus.Free),
+                whatsAppNumberFlow = whatsAppNumberFlow,
+            )
+            whatsAppNumberFlow.value = null
+
+            // When
+            viewModel.onEvent(ContactSupportUiEvent.OnWhatsAppClick)
+
+            // Then
+            assertEquals(emptyList(), actions)
+            assertEquals(emptyList(), trackedEvents)
+        }
+
+    @Test
+    fun `GIVEN a WhatsApp number still unknown WHEN sending the support email THEN opens the email`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                sessionStatus = SessionStatus.NotAuthenticated(),
+                subscriptionStatusFlow = flowOf(SubscriptionStatus.Free),
+                whatsAppNumberFlow = emptyFlow(),
+            )
+
+            // When
+            viewModel.onEvent(ContactSupportUiEvent.OnSendEmailClick)
+
+            // Then
+            assertEquals(
+                listOf<ContactSupportUiAction>(ContactSupportUiAction.OpenLink("mailto:support@test.com")),
+                actions,
+            )
+        }
+
+    private fun pro(): SubscriptionStatus.Pro = SubscriptionStatus.Pro(
+        planType = ProPlanType.UNKNOWN,
+        productIdentifier = "unknown_product",
+        purchaseTimestamp = null,
+        expirationTimestamp = null,
+        willRenew = true,
+        store = PurchaseStore.PLAY_STORE,
+        managementUrl = null,
+    )
+
     private fun authenticated(): SessionStatus.Authenticated = SessionStatus.Authenticated(
         session = UserSession(
             accessToken = "",
@@ -183,24 +366,40 @@ internal class ContactSupportViewModelTest {
         ),
     )
 
-    private fun prepareScenario(
+    private fun TestScope.prepareScenario(
         sessionStatus: SessionStatus,
         subscriptionStatusFlow: Flow<SubscriptionStatus?>,
+        whatsAppNumberFlow: Flow<String?> = flowOf(null),
     ) {
         val collected = mutableListOf<Pair<String, Map<String, Any>>>()
         trackedEvents = collected
+        val requests = mutableListOf<Pair<String, ContactSupportUiState>>()
+        linkRequests = requests
         viewModel = ContactSupportViewModel(
             uiStateFactory = ContactSupportUiStateFactory(
                 getSubscriptionStatusFlow = { subscriptionStatusFlow },
                 getAppLanguageFlow = { flowOf(Language.ENGLISH) },
                 sessionStatus = MutableStateFlow(sessionStatus),
                 sessionUserMapper = SessionUserMapper(),
+                observeSupportWhatsAppNumber = { whatsAppNumberFlow },
                 platform = Platform.Android,
             ),
             mailtoFactory = FakeContactSupportMailtoFactory(),
+            whatsAppLinkFactory = { number, state ->
+                requests += number to state
+                WHATSAPP_LINK
+            },
             navigator = Navigator(),
             trackEvent = TrackEvent { name, params -> collected += name to params },
         )
+        actions = mutableListOf<ContactSupportUiAction>().also { emitted ->
+            backgroundScope.launch { viewModel.uiAction.collect(emitted::add) }
+        }
+    }
+
+    private companion object {
+        const val WHATSAPP_NUMBER = "5531900000000"
+        const val WHATSAPP_LINK = "https://wa.me/5531900000000?text=message"
     }
 }
 

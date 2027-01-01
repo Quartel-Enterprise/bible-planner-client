@@ -18,6 +18,7 @@ internal class SupportEventTest {
         assertEquals(
             listOf(
                 SupportEvent.Write,
+                SupportEvent.WhatsApp,
                 SupportEvent.Copy,
                 SupportEvent.Cancel,
             ),

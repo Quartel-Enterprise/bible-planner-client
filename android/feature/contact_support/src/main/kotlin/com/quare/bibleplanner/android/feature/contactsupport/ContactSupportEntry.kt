@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import com.quare.bibleplanner.android.designsystem.action.ActionCollector
@@ -28,6 +29,7 @@ internal fun ContactSupportNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
+    val uriHandler = LocalUriHandler.current
     val snackbarHostState = remember { SnackbarHostState() }
     val emailAppLauncher = rememberEmailAppLauncher()
     ActionCollector(viewModel.uiAction) { uiAction ->
@@ -40,6 +42,11 @@ internal fun ContactSupportNavRoute.toNavEntry(): NavEntry<NavKey> = NavEntry(
                 if (!emailAppLauncher.open(uiAction.url)) {
                     snackbarHostState.showSnackbar(context.getString(R.string.contact_support_no_email_app))
                 }
+            }
+
+            // Why: openUri throws when nothing on the device opens the link, such as a profile with no browser.
+            is ContactSupportUiAction.OpenWhatsApp -> runCatching { uriHandler.openUri(uiAction.url) }.onFailure {
+                snackbarHostState.showSnackbar(context.getString(R.string.contact_support_whatsapp_not_opened))
             }
 
             is ContactSupportUiAction.Copy -> clipboard.setClipEntry(uiAction.text.toClipEntry())

@@ -1,2 +1,3 @@
 {"type":"write","url":"mailto:support@example.com"}
+{"type":"whatsApp","url":"https://wa.me/5500000000000?text=Hi"}
 {"type":"copy","text":"support@example.com"}

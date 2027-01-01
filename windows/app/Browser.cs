@@ -36,22 +36,24 @@ internal static class Browser
         }
     }
 
-    public static async Task OpenAsync(string? url)
+    /// <summary>Whether something opened it.</summary>
+    public static async Task<bool> OpenAsync(string? url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || !OpenableAddress.Allows(address))
         {
             // Or a sign-in would wait for a page that never opened with nothing in the log to say why.
             AppLog.Write($"Not an address to open: {address?.Scheme ?? "no address"}");
-            return;
+            return false;
         }
         try
         {
-            if (await Launcher.LaunchUriAsync(address)) return;
+            if (await Launcher.LaunchUriAsync(address)) return true;
             AppLog.Write($"No app opened {address.Scheme}://{address.Host}");
         }
         catch (Exception exception)
         {
             AppLog.Write($"{address.Scheme}://{address.Host} didn't open: {exception}");
         }
+        return false;
     }
 }

@@ -20,4 +20,11 @@
     <string name="contact_support_copy_email">Copiar endereço de e-mail</string>
     <string name="contact_support_email_copied">E-mail copiado para a área de transferência</string>
     <string name="contact_support_no_email_app">Não foi possível abrir um app de e-mail. Copie o endereço e escreva para nós.</string>
+    <string name="contact_support_channels_description">Escreva por WhatsApp ou e-mail. A mensagem já vai pronta, é só descrever o problema. Quem responde é uma pessoa de verdade.</string>
+    <string name="contact_support_address_label">E-mail do suporte</string>
+    <string name="contact_support_message_diagnostics_header">Será incluído na mensagem</string>
+    <string name="contact_support_email_only_account_label">Conta (só no e-mail)</string>
+    <string name="contact_support_whatsapp">WhatsApp</string>
+    <string name="contact_support_email">E-mail</string>
+    <string name="contact_support_whatsapp_not_opened">Não foi possível abrir o WhatsApp. Escreva para nós por e-mail.</string>
 </resources>

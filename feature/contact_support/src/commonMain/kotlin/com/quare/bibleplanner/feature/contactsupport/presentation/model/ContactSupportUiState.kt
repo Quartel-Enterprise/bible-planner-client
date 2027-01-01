@@ -13,6 +13,8 @@ data class ContactSupportUiState(
     val selectedLanguage: Loadable<Language>,
     val appVersion: String,
     val platform: Platform,
+    // Why: digits only, and null where support is by email alone.
+    val whatsAppNumber: String?,
 ) {
     // Why: null while the subscription loads.
     val isPro: Boolean?

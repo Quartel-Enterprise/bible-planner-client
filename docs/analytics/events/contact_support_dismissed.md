@@ -2,7 +2,7 @@
 
 **Tier:** P2 | **Domain:** Settings
 
-Captures the user closing contact support without emailing or copying the support address. Complements [contact_support_email_opened](contact_support_email_opened.md) and [contact_support_email_copied](contact_support_email_copied.md) to show how often it is opened and dismissed without follow-up.
+Captures the user closing contact support without writing by WhatsApp or email or copying the support address. Complements [contact_support_whatsapp_opened](contact_support_whatsapp_opened.md), [contact_support_email_opened](contact_support_email_opened.md) and [contact_support_email_copied](contact_support_email_copied.md) to show how often it is opened and dismissed without follow-up.
 
 ## When it fires
 
@@ -21,4 +21,4 @@ None.
 ## Notes
 
 - Destination impression is covered by [screen_view](screen_view.md) (`contact_support`, `responsive`).
-- Related: [contact_support_email_opened](contact_support_email_opened.md), [contact_support_email_copied](contact_support_email_copied.md).
+- Related: [contact_support_whatsapp_opened](contact_support_whatsapp_opened.md), [contact_support_email_opened](contact_support_email_opened.md), [contact_support_email_copied](contact_support_email_copied.md).

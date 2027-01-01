@@ -22,10 +22,12 @@ internal class HelpMapper {
         locale = state.selectedLanguage.valueOrNull()?.toLocaleTag(),
         accountEmail = (state.accountStatusModel as? SupportAccountStatusModel.LoggedIn)?.user?.email,
         isPro = state.isPro,
+        hasWhatsApp = state.whatsAppNumber != null,
     )
 
     fun mapSupportEvent(event: SupportEvent): ContactSupportUiEvent = when (event) {
         SupportEvent.Write -> ContactSupportUiEvent.OnSendEmailClick
+        SupportEvent.WhatsApp -> ContactSupportUiEvent.OnWhatsAppClick
         SupportEvent.Copy -> ContactSupportUiEvent.OnCopyEmailClick
         SupportEvent.Cancel -> ContactSupportUiEvent.OnDismiss
     }
@@ -33,6 +35,7 @@ internal class HelpMapper {
     // Why: null for the notice of the copy, which the app gives once it did copy.
     fun mapSupportActionOrNull(action: ContactSupportUiAction): SupportAction? = when (action) {
         is ContactSupportUiAction.OpenLink -> SupportAction.Write(action.url)
+        is ContactSupportUiAction.OpenWhatsApp -> SupportAction.WhatsApp(action.url)
         is ContactSupportUiAction.Copy -> SupportAction.Copy(action.text)
         ContactSupportUiAction.NotifyEmailCopied -> null
     }

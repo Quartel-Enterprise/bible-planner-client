@@ -13,11 +13,14 @@ export interface ContactSupport {
   readonly accountEmail: string | null | undefined
   /** "loading", "free", "pro", or "none" where the platform has no billing. */
   readonly subscription: string
+  /** Whether support answers on WhatsApp too, besides the email. */
+  readonly hasWhatsApp: boolean
 }
 
 /** The events the sheet sends: ContactSupportPresenter's handle methods, or a test's fake. */
 export interface ContactSupportEvents {
   handleSendEmailClick(): void
+  handleWhatsAppClick(): void
   handleCopyEmailClick(): void
   handleDismiss(): void
 }

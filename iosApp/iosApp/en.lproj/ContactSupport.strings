@@ -22,3 +22,9 @@
 "email_copied" = "Email copied to clipboard";
 "close" = "Close";
 "back" = "Back";
+"channels_description" = "Write by WhatsApp or email. The message is ready, just describe the issue. A real person answers.";
+"address_label" = "Support email";
+"message_diagnostics_header" = "Will be included in the message";
+"email_only_account_label" = "Account (email only)";
+"whatsapp" = "WhatsApp";
+"email" = "Email";

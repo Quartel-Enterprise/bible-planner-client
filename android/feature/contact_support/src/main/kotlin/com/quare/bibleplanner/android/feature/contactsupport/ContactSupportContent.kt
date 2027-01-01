@@ -11,21 +11,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Email
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -64,6 +60,7 @@ internal fun ContactSupportContent(
     // Why: a double tap on open email would otherwise launch the email app twice.
     // Why: held outside the sheet's two forms, so a rotation between them keeps the position.
     val scrollState = rememberScrollState()
+    val hasWhatsApp = uiState.whatsAppNumber != null
     SheetOrSidePanel(
         sheetCloseGuard = sheetCloseGuard,
         onDismiss = { onEvent(ContactSupportUiEvent.OnDismiss) },
@@ -80,7 +77,9 @@ internal fun ContactSupportContent(
                         bottom = 16.dp,
                     ).verticalScroll(scrollState),
             ) {
-                SheetIconTile(imageVector = Icons.Rounded.Email)
+                SheetIconTile(
+                    imageVector = if (hasWhatsApp) Icons.AutoMirrored.Rounded.Chat else Icons.Rounded.Email,
+                )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = stringResource(R.string.contact_support_title),
@@ -90,43 +89,44 @@ internal fun ContactSupportContent(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = stringResource(R.string.contact_support_description),
+                    text = stringResource(
+                        if (hasWhatsApp) {
+                            R.string.contact_support_channels_description
+                        } else {
+                            R.string.contact_support_description
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(20.dp))
-                SectionLabel(textRes = R.string.contact_support_email_to_label)
+                SectionLabel(
+                    textRes = if (hasWhatsApp) {
+                        R.string.contact_support_address_label
+                    } else {
+                        R.string.contact_support_email_to_label
+                    },
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 InfoCard {
                     EmailToRow(onCopyClick = { onEvent(ContactSupportUiEvent.OnCopyEmailClick) })
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                SectionLabel(textRes = R.string.contact_support_diagnostics_header)
+                SectionLabel(
+                    textRes = if (hasWhatsApp) {
+                        R.string.contact_support_message_diagnostics_header
+                    } else {
+                        R.string.contact_support_diagnostics_header
+                    },
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 DiagnosticsCard(uiState = uiState)
                 Spacer(modifier = Modifier.height(24.dp))
-                Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        onEvent(ContactSupportUiEvent.OnSendEmailClick)
-                    },
-                ) {
-                    Icon(
-                        modifier = Modifier.size(ButtonDefaults.IconSize),
-                        imageVector = Icons.Rounded.Email,
-                        contentDescription = null,
-                    )
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(text = stringResource(R.string.contact_support_open_email))
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { onEvent(ContactSupportUiEvent.OnCopyEmailClick) },
-                ) {
-                    Text(text = stringResource(R.string.contact_support_copy_email))
-                }
+                ContactSupportFooter(
+                    hasWhatsApp = hasWhatsApp,
+                    onEvent = onEvent,
+                )
             }
             if (hasCloseButton) {
                 SheetCloseButton(
@@ -183,8 +183,15 @@ private fun DiagnosticsCard(uiState: ContactSupportUiState) {
                 .orEmpty(),
         )
         DiagnosticsRow(
-            label = stringResource(R.string.contact_support_account_label),
+            label = stringResource(
+                if (uiState.whatsAppNumber == null) {
+                    R.string.contact_support_account_label
+                } else {
+                    R.string.contact_support_email_only_account_label
+                },
+            ),
             value = uiState.accountStatusModel.toDisplayText(),
+            hasLongLabel = uiState.whatsAppNumber != null,
         )
         DiagnosticsRow(
             label = stringResource(R.string.contact_support_subscription_label),
@@ -246,6 +253,7 @@ private fun EmailToRow(onCopyClick: () -> Unit) {
 private fun DiagnosticsRow(
     label: String,
     value: String,
+    hasLongLabel: Boolean = false,
 ) {
     Row(
         modifier = Modifier
@@ -253,7 +261,9 @@ private fun DiagnosticsRow(
             .padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // Why: with a large font a long label wraps too, or the value has no room left for a whole word.
         Text(
+            modifier = if (hasLongLabel && hasLargeFont()) Modifier.weight(1f) else Modifier,
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -11,7 +11,8 @@ import org.koin.mp.KoinPlatform
 /*
  * Why: what the support email includes, as plain values: platform is "android", "ios", "desktop" or "web", language
  * the locale tag (null while it loads), accountEmail the signed in user's address (null when nobody is), and
- * subscription "loading", "free", "pro" or "none", as on the profile.
+ * subscription "loading", "free", "pro" or "none", as on the profile. hasWhatsApp is
+ * whether support answers there too.
  */
 class JsContactSupportState internal constructor(
     val supportEmail: String,
@@ -20,6 +21,7 @@ class JsContactSupportState internal constructor(
     val language: String?,
     val accountEmail: String?,
     val subscription: String,
+    val hasWhatsApp: Boolean,
 )
 
 /*
@@ -37,6 +39,7 @@ class ContactSupportPresenter {
     fun observeOpenLink(onOpenLink: (String) -> Unit): JsWatch {
         val watch = holder.viewModel.actionWatcher.observe { action ->
             if (action is ContactSupportUiAction.OpenLink) onOpenLink(action.url)
+            if (action is ContactSupportUiAction.OpenWhatsApp) onOpenLink(action.url)
         }
         return JsWatch(watch::cancel)
     }
@@ -54,6 +57,10 @@ class ContactSupportPresenter {
 
     fun handleSendEmailClick() {
         send(ContactSupportUiEvent.OnSendEmailClick)
+    }
+
+    fun handleWhatsAppClick() {
+        send(ContactSupportUiEvent.OnWhatsAppClick)
     }
 
     fun handleCopyEmailClick() {

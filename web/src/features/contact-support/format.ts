@@ -13,7 +13,7 @@ function isPlatformKey(key: string): key is PlatformKey {
 }
 
 /*
- * Why: what the support email will include, as the SwiftUI sheet lists it: the language and the subscription stay
+ * Why: what the message to support will include, as the SwiftUI sheet lists it: the language and the subscription stay
  * empty while they load (and the subscription where the platform has none), and the account says it isn't connected
  * when nobody is signed in.
  */
@@ -28,7 +28,10 @@ export function diagnosticsRows(state: ContactSupport, messages: Messages): Diag
       value: isPlatformKey(state.platform) ? strings.platforms[state.platform] : state.platform,
     },
     { label: strings.languageLabel, value: isLocale(language) ? messages.languageNames[language] : '' },
-    { label: strings.accountLabel, value: state.accountEmail ?? strings.accountNotConnected },
+    {
+      label: state.hasWhatsApp ? strings.emailOnlyAccountLabel : strings.accountLabel,
+      value: state.accountEmail ?? strings.accountNotConnected,
+    },
     {
       label: strings.subscriptionLabel,
       value: subscription === 'free' || subscription === 'pro' ? strings.subscriptions[subscription] : '',

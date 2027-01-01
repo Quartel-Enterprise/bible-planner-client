@@ -18,6 +18,12 @@ sealed interface ContactSupportUiEvent : UiEvent {
         )
     }
 
+    data object OnWhatsAppClick : ContactSupportUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.CONTACT_SUPPORT_WHATSAPP_OPENED,
+        )
+    }
+
     data object OnCopyEmailClick : ContactSupportUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.CONTACT_SUPPORT_EMAIL_COPIED,

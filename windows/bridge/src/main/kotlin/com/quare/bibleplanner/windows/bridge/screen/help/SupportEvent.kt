@@ -10,6 +10,10 @@ internal sealed interface SupportEvent {
     data object Write : SupportEvent
 
     @Serializable
+    @SerialName("whatsApp")
+    data object WhatsApp : SupportEvent
+
+    @Serializable
     @SerialName("copy")
     data object Copy : SupportEvent
 
