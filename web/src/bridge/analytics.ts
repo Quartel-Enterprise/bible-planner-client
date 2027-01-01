@@ -88,13 +88,16 @@ export function setAnalyticsUserProperty(name: string, value: string | null | un
 /** GA's client id for this browser, the web's app instance id, or null where nothing is sent. */
 export async function getAnalyticsAppInstanceId(): Promise<string | null> {
   if (!analytics) return null
+  let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<null>((resolve) => {
-    setTimeout(resolve, APP_INSTANCE_ID_TIMEOUT_MS, null)
+    timer = setTimeout(resolve, APP_INSTANCE_ID_TIMEOUT_MS, null)
   })
   try {
     return await Promise.race([getGoogleAnalyticsClientId(analytics), timeout])
   } catch (error) {
     console.warn('Analytics gave no client id', error)
     return null
+  } finally {
+    clearTimeout(timer)
   }
 }

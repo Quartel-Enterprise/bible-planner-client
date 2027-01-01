@@ -30,6 +30,7 @@ class JsMainTab internal constructor(
  */
 class MainPresenter {
     private val holder = ViewModelHolder(MainScreenViewModel::class) { KoinPlatform.getKoin().get() }
+    private val trackDestination by lazy { KoinPlatform.getKoin().get<TrackDestination>() }
 
     fun observeTabs(onChange: (Array<JsMainTab>) -> Unit): JsWatch {
         val watch = holder.viewModel.stateWatcher.observe { items ->
@@ -45,12 +46,13 @@ class MainPresenter {
 
     // Why: React keeps the picked tab itself, so the ViewModel only hears the pick to track it, by the tab's key.
     fun handleTabClick(key: String) {
-        holder.viewModel.onEvent(MainScreenUiEvent.BottomNavItemClicked(toTabRoute(key)))
+        val route = toTabRoute(key) ?: return
+        holder.viewModel.onEvent(MainScreenUiEvent.BottomNavItemClicked(route))
     }
 
     // Why: the tabs are no entries of the back stack here, so its host never tracks their screen_view.
     fun handleTabShown(key: String) {
-        KoinPlatform.getKoin().get<TrackDestination>()(toTabRoute(key))
+        toTabRoute(key)?.let(trackDestination::invoke)
     }
 
     fun handleMobileAppCalloutClick() {
@@ -61,8 +63,9 @@ class MainPresenter {
         holder.viewModel.onEvent(MainScreenUiEvent.MobileAppCalloutDismissed)
     }
 
-    private fun toTabRoute(key: String): MainNavRouteDestination =
-        holder.viewModel.tabRoutes.first { toTabKey(it) == key }
+    // Why: React calls these from a click and an effect, so a key the platform doesn't list goes untracked, not thrown.
+    private fun toTabRoute(key: String): MainNavRouteDestination? =
+        holder.viewModel.tabRoutes.firstOrNull { toTabKey(it) == key }
 
     fun dispose() {
         holder.clear()

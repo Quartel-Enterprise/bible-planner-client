@@ -28,8 +28,17 @@ internal class BrowserAnalyticsService(
 
     private fun Map<String, Any>.toJsObject(): dynamic {
         val jsObject: dynamic = js("({})")
-        // Why: a Long is an object in JavaScript, which Analytics would drop, and every GA4 number is a double anyway.
-        forEach { (key, value) -> jsObject[key] = if (value is Long) value.toDouble() else value }
+        /*
+         * Why: as the other services send them, numbers stay numbers and the rest (a Boolean, an enum) goes as its
+         * text. A Long is an object in JavaScript, which Analytics would drop, and every GA4 number is a double anyway.
+         */
+        forEach { (key, value) ->
+            jsObject[key] = when (value) {
+                is Long -> value.toDouble()
+                is Number -> value
+                else -> value.toString()
+            }
+        }
         return jsObject
     }
 }
