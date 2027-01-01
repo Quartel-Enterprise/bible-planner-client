@@ -642,9 +642,9 @@ export interface ShareVerseMessages {
 
 /** Every user-facing string of the React app. A missing translation is a type error. */
 export interface Messages {
+  appName: string
   /** The banner over a tab that runs an older version than the site has. */
   newVersion: { available: string; reload: string }
-  appName: string
   loading: string
   /** The accessible name of a dialog's X. */
   close: string
