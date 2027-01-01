@@ -207,18 +207,40 @@ internal class OfflineFirstSynchronizerTest {
     }
 
     @Test
-    fun `GIVEN many pending rows WHEN syncing THEN they are pushed only once`() = runTest {
+    fun `GIVEN more pending rows than a chunk holds WHEN syncing THEN they go up once and are cleared by chunk`() =
+        runTest {
+            // Given
+            prepareScenario(online = true)
+            val rows = List(1_001) { index -> "row-$index" }
+            runPushLoop()
+
+            // When
+            local.pending.value = rows
+            runCurrent()
+
+            // Then
+            assertEquals(listOf(rows.map { "user-1:$it" }), remote.upsertCalls)
+            assertEquals(listOf(500, 500, 1), local.syncedRowsPerTransaction)
+            assertTrue(local.pending.value.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN clearing fails in the second chunk WHEN retrying THEN only the rows left go up again`() = runTest {
         // Given
         prepareScenario(online = true)
-        val rows = List(100) { index -> "row-$index" }
+        val rows = List(1_001) { index -> "row-$index" }
+        local.failingRow = "row-700"
         runPushLoop()
-
-        // When
         local.pending.value = rows
         runCurrent()
 
+        // When
+        local.failingRow = null
+        advanceTimeBy(5.seconds)
+        runCurrent()
+
         // Then
-        assertEquals(listOf(rows.map { "user-1:$it" }), remote.upsertCalls)
+        assertEquals(rows.drop(500).map { "user-1:$it" }, remote.upsertCalls.last())
         assertTrue(local.pending.value.isEmpty())
     }
 
@@ -279,6 +301,7 @@ internal class OfflineFirstSynchronizerTest {
 private class FakeLocalStore : SyncLocalStore<String, String> {
     val pending = MutableStateFlow<List<String>>(emptyList())
     val markSyncedCalls = mutableListOf<String>()
+    val syncedRowsPerTransaction = mutableListOf<Int>()
     val applyRemoteCalls = mutableListOf<String>()
     val adoptProvisionalDefaultsCalls = mutableListOf<Long>()
     var appliedBeforeAdopting = emptyList<String>()
@@ -293,6 +316,7 @@ private class FakeLocalStore : SyncLocalStore<String, String> {
         try {
             block()
             awaitCommit()
+            syncedRowsPerTransaction += syncedRows.size
             pending.value -= syncedRows.toSet()
         } finally {
             uncommittedSyncedRows = null
@@ -304,6 +328,7 @@ private class FakeLocalStore : SyncLocalStore<String, String> {
     override suspend fun getPending(): List<String> = pending.value
 
     override suspend fun markSynced(entity: String) {
+        if (entity == failingRow) error("mark failed")
         markSyncedCalls += entity
         uncommittedSyncedRows?.add(entity) ?: run { pending.value -= entity }
         yield()

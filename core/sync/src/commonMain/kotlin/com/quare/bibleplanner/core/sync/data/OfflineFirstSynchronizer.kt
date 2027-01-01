@@ -69,15 +69,18 @@ class OfflineFirstSynchronizer<E, D>(
 
     /*
      * Why: clearing the pending flags changes the very rows runPushLoop observes, which cancels the push. Cleared one
-     * by one, the first would cancel the rest and push them all over again, so they are cleared in one transaction that
-     * a change made meanwhile can't cancel. The rows are read here because the observed ones may predate that clearing.
+     * by one, the first would cancel the rest and push them all over again, so the clearing can't be cancelled, not even
+     * by a caller's timeout, which it may outlast for a moment. The rows are read here because the observed ones may
+     * predate that clearing.
      */
     private suspend fun push(userId: String) {
         val pending = localStore.getPending()
         if (pending.isEmpty()) return
         remoteStore.upsert(pending.map { localStore.toDto(userId, it) })
         withContext(NonCancellable) {
-            runInTransaction { pending.forEach { localStore.markSynced(it) } }
+            pending.chunked(TRANSACTION_CHUNK_SIZE).forEach { chunk ->
+                runInTransaction { chunk.forEach { localStore.markSynced(it) } }
+            }
         }
     }
 
@@ -93,7 +96,7 @@ class OfflineFirstSynchronizer<E, D>(
         val userId = getAuthenticatedUserId() ?: return FetchedSnapshot { _ -> }
         val dtos = remoteStore.fetch(userId)
         return FetchedSnapshot { runChunkInTransaction ->
-            dtos.chunked(SNAPSHOT_CHUNK_SIZE).forEach { chunk ->
+            dtos.chunked(TRANSACTION_CHUNK_SIZE).forEach { chunk ->
                 runChunkInTransaction { chunk.forEach { localStore.applyRemote(it) } }
             }
             localStore.adoptProvisionalDefaults(currentTimestampProvider.getCurrentTimestamp())
@@ -111,6 +114,6 @@ class OfflineFirstSynchronizer<E, D>(
          * Why: a transaction per chunk, not per dataset. A write made meanwhile waits for one chunk at most, a sync cut
          * short keeps the chunks already written, and a row that fails only undoes its own chunk.
          */
-        const val SNAPSHOT_CHUNK_SIZE = 500
+        const val TRANSACTION_CHUNK_SIZE = 500
     }
 }
