@@ -118,6 +118,21 @@ if [ "$android" = "true" ] && [ "$ios" = "true" ]; then
   echo
 fi
 
+# --- windows --------------------------------------------------------------
+# Only in a stable release of both phone apps, as the workflow has it.
+windows="false"
+if [ "$android" = "true" ] && [ "$ios" = "true" ] && [ "$prerelease" != "true" ]; then
+  if [ "$WINDOWS_DEFAULT" = "true" ]; then windows_hint="Y/n"; else windows_hint="y/N"; fi
+  echo "Release the Windows app too (the Microsoft Store)?"
+  case "$(ask "windows? [$windows_hint]: ")" in
+    "")       windows="$WINDOWS_DEFAULT" ;;
+    [Yy]*)    windows="true" ;;
+    [Nn]*)    windows="false" ;;
+    *)        echo "Invalid option." >&2; exit 1 ;;
+  esac
+  echo
+fi
+
 # --- complete_android_release --------------------------------------------
 echo "Roll out the Android release$([ "$wear" = "true" ] && echo " and the Wear OS one")? (No = upload to the track as a draft)"
 case "$(ask 'roll out? [Y/n]: ')" in
@@ -129,7 +144,7 @@ echo
 
 if [ "$prerelease" != "true" ]; then
   # --- submit_for_review --------------------------------------------------
-  echo "Submit the iOS and macOS builds for App Store review? (No = upload to TestFlight only)"
+  echo "Submit the iOS and macOS builds for App Store review, and the Windows one for certification? (No = upload to TestFlight only)"
   case "$(ask 'submit? [Y/n]: ')" in
     ""|[Yy]*) submit="true" ;;
     [Nn]*)    submit="false" ;;
@@ -159,6 +174,7 @@ echo "  android                  : $android"
 echo "  wear                     : $wear"
 echo "  ios                      : $ios"
 echo "  macos                    : $macos"
+echo "  windows                  : $windows"
 echo "  track                    : $track"
 echo "  complete_android_release : $complete_android"
 echo "  submit_for_review        : $submit"
@@ -169,4 +185,4 @@ case "$(ask 'Trigger this release? [y/N]: ')" in
   *) echo "Cancelled."; exit 0 ;;
 esac
 
-dispatch_release "$version" "$android" "$ios" "$macos" "$track" "$complete_android" "$submit" "$prerelease" "$screenshots" "$wear"
+dispatch_release "$version" "$android" "$ios" "$macos" "$track" "$complete_android" "$submit" "$prerelease" "$screenshots" "$wear" "$windows"

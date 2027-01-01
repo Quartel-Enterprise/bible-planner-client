@@ -16,10 +16,14 @@ MACOS_DEFAULT="false"
 # shellcheck disable=SC2034 # Why: read by the scripts that source this file.
 WEAR_DEFAULT="true"
 
+# The same for the Windows app (the workflow's `windows` input), which only goes out in a stable release of both phone apps.
+# shellcheck disable=SC2034 # Why: read by the scripts that source this file.
+WINDOWS_DEFAULT="true"
+
 # Dispatches the release workflow with the given inputs, then waits for the
 # new run to appear and prints its URL.
 #
-# Args: version android ios macos track complete_android_release submit_for_review prerelease [screenshots] [wear]
+# Args: version android ios macos track complete_android_release submit_for_review prerelease [screenshots] [wear] [windows]
 dispatch_release() {
   local version="$1"
   local android="$2"
@@ -31,6 +35,7 @@ dispatch_release() {
   local prerelease="$8"
   local screenshots="${9:-false}"
   local wear="${10:-$WEAR_DEFAULT}"
+  local windows="${11:-$WINDOWS_DEFAULT}"
 
   local before
   before="$(gh run list --workflow="$WORKFLOW" --repo "$REPO" --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
@@ -41,6 +46,7 @@ dispatch_release() {
     -f wear="$wear" \
     -f ios="$ios" \
     -f macos="$macos" \
+    -f windows="$windows" \
     -f track="$track" \
     -f complete_android_release="$complete_android" \
     -f submit_for_review="$submit" \

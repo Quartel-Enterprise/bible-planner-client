@@ -6,6 +6,7 @@
 # Version is taken from the release notes' fragments. Android rolls out to production,
 # and iOS is submitted for App Store review; so is macOS when MACOS_DEFAULT (_common.sh) says so.
 # The Wear OS app goes to the watch's production track when WEAR_DEFAULT (_common.sh) says so.
+# The Windows app goes to the Microsoft Store when WINDOWS_DEFAULT (_common.sh) says so.
 #
 # Requires the GitHub CLI (gh), installed and authenticated:
 #   https://cli.github.com
@@ -20,6 +21,7 @@ source "$SCRIPT_DIR/../_common.sh"
 platforms="android + ios"
 [ "$WEAR_DEFAULT" = "true" ] && platforms="$platforms + wear"
 [ "$MACOS_DEFAULT" = "true" ] && platforms="$platforms + macos"
+[ "$WINDOWS_DEFAULT" = "true" ] && platforms="$platforms + windows"
 echo "Bible Planner — production release ($platforms)"
 echo "=================================================="
 

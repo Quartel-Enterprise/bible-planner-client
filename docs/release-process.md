@@ -1,7 +1,7 @@
 # Release Process
 
 This document explains how Bible Planner is released to the **Google Play Store**, the
-**Apple App Store**, the **Mac App Store** and the website, **web.bibleplanner.app**, through the automated pipeline defined in
+**Apple App Store**, the **Mac App Store**, the **Microsoft Store** and the website, **web.bibleplanner.app**, through the automated pipeline defined in
 [`.github/workflows/release.yml`](../.github/workflows/release.yml).
 
 ## Overview
@@ -38,9 +38,12 @@ flowchart TD
     M1 --> M2[macos-upload<br/>binary to App Store Connect]
     M2 --> M3[macos-submit<br/>What's New + review submission]
     MV -.->|never blocks| M3
+    G -->|approved, windows on, stable release of both phone apps| N1[windows-app<br/>.msix]
+    N1 --> N2[windows-submit<br/>Microsoft Store, listing + certification]
     D2 --> F[finalize]
     E3 --> F
     M3 -.->|waited for, never blocks| F
+    F -->|public release only| N2
     G -->|approved, public release of both phone apps only| W[react<br/>web.bibleplanner.app]
     F --> F1[Create release/X.Y.Z branch + version bump<br/>stable: folded notes, fragments removed]
     F1 --> F2[Open + squash-merge the merge-back PR into main]
@@ -64,6 +67,8 @@ flowchart TD
 | `macos-upload` | macOS | yes | Uploads the `.pkg` to the macOS platform of the iOS app's App Store Connect record — the binary only |
 | `macos-prepare-version` | ubuntu | yes | Creates the editable Mac App Store version next to `macos-build`, as `ios-prepare-version` does. Non-blocking |
 | `macos-submit` | ubuntu | yes | Folds the release notes, puts the Mac "What's New", description and keywords on the version and submits the uploaded build for review |
+| `windows-app` | Windows | yes | Only with `windows` on, the default, in a stable release of both phone apps. Checks out the commit `plan` read, bumps the version, folds the release notes, builds the Windows app's `.msix` and saves it as a build artifact |
+| `windows-submit` | ubuntu | yes | Only for a public release (production track, Android rolled out, `submit_for_review` on), once `finalize` has committed the version. Folds the release notes and sends the package, the listing's texts and "What's new" to the Microsoft Store ([below](#microsoft-store)). Nothing waits on it |
 | `react` | ubuntu | yes | For a public release of both phone apps only (stable, production track, Android rolled out, iOS submitted for review). Needs only `plan`, so the site is live before the stores have the version, and a store job that is slow or fails doesn't hold it: checks out the commit `plan` read, bumps the version, folds the release notes and deploys the website with the `web-deploy` action, as `web-site.yml` does. Fails when the Cloudflare secrets are missing. Nothing waits on it. Don't run `web-site.yml` until the merge-back lands: `main` still has the previous version |
 | `finalize` | ubuntu | no | Branch + version bump (for a stable version, with the folded notes and without the fragments it told), merge-back PR, GitHub Release |
 | `site-release-notes` | ubuntu | yes | Sends a stable version's notes to the site through a pull request there. Nothing waits on it, and without its token it ends green with a notice ([below](#the-sites-release-notes)) |
@@ -83,6 +88,7 @@ picks up from the job that failed:
 | `ios-submit` | The listing update and the review submission | The IPA build, the binary upload, the screenshots |
 | `macos-upload` | The binary upload | The package build |
 | `macos-submit` | "What's New" and the review submission | The package build, the binary upload |
+| `windows-submit` | The submission to the Microsoft Store | The package build |
 | `react` | The website's build and deploy | Every store job |
 
 Until the Play Console has the [Wear OS](#wear-os) form factor, `wear-upload` fails in every run with
@@ -111,12 +117,12 @@ the previous version.
 `site-release-notes` runs again after `finalize` too, and sends nothing the site already has; it can
 also be run on its own ([The site's release notes](#the-sites-release-notes)).
 
-A retried `android-build`, `wear-build`, `ios-build` or `macos-build` builds the commit `plan` read again, not `main` as it
+A retried `android-build`, `wear-build`, `ios-build`, `macos-build` or `windows-app` builds the commit `plan` read again, not `main` as it
 is by then: a build that failed for something in the code needs the fix merged and a new run. The
 other jobs check out `main`, so a lane fixed there (`fastlane/Fastfile`) reaches the retry.
 
 The signed binaries are kept as artifacts for one day and the screenshots for seven, so a retry of a
-job that reads them has to happen within that window. After it, start a new run. `ios-submit` and
+job that reads them has to happen within that window. After it, start a new run, except for `windows-submit` ([Microsoft Store](#microsoft-store)). `ios-submit` and
 `macos-submit` read none: they take the version and the build number from the bumped
 `version.xcconfig`, so they can be run again later too.
 
@@ -163,11 +169,13 @@ gh workflow run release.yml -f android=false -f ios=false -f macos=true
    - **wear** — `true` (default) also releases the Wear OS app, to the watch's track of the same
      name. A run without `android` leaves it out. Until the Play Console has the form factor
      ([Wear OS](#wear-os)) its upload fails, which holds nothing of the phone's release.
+   - **windows** — `true` (default) also releases the Windows app to the Microsoft Store, only in a stable release of
+     both phone apps; any other run leaves it out ([Microsoft Store](#microsoft-store)).
    - **track** — Android Play Store track: `production` (default), `beta`, `alpha`, `internal`.
    - **complete_android_release** — `true` (default) rolls the Android release out, and the watch's when
      `wear` is on; `false` uploads them to the track as drafts you release manually from the Play Console.
    - **submit_for_review** — `true` (default) submits the iOS and macOS builds for App Store
-     review; `false` only uploads them to App Store Connect / TestFlight (use it for test runs).
+     review and the Windows one for the Microsoft Store's certification; `false` only uploads them to App Store Connect / TestFlight (use it for test runs).
    - **screenshots** — `false` (default) leaves Play's listing screenshots as they are; `true` makes
      them again and uploads them, in a production release.
    - **prerelease** — `false` (default). `true` ships a beta that never reaches the public:
@@ -179,7 +187,7 @@ gh workflow run release.yml -f android=false -f ios=false -f macos=true
 Alternatively, run `./scripts/release/release.sh` from the terminal — it asks for the same inputs
 as a menu (with the same defaults) and prints the link to the dispatched run. The scripts take
 the Mac's default from `MACOS_DEFAULT` and the watch's from `WEAR_DEFAULT` in `scripts/release/_common.sh`,
-which match the workflow's. For a full production release on every platform with no prompts, run `./scripts/release/prod/release-prod-all.sh`;
+and Windows' from `WINDOWS_DEFAULT`, which match the workflow's. For a full production release on every platform with no prompts, run `./scripts/release/prod/release-prod-all.sh`;
 for a pre-release beta with no prompts, run `./scripts/release/release-beta.sh`.
 4. Click **Run workflow**.
 5. The `plan` job runs and prints the resolved version in the run summary. The run then pauses
@@ -199,6 +207,7 @@ android:                  true
 wear:                     true
 ios:                      true
 macos:                    true
+windows:                  true
 track:                    production
 complete_android_release: true
 submit_for_review:        true
@@ -213,6 +222,7 @@ android:                  true
 wear:                     true
 ios:                      true
 macos:                    true
+windows:                  true (builds the package and sends nothing)
 track:                    internal
 complete_android_release: false
 submit_for_review:        false
@@ -232,6 +242,7 @@ android:                  true
 wear:                     true
 ios:                      true
 macos:                    true
+windows:                  (ignored — stable versions only)
 track:                    (ignored — forced to internal)
 complete_android_release: true
 submit_for_review:        (ignored — forced off)
@@ -319,8 +330,8 @@ Nobody edits those files for a new version. The release **folds** the fragments 
 plain `X.Y.Z` key, new notes first and fixes last:
 
 - Every job that packs or reads the files folds first, in its own checkout: `android-build`,
-  `ios-build`, `macos-build` and `react` (the apps and the website bundle them), `android-upload`, `wear-upload`,
-  `ios-submit` and `macos-submit` (the stores' text) and `finalize` (the GitHub release). They all
+  `ios-build`, `macos-build`, `windows-app` and `react` (the apps and the website bundle them), `android-upload`, `wear-upload`,
+  `ios-submit`, `macos-submit` and `windows-submit` (the stores' text) and `finalize` (the GitHub release). They all
   fold the fragments of the commit `plan` read, and the builds check that commit out, so a pull request merged
   while the run waits for approval is in neither the build nor its notes; a test of the script
   fails when a job reads the notes without folding. The upload jobs and `finalize` check out `main`.
@@ -343,13 +354,15 @@ At release time the pipeline reads the entry for the version being shipped:
   locales the same way. The Mac version's description and keywords go with them, from
   `fastlane/metadata/` ([Store listing metadata](store-listing-metadata.md#how-it-ships)). The macOS
   platform's first version has no "What's New", so it is submitted without one.
+- **Microsoft Store** — `common`, in the listing's three languages
+  ([`scripts/release/microsoft-store.mjs`](../scripts/release/microsoft-store.mjs)).
 - **GitHub Release** — the English notes of every bucket, one section per platform
   ([`scripts/github_release_notes.py`](../scripts/github_release_notes.py)), above GitHub's
   generated list of pull requests.
 
 If there is no fragment, and so no JSON entry for the version, the build still ships — the store
 "What's New" is just left unchanged, and `ios-submit` and `macos-submit` leave the build
-unsubmitted, since the App Store refuses a review without one. If the entry exists but has nothing for a store's platform, that store gets a
+unsubmitted, since the App Store refuses a review without one. The Microsoft Store gets the generic text below. If the entry exists but has nothing for a store's platform, that store gets a
 generic "Bug fixes and performance improvements" instead, so the iOS submission for review isn't
 held back by a release whose notes are all for other platforms.
 
@@ -615,11 +628,32 @@ them; [alone](#the-mac-alone), it only catches up with the last release.
 The App Store Connect API key, the match passphrase and its SSH key are the iOS release's
 secrets, unchanged.
 
+## Microsoft Store
+
+`windows-submit` runs [`scripts/release/microsoft-store.mjs`](../scripts/release/microsoft-store.mjs), which opens a submission as a
+copy of the last one published, swaps the package, writes the texts of `windows/store-listing` and "What's new" (the notes for
+every platform), and sends it to certification. Once certified it is public by itself.
+
+- **Until the first version is out**, or while its secrets are missing, it sends nothing and ends green with a warning: Microsoft's API only
+  takes an app with a submission published by hand. Upload the run's `windows-package` artifact within its day, as
+  [Microsoft Store](microsoft-store.md#the-first-version) says.
+- **A submission open in the Partner Center** stops it, one the Store refused included, since it may be somebody's work: finish or delete
+  that one, then re-run the job.
+- **Run again**, it does nothing for a version the Store already has. Once `finalize` is done a new run takes the next version, so when the
+  package's day is over re-run `windows-app` in the same run: it builds the package again, and `windows-submit` follows it.
+- **A release that leaves Android as a draft** sends nothing either, as it leaves the website alone: Windows would be public first. Its
+  package can go up by hand.
+- **It waits for `finalize`**, so a phone release that failed sends nothing: the run that fixes it takes the same version, which the
+  Store takes only once.
+- **A package the certification refuses** goes out fixed with the next release. Delete the refused submission in the Partner Center
+  first, or it stops that one too. The Store only takes a version above the last one it published.
+
 ## Approval gate
 
-The `android`, `ios` and `macos` jobs, and the website's `react`, target the `Production` GitHub Environment,
+The `android`, `ios`, `macos` and `windows` jobs, and the website's `react`, target the `Production` GitHub Environment,
 which has **required reviewers**. The run pauses before those jobs until a reviewer approves it, all of them at
-once. Because `plan` has
+once. `windows-submit`, which starts after `finalize`, asks for one more approval, as `site-release-notes` does
+([The site's release notes](#the-sites-release-notes)): give it within the package's day. Because `plan` has
 already run, the reviewer can see the resolved version in the run summary before approving.
 
 To use a different version than the one resolved, **reject** the run and start a new one with
@@ -764,7 +798,8 @@ environment:
 `MATCH_SSH_PRIVATE_KEY`, `LOCAL_PROPERTIES`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
 (the website's deploy, see [docs/ci.md](ci.md)), `FIREBASE_CRASHLYTICS_SERVICE_ACCOUNT_JSON` (the website's source
 maps, same section), and `SITE_RELEASE_NOTES_TOKEN` ([The site's token](#the-sites-token)). A release works without
-the last two.
+the last two. The Windows jobs read `REVENUECAT_WINDOWS_PURCHASE_LINK`, `GA_MEASUREMENT_ID`, `GA_MEASUREMENT_API_SECRET` and `SENTRY_DSN`, and
+`MICROSOFT_STORE_TENANT_ID`, `MICROSOFT_STORE_CLIENT_ID` and `MICROSOFT_STORE_CLIENT_SECRET` ([The secrets](microsoft-store.md#the-secrets)).
 
 `REVENUECAT_WEB_BILLING_API_KEY` and `REVENUECAT_WEB_PURCHASE_LINK` are repository secrets instead: the website's
 deploy adds them to its build, over any value in `LOCAL_PROPERTIES`, and fails when either has no value in both

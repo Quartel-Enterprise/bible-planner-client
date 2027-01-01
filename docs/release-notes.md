@@ -157,15 +157,16 @@ release, and a job run again, fold on its own. The order new, improved, fixed ho
 
 | Where | What | When |
 | --- | --- | --- |
-| The apps | The version's entry of the bundled files, folded before `android-build` and `ios-build` pack them, and before the release's `react` job builds the website. The Mac app bundles what `main` has, so it gets a version's notes with its merge-back | Every release |
+| The apps | The version's entry of the bundled files, folded before `android-build`, `ios-build` and `windows-app` pack them, and before the release's `react` job builds the website. The Mac app bundles what `main` has, so it gets a version's notes with its merge-back | Every release |
 | Google Play | `common` + `android` of the entry, per listing locale, cut to 500 characters (`fastlane android upload`) | Every release |
 | The App Store | `common` + `ios`, per listing locale (`fastlane ios submit`) | Every release |
+| The Microsoft Store | `common`, per listing language, cut to 1,500 characters ([`scripts/release/microsoft-store.mjs`](../scripts/release/microsoft-store.mjs)) | Every stable release that sends Windows |
 | The GitHub release | The English entry, one section per platform ([`scripts/github_release_notes.py`](../scripts/github_release_notes.py)) | Every release |
 | [The site](#the-site) | `release-notes/<language>/<version>.json` in its repository, through a pull request the release opens and merges | Every stable release with a note, once it is tagged |
 
 A version with no note at all (no fragment, or only `betaOnly` notes in a stable version) folds nothing: the build
 ships and the stores' "What's New" is left as it was, but `ios-submit` leaves the build unsubmitted, since the App
-Store refuses a review without one. A version with notes but none for a store's platform gets "Bug fixes and performance improvements." there
+Store refuses a review without one, and the Microsoft Store gets the generic text. A version with notes but none for a store's platform gets "Bug fixes and performance improvements." there
 ([release-process.md](release-process.md#release-notes-whats-new)).
 
 ## The site

@@ -1,11 +1,11 @@
 name: windows-package
 
-# Builds the package of the Windows app for the Microsoft Store, with the production keys, and keeps it as the
-# windows-package artifact, which is uploaded by hand to the Partner Center. The Store signs it.
-# Run it from the Actions tab on main, the only branch the Production environment takes. The package has the version of
-# version.xcconfig, and the Store only takes one above the last.
+# Builds the package of the Windows app for the Microsoft Store apart from a release, and keeps it as the windows-package
+# artifact. release.yml builds and sends the one of each version: this one is for a package to upload by hand to the
+# Partner Center. Run it from the Actions tab on main, the only branch the Production environment takes. The package has the
+# version of version.xcconfig, which is the last release's, and the Store only takes one above the last.
 # windows.yml is what tests the app and installs its package: this one would report to the real analytics if it opened it.
-# See docs/architecture/windows-app.md, "The installer".
+# See docs/microsoft-store.md.
 on:
   workflow_dispatch:
 
@@ -36,42 +36,13 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Setup Gradle
-        uses: ./.github/actions/gradle
-        with:
-          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: windows/global.json
-
-      # Whoever installs the app can read the keys in it, so only the ones it needs go in: not the debug token of App
-      # Check, for one. It fails when one of them is missing.
-      - name: Write the package's local properties
-        shell: bash
-        env:
-          LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
-          REVENUECAT_WEB_BILLING_API_KEY: ${{ secrets.REVENUECAT_WEB_BILLING_API_KEY }}
-          REVENUECAT_WINDOWS_PURCHASE_LINK: ${{ secrets.REVENUECAT_WINDOWS_PURCHASE_LINK }}
-          GA_MEASUREMENT_ID: ${{ secrets.GA_MEASUREMENT_ID }}
-          GA_MEASUREMENT_API_SECRET: ${{ secrets.GA_MEASUREMENT_API_SECRET }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-        run: printf '%s\n' "$LOCAL_PROPERTIES" | ./scripts/write_windows_package_properties.sh
-
-      - name: Build the bridge and its Java
-        shell: bash
-        run: ./gradlew :windows:bridge:bridgeRuntime :windows:bridge:javaRuntime
-
       - name: Build the package
-        working-directory: windows
-        run: dotnet build app/BiblePlanner.App.csproj -c Release -p:Platform=x64 -p:Installer=true
-
-      - name: Keep the package
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/windows-package
         with:
-          name: windows-package
-          path: windows/app/bin/installer-package/**/*.msix
-          # Anyone can download it from a public repo: keep it short-lived.
-          retention-days: 1
-          if-no-files-found: error
+          local-properties: ${{ secrets.LOCAL_PROPERTIES }}
+          revenuecat-web-billing-api-key: ${{ secrets.REVENUECAT_WEB_BILLING_API_KEY }}
+          revenuecat-windows-purchase-link: ${{ secrets.REVENUECAT_WINDOWS_PURCHASE_LINK }}
+          ga-measurement-id: ${{ secrets.GA_MEASUREMENT_ID }}
+          ga-measurement-api-secret: ${{ secrets.GA_MEASUREMENT_API_SECRET }}
+          sentry-dsn: ${{ secrets.SENTRY_DSN }}
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}

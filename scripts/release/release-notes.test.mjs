@@ -577,13 +577,13 @@ describe("the release workflow", () => {
   const FOLD = 'node scripts/release/release-notes.mjs collect "${{ needs.plan.outputs.display_version }}" --ref "${{ needs.plan.outputs.notes_ref }}"';
   // What reads the bundled files: the builds that pack them, the lanes that write the stores' "What's New" from
   // them, and the GitHub release.
-  const READERS = ["fastlane android build", "fastlane android upload track:", "fastlane android upload_wear track:", "fastlane ios build", "fastlane ios submit", "fastlane mac build", "fastlane mac submit", "scripts/github_release_notes.py", "uses: ./.github/actions/web-deploy"];
+  const READERS = ["fastlane android build", "fastlane android upload track:", "fastlane android upload_wear track:", "fastlane ios build", "fastlane ios submit", "fastlane mac build", "fastlane mac submit", "scripts/github_release_notes.py", "uses: ./.github/actions/web-deploy", "uses: ./.github/actions/windows-package", "scripts/release/microsoft-store.mjs"];
 
   // Where a job runs a reader, as a whole name: `fastlane android build` is not in `fastlane android build_wear`.
   const indexOfReader = (text, reader) => text.search(new RegExp(`${reader.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w)`));
 
   test("has the jobs the test knows", () => {
-    assert.deepEqual(Object.keys(jobs), ["plan", "android-build", "android-upload", "wear-build", "wear-upload", "android-screenshots", "ios-build", "ios-prepare-version", "ios-upload", "ios-submit", "macos-build", "macos-prepare-version", "macos-upload", "macos-submit", "react", "finalize", "site-release-notes"]);
+    assert.deepEqual(Object.keys(jobs), ["plan", "android-build", "android-upload", "wear-build", "wear-upload", "android-screenshots", "ios-build", "ios-prepare-version", "ios-upload", "ios-submit", "macos-build", "macos-prepare-version", "macos-upload", "macos-submit", "windows-app", "windows-submit", "react", "finalize", "site-release-notes"]);
   });
 
   for (const reader of READERS) {
@@ -597,7 +597,7 @@ describe("the release workflow", () => {
   }
 
   test("builds the commit the plan read, so the code that ships is the code of its notes", () => {
-    for (const name of ["android-build", "wear-build", "ios-build", "macos-build", "react"]) {
+    for (const name of ["android-build", "wear-build", "ios-build", "macos-build", "windows-app", "react"]) {
       assert.match(jobs[name], /uses: actions\/checkout@v\d+\n        with:\n          ref: \$\{\{ needs\.plan\.outputs\.notes_ref \}\}/, name);
       assert.equal(jobs[name].includes("ref: main"), false, name);
     }
@@ -657,6 +657,22 @@ describe("the release workflow", () => {
     // A watch Google Play refuses is retried alone: only its own upload waits on a watch job.
     const waiting = Object.entries(jobs).filter(([, text]) => /needs:.*\bwear-/.test(text)).map(([name]) => name);
     assert.deepEqual(waiting, ["wear-upload"]);
+  });
+
+  test("releases Windows unless told not to, only in a stable release of both phone apps, and holds the release for nothing of it", () => {
+    assert.match(workflow, /\n      windows:\n        description: [^\n]+\n        type: boolean\n        default: true\n/);
+    assert.doesNotMatch(jobs.plan, /inputs\.windows/);
+    assert.match(jobs["windows-app"], /\n    if: \$\{\{ inputs\.windows && inputs\.android && inputs\.ios && !inputs\.prerelease \}\}\n/);
+    // Before finalize commits the version, a new run could take it again and the Store would keep the failed run's package.
+    assert.match(jobs["windows-submit"], /needs: \[plan, windows-app, finalize\]\n/);
+    for (const asked of ["!cancelled()", "inputs.track == 'production'", "inputs.complete_android_release", "inputs.submit_for_review", "needs.windows-app.result == 'success'", "needs.finalize.result == 'success'"]) {
+      assert.ok(jobs["windows-submit"].includes(asked), asked);
+    }
+    // The package's name has the version, which the checkout only gets from the bump.
+    const bump = jobs["windows-app"].indexOf('./scripts/bump-version.sh "${{ needs.plan.outputs.version }}"');
+    assert.ok(bump >= 0 && bump < jobs["windows-app"].indexOf("uses: ./.github/actions/windows-package"));
+    const waiting = Object.entries(jobs).filter(([, text]) => /needs:.*\bwindows-/.test(text)).map(([name]) => name);
+    assert.deepEqual(waiting, ["windows-submit"]);
   });
 
   test("sends a stable version's notes to the site once it is tagged, with nothing waiting on it", () => {

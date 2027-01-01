@@ -1,0 +1,76 @@
+name: "Build the Store's Windows package"
+description: >-
+  Builds the MSIX package of the Windows app for the Microsoft Store, with the production keys, and keeps it as the
+  windows-package artifact. It has the version of version.xcconfig, and nobody signed it: the Store does. The caller runs on
+  Windows, sets core.autocrlf to false before it checks out the commit to build, and sets GRADLE_CACHE_READ_ONLY=true on
+  its job (see the web-deploy action for why only read-only caches). See docs/architecture/windows-app.md, "The installer".
+
+inputs:
+  local-properties:
+    description: "The Production environment's LOCAL_PROPERTIES: only the keys the app needs reach the build."
+    required: true
+  revenuecat-web-billing-api-key:
+    description: "The Web Billing app's public key: wins over LOCAL_PROPERTIES' own, and an empty one keeps it, as the ones below."
+    required: true
+  revenuecat-windows-purchase-link:
+    description: "The Web Purchase Link of the Windows app's subscriptions."
+    required: true
+  ga-measurement-id:
+    description: 'The GA4 stream the app reports to.'
+    required: true
+  ga-measurement-api-secret:
+    description: "That stream's Measurement Protocol secret."
+    required: true
+  sentry-dsn:
+    description: 'Where the crash reports go.'
+    required: true
+  cache-encryption-key:
+    description: 'GRADLE_ENCRYPTION_KEY, for the Gradle configuration cache.'
+    required: false
+    default: ''
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Gradle
+      uses: ./.github/actions/gradle
+      with:
+        cache-encryption-key: ${{ inputs.cache-encryption-key }}
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: windows/global.json
+
+    # Whoever installs the app can read the keys in it, so only the ones it needs go in: not the debug token of App
+    # Check, for one. It fails when one of them is missing.
+    - name: Write the package's local properties
+      shell: bash
+      env:
+        LOCAL_PROPERTIES: ${{ inputs.local-properties }}
+        REVENUECAT_WEB_BILLING_API_KEY: ${{ inputs.revenuecat-web-billing-api-key }}
+        REVENUECAT_WINDOWS_PURCHASE_LINK: ${{ inputs.revenuecat-windows-purchase-link }}
+        GA_MEASUREMENT_ID: ${{ inputs.ga-measurement-id }}
+        GA_MEASUREMENT_API_SECRET: ${{ inputs.ga-measurement-api-secret }}
+        SENTRY_DSN: ${{ inputs.sentry-dsn }}
+      run: printf '%s\n' "$LOCAL_PROPERTIES" | ./scripts/write_windows_package_properties.sh
+
+    - name: Build the bridge and its Java
+      shell: bash
+      run: ./gradlew :windows:bridge:bridgeRuntime :windows:bridge:javaRuntime
+
+    - name: Build the package
+      shell: bash
+      working-directory: windows
+      run: dotnet build app/BiblePlanner.App.csproj -c Release -p:Platform=x64 -p:Installer=true
+
+    - name: Keep the package
+      uses: actions/upload-artifact@v7
+      with:
+        name: windows-package
+        path: windows/app/bin/installer-package/**/*.msix
+        # Anyone can download it from a public repo: keep it short-lived.
+        retention-days: 1
+        if-no-files-found: error
+        # Why: a release re-runs windows-app in the same run once the package's day is over, or when its submission failed.
+        overwrite: true

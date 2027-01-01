@@ -9,7 +9,7 @@ name: release
 #   2. The run pauses on the `Production` environment. Review the planned
 #      version in the summary, then approve to continue (or reject and start a
 #      new run with the `version` input to override).
-#   3. The platforms the run picks — Android, Wear OS, iOS and macOS, each an
+#   3. The platforms the run picks — Android, Wear OS, iOS, macOS and Windows, each an
 #      input of its own — are built and uploaded to their stores. The Mac app
 #      is the macOS platform of the iOS app's App Store Connect record (universal
 #      purchase, the same bundle id), released with the same version and build
@@ -89,6 +89,12 @@ on:
         description: "macOS, Mac App Store"
         type: boolean
         default: false
+      # Until the Microsoft Store has a first version, sent by hand, and its secrets are saved, windows-submit says so
+      # and sends nothing (docs/microsoft-store.md).
+      windows:
+        description: "Windows, Microsoft Store (only in a stable release of both Android and iOS)"
+        type: boolean
+        default: true
       track:
         description: "Android and Wear OS Play Store track (ignored for pre-releases — forced to internal)"
         type: choice
@@ -103,7 +109,7 @@ on:
         type: boolean
         default: true
       submit_for_review:
-        description: "Submit the iOS and macOS builds for App Store review (uncheck for a test run; ignored for pre-releases — forced off)"
+        description: "Submit the iOS and macOS builds for App Store review, and the Windows one for certification (uncheck for a test run; ignored for pre-releases — forced off)"
         type: boolean
         default: true
       screenshots:
@@ -836,6 +842,98 @@ jobs:
           APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
           SUBMIT_FOR_REVIEW: ${{ !inputs.prerelease && inputs.submit_for_review }}
+
+  # The Windows app on the Microsoft Store, with the version the phones ship. Only next to both phone apps: finalize then
+  # commits the version, and the Store takes each only once. A beta has none: the Store knows no X.Y.Z-beta-N, and the
+  # stable version couldn't follow its X.Y.Z. `windows` is on by default, hence a condition here in place of a refused run.
+  # No other job waits on these two: a package that breaks, or that the Store refuses, holds no other store.
+  #
+  # Named like windows.yml's job, since setup-gradle keys the Gradle cache by the job id.
+  windows-app:
+    name: Windows — build the package
+    needs: plan
+    if: ${{ inputs.windows && inputs.android && inputs.ios && !inputs.prerelease }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    environment: Production
+    # Reads windows.yml's Gradle cache entry on main without writing over it.
+    env:
+      GRADLE_CACHE_READ_ONLY: true
+    steps:
+      # Git for Windows would check text out with CRLF, which breaks the shell scripts the build calls.
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.notes_ref }}
+          fetch-depth: 1
+
+      - name: Bump version
+        shell: bash
+        run: ./scripts/bump-version.sh "${{ needs.plan.outputs.version }}" "${{ needs.plan.outputs.version_code }}"
+
+      - name: Fold the release notes
+        shell: bash
+        run: node scripts/release/release-notes.mjs collect "${{ needs.plan.outputs.display_version }}" --ref "${{ needs.plan.outputs.notes_ref }}"
+
+      - name: Build the package
+        uses: ./.github/actions/windows-package
+        with:
+          local-properties: ${{ secrets.LOCAL_PROPERTIES }}
+          revenuecat-web-billing-api-key: ${{ secrets.REVENUECAT_WEB_BILLING_API_KEY }}
+          revenuecat-windows-purchase-link: ${{ secrets.REVENUECAT_WINDOWS_PURCHASE_LINK }}
+          ga-measurement-id: ${{ secrets.GA_MEASUREMENT_ID }}
+          ga-measurement-api-secret: ${{ secrets.GA_MEASUREMENT_API_SECRET }}
+          sentry-dsn: ${{ secrets.SENTRY_DSN }}
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+  # Only for a public release, as `react` takes one: the Store has no testing track here, so what this sends reaches everyone once certified.
+  # After finalize, and asked for its success by name: until main has the version, a run that fixes a failed phone release
+  # takes the same one again, and the Store would keep the package of the run that failed. Skipped jobs before finalize
+  # (the Mac's) would skip this one too without !cancelled().
+  # Without the secrets, or a first version sent by hand, it ends green with a warning and the package waits in the run.
+  windows-submit:
+    name: Windows — submit to the Microsoft Store
+    needs: [plan, windows-app, finalize]
+    if: >-
+      ${{ !cancelled()
+      && inputs.track == 'production'
+      && inputs.complete_android_release
+      && inputs.submit_for_review
+      && needs.windows-app.result == 'success'
+      && needs.finalize.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: Production
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      # The notes of the commit `plan` read, which the script writes "What's new" from. See docs/release-notes.md.
+      - name: Fold the release notes
+        run: node scripts/release/release-notes.mjs collect "${{ needs.plan.outputs.display_version }}" --ref "${{ needs.plan.outputs.notes_ref }}"
+
+      - name: Download the package
+        uses: actions/download-artifact@v8
+        with:
+          name: windows-package
+          path: build/windows-package
+
+      - name: Submit to the Microsoft Store
+        run: node scripts/release/microsoft-store.mjs "${{ needs.plan.outputs.version }}" build/windows-package
+        env:
+          MICROSOFT_STORE_TENANT_ID: ${{ secrets.MICROSOFT_STORE_TENANT_ID }}
+          MICROSOFT_STORE_CLIENT_ID: ${{ secrets.MICROSOFT_STORE_CLIENT_ID }}
+          MICROSOFT_STORE_CLIENT_SECRET: ${{ secrets.MICROSOFT_STORE_CLIENT_SECRET }}
 
   # The website, deployed in the stores' run so web.bibleplanner.app gets the same version: it bakes the
   # versionName into the shared library (BuildKonfig's APP_VERSION) and shows the notes from the bundled

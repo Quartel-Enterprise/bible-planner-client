@@ -23,7 +23,7 @@ const ENV = {
   GIT_COMMITTER_NAME: "test",
   GIT_COMMITTER_EMAIL: "test@example.com",
 };
-const GROUPS = ["strings", "ios_strings", "unused_strings", "release_notes", "watch_listing"];
+const GROUPS = ["strings", "ios_strings", "unused_strings", "release_notes", "watch_listing", "windows_listing"];
 const SCREEN = "feature/books/src/commonMain/kotlin/BooksScreen.kt";
 
 let folder;
@@ -78,6 +78,8 @@ for (const [path, groups] of [
   [".github/workflows/release.yml", ["release_notes"]],
   ["fastlane/metadata/android/en-US/full_description.txt", ["watch_listing"]],
   ["scripts/store-screenshots/watch-listing.mjs", ["watch_listing"]],
+  ["windows/store-listing/es/features.txt", ["windows_listing"]],
+  ["scripts/release/microsoft-store.mjs", ["release_notes", "windows_listing"]],
   [".github/workflows/translations.yml", GROUPS],
   ["scripts/ci/translations-look-at-what-the-change-touches.sh", GROUPS],
   [SCREEN, []],
@@ -139,6 +141,7 @@ for (const [command, group] of [
   ["release-notes.mjs check", "release_notes"],
   ["release-notes.test.mjs", "release_notes"],
   ["watch-listing.test.mjs", "watch_listing"],
+  ["microsoft-store.test.mjs", "windows_listing"],
 ]) {
   test(`the step of ${command} runs when the change touches ${group}`, () => {
     const step = WORKFLOW.split("      - name: ").find((text) => text.includes(`/${command}\n`));

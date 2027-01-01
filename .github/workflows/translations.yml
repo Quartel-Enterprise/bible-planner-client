@@ -74,3 +74,9 @@ jobs:
       - name: Test the watch apps' listing paragraphs
         if: steps.changes.outputs.watch_listing == 'true'
         run: node --test scripts/store-screenshots/watch-listing.test.mjs
+
+      # The Microsoft Store's texts (docs/microsoft-store.md), which a release reads and sends. Here since build-and-test
+      # skips a change to windows/store-listing alone
+      - name: Test the submission to the Microsoft Store
+        if: steps.changes.outputs.windows_listing == 'true'
+        run: node --test scripts/release/microsoft-store.test.mjs
