@@ -1,10 +1,7 @@
 # Cloudflare Pages response headers for the published site (https://developers.cloudflare.com/pages/configuration/headers/).
-# Why: the SQLite worker falls back to the default OPFS VFS when opfs-sahpool is taken (a second tab), and that VFS
-# needs SharedArrayBuffer, so the page must be cross-origin isolated. credentialless rather than require-corp, so
-# cross-origin images without a CORP header (profile photos) still load.
+# Why: a page of another origin that opened this one keeps no handle on it.
 /*
   Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Embedder-Policy: credentialless
 
 # Why: the project's pages.dev address serves the same pages as web.bibleplanner.app, and shouldn't be indexed twice.
 https://:project.pages.dev/*
