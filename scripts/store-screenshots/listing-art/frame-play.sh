@@ -12,6 +12,7 @@
 # 4. stage-play.mjs copies them all to fastlane/metadata/android/<locale>/images/, the watch's captures as they are.
 #
 # Any machine: needs Node 22 and a Chrome (../chrome.mjs finds it), and the local files a debug build does.
+# The covers come from a local checkout of bible-planner-media (docs/store-listing-screenshots.md#the-covers).
 
 set -euo pipefail
 
@@ -19,6 +20,7 @@ ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." > /dev/null
 ART="$ROOT/scripts/store-screenshots/listing-art"
 
 if [ "${SKIP_PLAY_CAPTURES:-false}" != "true" ]; then
+    node "$ROOT/scripts/store-screenshots/prepare-pictures.mjs"
     # Wiped first, so a renamed or dropped screen leaves no capture behind.
     rm -rf "$ROOT/build/outputs/play-art-captures"
     "$ROOT/gradlew" -p "$ROOT" capturePlayArt -PplayArt

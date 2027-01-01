@@ -1000,8 +1000,12 @@ artifact (the release's job fails instead). wrangler is pinned to an exact versi
 with the token, and both deploy jobs share the `web-deploy-production` concurrency group, so a second deploy
 waits rather than cancelling one that is deploying. GitHub keeps one pending job per group: a newer
 deploy cancels the one already waiting, which has to be run again. `web/public/_headers`, which Vite
-copies into `web/dist`, gives Pages the response headers: COOP and COEP (`credentialless`) so the
-SQLite worker's fallback OPFS VFS gets `SharedArrayBuffer`, and an immutable cache for `assets/`.
+copies into `web/dist`, gives Pages the response headers: COOP, an immutable cache for `assets/`, and none for
+`version.json`.
+A tab left open learns of a deploy from that file: each build writes its version there (`node web/app-version.mjs`,
+the release and the commit), and the app compares it with its own when the tab comes back to the front and every
+five minutes while seen, then shows a "New version available" banner. Reloading is enough to get the new files:
+Pages serves `index.html` to be revalidated, and it names the new bundles by their content hash.
 The source maps go to Crashlytics with `firebase crashlytics:sourcemap:upload`, under the version the build baked in
 (`node web/app-version.mjs`, see
 [Crash reports on the web](architecture/native-ui-migration.md#crash-reports-on-the-web)), so the stack of an error

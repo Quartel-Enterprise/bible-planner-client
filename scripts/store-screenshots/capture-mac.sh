@@ -17,6 +17,8 @@
 # until it ends. The run stops at the first capture when the window is on a display that isn't Retina, whose captures
 # the art would blur. The system opens the window in full screen while the app in front is in it: the app leaves it by
 # itself (StoreScreenshotsRun), and the run stops when it can't.
+# The covers come from a local checkout of bible-planner-media, drawn with Node and a Chrome
+# (docs/store-listing-screenshots.md#the-covers).
 
 set -euo pipefail
 
@@ -31,7 +33,7 @@ APP_OUTPUT="$WORK/mac-app-output.txt"
 # An identity of the captures' own, so a run never reads or changes the defaults and data of the installed app.
 ID_SUFFIX=".storescreenshots"
 BUNDLE_ID="com.quare.bibleplanner.BiblePlanner$ID_SUFFIX"
-PICTURES="$TABLES/episodes"
+PICTURES="$WORK/pictures"
 LOCALES="${STORE_SCREENSHOTS_LOCALES:-}"
 # Some screens of screens.tsv by file name (scripts/readme-hero takes the plan's two), or all of them.
 SCREENS="${STORE_SCREENSHOTS_SCREENS:-}"
@@ -76,6 +78,7 @@ wanted_locale() {
 }
 
 mkdir -p "$LOGS"
+node "$TABLES/prepare-pictures.mjs"
 echo "Building the Mac app (log: $LOGS/build-mac.log)"
 xcodebuild build \
     -project "$ROOT/iosApp/iosApp.xcodeproj" \

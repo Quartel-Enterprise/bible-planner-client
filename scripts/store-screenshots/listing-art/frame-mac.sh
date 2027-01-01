@@ -11,6 +11,7 @@
 # 3. stage-mac.mjs copies it to fastlane/screenshots_mac/<locale>/.
 #
 # Needs a Mac with Xcode and a Retina display for the captures, Node 22 and a Chrome (../chrome.mjs finds it).
+# The covers come from a local checkout of bible-planner-media (docs/store-listing-screenshots.md#the-covers).
 
 set -euo pipefail
 

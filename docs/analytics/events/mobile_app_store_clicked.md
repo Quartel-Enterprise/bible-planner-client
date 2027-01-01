@@ -23,4 +23,4 @@ User clicks App Store or Google Play in the dialog to get the phone app. The Mac
 - A scan of the QR code happens on the phone and isn't tracked: the code opens `web.bibleplanner.app/download`, which sends the phone to its store.
 - The dialog stays open after the click, so one opening may log both stores.
 - Related: [mobile_app_dismissed](mobile_app_dismissed.md), [mobile_app_callout_clicked](mobile_app_callout_clicked.md).
-- Only the web and the Mac fire it, and the web binds `SilentAnalyticsService` (see [Architecture](../README.md#architecture)): nothing reaches GA4 from the web until it has an analytics service.
+- Only the web and the Mac fire it.

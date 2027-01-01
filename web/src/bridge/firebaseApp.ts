@@ -7,9 +7,11 @@ const firebaseConfig = {
   projectId: 'bible-planner-98ad6',
   messagingSenderId: '169733566422',
   appId: '1:169733566422:web:3542938d5ec11a004a7e77',
+  // Why: the web key can't read the app's remote config, so Analytics takes the GA4 stream from here.
+  measurementId: 'G-NB0EFEKLPG',
 }
 
-/** The page's one Firebase app, which App Check and Crashlytics share: a second initializeApp would throw. */
+/** The page's one Firebase app, which App Check, Crashlytics and Analytics share: a second initializeApp would throw. */
 export function getFirebaseApp(): FirebaseApp {
   return getApps()[0] ?? initializeApp(firebaseConfig)
 }

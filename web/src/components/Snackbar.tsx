@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
+import { FLOATING_BOTTOM_LAYER } from '@/lib/floatingBottomLayer'
 
 /** How long a snackbar stays, as Material's short duration plus time to read it. */
 export const SNACKBAR_DURATION_MS = 4000
@@ -29,11 +30,7 @@ interface Props {
  * Why: the web's take on the other UIs' snackbar: a polite live region that a screen reader announces without moving
  * focus, gone after a few seconds or when dismissed. The region stays in the page so the announcement isn't lost, and
  * each message replaces the shown one's node, so a repeated text restarts its time and is announced again. It stands
- * on --bottom-overlay-height, so an overlay fixed over the page's bottom (the verse selection panel) never hides it,
- * on --reader-bar-height, the reader's bar of actions at the phone's bottom, which that panel covers when both show,
- * and on --bottom-bar-height, so it never hides the phone's bottom navigation either, nor the mini player that floats
- * on it while a chapter plays (--mini-player-height). It starts after --rail-width, so
- * it centers on the content beside the main screen's rail.
+ * where FLOATING_BOTTOM_LAYER puts it, so it hides none of what is fixed at the page's bottom.
  */
 export function Snackbar({ message, dismissLabel, onDismiss, syncStatus = null }: Props) {
   useEffect(() => {
@@ -45,7 +42,7 @@ export function Snackbar({ message, dismissLabel, onDismiss, syncStatus = null }
   }, [message, onDismiss])
 
   return (
-    <div className="pointer-events-none fixed right-0 left-[var(--rail-width,0px)] bottom-[calc(1rem+max(var(--bottom-overlay-height,0px),var(--reader-bar-height,0px))+var(--bottom-bar-height,0px)+var(--mini-player-height,0px))] z-40 grid justify-items-center px-4">
+    <div className={`${FLOATING_BOTTOM_LAYER} z-40 grid justify-items-center`}>
       <div role="status" aria-live="polite" className="flex justify-center [grid-area:1/1] self-end">
         {message !== null && (
           <div

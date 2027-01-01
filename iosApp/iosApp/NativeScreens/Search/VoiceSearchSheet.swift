@@ -126,8 +126,10 @@ struct VoiceSearchSheet: View {
     }
 }
 
-/// The search field's microphone, shown only where the device recognizes speech in the app language. The system
-/// search field takes no button of its own, so it sits in the bar beside the screen's other buttons.
+#if os(macOS)
+/// The Mac's voice search microphone, shown only where the device recognizes speech in the app language. The Mac's
+/// search field takes no button of its own, so it sits in the bar beside the screen's other buttons; on iOS
+/// `searchFieldMicrophone` puts it inside the field.
 struct VoiceSearchButton: View {
     let strings: SearchText
     let action: () -> Void
@@ -140,6 +142,7 @@ struct VoiceSearchButton: View {
         }
     }
 }
+#endif
 
 extension View {
     /// Presents the voice search sheet while `voiceSearch` is shown. A swipe down closes it as its own dismiss button

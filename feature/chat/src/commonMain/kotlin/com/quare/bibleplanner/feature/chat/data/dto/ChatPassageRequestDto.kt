@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class PassageRequestDto(
+internal data class ChatPassageRequestDto(
     @SerialName("book") val book: String,
-    @SerialName("chapters") val chapters: List<ChapterRequestDto>,
+    @SerialName("chapters") val chapters: List<ChatChapterRequestDto>,
 )

@@ -5,6 +5,7 @@ package com.quare.bibleplanner.bridge
 import com.quare.bibleplanner.core.model.route.MainNavRouteDestination
 import com.quare.bibleplanner.core.presentation.bridge.ViewModelHolder
 import com.quare.bibleplanner.core.profile.domain.model.photoUrl
+import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackDestination
 import com.quare.bibleplanner.feature.main.presentation.model.MainNavigationIcon
 import com.quare.bibleplanner.feature.main.presentation.model.MainNavigationItemModel
 import com.quare.bibleplanner.feature.main.presentation.model.MainScreenUiEvent
@@ -29,6 +30,7 @@ class JsMainTab internal constructor(
  */
 class MainPresenter {
     private val holder = ViewModelHolder(MainScreenViewModel::class) { KoinPlatform.getKoin().get() }
+    private val trackDestination by lazy { KoinPlatform.getKoin().get<TrackDestination>() }
 
     fun observeTabs(onChange: (Array<JsMainTab>) -> Unit): JsWatch {
         val watch = holder.viewModel.stateWatcher.observe { items ->
@@ -42,6 +44,17 @@ class MainPresenter {
         return JsWatch(watch::cancel)
     }
 
+    // Why: React keeps the picked tab itself, so the ViewModel only hears the pick to track it, by the tab's key.
+    fun handleTabClick(key: String) {
+        val route = toTabRoute(key) ?: return
+        holder.viewModel.onEvent(MainScreenUiEvent.BottomNavItemClicked(route))
+    }
+
+    // Why: the tabs are no entries of the back stack here, so its host never tracks their screen_view.
+    fun handleTabShown(key: String) {
+        toTabRoute(key)?.let(trackDestination::invoke)
+    }
+
     fun handleMobileAppCalloutClick() {
         holder.viewModel.onEvent(MainScreenUiEvent.MobileAppCalloutClicked)
     }
@@ -49,6 +62,10 @@ class MainPresenter {
     fun handleMobileAppCalloutDismiss() {
         holder.viewModel.onEvent(MainScreenUiEvent.MobileAppCalloutDismissed)
     }
+
+    // Why: React calls these from a click and an effect, so a key the platform doesn't list goes untracked, not thrown.
+    private fun toTabRoute(key: String): MainNavRouteDestination? =
+        holder.viewModel.tabRoutes.firstOrNull { toTabKey(it) == key }
 
     fun dispose() {
         holder.clear()

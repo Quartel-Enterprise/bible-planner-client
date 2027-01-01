@@ -643,6 +643,8 @@ export interface ShareVerseMessages {
 /** Every user-facing string of the React app. A missing translation is a type error. */
 export interface Messages {
   appName: string
+  /** The banner over a tab that runs an older version than the site has. */
+  newVersion: { available: string; reload: string }
   loading: string
   /** The accessible name of a dialog's X. */
   close: string
@@ -666,6 +668,8 @@ export interface Messages {
     message: string
     retry: string
   }
+  /** The web's: a tab while another one runs the app. */
+  openElsewhere: { title: string; message: string; takeOver: string; closeOthers: string }
   readingPlan: ReadingPlanMessages
   books: BooksMessages
   listOptions: ListOptionsMessages
@@ -762,6 +766,7 @@ function plural(locale: Locale, one: (count: number) => string, other: (count: n
 export const messages: Record<Locale, Messages> = {
   en: {
     appName: 'Bible Planner',
+    newVersion: { available: 'New version available', reload: 'Reload' },
     loading: 'Loading',
     close: 'Close',
     mainNavigation: 'Main navigation',
@@ -775,6 +780,12 @@ export const messages: Record<Locale, Messages> = {
     },
     tabs: { plans: 'Plans', books: 'Books', episodes: 'Episodes', profile: 'Profile' },
     error: { message: 'Something went wrong. Please try again.', retry: 'Try again' },
+    openElsewhere: {
+      title: 'Bible Planner is open in another tab',
+      message: 'It can only run in one tab at a time.',
+      takeOver: 'Use it here',
+      closeOthers: 'Close the other tabs of Bible Planner to continue.',
+    },
     readingPlan: {
       planOrder: 'Reading order',
       moreOptions: 'More options',
@@ -2421,6 +2432,7 @@ export const messages: Record<Locale, Messages> = {
   },
   'pt-BR': {
     appName: 'Planner Bíblico',
+    newVersion: { available: 'Nova versão disponível', reload: 'Recarregar' },
     loading: 'Carregando',
     close: 'Fechar',
     mainNavigation: 'Navegação principal',
@@ -2434,6 +2446,12 @@ export const messages: Record<Locale, Messages> = {
     },
     tabs: { plans: 'Planos', books: 'Livros', episodes: 'Episódios', profile: 'Perfil' },
     error: { message: 'Algo deu errado. Por favor, tente novamente.', retry: 'Tentar novamente' },
+    openElsewhere: {
+      title: 'O Bible Planner está aberto em outra aba',
+      message: 'Ele só funciona em uma aba por vez.',
+      takeOver: 'Usar nesta aba',
+      closeOthers: 'Feche as outras abas do Bible Planner para continuar.',
+    },
     readingPlan: {
       planOrder: 'Ordem de leitura',
       moreOptions: 'Mais opções',
@@ -4096,6 +4114,7 @@ export const messages: Record<Locale, Messages> = {
   },
   es: {
     appName: 'Planner Bíblico',
+    newVersion: { available: 'Nueva versión disponible', reload: 'Recargar' },
     loading: 'Cargando',
     close: 'Cerrar',
     mainNavigation: 'Navegación principal',
@@ -4109,6 +4128,12 @@ export const messages: Record<Locale, Messages> = {
     },
     tabs: { plans: 'Planes', books: 'Libros', episodes: 'Episodios', profile: 'Perfil' },
     error: { message: 'Algo salió mal. Por favor, inténtalo de nuevo.', retry: 'Intentar de nuevo' },
+    openElsewhere: {
+      title: 'Bible Planner está abierto en otra pestaña',
+      message: 'Solo funciona en una pestaña a la vez.',
+      takeOver: 'Usar aquí',
+      closeOthers: 'Cierra las otras pestañas de Bible Planner para continuar.',
+    },
     readingPlan: {
       planOrder: 'Orden de lectura',
       moreOptions: 'Más opciones',

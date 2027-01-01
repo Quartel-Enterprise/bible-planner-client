@@ -35,6 +35,14 @@ function stubWideWindow() {
 }
 
 describe('ChatContent', () => {
+  it('measures its composer, which what floats at the bottom stands above', () => {
+    const { unmount } = renderContent(aState())
+
+    expect(document.documentElement.style.getPropertyValue('--composer-height')).toBe('0px')
+    unmount()
+    expect(document.documentElement.style.getPropertyValue('--composer-height')).toBe('')
+  })
+
   afterEach(() => {
     vi.restoreAllMocks()
   })

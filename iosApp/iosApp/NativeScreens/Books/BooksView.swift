@@ -19,6 +19,7 @@ struct BooksView: View {
 
     var body: some View {
         let strings = BooksText(localization: localization, groupTitles: groupTitles, testamentTitles: testamentTitles)
+        let searchStrings = SearchText(localization: localization)
         BooksContent(
             state: model.state,
             latestState: { model.state },
@@ -45,6 +46,14 @@ struct BooksView: View {
                     placement: .alwaysShown,
                     prompt: Text(strings.text("search_prompt"))
                 )
+                #if os(iOS)
+                .searchFieldMicrophone(
+                    isShown: success != nil && searchText.isEmpty,
+                    strings: searchStrings
+                ) {
+                    model.send(BooksUiEventOnVoiceSearchClick.shared)
+                }
+                #endif
         }
         // Return in the search field opens the first passage when the text is a reference.
         .onSubmit(of: .search) {
@@ -61,7 +70,7 @@ struct BooksView: View {
         .voiceSearchSheet(
             voiceSearch: success?.voiceSearch,
             microphonePicker: success?.microphonePicker,
-            strings: SearchText(localization: localization),
+            strings: searchStrings,
             hint: strings.text("voice_hint")
         ) { action in
             model.send(action.booksEvent)
@@ -601,13 +610,15 @@ private struct BooksContent: View {
             }
         }
         ToolbarItemGroup(placement: .trailingBar) {
-            // The system search field takes no button of its own, so the microphone sits beside the menus while
-            // the search is empty, as the design's in-field button does.
+            // On iOS the microphone sits inside the search field (`searchFieldMicrophone`). The Mac's field takes
+            // no button, so there it sits beside the menus while the search is empty.
+            #if os(macOS)
             if state.searchQuery.isEmpty {
                 VoiceSearchButton(strings: searchStrings) {
                     onEvent(BooksUiEventOnVoiceSearchClick.shared)
                 }
             }
+            #endif
             filterMenu(state: state)
             viewOptionsMenu(state: state)
         }

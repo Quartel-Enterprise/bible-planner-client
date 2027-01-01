@@ -486,4 +486,12 @@ object AnalyticsEventNames {
     const val EPISODE_PIP_CONTROL_CLICKED = "episode_pip_control_clicked"
     const val EPISODE_STARTED = "episode_started"
     const val EPISODE_MILESTONE_REACHED = "episode_milestone_reached"
+
+    // Why: logged by the React page itself (web/src/bridge/analytics.ts), which has its own copy of these.
+    const val APP_ERROR_RETRY_CLICKED = "app_error_retry_clicked"
+    const val CONTINUE_IN_APP_CLICKED = "continue_in_app_clicked"
+    const val NEW_VERSION_PROMPT_DISMISSED = "new_version_prompt_dismissed"
+    const val NEW_VERSION_PROMPT_SHOWN = "new_version_prompt_shown"
+    const val NEW_VERSION_RELOAD_CLICKED = "new_version_reload_clicked"
+    const val TAB_TAKE_OVER_CLICKED = "tab_take_over_clicked"
 }

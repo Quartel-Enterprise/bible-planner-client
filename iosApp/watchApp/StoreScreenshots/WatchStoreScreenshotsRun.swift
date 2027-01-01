@@ -18,13 +18,19 @@ struct WatchStoreScreenshotsRun {
 
     let languageTag: String
     let screen: Screen
+    /// The folder scripts/store-screenshots/prepare-pictures.mjs writes.
+    let picturesDirectory: String?
 
     static let current: WatchStoreScreenshotsRun? = {
         let defaults = UserDefaults.standard
         guard let languageTag = defaults.string(forKey: "StoreScreenshotsLanguage") else { return nil }
         let code = defaults.string(forKey: "StoreScreenshotsScreen") ?? Screen.today.rawValue
         guard let screen = Screen(rawValue: code) else { fatalError("-StoreScreenshotsScreen has no \(code)") }
-        return WatchStoreScreenshotsRun(languageTag: languageTag, screen: screen)
+        return WatchStoreScreenshotsRun(
+            languageTag: languageTag,
+            screen: screen,
+            picturesDirectory: defaults.string(forKey: "StoreScreenshotsPictures")
+        )
     }()
 
     /// Only Today reads the database: the other screens are drawn over their states.

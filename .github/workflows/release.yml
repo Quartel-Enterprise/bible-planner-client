@@ -113,7 +113,7 @@ on:
         type: boolean
         default: true
       screenshots:
-        description: "Make the Play listing's screenshots again and upload them (only on a completed production rollout of Android; ignored for any other run)"
+        description: "Make the Play listing's screenshots again and upload them (only on a completed production rollout of Android; ignored for any other run). Fails for now: docs/store-listing-screenshots.md#the-covers"
         type: boolean
         default: false
       prerelease:

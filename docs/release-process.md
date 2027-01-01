@@ -371,7 +371,9 @@ held back by a release whose notes are all for other platforms.
 A production release started with `screenshots` on also refreshes Play's listing screenshots,
 through the `store screenshots` workflow once the AAB is on the production track with a completed
 rollout. That job is non-blocking, so a failure never holds the binary. It is off by default, and
-the listing then keeps the screenshots it has.
+the listing then keeps the screenshots it has. The workflow can't draw them for now, since it has no access to the
+illustrated covers: its render fails, and Play's set is made and sent by hand
+([The covers](store-listing-screenshots.md#the-covers)).
 
 The App Store's are not part of the release: they are captured from the SwiftUI app on a Mac's
 simulator, looked at, and sent by hand through the `app-store-screenshots` workflow **before** the release is
@@ -450,7 +452,7 @@ Google Play serves the watch from a release track of its own, on the phone's own
 3. In the Play Console, under **Test and release › Advanced settings › Form factors**, add **Wear OS**. The console asks
    for a screenshot of the watch and a bundle on a test track, then for the dedicated release track and its terms
    ([Distribute to Wear OS](https://support.google.com/googleplay/android-developer/answer/13295490)). For the
-   screenshots, run `./scripts/heavy-check.sh ./gradlew :wearApp:testDebugUnitTest -PplayArt` and add the ones in
+   screenshots, run `node scripts/store-screenshots/prepare-pictures.mjs`, then `./scripts/heavy-check.sh ./gradlew :wearApp:testDebugUnitTest -PplayArt` and add the ones in
    `build/outputs/play-art-captures/wear/<language>/`, in the order of
    [Wear OS captures](store-listing-screenshots.md#wear-os-captures). Look at them first. For the bundle, take the
    `wear-aab` artifact of a run with `wear` on, whose `wear-upload` fails until this step is done, within the day the

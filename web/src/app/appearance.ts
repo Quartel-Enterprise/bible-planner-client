@@ -22,6 +22,9 @@ export function resolveColorScheme(theme: string, systemIsDark: boolean): ColorS
   return systemIsDark ? 'dark' : 'light'
 }
 
+// Why: index.css's --background of each scheme, which every contrast keeps; index.html paints them before this runs.
+const themeColors: Record<ColorScheme, string> = { light: '#ffffff', dark: '#09090b' }
+
 /*
  * Why: index.css picks the tokens by these attributes, so a theme or contrast change repaints the page at once. The
  * standard contrast is the attribute's absence, as an unknown contrast is.
@@ -32,6 +35,10 @@ export function applyAppearance(root: HTMLElement, scheme: ColorScheme, contrast
     root.dataset.contrast = contrast
   } else {
     delete root.dataset.contrast
+  }
+  // Why: the browser's own bars follow the app's theme, which may not be the system's that the metas' media match.
+  for (const meta of root.ownerDocument.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    meta.content = themeColors[scheme]
   }
 }
 

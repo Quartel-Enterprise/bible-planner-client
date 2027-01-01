@@ -195,11 +195,14 @@ internal fun createSampleFreeEpisode(tag: String): WatchEpisodesUiState = create
 )
 
 // Why: every episode of Genesis listened to, since the home's next one is Exodus' ninth.
-internal fun createSampleEpisodeList(tag: String): WatchEpisodeListUiState = WatchEpisodeListUiState.Loaded(
+internal fun createSampleEpisodeList(
+    tag: String,
+    coverUrl: String?,
+): WatchEpisodeListUiState = WatchEpisodeListUiState.Loaded(
     series = listOf(
         WatchEpisodeSeriesModel(
             bookId = BookId.GEN,
-            coverUrl = null,
+            coverUrl = coverUrl,
             completedCount = sampleGenesisEpisodes.size,
             episodeCount = sampleGenesisEpisodes.size,
             rows = sampleGenesisEpisodes.mapIndexed { number, episode ->
@@ -219,12 +222,15 @@ internal fun createSampleEpisodeList(tag: String): WatchEpisodeListUiState = Wat
     ),
 )
 
-internal fun createSampleEpisodePlayer(tag: String): WatchEpisodePlayerUiState = WatchEpisodePlayerUiState.Player(
+internal fun createSampleEpisodePlayer(
+    tag: String,
+    coverUrl: String?,
+): WatchEpisodePlayerUiState = WatchEpisodePlayerUiState.Player(
     bookId = BookId.GEN,
     episodeNumber = 0,
     episodeCount = sampleGenesisEpisodes.size,
     title = sampleGenesisEpisodes.first().getTitle(tag),
-    coverUrl = null,
+    coverUrl = coverUrl,
     caption = texts.getValue(tag).introductionCaption,
     isPlaying = true,
     positionSeconds = 96,

@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { MainNavigation, type MainTab } from '@/app/MainNavigation'
 import { MainTabsContext, type MainTabs, type TabKey } from '@/app/mainTabs'
@@ -15,6 +15,10 @@ interface Props {
   ownerTab: TabKey | undefined
   /** Goes back on the shared back stack until the main screen shows. */
   onPopToMain: () => void
+  /** Hears each pick of a tab that the navigation acts on. */
+  onTabClick: (key: TabKey) => void
+  /** Hears the tab the main screen shows, when it changes and when going back brings it on screen again. */
+  onTabShown: (key: TabKey) => void
   /** What the desktop's sidebar shows at its end, undefined for nothing. */
   sidebarFooter?: ReactNode
   /** The screens of the back stack. */
@@ -32,6 +36,8 @@ export function AppFrameContent({
   stackSize,
   ownerTab,
   onPopToMain,
+  onTabClick,
+  onTabShown,
   sidebarFooter,
   children,
 }: Props) {
@@ -90,6 +96,24 @@ export function AppFrameContent({
     startsFromTop.current = false
     if (isMainShown) window.scrollTo({ top: 0 })
   }, [shownKind, isMainShown, pendingKey])
+  /*
+   * Why: the main screen also shows again with nothing navigated, when a wide window turns a screen into a dialog over
+   * it, so it coming back only counts once the stack got shorter than it was while covered.
+   */
+  const shownTab = useRef<{ key: TabKey; onTabShown: Props['onTabShown'] } | null>(null)
+  const coveredStackSize = useRef<number | null>(null)
+  useEffect(() => {
+    if (!isMainShown) {
+      coveredStackSize.current = stackSize
+      return
+    }
+    const isBack = coveredStackSize.current !== null && stackSize < coveredStackSize.current
+    coveredStackSize.current = null
+    const last = shownTab.current
+    if (!isBack && last?.key === currentKey && last.onTabShown === onTabShown) return
+    shownTab.current = { key: currentKey, onTabShown }
+    onTabShown(currentKey)
+  }, [isMainShown, stackSize, currentKey, onTabShown])
   const frame = frameOf(shownKind)
   return (
     <MainTabsContext value={mainTabs}>
@@ -101,6 +125,7 @@ export function AppFrameContent({
         hasBottomBar={frame?.hasBottomBar ?? false}
         sidebarFooter={sidebarFooter}
         onTabSelect={(key) => {
+          onTabClick(key)
           for (const listener of beforeTabSelect) listener()
           onPopToMain()
           // Why: the tab a screen goes back to keeps where it was scrolled; another tab starts from its top.

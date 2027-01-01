@@ -17,6 +17,7 @@ const footerStyle = {
   '--bottom-overlay-height': '100%',
   '--reader-bar-height': '0px',
   '--bottom-bar-height': '0px',
+  '--composer-height': '0px',
   '--mini-player-height': '0px',
   '--rail-width': '0px',
 } as CSSProperties

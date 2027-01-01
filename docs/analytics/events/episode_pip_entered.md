@@ -27,4 +27,4 @@ controls' button); it also counts a window still showing the browser's permissio
 
 - Not on the Mac, which draws no Picture-in-Picture window for episodes, nor on a browser without Document
   Picture-in-Picture (only Chromium's desktop browsers have it).
-- The web tracks it too, though it binds `SilentAnalyticsService`, so nothing is sent from there yet.
+- The web tracks it too.

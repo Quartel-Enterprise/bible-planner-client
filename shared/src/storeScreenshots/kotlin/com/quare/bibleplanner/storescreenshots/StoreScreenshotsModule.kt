@@ -14,7 +14,7 @@ import org.koin.dsl.module
 internal fun createStoreScreenshotsModule(
     run: StoreScreenshotsRun,
     clock: StoreScreenshotsClock,
-    // Why: only the captures of the screens with the books' covers need a way to them; the others keep the icons.
+    // Why: Windows' captures ask the server for the covers; Apple's read them from files (StoreScreenshotsCovers).
     coversAccess: StoreScreenshotsCoversAccess? = null,
 ): Module = module {
     includes(

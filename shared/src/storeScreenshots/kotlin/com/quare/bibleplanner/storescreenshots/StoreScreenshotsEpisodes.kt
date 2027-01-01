@@ -200,7 +200,7 @@ internal class StoreScreenshotsEpisodes(
         spanish = "El libro del pacto",
         chapters = 21..24,
         seconds = 693,
-        picture = "exodus",
+        picture = "exodus_9",
     )
 
     override suspend fun fetchCatalog(): EpisodeCatalogResultModel = EpisodeCatalogResultModel.Success(

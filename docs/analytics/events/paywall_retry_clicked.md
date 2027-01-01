@@ -19,4 +19,4 @@ None.
 ## Notes
 
 - Fires when the tap starts a new load, whether or not it brings the plans. A tap the ViewModel ignores (the plans are already loading or shown) is not tracked.
-- The native Android paywall, the SwiftUI one (iOS, iPadOS, macOS) and the web paywall track it, though the web binds `SilentAnalyticsService`, so nothing is sent from there yet.
+- The native Android paywall, the SwiftUI one (iOS, iPadOS, macOS) and the web paywall track it.

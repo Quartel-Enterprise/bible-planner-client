@@ -12,13 +12,16 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.wear.compose.material3.TimeSource
 import androidx.wear.compose.material3.TimeText
+import com.quare.bibleplanner.android.screenshots.testing.installSamplePictures
 import com.quare.bibleplanner.wear.WatchDeviceRule
 import com.quare.bibleplanner.wear.WearScreenTest
+import com.quare.bibleplanner.wear.resetCover
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import java.io.File
+import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -52,6 +55,7 @@ internal class WearPlayArtCaptures(
 
     @BeforeTest
     fun setUp() {
+        installSamplePictures()
         setScreen(timeText = { if (screen.isTimeShown) TimeText(timeSource = timeOfTheImages) }) {
             // Why: a real watch's window is black; Robolectric's is white, which shows through the list's edges.
             Box(
@@ -65,6 +69,11 @@ internal class WearPlayArtCaptures(
         // Why: the page and scroll indicators show for a moment when a screen opens, one over the other.
         compose.mainClock.advanceTimeBy(indicatorsShown.inWholeMilliseconds)
         compose.waitForIdle()
+    }
+
+    @AfterTest
+    fun tearDown() {
+        resetCover()
     }
 
     @Test

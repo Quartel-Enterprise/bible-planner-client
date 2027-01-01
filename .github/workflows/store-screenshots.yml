@@ -7,6 +7,9 @@ name: store screenshots
 # The release workflow calls this one too, when a release is started with `screenshots` on. Run it on its own
 # to republish the Play listing between releases, or to validate a change to the generators.
 #
+# For now its render fails: the captures need the illustrated covers of a private repository this one can't read
+# (docs/store-listing-screenshots.md#the-covers). The listing keeps its images meanwhile.
+#
 # Rendering and uploading are separate jobs: the render is the slow half and Play's API the flaky
 # one, so re-running a failed upload sends the images that were already rendered. The upload is one
 # job per locale, so a locale Play refused is the only one sent again.

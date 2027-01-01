@@ -23,6 +23,7 @@ import com.quare.bibleplanner.core.verseannotations.domain.usecase.ApplyHighligh
 import com.quare.bibleplanner.core.verseannotations.domain.usecase.SaveVerseNote
 import com.quare.bibleplanner.feature.applanguage.domain.usecase.SetAppLanguage
 import com.quare.bibleplanner.feature.bibleversion.domain.DownloadBibleUseCase
+import com.quare.bibleplanner.feature.read.domain.repository.PhraseHintRepository
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -76,6 +77,8 @@ internal class StoreScreenshotsSeed(
         koin.get<SetThemeOption>()(if (run.isDark) Theme.DARK else Theme.LIGHT)
         // Why: the Mac's and the web's shots show the app, not the sidebar's invitation to get the phone app.
         koin.get<DismissMobileAppCallout>()()
+        // Why: the reader's tip about highlighting a phrase would cover its verses.
+        koin.get<PhraseHintRepository>().setAsSeen()
         StoreScreenshotsReading(
             koin = koin,
             clock = clock,
@@ -163,14 +166,20 @@ internal class StoreScreenshotsSeed(
 
     private suspend fun markSampleEpisodesListened(language: Language) {
         val markEpisodeListened = koin.get<MarkEpisodeListened>()
-        sampleListenedEpisodes.forEach { (bookId, count) ->
-            repeat(count) { episode ->
+        val listenedEpisodes = sampleListenedEpisodes.flatMap { (bookId, count) -> List(count) { bookId to it } }
+        val firstListenedAt = clock.getDeviceTimestamp() - listenedEpisodes.size
+        try {
+            listenedEpisodes.forEachIndexed { index, (bookId, episode) ->
+                // Why: marked within one millisecond, two episodes would tie for the last one heard.
+                clock.pinnedTimestamp = firstListenedAt + index
                 markEpisodeListened(
                     bookId = bookId,
                     episode = episode,
                     language = language,
                 )
             }
+        } finally {
+            clock.pinnedTimestamp = null
         }
     }
 

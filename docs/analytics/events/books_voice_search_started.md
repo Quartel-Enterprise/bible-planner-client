@@ -6,7 +6,7 @@ Captures the user starting a voice search on the Books tab. Compared with [books
 
 ## When it fires
 
-The user taps the microphone of the Books search: inside the search field on Android and the web (only in browsers that recognize speech), and beside the Books menus on iOS and the Mac while the search is empty.
+The user taps the microphone of the Books search: inside the search field on Android, iOS and the web (only in browsers that recognize speech), and beside the Books menus on the Mac. On iOS and the Mac it shows only while the search is empty.
 
 ## Trigger source
 

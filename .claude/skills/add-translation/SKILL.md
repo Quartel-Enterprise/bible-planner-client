@@ -136,6 +136,9 @@ grep -rn "SPANISH\|\"es\"" --include='*.kt' --exclude-dir=build --exclude-dir=.c
 The iOS project also has to know the region: add the qualifier (`pt-BR` style, not `pt-rBR`) to
 `knownRegions` in `iosApp/iosApp.xcodeproj/project.pbxproj`.
 
+The web's page says two things before its bundle loads, so they can't come from `web/src/i18n/messages.ts`: add the
+language to the splash's `labels` table and its paragraph to the `<noscript>` block of `web/index.html`.
+
 ### 6. Verify
 
 Run the check again — it must now pass and list the new locale:

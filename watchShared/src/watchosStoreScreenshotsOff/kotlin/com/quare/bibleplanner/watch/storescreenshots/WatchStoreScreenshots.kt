@@ -29,7 +29,10 @@ object WatchStoreScreenshots {
     fun createEpisodes(languageTag: String): WatchEpisodesUiState = refuse()
 
     @Suppress("UNUSED_PARAMETER")
-    fun createEpisodePlayer(languageTag: String): WatchEpisodePlayerUiState = refuse()
+    fun createEpisodePlayer(
+        languageTag: String,
+        coverUrl: String?,
+    ): WatchEpisodePlayerUiState = refuse()
 
     private fun refuse(): Nothing =
         error("This framework has no sample reading: build it with -Pbibleplanner.storeScreenshots=true")
