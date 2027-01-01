@@ -36959,7 +36959,7 @@ SPLcom/quare/bibleplanner/core/utils/locale/Language;->$values()[Lcom/quare/bibl
 SPLcom/quare/bibleplanner/core/utils/locale/Language;-><clinit>()V
 SPLcom/quare/bibleplanner/core/utils/locale/Language;-><init>(Ljava/lang/String;I)V
 SPLcom/quare/bibleplanner/core/utils/locale/Language;->values()[Lcom/quare/bibleplanner/core/utils/locale/Language;
-Lcom/quare/bibleplanner/core/utils/mail/EncodeMailtoComponent;
+Lcom/quare/bibleplanner/core/utils/url/EncodeUriComponent;
 Lcom/quare/bibleplanner/core/verseannotations/data/datasource/DiskNoteDrawingFileStore;
 SPLcom/quare/bibleplanner/core/verseannotations/data/datasource/DiskNoteDrawingFileStore;-><clinit>()V
 SPLcom/quare/bibleplanner/core/verseannotations/data/datasource/DiskNoteDrawingFileStore;-><init>(Lcom/quare/bibleplanner/core/verseannotations/data/model/NoteDrawingDirectory;Lkotlinx/coroutines/CoroutineDispatcher;)V
