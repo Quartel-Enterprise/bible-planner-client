@@ -48,6 +48,22 @@ describe('applyAppearance', () => {
     applyAppearance(root, 'light', 'extreme')
     expect(root.dataset.contrast).toBeUndefined()
   })
+
+  afterEach(() => {
+    document.querySelector('meta[name="theme-color"]')?.remove()
+  })
+
+  it("gives the browser's theme color the scheme's background", () => {
+    const meta = document.createElement('meta')
+    meta.name = 'theme-color'
+    document.head.append(meta)
+
+    applyAppearance(document.createElement('html'), 'dark', 'standard')
+    expect(meta.content).toBe('#09090b')
+
+    applyAppearance(document.createElement('html'), 'light', 'standard')
+    expect(meta.content).toBe('#ffffff')
+  })
 })
 
 describe('the cached appearance', () => {

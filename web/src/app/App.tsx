@@ -4,10 +4,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { AppFrame } from '@/app/AppFrame'
 import { tabOwning } from '@/app/mainTabs'
 import { AppPreferencesProvider } from '@/app/AppPreferencesProvider'
+import { AppSplash } from '@/app/AppSplash'
 import { MainScreen } from '@/app/MainScreen'
 import { RootMiniPlayerSlot } from '@/app/RootMiniPlayerSlot'
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
-import { LoadingState } from '@/components/LoadingState'
 import { RootSnackbarProvider } from '@/components/RootSnackbar'
 import { AccountDetailsDialog } from '@/features/account-details/AccountDetailsDialog'
 import { RenameDeviceDialog } from '@/features/account-details/RenameDeviceDialog'
@@ -292,7 +292,7 @@ export function App({ addressLink = null }: { addressLink?: AddressLink }) {
               </ScreenPathContext>
             </ScreenLabelsContext>
           ) : (
-            <LoadingState />
+            <AppSplash />
           )}
         </div>
       </SyncStatusSnackbarProvider>
