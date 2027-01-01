@@ -63,6 +63,22 @@ Both staging scripts check everything first: a device and language missing an im
 shelf shows, stages nothing. The watch's are the exception: a language with a capture that is missing, or that Google
 Play would refuse, is staged without them, with a warning, so they never hold the phone's back.
 
+### The covers
+
+The books' and series' illustrated covers and the episodes' drawings are published from the private repository
+`bible-planner-media`, and never enter this public one. `prepare-pictures.mjs`, which every capture script runs first,
+reads them from its local checkout, beside this project's or at `BIBLE_PLANNER_MEDIA`, on `origin/main` or
+`BIBLE_PLANNER_MEDIA_REF`, into the git-ignored `build/store-screenshots/pictures/`, over a copy of
+`scripts/store-screenshots/episodes`. Without that checkout the scripts stop: fetch it first, so the covers are the published
+ones.
+
+- The covers are still in every capture, and none gives a book's finale away.
+- On Apple, `StoreScreenshotsCovers` (`shared/src/appleStoreScreenshots`) gives the app the books' covers in place of its
+  server. On Android, `SampleCovers` gives them to the Books capture, and `playArt.episodesDir` is the prepared folder.
+- An ordinary unit test run in a checkout without the prepared folder, CI's, draws the versioned pictures and the books' icons.
+- The `store screenshots` workflow has no access to the private repository, so its render stops there and the listing keeps
+  its images: make Play's set on a machine with the checkout.
+
 The captures build the app for real, so they need the same local files a debug build does:
 `local.properties`, and `androidApp/google-services.json` or `iosApp/iosApp/GoogleService-Info.plist`.
 
@@ -152,7 +168,7 @@ SKIP_IOS_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-app-store.s
 
 1. **The launch.** `StoreScreenshotsUITests` (the `iosAppStoreScreenshots` UI test target) launches the app once
    per language of `locales.tsv` and screen of `screens.tsv`, with `-StoreScreenshotsLanguage <tag>
-   -StoreScreenshotsTheme dark|light -StoreScreenshotsScreen <code> -StoreScreenshotsPictures <folder>`, plus
+   -StoreScreenshotsTheme dark|light -StoreScreenshotsScreen <code> -StoreScreenshotsPictures <folder>` ([the covers](#the-covers)), plus
    `-AppleLanguages` and `-AppleLocale`. The iPad is turned on its side before the launch.
    It waits for the screen to settle, and writes the whole screen to
    `build/outputs/swiftui-screenshot-captures/<module>/<slot>/<locale>/<fileName>.png`. The app hides its status
@@ -184,9 +200,9 @@ SKIP_IOS_CAPTURES=true ./scripts/store-screenshots/listing-art/frame-app-store.s
      [store video](store-video.md)) swaps what only real users reach: the
      episodes' repository (`StoreScreenshotsEpisodes`, every published series with its real count),
      the chapter's audio and its access, the study of Genesis 1 a wide reader shows beside the text
-     (`StoreScreenshotsChapterStudy`), and Pro, so no lock covers a series. The pictures are the published ones, the
-     files of `scripts/store-screenshots/episodes`: scenes with no words on them, since a painted thumbnail carries its
-     title. They aren't the episodes' drawings yet. The players run for real on a silent file. Spanish gets no narration, as in the app.
+     (`StoreScreenshotsChapterStudy`), and Pro, so no lock covers a series. The pictures are the published drawings
+     ([the covers](#the-covers)). The store video and Windows still take the painted scenes of
+     `scripts/store-screenshots/episodes`. The players run for real on a silent file. Spanish gets no narration, as in the app.
    - **The screen.** Last, `seedAndOpen` opens the screen's tab or pushes its route (`StoreScreenshotsScreen`): no
      capture taps anything.
    - **Compiled out of a release.** The seed lives in `shared/src/storeScreenshots` (shared with the
@@ -439,7 +455,7 @@ per display size, so Play takes the first eight.
 | The search and header images | their words in `listing-art/search-copy.tsv`, their layout in `ASSETS` and `DAYS` of `listing-art/search-art.mjs` |
 | The order, a screen in or out of a store | `storyOf` in `listing-art/compose.mjs` and the table above |
 | The part of a screen drawn larger | `CALLOUTS` in `compose.mjs` |
-| The episodes' pictures | `scripts/store-screenshots/episodes` |
+| The episodes' pictures and the covers | `bible-planner-media`, read by `scripts/store-screenshots/prepare-pictures.mjs` ([the covers](#the-covers)) |
 | The look, a device's size or layout | `DEVICES`, `PHONE`, `TABLET` and the page's CSS in `compose.mjs` |
 | A language | a row of `locales.tsv`, its rows of `copy.tsv` and `search-copy.tsv`, and the app's own translations (`add-translation`) |
 | What an App Store or Mac screen shows | its seed in `shared/src/storeScreenshots` ([SwiftUI captures](#swiftui-captures)) |

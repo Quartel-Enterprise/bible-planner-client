@@ -19,6 +19,7 @@ ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." > /dev/null
 ART="$ROOT/scripts/store-screenshots/listing-art"
 
 if [ "${SKIP_PLAY_CAPTURES:-false}" != "true" ]; then
+    node "$ROOT/scripts/store-screenshots/prepare-pictures.mjs"
     # Wiped first, so a renamed or dropped screen leaves no capture behind.
     rm -rf "$ROOT/build/outputs/play-art-captures"
     "$ROOT/gradlew" -p "$ROOT" capturePlayArt -PplayArt

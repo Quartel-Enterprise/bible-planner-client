@@ -31,7 +31,7 @@ APP_OUTPUT="$WORK/mac-app-output.txt"
 # An identity of the captures' own, so a run never reads or changes the defaults and data of the installed app.
 ID_SUFFIX=".storescreenshots"
 BUNDLE_ID="com.quare.bibleplanner.BiblePlanner$ID_SUFFIX"
-PICTURES="$TABLES/episodes"
+PICTURES="$WORK/pictures"
 LOCALES="${STORE_SCREENSHOTS_LOCALES:-}"
 # Some screens of screens.tsv by file name (scripts/readme-hero takes the plan's two), or all of them.
 SCREENS="${STORE_SCREENSHOTS_SCREENS:-}"
@@ -76,6 +76,7 @@ wanted_locale() {
 }
 
 mkdir -p "$LOGS"
+node "$TABLES/prepare-pictures.mjs"
 echo "Building the Mac app (log: $LOGS/build-mac.log)"
 xcodebuild build \
     -project "$ROOT/iosApp/iosApp.xcodeproj" \

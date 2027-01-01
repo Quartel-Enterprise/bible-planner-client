@@ -67,5 +67,11 @@ object WatchStoreScreenshots {
 
     fun createEpisodes(languageTag: String): WatchEpisodesUiState = createSampleFreeEpisode(languageTag)
 
-    fun createEpisodePlayer(languageTag: String): WatchEpisodePlayerUiState = createSampleEpisodePlayer(languageTag)
+    fun createEpisodePlayer(
+        languageTag: String,
+        coverUrl: String?,
+    ): WatchEpisodePlayerUiState = createSampleEpisodePlayer(
+        tag = languageTag,
+        coverUrl = coverUrl,
+    )
 }

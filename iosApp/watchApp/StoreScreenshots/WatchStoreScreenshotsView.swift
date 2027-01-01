@@ -23,7 +23,10 @@ struct WatchStoreScreenshotsView: View {
         case .episodePlayer:
             pushed {
                 WatchEpisodePlayerStateView(
-                    uiState: samples.createEpisodePlayer(languageTag: run.languageTag),
+                    uiState: samples.createEpisodePlayer(
+                        languageTag: run.languageTag,
+                        coverUrl: run.picturesDirectory.map { "file://\($0)/episode_0.webp" }
+                    ),
                     onEvent: { _ in }
                 )
             }

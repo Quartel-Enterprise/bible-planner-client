@@ -30,6 +30,7 @@ import platform.Foundation.writeToFile
 object StoreScreenshots {
     private var run: StoreScreenshotsRun? = null
     private var directory: String? = null
+    private var pictures: String? = null
     private var media: StoreScreenshotsMedia? = null
     private val clock = StoreScreenshotsClock()
 
@@ -50,11 +51,13 @@ object StoreScreenshots {
         )
         val freshDirectory = createFreshStoreScreenshotsDirectory()
         directory = freshDirectory
+        val samplePictures = checkNotNull(picturesDirectory) {
+            "-StoreScreenshotsPictures names the folder scripts/store-screenshots/prepare-pictures.mjs writes"
+        }
+        pictures = samplePictures
         media = StoreScreenshotsMedia(
             language = getSampleLanguage(languageTag),
-            picturesDirectory = checkNotNull(picturesDirectory) {
-                "-StoreScreenshotsPictures names the folder of scripts/store-screenshots/episodes"
-            },
+            picturesDirectory = samplePictures,
             silentAudioPath = writeSilentAudio(freshDirectory),
             narrationVerses = StoreScreenshotsNarration.createStillVerses(),
             introductionTimeline = StoreScreenshotsTimeline.STILL,
@@ -92,9 +95,11 @@ object StoreScreenshots {
     internal fun createModules(): List<Module> {
         val run = run ?: return emptyList()
         val directory = directory ?: return emptyList()
+        val pictures = pictures ?: return emptyList()
         val media = media ?: return emptyList()
         return listOf(
             media.createModule(),
+            createStoreScreenshotsCoversModule(pictures),
             createStoreScreenshotsModule(
                 run = run,
                 clock = clock,

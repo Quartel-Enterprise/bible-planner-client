@@ -26,6 +26,7 @@ private const val PLAY_ART_CLASS_PATTERN = "*PlayArtCaptures"
 private const val ART_LOCALES_VARIABLE = "ART_LOCALES"
 private const val LOCALES_TABLE = "scripts/store-screenshots/locales.tsv"
 private const val EPISODE_PICTURES = "scripts/store-screenshots/episodes"
+private const val PREPARED_PICTURES = "store-screenshots/pictures"
 private const val SCREENSHOT_TESTING_MODULE = ":android:screenshots:testing"
 
 /**
@@ -46,11 +47,6 @@ fun Project.configurePlayStoreScreenshots() {
     }
 
     configurePlayArtTests()
-    val episodePictures = rootProject.file(EPISODE_PICTURES)
-    tasks.withType<Test>().configureEach {
-        systemProperty(PLAY_ART_EPISODES_PROPERTY, episodePictures.absolutePath)
-        inputs.dir(episodePictures)
-    }
 }
 
 /**
@@ -75,13 +71,22 @@ fun Project.configurePlayArtTests() {
         },
     )
     val generatesPlayArtAlone = providers.gradleProperty(PLAY_ART_GRADLE_PROPERTY).isPresent || drawsReadmeHero
+    // Why: what prepare-pictures.mjs put together, the covers and drawings of a private repository among it; a checkout
+    // without them, CI's, draws the versioned pictures and no books' covers.
+    val pictures = rootProject.layout.buildDirectory
+        .dir(PREPARED_PICTURES)
+        .get()
+        .asFile
+        .takeIf(File::isDirectory) ?: rootProject.file(EPISODE_PICTURES)
     configureRobolectricTests()
     tasks.withType<Test>().configureEach {
         if (generatesPlayArtAlone) filter.includeTestsMatching(PLAY_ART_CLASS_PATTERN)
         systemProperty(PLAY_ART_OUTPUT_PROPERTY, playArtDir.absolutePath)
         systemProperty(PLAY_ART_LOCALES_PROPERTY, locales.joinToString(","))
         systemProperty(PLAY_ART_DEVICES_PROPERTY, if (drawsReadmeHero) README_HERO_DEVICE else "")
+        systemProperty(PLAY_ART_EPISODES_PROPERTY, pictures.absolutePath)
         inputs.file(localesTable)
+        inputs.dir(pictures)
         // Why: the captures are no declared output, since every module writes into the one folder compose.mjs reads,
         // so a run asked for them always draws them. A build cache hit would restore the test results without them,
         // so it is no more allowed than an up-to-date skip.

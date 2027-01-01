@@ -26,7 +26,7 @@ enum WatchCover: Equatable {
         guard let url, let address = URL(string: url) else { return .missing }
         do {
             let (data, response) = try await URLSession.shared.data(from: address)
-            guard (response as? HTTPURLResponse)?.statusCode == 200, let image = WatchWebpDecoder.decode(data) else {
+            guard isServed(response), let image = WatchWebpDecoder.decode(data) else {
                 return .missing
             }
             decoded.setObject(image, forKey: url as NSString)
@@ -34,6 +34,14 @@ enum WatchCover: Equatable {
         } catch {
             return Task.isCancelled ? nil : .missing
         }
+    }
+
+    private static func isServed(_ response: URLResponse) -> Bool {
+        #if DEBUG
+        // The store captures' sample has its picture in a file, whose response has no status.
+        if response.url?.isFileURL == true { return true }
+        #endif
+        return (response as? HTTPURLResponse)?.statusCode == 200
     }
 }
 

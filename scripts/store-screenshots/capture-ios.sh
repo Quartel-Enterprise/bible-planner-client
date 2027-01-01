@@ -94,6 +94,7 @@ captured_modules() {
 }
 
 mkdir -p "$LOGS"
+node "$TABLES/prepare-pictures.mjs"
 echo "Building the $SCHEME UI tests (log: $LOGS/build.log)"
 xcodebuild build-for-testing \
     -project "$ROOT/iosApp/iosApp.xcodeproj" \
@@ -146,6 +147,7 @@ for slot in $SLOTS; do
     # Not in parallel, or xcodebuild boots a fresh clone of the simulator for one test.
     if TEST_RUNNER_STORE_SCREENSHOTS_OUTPUT="$OUTPUT" \
         TEST_RUNNER_STORE_SCREENSHOTS_TABLES="$TABLES" \
+        TEST_RUNNER_STORE_SCREENSHOTS_PICTURES="$WORK/pictures" \
         TEST_RUNNER_STORE_SCREENSHOTS_SLOT="$slot" \
         TEST_RUNNER_STORE_SCREENSHOTS_LOCALES="$LOCALES" \
         TEST_RUNNER_STORE_SCREENSHOTS_SCREENS="$SCREENS" \

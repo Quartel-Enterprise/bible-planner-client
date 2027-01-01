@@ -79,6 +79,7 @@ if [ -z "$udid" ]; then
     trap - EXIT
 fi
 
+node "$TABLES/prepare-pictures.mjs"
 # Why: a Debug build, the only one whose framework has the sample reading.
 xcodebuild -project "$ROOT/iosApp/iosApp.xcodeproj" -scheme watchApp -configuration Debug \
     -destination "platform=watchOS Simulator,id=$udid" -derivedDataPath "$DERIVED_DATA" \
@@ -113,7 +114,7 @@ open_screen() {
     ready="$(xcrun simctl get_app_container "$udid" "$bundle_id" data)/tmp/store-screenshot-ready"
     rm -f "$ready"
     xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" -StoreScreenshotsLanguage "$tag" \
-        -StoreScreenshotsScreen "$screen" -AppleLanguages "($language)" -AppleLocale "$locale" > /dev/null
+        -StoreScreenshotsScreen "$screen" -StoreScreenshotsPictures "$ROOT/build/store-screenshots/pictures" -AppleLanguages "($language)" -AppleLocale "$locale" > /dev/null
     for _ in $(seq $((READY_TIMEOUT * 2))); do
         [ -e "$ready" ] && return 0
         sleep 0.5

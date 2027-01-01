@@ -81,7 +81,7 @@ function iphoneCallouts(width, statusBar) {
     study: { ...card, x: 16, w: width - 32, from: 265, min: 130 },
     episode_player: { x: 0, w: width, y: statusBar, h: (width * 9) / 16, width: 0.94, isRaised: true },
     listening: { ...card, x: 16, w: width - 32, from: 700, min: 50, probe: 60 },
-    books: { ...card, from: 260, min: 150, max: 158 },
+    books: { ...card, x: 16, w: width - 32, from: 170, min: 150 },
   };
 }
 

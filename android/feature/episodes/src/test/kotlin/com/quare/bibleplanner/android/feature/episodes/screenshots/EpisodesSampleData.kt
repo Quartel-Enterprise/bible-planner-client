@@ -236,7 +236,7 @@ private fun createContinueListening(locale: String): EpisodesContinueUiModel {
         bookName = exodus.names.getValue(locale),
         episodeNumber = exodus.listenedCount,
         title = nextExodusTitles.getValue(locale),
-        thumbnailUrl = getPicturePath(exodus.slug),
+        thumbnailUrl = getPicturePath("exodus_9"),
         progressPercent = 0,
         durationMinutes = NEXT_EXODUS_MINUTES,
         kind = ContinueEpisodeKind.START,
