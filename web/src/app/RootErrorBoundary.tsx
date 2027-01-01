@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
+import { logAnalyticsEvent, WebEvent } from '@/bridge/analytics'
 import { reportCaughtError } from '@/bridge/crashReporting'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
@@ -12,6 +13,7 @@ export function ErrorFallback() {
       <p>{error.message}</p>
       <Button
         onClick={() => {
+          logAnalyticsEvent(WebEvent.appErrorRetryClicked)
           window.location.reload()
         }}
       >

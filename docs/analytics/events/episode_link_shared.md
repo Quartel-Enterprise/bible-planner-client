@@ -25,5 +25,4 @@ When the link leaves the app: the system share sheet was asked for (Android, iPh
 ## Notes
 
 - The link's `lang` is the app's language, which the preview card is drawn in.
-- The web's analytics service is silent, so the web sends nothing yet.
 - Related: [episode_link_opened](episode_link_opened.md).

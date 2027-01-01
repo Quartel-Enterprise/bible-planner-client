@@ -3,8 +3,9 @@ package com.quare.bibleplanner.core.provider.analytics
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
 
 /*
- * Why: the web and the JVM (tests and tools only) don't ship Firebase, and the Mac and watch apps only send with a
- * GoogleService-Info.plist in their build, so their events go nowhere otherwise.
+ * Why: the JVM (tests and tools only) doesn't ship Firebase, the Mac and watch apps only send with a
+ * GoogleService-Info.plist in their build, and the web's bridge binds the page's Analytics over it, so events go
+ * nowhere otherwise.
  */
 object SilentAnalyticsService : AnalyticsService {
     override fun setUserProperty(

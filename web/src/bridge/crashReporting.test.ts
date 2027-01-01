@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { CrashReportingEnv } from './crashReporting'
+import type { PublishedPageEnv } from './publishedPage'
 
 const firebase = vi.hoisted(() => ({
   getApps: vi.fn(),
@@ -15,7 +15,7 @@ vi.mock('firebase/crashlytics', () => ({
   recordError: firebase.recordError,
 }))
 
-const published: CrashReportingEnv = { PROD: true, hostname: 'web.bibleplanner.app', isStoreScreenshots: false }
+const published: PublishedPageEnv = { PROD: true, hostname: 'web.bibleplanner.app', isStoreScreenshots: false }
 const app = { name: 'app' }
 const crashlytics = { name: 'crashlytics' }
 const error = new Error('boom')
@@ -59,7 +59,7 @@ describe('startCrashReporting', () => {
     expect(firebase.getCrashlytics).toHaveBeenCalledWith(started, { appVersion: '2.17.0' })
   })
 
-  it.each<[string, CrashReportingEnv]>([
+  it.each<[string, PublishedPageEnv]>([
     ['the dev server', { ...published, PROD: false }],
     ['a production build served on localhost', { ...published, hostname: 'localhost' }],
     ['a production build served on 127.0.0.1', { ...published, hostname: '127.0.0.1' }],

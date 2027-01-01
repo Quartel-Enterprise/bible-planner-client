@@ -1,5 +1,6 @@
 import { signInToTestAccountAtLaunch, startBiblePlanner, startStoreScreenshots } from 'bibleplanner-shared'
 
+import { getAnalyticsAppInstanceId, logAnalyticsEvent, setAnalyticsUserProperty } from './analytics'
 import { noToken, startAppCheck } from './appCheck'
 import type { ErrorRecorder } from './crashReporting'
 
@@ -12,15 +13,15 @@ declare global {
 
 /**
  * Starts the shared Kotlin app (Koin) before any presenter is created, with App Check's tokens for its edge function
- * calls, where the page reports its errors, the recorder of the ones the library logs and, on the dev server, the
- * test accounts' secret and the test account its address asked to open signed in to. The Kotlin side ignores a second
+ * calls, the library's analytics, where the page reports its errors, the recorder of the ones the library logs and,
+ * on the dev server, the test accounts' secret and the test account its address asked to open signed in to. The Kotlin side ignores a second
  * start, and a second sign-in at launch keeps the account already signed in, so a hot reload of this module needs no
  * flag of its own.
  */
 export function startShared(recordError: ErrorRecorder | null, testAccount: string | null) {
   // Why: the seeded README capture runs on a fake backend, so it starts no reCAPTCHA nor token refreshes.
   if (window.__storeScreenshots !== undefined) {
-    startBiblePlanner(noToken, null, null)
+    startBiblePlanner(noToken, null, null, logAnalyticsEvent, setAnalyticsUserProperty, getAnalyticsAppInstanceId)
     return
   }
   // Why: only these fields, the token behind DEV and the secret behind the dev server's own flag, so a build drops
@@ -32,6 +33,9 @@ export function startShared(recordError: ErrorRecorder | null, testAccount: stri
     }),
     recordError,
     __DEV_SERVER__ ? (import.meta.env.VITE_DEV_SIGN_IN_SECRET ?? null) : null,
+    logAnalyticsEvent,
+    setAnalyticsUserProperty,
+    getAnalyticsAppInstanceId,
   )
   if (testAccount !== null) signInToTestAccountAtLaunch(testAccount)
 }

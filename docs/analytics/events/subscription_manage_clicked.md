@@ -22,4 +22,4 @@ The user taps a button in the subscription details that opens where the subscrip
 
 - Switching plans and canceling have their own events ([subscription_plan_switch_clicked](subscription_plan_switch_clicked.md), [subscription_cancel_clicked](subscription_cancel_clicked.md)).
 - A Google Play subscription opens its own page (with its subscription ID); an App Store one opens Apple's subscriptions sheet in the app (on the Mac from macOS 27.3, the App Store's page before). A subscription granted by the team, or one from the App Store seen off Apple's devices, has nothing to open, so nothing is tracked.
-- The native Android sheet, the SwiftUI sheet and the web dialog track it, though the web binds `SilentAnalyticsService`, so nothing is sent from there yet.
+- The native Android sheet, the SwiftUI sheet and the web dialog track it.

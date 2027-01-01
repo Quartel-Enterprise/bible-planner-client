@@ -1,3 +1,4 @@
+import { logAnalyticsEvent, WebEvent } from '@/bridge/analytics'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 
@@ -11,7 +12,16 @@ export function OpenElsewhereScreen({ onTakeOver }: { onTakeOver?: () => void })
     <main className="mx-auto flex min-h-svh max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
       <h1 className="text-lg font-semibold">{openElsewhere.title}</h1>
       <p className="text-muted-foreground">{onTakeOver ? openElsewhere.message : openElsewhere.closeOthers}</p>
-      {onTakeOver && <Button onClick={onTakeOver}>{openElsewhere.takeOver}</Button>}
+      {onTakeOver && (
+        <Button
+          onClick={() => {
+            logAnalyticsEvent(WebEvent.tabTakeOverClicked)
+            onTakeOver()
+          }}
+        >
+          {openElsewhere.takeOver}
+        </Button>
+      )}
     </main>
   )
 }

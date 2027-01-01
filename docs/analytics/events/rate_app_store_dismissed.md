@@ -18,4 +18,4 @@ None.
 
 ## Notes
 
-- Only the web fires it, and the web binds `SilentAnalyticsService` (see [Architecture](../README.md#architecture)): nothing reaches GA4 until the web has an analytics service. Once it does, compare with [rate_app_store_clicked](rate_app_store_clicked.md) for the share of users who go on to a store.
+- Only the web fires it. Compare with [rate_app_store_clicked](rate_app_store_clicked.md) for the share of users who go on to a store.
