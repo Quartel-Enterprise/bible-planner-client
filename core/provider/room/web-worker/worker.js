@@ -16,10 +16,10 @@ let nextStatementId = 0;
 
 function openRequest(id, requestData) {
     try {
-        const newDatabaseId = nextDatabaseId++;
         if (!sahPool) {
             throw new Error('the database could not be set up in this browser');
         }
+        const newDatabaseId = nextDatabaseId++;
         const newDatabase = new sahPool.OpfsSAHPoolDb(toPoolPath(requestData.fileName));
         databases.set(newDatabaseId, newDatabase);
         postMessage({'id': id, data: {'databaseId': newDatabaseId}});

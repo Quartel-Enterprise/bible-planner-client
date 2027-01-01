@@ -48,26 +48,25 @@ const render = (node: ReactNode) => {
   )
 }
 
-// Why: before startShared, which opens the database.
-render(<LoadingState />)
-await ownTab(
-  (takeOver) => {
-    render(
-      <OpenElsewhereScreen
-        onTakeOver={() => {
-          render(<LoadingState />)
-          takeOver()
-        }}
-      />,
-    )
-  },
-  // Why: a reload is what ends everything that writes (the worker, sync), and the new page finds the tab taken.
-  () => {
-    window.location.reload()
-  },
-)
-
 try {
+  // Why: before startShared, which opens the database.
+  render(<LoadingState />)
+  await ownTab(
+    (takeOver) => {
+      render(
+        <OpenElsewhereScreen
+          onTakeOver={() => {
+            render(<LoadingState />)
+            takeOver()
+          }}
+        />,
+      )
+    },
+    // Why: a reload is what ends everything that writes (the worker, sync), and the new page finds the tab taken.
+    () => {
+      window.location.reload()
+    },
+  )
   await startStoreScreenshotsIfAsked()
   startShared(isReportingErrors ? reportCaughtError : null, testAccount)
   render(

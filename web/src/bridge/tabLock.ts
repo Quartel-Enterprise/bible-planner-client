@@ -16,14 +16,15 @@ const OWNER_WAIT_MS = 2000
  * over. [onLost] is called if another tab takes it over later.
  */
 export async function ownTab(showTaken: (takeOver: () => void) => void, onLost: () => void): Promise<void> {
-  if (await requestTab({ signal: AbortSignal.timeout(OWNER_WAIT_MS) }, onLost)) return
-  await new Promise<void>((resolve) => {
-    showTaken(() => {
-      void requestTab({ steal: true }, onLost).then(() => {
-        resolve()
+  let isHeld = await requestTab({ signal: AbortSignal.timeout(OWNER_WAIT_MS) }, onLost)
+  // Why: a take-over that didn't get the lock leaves this tab without it, so taking over is offered again.
+  while (!isHeld) {
+    isHeld = await new Promise<boolean>((resolve) => {
+      showTaken(() => {
+        void requestTab({ steal: true }, onLost).then(resolve)
       })
     })
-  })
+  }
 }
 
 /** Resolves true with the lock held, false if another tab kept it until the request gave up. */
