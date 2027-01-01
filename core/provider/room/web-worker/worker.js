@@ -17,9 +17,10 @@ let nextStatementId = 0;
 function openRequest(id, requestData) {
     try {
         const newDatabaseId = nextDatabaseId++;
-        const newDatabase = sahPool
-            ? new sahPool.OpfsSAHPoolDb(toPoolPath(requestData.fileName))
-            : new sqlite3.oo1.OpfsDb(requestData.fileName);
+        if (!sahPool) {
+            throw new Error('the database could not be set up in this browser');
+        }
+        const newDatabase = new sahPool.OpfsSAHPoolDb(toPoolPath(requestData.fileName));
         databases.set(newDatabaseId, newDatabase);
         postMessage({'id': id, data: {'databaseId': newDatabaseId}});
     } catch (error) {
@@ -159,18 +160,18 @@ function toPoolPath(fileName) {
 }
 
 // The SAH pool holds exclusive OPFS handles, so only one page can have it at a time. The page this one replaced
-// (the one that left for the sign-in provider) may still be letting go of it, so the pool is waited for before it
-// is installed: a failed install deletes the pool's folder, database included, if the other page lets go meanwhile.
+// (the one that left for the sign-in provider, or the tab this one took the app over from) may still be letting go of
+// it, so the pool is waited for before it is installed: a failed install deletes the pool's folder, database included,
+// if the other page lets go meanwhile. There is no other storage to fall back to: a second database would diverge.
 const POOL_NAME = 'bibleplanner-sahpool';
-const POOL_WAIT_MS = 3000;
 const POOL_RETRY_MS = 50;
 
 // Resolves with the lock's release. Unreleased, the lock is held until the worker dies, which wakes the next page
 // waiting for it.
-function holdPoolLock(signal) {
+function holdPoolLock() {
     return new Promise((resolve, reject) => {
         navigator.locks
-            .request(POOL_NAME, {signal}, () => new Promise(release => resolve(release)))
+            .request(POOL_NAME, () => new Promise(release => resolve(release)))
             .catch(reject);
     });
 }
@@ -195,17 +196,11 @@ async function isPoolFree() {
     }
 }
 
-// Only the page that installs the pool keeps the lock: one that gives up must not keep the next ones waiting.
-async function installPool(instance, waitMs) {
-    const deadline = Date.now() + waitMs;
-    const releaseLock = navigator.locks
-        ? await holdPoolLock(Number.isFinite(waitMs) ? AbortSignal.timeout(waitMs) : undefined)
-        : () => {};
+// Only the page that installs the pool keeps the lock: one that fails must not keep the next ones waiting.
+async function installPool(instance) {
+    const releaseLock = navigator.locks ? await holdPoolLock() : () => {};
     try {
         while (!(await isPoolFree())) {
-            if (Date.now() >= deadline) {
-                throw new Error('another page holds the database');
-            }
             await new Promise(resolve => setTimeout(resolve, POOL_RETRY_MS));
         }
         return await instance.installOpfsSAHPoolVfs({ name: POOL_NAME });
@@ -215,15 +210,12 @@ async function installPool(instance, waitMs) {
     }
 }
 
-// sqlite3 is only published once the VFS choice is made, so no request is handled before it. The default OPFS VFS
-// only exists on a cross-origin isolated page (not in Safari, which ignores COEP credentialless). With it, a page
-// that another tab keeps from the pool falls back to it after a while; without it, the page waits for the pool,
-// since every query would fail otherwise.
+// sqlite3 is only published once the pool is installed (or can't be), so no request is handled before it.
 sqlite3InitModule().then(async instance => {
     try {
-        sahPool = await installPool(instance, instance.oo1.OpfsDb ? POOL_WAIT_MS : Infinity);
+        sahPool = await installPool(instance);
     } catch (error) {
-        console.warn('opfs-sahpool unavailable, falling back to the OPFS VFS: ' + error.message);
+        console.warn('opfs-sahpool unavailable: ' + error.message);
     }
     sqlite3 = instance;
     while (messageQueue.length > 0) {

@@ -666,6 +666,8 @@ export interface Messages {
     message: string
     retry: string
   }
+  /** The web's: a tab while another one runs the app. */
+  openElsewhere: { title: string; message: string; takeOver: string }
   readingPlan: ReadingPlanMessages
   books: BooksMessages
   listOptions: ListOptionsMessages
@@ -775,6 +777,11 @@ export const messages: Record<Locale, Messages> = {
     },
     tabs: { plans: 'Plans', books: 'Books', episodes: 'Episodes', profile: 'Profile' },
     error: { message: 'Something went wrong. Please try again.', retry: 'Try again' },
+    openElsewhere: {
+      title: 'Bible Planner is open in another tab',
+      message: 'It can only run in one tab at a time.',
+      takeOver: 'Use it here',
+    },
     readingPlan: {
       planOrder: 'Reading order',
       moreOptions: 'More options',
@@ -2434,6 +2441,11 @@ export const messages: Record<Locale, Messages> = {
     },
     tabs: { plans: 'Planos', books: 'Livros', episodes: 'Episódios', profile: 'Perfil' },
     error: { message: 'Algo deu errado. Por favor, tente novamente.', retry: 'Tentar novamente' },
+    openElsewhere: {
+      title: 'O Bible Planner está aberto em outra aba',
+      message: 'Ele só funciona em uma aba por vez.',
+      takeOver: 'Usar nesta aba',
+    },
     readingPlan: {
       planOrder: 'Ordem de leitura',
       moreOptions: 'Mais opções',
@@ -4109,6 +4121,11 @@ export const messages: Record<Locale, Messages> = {
     },
     tabs: { plans: 'Planes', books: 'Libros', episodes: 'Episodios', profile: 'Perfil' },
     error: { message: 'Algo salió mal. Por favor, inténtalo de nuevo.', retry: 'Intentar de nuevo' },
+    openElsewhere: {
+      title: 'Bible Planner está abierto en otra pestaña',
+      message: 'Solo funciona en una pestaña a la vez.',
+      takeOver: 'Usar aquí',
+    },
     readingPlan: {
       planOrder: 'Orden de lectura',
       moreOptions: 'Más opciones',
