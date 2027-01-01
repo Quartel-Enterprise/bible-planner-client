@@ -1,20 +1,27 @@
 package com.quare.bibleplanner.core.sync.domain.usecase
 
+import com.quare.bibleplanner.core.sync.FakeBackgroundSession
 import com.quare.bibleplanner.core.sync.domain.FetchedSnapshot
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 internal class PushAllPendingUseCaseTest {
+    private val backgroundSession = FakeBackgroundSession()
+
     @Test
     fun `GIVEN several datasets WHEN pushing all pending THEN flushes every one of them`() = runTest {
         // Given
         val first = FlushingSynchronizer(shouldFail = false)
         val second = FlushingSynchronizer(shouldFail = false)
-        val useCase = PushAllPendingUseCase(listOf(first, second))
+        val useCase = PushAllPendingUseCase(
+            backgroundSession = backgroundSession,
+            synchronizers = listOf(first, second),
+        )
 
         // When
         useCase()
@@ -28,7 +35,8 @@ internal class PushAllPendingUseCaseTest {
     fun `GIVEN a dataset that fails to push WHEN pushing all pending THEN propagates the failure`() = runTest {
         // Given
         val useCase = PushAllPendingUseCase(
-            listOf(
+            backgroundSession = backgroundSession,
+            synchronizers = listOf(
                 FlushingSynchronizer(shouldFail = false),
                 FlushingSynchronizer(shouldFail = true),
             ),
@@ -42,6 +50,25 @@ internal class PushAllPendingUseCaseTest {
             expected = "push failed",
             actual = error.message,
         )
+    }
+
+    // The logout erases the local data after this, so a flush that sent nothing must not look like one that did.
+    @Test
+    fun `GIVEN a client without the session WHEN pushing all pending THEN fails without sending anything`() = runTest {
+        // Given
+        backgroundSession.isSessionHeld.value = false
+        val synchronizer = FlushingSynchronizer(shouldFail = false)
+        val useCase = PushAllPendingUseCase(
+            backgroundSession = backgroundSession,
+            synchronizers = listOf(synchronizer),
+        )
+
+        // When
+        val result = runCatching { useCase() }
+
+        // Then
+        assertTrue(result.isFailure)
+        assertFalse(synchronizer.hasPushed)
     }
 }
 

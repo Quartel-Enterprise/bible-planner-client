@@ -214,6 +214,27 @@ internal class BackgroundSessionImplTest {
         assertIs<CancellationException>(outcome?.exceptionOrNull())
     }
 
+    @Test
+    fun `GIVEN a signed in client WHEN it drops and loads its session THEN observers see it go and come back`() =
+        runTest {
+            // Given
+            prepareScenario(
+                status = SessionStatus.Authenticated(validSession),
+                savedSession = validSession,
+            )
+            val states = mutableListOf<Boolean>()
+            backgroundScope.launch(
+                Dispatchers.Unconfined,
+            ) { backgroundSession.observeIsHeld().collect { states += it } }
+
+            // When
+            auth.setSessionStatus(SessionStatus.Initializing)
+            backgroundSession.prepare()
+
+            // Then
+            assertEquals(listOf(true, false, true), states)
+        }
+
     private fun createSession(expiresIn: Duration): UserSession = UserSession(
         accessToken = ACCESS_TOKEN,
         refreshToken = "refresh-token",

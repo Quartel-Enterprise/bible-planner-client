@@ -6,6 +6,8 @@ import com.quare.bibleplanner.core.watchlink.domain.model.WatchLinkApprovalResul
 import com.quare.bibleplanner.core.watchlink.domain.model.WatchLinkPhoneAnswerModel
 import com.quare.bibleplanner.core.watchlink.domain.model.WatchLinkPhoneReply
 import com.quare.bibleplanner.core.watchlink.domain.usecase.ApproveWatchLink
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -183,4 +185,6 @@ private class FakeBackgroundSession(
     }
 
     override fun isHeld(): Boolean = isPrepared
+
+    override fun observeIsHeld(): Flow<Boolean> = flowOf(isPrepared)
 }

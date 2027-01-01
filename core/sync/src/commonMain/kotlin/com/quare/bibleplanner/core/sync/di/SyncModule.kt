@@ -26,6 +26,7 @@ val syncModule = module {
     single<ObserveSync> {
         SyncCoordinator(
             observeAuthenticatedSession = get(),
+            backgroundSession = get(),
             synchronizers = getAll(),
             snapshotPuller = get(),
             realtime = get(),
@@ -45,7 +46,10 @@ val syncModule = module {
         )
     }
     single<PushAllPending> {
-        PushAllPendingUseCase(synchronizers = getAll())
+        PushAllPendingUseCase(
+            backgroundSession = get(),
+            synchronizers = getAll(),
+        )
     }
     single<ClearAllSyncedLocalData> {
         ClearAllSyncedLocalDataUseCase(synchronizers = getAll())

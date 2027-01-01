@@ -1,12 +1,12 @@
 package com.quare.bibleplanner.core.sync.domain.usecase
 
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.sync.FakeBackgroundSession
 import com.quare.bibleplanner.core.sync.data.SnapshotPuller
 import com.quare.bibleplanner.core.sync.domain.FetchedSnapshot
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
 import com.quare.bibleplanner.core.sync.domain.model.SyncOnceResult
 import com.quare.bibleplanner.core.sync.testing.FakeSynchronizer
-import com.quare.bibleplanner.core.user.domain.BackgroundSession
 import com.quare.bibleplanner.core.user.domain.model.AuthenticatedSession
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -341,7 +341,7 @@ internal class SyncOnceUseCaseTest {
             runCurrent()
 
             // When
-            backgroundSession.isSessionHeld = false
+            backgroundSession.isSessionHeld.value = false
             first.isFetchGateOpen.value = true
             val result = sync.await()
 
@@ -350,8 +350,29 @@ internal class SyncOnceUseCaseTest {
             assertPushed(first, FIRST_PENDING)
             assertFalse(FIRST_REMOTE in first.local.value)
             assertFalse(SECOND_REMOTE in second.local.value)
-            assertEquals(listOf(AnalyticsEventNames.SYNC_FAILED), trackedEvents)
+            assertEquals(emptyList(), trackedEvents)
         }
+
+    // A request without the session may change nothing and still succeed, which would clear what is pending.
+    @Test
+    fun `GIVEN a push still being sent WHEN the client drops the session THEN fails and keeps it pending`() = runTest {
+        // Given
+        prepareScenario()
+        first.isPushGateOpen.value = false
+        val sync = async { useCase() }
+        runCurrent()
+
+        // When
+        backgroundSession.isSessionHeld.value = false
+        val result = sync.await()
+        first.isPushGateOpen.value = true
+        runCurrent()
+
+        // Then
+        assertEquals(SyncOnceResult.FAILED, result)
+        assertEquals(listOf(FIRST_PENDING), first.pending.value)
+        assertEquals(0, first.fetchCount)
+    }
 
     @Test
     fun `GIVEN a signed in user WHEN syncing once THEN starts no loop or stream and neither seeds nor clears`() =
@@ -553,13 +574,4 @@ private class TimingOutSynchronizer(
     }
 
     override suspend fun fetchSnapshot(): FetchedSnapshot = withTimeout(timeout) { delegate.fetchSnapshot() }
-}
-
-private class FakeBackgroundSession : BackgroundSession {
-    var canPrepare = true
-    var isSessionHeld = true
-
-    override suspend fun prepare(): Boolean = canPrepare
-
-    override fun isHeld(): Boolean = isSessionHeld
 }

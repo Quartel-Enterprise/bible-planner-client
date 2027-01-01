@@ -13,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
 
@@ -29,13 +30,17 @@ internal class SyncOnceUseCase(
     /*
      * Why: a cold process has no session until the saved one loads, and isSignedOut waits for it. mapLatest then drops
      * a sync whose account signs out or changes halfway: another account must not get what this one had pending, and
-     * clearing the old account's data is SyncCoordinator's job, so the next call syncs the new one.
+     * clearing the old account's data is SyncCoordinator's job, so the next call syncs the new one. It also drops one
+     * the client lost the session of halfway: the app may go to the background, and the rest would go out as anonymous.
      */
     override suspend fun invoke(): SyncOnceResult {
         if (isSignedOut()) return SyncOnceResult.NOT_SIGNED_IN
         if (!backgroundSession.prepare()) return SyncOnceResult.FAILED
         val userId = observeAuthenticatedSession().first()?.userId
-        return observeAuthenticatedSession()
+        return combine(
+            observeAuthenticatedSession(),
+            backgroundSession.observeIsHeld(),
+        ) { session, isHeld -> session.takeIf { isHeld } }
             .mapLatest { session ->
                 when {
                     session != null && session.userId == userId -> syncAll()
@@ -45,7 +50,7 @@ internal class SyncOnceUseCase(
             }.first()
     }
 
-    // Why: the app may go to the background halfway, which drops the session and leaves the last pulls empty.
+    // Why: the session may drop right before this is cancelled, which leaves the last pulls empty.
     private suspend fun syncAll(): SyncOnceResult {
         val isPushed = sendAllPending()
         val isPulled = snapshotPuller.fetchAndApplyAll(isFetchTrusted = backgroundSession::isHeld)
