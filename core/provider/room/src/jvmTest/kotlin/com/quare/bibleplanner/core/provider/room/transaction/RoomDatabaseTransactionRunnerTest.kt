@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
@@ -73,6 +74,7 @@ internal class RoomDatabaseTransactionRunnerTest {
                 chapterDao
                     .getPendingReadSyncChaptersFlow()
                     .map { it.size }
+                    .distinctUntilChanged()
                     .onEach { isObserving.complete(Unit) }
                     .transformWhile { count ->
                         emit(count)

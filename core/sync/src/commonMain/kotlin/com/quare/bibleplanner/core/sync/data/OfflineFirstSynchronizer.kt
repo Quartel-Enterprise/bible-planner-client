@@ -92,9 +92,9 @@ class OfflineFirstSynchronizer<E, D>(
     override suspend fun fetchSnapshot(): FetchedSnapshot {
         val userId = getAuthenticatedUserId() ?: return FetchedSnapshot { _ -> }
         val dtos = remoteStore.fetch(userId)
-        return FetchedSnapshot { runInTransaction ->
+        return FetchedSnapshot { runChunkInTransaction ->
             dtos.chunked(SNAPSHOT_CHUNK_SIZE).forEach { chunk ->
-                runInTransaction { chunk.forEach { localStore.applyRemote(it) } }
+                runChunkInTransaction { chunk.forEach { localStore.applyRemote(it) } }
             }
             localStore.adoptProvisionalDefaults(currentTimestampProvider.getCurrentTimestamp())
         }
