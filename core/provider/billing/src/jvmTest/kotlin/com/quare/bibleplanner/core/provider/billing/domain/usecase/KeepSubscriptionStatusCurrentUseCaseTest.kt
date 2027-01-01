@@ -472,6 +472,49 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a return during the renewal margin WHEN another account signs in THEN asks nothing`() = runTest {
+        // Given
+        prepareScenario(
+            status = pro(willRenew = true),
+            answer = SubscriptionStatus.Free,
+        )
+        appForegroundStateHolder.onBackgrounded()
+        advance(untilExpiration + 5.minutes)
+        appForegroundStateHolder.onForegrounded()
+        runCurrent()
+        repository.clearSubscriptionStatus()
+        runCurrent()
+
+        // When
+        repository.subscriptionStatus.value = pro(
+            willRenew = false,
+            untilExpiration = untilExpiration + 30.days,
+        )
+        runCurrent()
+
+        // Then
+        assertEquals(emptyList(), repository.refreshTimestamps)
+    }
+
+    @Test
+    fun `GIVEN a status that arrives already ended WHEN less than fifteen minutes pass THEN asks nothing`() =
+        runTest {
+            // Given
+            prepareScenario(
+                status = pro(
+                    willRenew = false,
+                    untilExpiration = -checkInterval,
+                ),
+            )
+
+            // When
+            advance(retryInterval - 1.milliseconds)
+
+            // Then
+            assertEquals(emptyList(), repository.refreshTimestamps)
+        }
+
+    @Test
     fun `GIVEN a renewal later than its margin WHEN it reaches the store THEN turns Pro again by itself`() = runTest {
         // Given
         prepareScenario(

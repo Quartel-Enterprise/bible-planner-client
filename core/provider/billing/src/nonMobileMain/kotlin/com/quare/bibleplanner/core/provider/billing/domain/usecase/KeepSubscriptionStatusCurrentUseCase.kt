@@ -35,9 +35,18 @@ internal class KeepSubscriptionStatusCurrentUseCase(
     private suspend fun keepCurrentInForeground() {
         // Why: with no status yet, the sign-in or the first screen that needs it asks for it.
         var isReturnRefreshDue = repository.subscriptionStatus.value != null
-        var lastRefreshTimestamp: Long? = null
+        var lastRefreshTimestamp = 0L
         // Why: it refreshes in here, so a sign-out cancels the request and its late answer can't bring the old Pro back.
         repository.subscriptionStatus.collectLatest { status ->
+            /*
+             * Why: a status that just arrived, from a sign-in or a screen, is as fresh as a refresh, so one that
+             * arrives already ended isn't asked about again at once. After a sign-out, the next sign-in reads it.
+             */
+            if (status == null) {
+                isReturnRefreshDue = false
+            } else {
+                lastRefreshTimestamp = currentTimestampProvider.getCurrentTimestamp()
+            }
             // Why: a Free that follows a renewing Pro may be a renewal later than the margin, so it is still asked about.
             isRenewalExpected = when (status) {
                 is SubscriptionStatus.Pro -> status.willRenew
@@ -78,19 +87,18 @@ internal class KeepSubscriptionStatusCurrentUseCase(
     private fun isEndedRefreshDue(
         status: SubscriptionStatus,
         now: Long,
-        lastRefreshTimestamp: Long?,
+        lastRefreshTimestamp: Long,
     ): Boolean {
         val endTimestamp = getEndTimestampOrNull(status) ?: return false
         if (now < endTimestamp) return false
-        val isFirstAfterEnd = lastRefreshTimestamp != null && lastRefreshTimestamp < endTimestamp
+        val isFirstAfterEnd = lastRefreshTimestamp < endTimestamp
         return isFirstAfterEnd || isRetryDue(now, lastRefreshTimestamp)
     }
 
     private fun isRetryDue(
         now: Long,
-        lastRefreshTimestamp: Long?,
-    ): Boolean = lastRefreshTimestamp == null ||
-        now - lastRefreshTimestamp >= endedRefreshInterval.inWholeMilliseconds
+        lastRefreshTimestamp: Long,
+    ): Boolean = now - lastRefreshTimestamp >= endedRefreshInterval.inWholeMilliseconds
 
     private fun isRenewalDue(
         status: SubscriptionStatus,
