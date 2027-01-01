@@ -68,6 +68,9 @@ Room is the source of truth the UI observes; `OfflineFirstSynchronizer` (`core/s
 
 - **Push** — `runPushLoop` upserts pending rows while the OS reports connectivity. The pending flag is cleared only
   if the row was not touched again while the push was in flight (`SyncLocalStore.markSynced`).
+  The flags of a push are cleared in one `DatabaseTransactionRunner` transaction, which a change made meanwhile can't
+  cancel: `runPushLoop` observes those same rows, so clearing them one by one restarted the push at the first one, and
+  a thousand pending rows were uploaded hundreds of times.
 - **Pull** — `fetchSnapshot` fetches the full remote set. `SyncCoordinator` runs it on every realtime `CONNECTED`
   transition, cold start included, which covers offline gaps and triggers `adoptProvisionalDefaults`. Right after a
   sign-in (`AuthenticatedSession.isSignIn`: Supabase's `SignIn` or `External` source of an account created more than
