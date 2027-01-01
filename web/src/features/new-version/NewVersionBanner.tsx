@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
-import { FLOATING_BOTTOM_POSITION } from '@/lib/floatingBottomPosition'
+import { FLOATING_BOTTOM_LAYER } from '@/lib/floatingBottomLayer'
 import { useNewVersion } from './useNewVersion'
 
 interface Props {
@@ -24,7 +24,7 @@ export function NewVersionBanner({ currentVersion, isEnabled, onReload }: Props)
   // Why: reloading stops the audio and drops what is half written, so the banner can be put away until a later version.
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null)
   return (
-    <div role="status" aria-live="polite" className={`${FLOATING_BOTTOM_POSITION} z-30 flex justify-center`}>
+    <div role="status" aria-live="polite" className={`${FLOATING_BOTTOM_LAYER} z-30 flex justify-center`}>
       {newVersion !== null && newVersion !== dismissedVersion && (
         <div className="pointer-events-auto flex max-w-lg items-center gap-2 rounded-lg border bg-card py-2 pr-2 pl-4 text-sm text-card-foreground shadow-lg">
           <span>{strings.available}</span>

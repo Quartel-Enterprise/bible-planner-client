@@ -1,7 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+
+import { useIsTabHidden } from '@/lib/useIsTabHidden'
 
 /** How often a visible tab asks for the published version. */
 export const VERSION_CHECK_INTERVAL_MS = 5 * 60 * 1000
+
+/** The least time between two checks, so switching windows back and forth doesn't ask each time. */
+export const VERSION_CHECK_MIN_GAP_MS = 60 * 1000
 
 /** The file each build publishes beside the app (vite.config.ts). */
 const VERSION_URL = '/version.json'
@@ -28,18 +33,17 @@ async function fetchPublishedVersion(): Promise<string | null> {
  */
 export function useNewVersion(currentVersion: string, isEnabled: boolean): string | null {
   const [newVersion, setNewVersion] = useState<string | null>(null)
+  const isHidden = useIsTabHidden()
+  const lastCheckRef = useRef(Number.NEGATIVE_INFINITY)
 
   useEffect(() => {
-    if (!isEnabled) return
-    let isActive = true
-    let isChecking = false
+    if (!isEnabled || isHidden) return
+    // Why: an answer that lands after the tab was hidden still counts, since the next return may be within the gap.
     const check = async () => {
-      // Why: coming back to a tab fires both focus and visibilitychange.
-      if (document.hidden || isChecking) return
-      isChecking = true
+      if (Date.now() - lastCheckRef.current < VERSION_CHECK_MIN_GAP_MS) return
+      lastCheckRef.current = Date.now()
       const published = await fetchPublishedVersion()
-      isChecking = false
-      if (isActive && published !== null) setNewVersion(published === currentVersion ? null : published)
+      if (published !== null) setNewVersion(published === currentVersion ? null : published)
     }
     const onReturn = () => {
       void check()
@@ -47,14 +51,11 @@ export function useNewVersion(currentVersion: string, isEnabled: boolean): strin
     onReturn()
     const interval = window.setInterval(onReturn, VERSION_CHECK_INTERVAL_MS)
     window.addEventListener('focus', onReturn)
-    document.addEventListener('visibilitychange', onReturn)
     return () => {
-      isActive = false
       window.clearInterval(interval)
       window.removeEventListener('focus', onReturn)
-      document.removeEventListener('visibilitychange', onReturn)
     }
-  }, [currentVersion, isEnabled])
+  }, [currentVersion, isEnabled, isHidden])
 
   return newVersion
 }

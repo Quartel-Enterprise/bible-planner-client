@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { I18nProvider } from '@/i18n/I18nProvider'
 import { NewVersionBanner } from './NewVersionBanner'
-import { VERSION_CHECK_INTERVAL_MS } from './useNewVersion'
+import { VERSION_CHECK_INTERVAL_MS, VERSION_CHECK_MIN_GAP_MS } from './useNewVersion'
 
 const published = vi.fn<typeof fetch>()
 
@@ -55,18 +55,20 @@ describe('NewVersionBanner', () => {
     expect(onReload).toHaveBeenCalledOnce()
   })
 
-  it.each([
-    ['focus', () => window.dispatchEvent(new Event('focus'))],
-    ['visibility', () => document.dispatchEvent(new Event('visibilitychange'))],
-  ])('checks again on a %s change', async (_, comeBack) => {
+  it('checks again when the window gets the focus back, a minute after the last check at the earliest', async () => {
     await renderBanner()
-
     publish('2.18.0-bbb')
-    await act(async () => {
-      comeBack()
-      await vi.advanceTimersByTimeAsync(0)
-    })
+    const focus = () =>
+      act(async () => {
+        window.dispatchEvent(new Event('focus'))
+        await vi.advanceTimersByTimeAsync(0)
+      })
 
+    await focus()
+    expect(published).toHaveBeenCalledOnce()
+
+    await act(() => vi.advanceTimersByTimeAsync(VERSION_CHECK_MIN_GAP_MS))
+    await focus()
     expect(reloadButton()).not.toBeNull()
   })
 

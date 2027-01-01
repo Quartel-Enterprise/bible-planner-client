@@ -6,7 +6,7 @@ import { useCallback, type RefCallback } from 'react'
  * which the reader pads its end with and the snackbar stands on, as Compose's ReserveBottomOverlayHeightEffect does; the
  * phone's bottom navigation's (--bottom-bar-height) and the reader's bar of actions at the phone's bottom
  * (--reader-bar-height), which the snackbar stands on too; and the rail's width
- * (--rail-width), which the snackbar centers beside. Hidden (display: none, as a screen under another one), the element
+ * (--rail-width), which the snackbar centers beside; and the chat composer's (--composer-height). Hidden (display: none, as a screen under another one), the element
  * measures 0. A callback ref, so an element that mounts after the component (the navigation once its tabs load) is
  * measured too; the variable is removed with the element.
  */

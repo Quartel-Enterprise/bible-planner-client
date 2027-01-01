@@ -4,6 +4,7 @@ import { useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useMessages } from '@/i18n/I18nProvider'
+import { useElementSizeVariable } from '@/lib/useElementSizeVariable'
 import { useEchoedText } from '@/lib/useEchoedText'
 import { cn } from '@/lib/utils'
 import { canSend } from './format'
@@ -106,8 +107,10 @@ function ChatInputRow({ state, events }: { state: ChatState; events: ChatEvents 
 export function ChatComposer({ state, events }: { state: ChatState; events: ChatEvents }) {
   const strings = useMessages().chat
   const isLocked = state.inputMode === 'locked'
+  // Why: the composer sits at the window's bottom, so what floats there (FLOATING_BOTTOM_LAYER) stands above it.
+  const composerRef = useElementSizeVariable<HTMLDivElement>('--composer-height')
   return (
-    <div className="pt-2 pb-3 md:pb-4">
+    <div ref={composerRef} className="pt-2 pb-3 md:pb-4">
       <div className="mx-auto flex w-full max-w-[680px] flex-col gap-2">
         {state.showSuggestionBar && <ChatSuggestionBar state={state} events={events} />}
         {state.inputMode === 'cooldown' && (
