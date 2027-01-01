@@ -6,6 +6,10 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: credentialless
 
+# Why: the project's pages.dev address serves the same pages as web.bibleplanner.app, and shouldn't be indexed twice.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
 # Why: an open tab reads it to learn a new version is out, so no cache may answer for the site.
 /version.json
   Cache-Control: no-store
