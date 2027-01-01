@@ -14,11 +14,18 @@ import org.koin.dsl.module
 internal fun createStoreScreenshotsModule(
     run: StoreScreenshotsRun,
     clock: StoreScreenshotsClock,
+    // Why: only the captures of the screens with the books' covers need a way to them; the others keep the icons.
+    coversAccess: StoreScreenshotsCoversAccess? = null,
 ): Module = module {
     includes(
         createStoreScreenshotsAccountModule(
             clock = clock,
-            createServerEngine = { StoreScreenshotsServer(getSampleLanguage(run.languageTag)).createEngine() },
+            createServerEngine = {
+                StoreScreenshotsServer(
+                    language = getSampleLanguage(run.languageTag),
+                    coversAccess = coversAccess,
+                ).createEngine()
+            },
         ),
     )
     single<AnalyticsService> { SilentAnalyticsService }

@@ -270,6 +270,12 @@ powershell -ExecutionPolicy Bypass -File scripts/store-screenshots/capture-windo
   them by the ids of the XAML and, where a list makes the element, by a pattern of its name that holds in every language.
 - The episodes' pictures are files here, while the app only loads `https`: the captures' build is made with `-p:SampleReading=true`,
   which makes `EpisodeItem` take files too. The package's build never has it.
+- The books' and the series' covers are the published ones, which are never in this repository: `StoreScreenshotsServer` asks the real
+  `get-episode-access` for them (`SupabaseCoversAccess`), with the App Check debug token and no account, and nothing else leaves the
+  sample. So the run needs the internet and the `SUPABASE_URL` and App Check keys of `local.properties`, and stops when they don't come.
+  The other platforms' captures don't ask for them yet, and show the icons.
+- The app opens on a desktop of its own (`Invoke-OnOwnDesktop`), which nobody sees: a tab pressed by UI Automation takes the focus, and
+  would bring the window over whatever the person is doing. Nothing shows on the screen while it runs, except its output.
 - An image outside the 1366x768 to 3840x2160 the Store takes stops the run.
 
 ## Apple Watch captures
@@ -508,7 +514,7 @@ and each watch's is its Today, as they are, into `build/outputs/readme-hero/<pla
   (`src/storeScreenshots`; every other build has the `storeScreenshotsOff` twin), and runs the app with
   `BIBLE_PLANNER_SAMPLE_READING` set to the theme, in a data folder of its own, which it marks: the seed refuses any other,
   so it never reaches the reading of whoever runs it. The window opens
-  for about half a minute without taking the focus.
+  for about half a minute on a desktop of its own, which nobody sees.
 
 Then `compose.mjs` fills `hero.html` (the devices' bezels and cases, the browser's bar and the captions) with the captures and
 photographs it at 1280x1010, twice that in pixels, as a transparent WebP per theme, so the image sits on GitHub's

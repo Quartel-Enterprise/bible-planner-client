@@ -46,12 +46,15 @@ internal class StoreScreenshotsSeed(
         PresetHighlightColor.TEAL to listOf(6),
     )
 
-    // Why: the Play shot's series, one finished, one well on its way and one begun (EpisodesSampleData).
+    /*
+     * Why: the Play shot's series, one finished, one well on its way and one begun (EpisodesSampleData). Exodus is heard
+     * last, since the Episodes tab first offers the next one of that series, the only one named there.
+     */
     private val sampleListenedEpisodes = when (reader) {
         StoreScreenshotsReader.WEEKS_IN -> mapOf(
             BookId.GEN to 16,
-            BookId.EXO to 9,
             BookId.LEV to 2,
+            BookId.EXO to 9,
         )
 
         StoreScreenshotsReader.FIRST_DAY -> emptyMap()

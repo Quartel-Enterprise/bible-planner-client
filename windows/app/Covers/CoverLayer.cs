@@ -52,7 +52,10 @@ internal sealed class CoverLayer
         try
         {
             if (version != _version) return false;
-            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+            // Hundreds of kilobytes, read and written again.
+            var ordered = await Task.Run(() => Encoding.UTF8.GetBytes(CoverLayerOrder.Fix(json)));
+            if (version != _version) return false;
+            using var stream = new MemoryStream(ordered);
             var source = new LottieVisualSource();
             await source.SetSourceAsync(stream.AsInputStream());
             if (version != _version) return false;
