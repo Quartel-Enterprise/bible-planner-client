@@ -12,6 +12,7 @@
 # 4. stage-play.mjs copies them all to fastlane/metadata/android/<locale>/images/, the watch's captures as they are.
 #
 # Any machine: needs Node 22 and a Chrome (../chrome.mjs finds it), and the local files a debug build does.
+# The covers come from a local checkout of bible-planner-media (docs/store-listing-screenshots.md#the-covers).
 
 set -euo pipefail
 

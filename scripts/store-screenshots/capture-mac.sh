@@ -17,6 +17,8 @@
 # until it ends. The run stops at the first capture when the window is on a display that isn't Retina, whose captures
 # the art would blur. The system opens the window in full screen while the app in front is in it: the app leaves it by
 # itself (StoreScreenshotsRun), and the run stops when it can't.
+# The covers come from a local checkout of bible-planner-media, drawn with Node and a Chrome
+# (docs/store-listing-screenshots.md#the-covers).
 
 set -euo pipefail
 

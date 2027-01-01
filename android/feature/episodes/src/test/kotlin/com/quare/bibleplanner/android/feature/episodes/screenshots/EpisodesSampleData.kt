@@ -30,8 +30,9 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiStat
 import kotlin.time.Duration.Companion.seconds
 
 // The Play shots' episodes: the published series' own names, counts, titles and lengths (bible-planner-media), and
-// the covers and scene of scripts/store-screenshots/episodes, which the Apple seed serves too
-// (shared/src/storeScreenshots, StoreScreenshotsEpisodes): keep both in sync.
+// the covers and drawings prepare-pictures.mjs brings, or the versioned scripts/store-screenshots/episodes in a checkout
+// without them. The Apple seed has the same series (shared/src/storeScreenshots, StoreScreenshotsEpisodes): keep both in
+// sync.
 
 private const val EPISODES_DIRECTORY_PROPERTY = "playArt.episodesDir"
 private const val SECONDS_PER_MINUTE = 60

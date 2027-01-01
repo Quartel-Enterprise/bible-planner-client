@@ -16,6 +16,8 @@
 #
 # The simulator is made once, named "Store screenshots watch": an Apple Watch Series 12 (46mm), whose 416x496 screen is
 # one of the sizes App Store Connect takes. Needs a Mac with Xcode, Node, jq and a watchOS simulator runtime.
+# The covers come from a local checkout of bible-planner-media, drawn with Node and a Chrome
+# (docs/store-listing-screenshots.md#the-covers).
 
 set -euo pipefail
 

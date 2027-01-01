@@ -8,6 +8,8 @@
 # Debug build seeded with the sample reading once per language and screen of locales.tsv and screens.tsv, and writes
 # build/outputs/swiftui-screenshot-captures/<module>/<slot>/<locale>/<fileName>.png, which listing-art/compose.mjs lays
 # out (listing-art/frame-app-store.sh runs both). Needs a Mac with Xcode; leave the simulators alone while it runs.
+# The covers come from a local checkout of bible-planner-media, drawn with Node and a Chrome
+# (docs/store-listing-screenshots.md#the-covers).
 
 set -euo pipefail
 

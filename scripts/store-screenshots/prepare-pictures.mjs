@@ -60,7 +60,7 @@ try {
   const drawings = drawingsOf(files)
   // Why: a picture left from the versioned ones would put an old painting in the listing. The player's scene is one of them.
   const drawn = new Set(drawings.map(({ to }) => to))
-  const undrawn = readdirSync(join(TABLES, 'episodes')).filter((name) => name !== PLAYER_SCENE && !drawn.has(name))
+  const undrawn = readdirSync(join(TABLES, 'episodes')).filter((name) => name.endsWith('.webp') && name !== PLAYER_SCENE && !drawn.has(name))
   if (undrawn.length) throw new Error(`${REF} of ${media} has no drawing for ${undrawn.join(', ')}`)
   const chrome = await launchChrome()
   try {

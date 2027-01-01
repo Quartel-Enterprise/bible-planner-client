@@ -17,6 +17,7 @@
 #
 # Needs a Mac with Xcode for the captures, Node 22 and a Chrome (../chrome.mjs finds it). Look at the captures before
 # they go anywhere: a simulator can photograph a screen before it has loaded.
+# The covers come from a local checkout of bible-planner-media (docs/store-listing-screenshots.md#the-covers).
 
 set -euo pipefail
 
