@@ -14,8 +14,16 @@ final class EpisodePlayerScreenModel {
     @ObservationIgnored var onBarHiddenChange: ((Bool) -> Void)?
     @ObservationIgnored private var isBarHidden = false
     #if os(iOS)
-    /// Where the stage last was in the window, which the page's minimize flies from.
-    @ObservationIgnored var stageFrame: CGRect?
+    /// Where the stage on screen is in the window, nil while the layout has none. The page's minimize flies from it and
+    /// Picture-in-Picture's layer lies on it.
+    @ObservationIgnored private(set) var stageFrame: CGRect? {
+        didSet {
+            if stageFrame != oldValue { onStageFrameChange?(stageFrame) }
+        }
+    }
+    @ObservationIgnored var onStageFrameChange: ((CGRect?) -> Void)?
+    /// Why: each layout draws a stage of its own, and one on its way out still reports during a rotation.
+    @ObservationIgnored private var stageId: UUID?
     /// The root's handler of the stage's drags, set once the page is in the stack.
     @ObservationIgnored var onMinimizeDrag: ((EpisodeMinimizeDrag) -> Bool)?
     #endif
@@ -47,6 +55,23 @@ final class EpisodePlayerScreenModel {
             viewModel.onEvent(event: EpisodePlayerUiEventOnCloseClick.shared)
         }
     }
+
+    #if os(iOS)
+    func stageAppeared(_ id: UUID, frame: CGRect?) {
+        stageId = id
+        stageFrame = frame
+    }
+
+    func stageMoved(_ id: UUID, to frame: CGRect) {
+        if id == stageId { stageFrame = frame }
+    }
+
+    func stageDisappeared(_ id: UUID) {
+        guard id == stageId else { return }
+        stageId = nil
+        stageFrame = nil
+    }
+    #endif
 
     func setBarHidden(_ isHidden: Bool) {
         guard isBarHidden != isHidden else { return }

@@ -141,11 +141,6 @@ struct EpisodePlayerView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             #if os(iOS)
             .environment(model)
-            // Full screen, audio only on its side and a page with no episode loaded have no stage slot: their whole page
-            // shrinks instead.
-            .onChange(of: loaded == nil || [.fullScreen, .audioLandscape].contains(layout), initial: true) { _, hasNoSlot in
-                if hasNoSlot { model.stageFrame = nil }
-            }
             #endif
             .onGeometryChange(for: Bool?.self) { Self.isWideForTwoPanes($0.size) } action: { isTwoPaneWide = $0 }
             .readsReaderFold($fold)
@@ -245,7 +240,10 @@ struct EpisodePlayerView: View {
             // layer below, which would show the scene again behind the page.
             .background(Color(uiColor: .systemGroupedBackground))
             // The system's Picture-in-Picture window takes its video from here, only while this page is the one shown.
-            .background { EpisodePictureInPictureLayer(pictureInPicture: pictureInPicture) }
+            .background {
+                EpisodePictureInPictureLayer(pictureInPicture: pictureInPicture, model: model)
+                    .ignoresSafeArea()
+            }
             .onChange(of: loaded.map(ObjectIdentifier.init), initial: true) {
                 pictureInPicture.update(state: isShown ? loaded : nil, onEvent: model.send)
             }

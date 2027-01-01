@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["ios"],
+      "text": {
+        "en": "Fixed the small floating video of an episode, which now comes out of the video and returns to it when you leave and come back to the app, instead of using the whole page.",
+        "pt": "Corrigimos o vídeo flutuante dos episódios, que agora sai do vídeo e volta para ele quando você sai do app e retorna, em vez de usar a página inteira.",
+        "es": "Corregimos el video flotante de los episodios, que ahora sale del video y vuelve a él cuando sales de la app y regresas, en lugar de usar toda la página."
+      }
+    }
+  ]
+}
