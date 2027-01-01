@@ -102,6 +102,20 @@ function sharedLibrarySourceMaps(): Plugin {
   }
 }
 
+/*
+ * Why: a tab left open keeps running the version it loaded, so each build publishes the version it was made as, which
+ * the app compares with its own (features/new-version).
+ */
+function versionFile(version: string): Plugin {
+  return {
+    name: 'bibleplanner-version-file',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version }) })
+    },
+  }
+}
+
 const localPropertiesFile = path.resolve(import.meta.dirname, '../local.properties')
 
 /*
@@ -157,10 +171,19 @@ function takeLocalSecrets(mode: string) {
   process.env[LOCAL_PROPERTIES_VARIABLES] = variables.join(',')
 }
 
+const appVersion = readAppVersion()
+
 const config: ViteUserConfig = {
-  plugins: [react(), tailwindcss(), sqliteWorker(), sharedLibrarySourceMaps(), publicFolderPages()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    sqliteWorker(),
+    sharedLibrarySourceMaps(),
+    publicFolderPages(),
+    versionFile(appVersion),
+  ],
   define: {
-    __APP_VERSION__: JSON.stringify(readAppVersion()),
+    __APP_VERSION__: JSON.stringify(appVersion),
   },
   /*
    * Why: Crashlytics reads a stack through the maps, which the deploy uploads to it and deletes before it publishes.

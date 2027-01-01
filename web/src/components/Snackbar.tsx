@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
+import { FLOATING_BOTTOM_POSITION } from '@/lib/floatingBottomPosition'
 
 /** How long a snackbar stays, as Material's short duration plus time to read it. */
 export const SNACKBAR_DURATION_MS = 4000
@@ -45,7 +46,7 @@ export function Snackbar({ message, dismissLabel, onDismiss, syncStatus = null }
   }, [message, onDismiss])
 
   return (
-    <div className="pointer-events-none fixed right-0 left-[var(--rail-width,0px)] bottom-[calc(1rem+max(var(--bottom-overlay-height,0px),var(--reader-bar-height,0px))+var(--bottom-bar-height,0px)+var(--mini-player-height,0px))] z-40 grid justify-items-center px-4">
+    <div className={`${FLOATING_BOTTOM_POSITION} z-40 grid justify-items-center`}>
       <div role="status" aria-live="polite" className="flex justify-center [grid-area:1/1] self-end">
         {message !== null && (
           <div
