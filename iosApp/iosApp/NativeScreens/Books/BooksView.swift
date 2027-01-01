@@ -19,6 +19,7 @@ struct BooksView: View {
 
     var body: some View {
         let strings = BooksText(localization: localization, groupTitles: groupTitles, testamentTitles: testamentTitles)
+        let searchStrings = SearchText(localization: localization)
         BooksContent(
             state: model.state,
             scrollToTopRequest: model.scrollToTopRequest,
@@ -47,7 +48,7 @@ struct BooksView: View {
                 #if os(iOS)
                 .searchFieldMicrophone(
                     isShown: success != nil && searchText.isEmpty,
-                    strings: SearchText(localization: localization)
+                    strings: searchStrings
                 ) {
                     model.send(BooksUiEventOnVoiceSearchClick.shared)
                 }
@@ -68,7 +69,7 @@ struct BooksView: View {
         .voiceSearchSheet(
             voiceSearch: success?.voiceSearch,
             microphonePicker: success?.microphonePicker,
-            strings: SearchText(localization: localization),
+            strings: searchStrings,
             hint: strings.text("voice_hint")
         ) { action in
             model.send(action.booksEvent)

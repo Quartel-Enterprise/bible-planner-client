@@ -9,7 +9,8 @@ extension View {
     func searchFieldMicrophone(isShown: Bool, strings: SearchText, action: @escaping () -> Void) -> some View {
         background {
             SearchFieldMicrophoneInstaller(
-                isShown: isShown && VoiceSearchRecognizer.isAvailable(languageTag: strings.localization.appLanguageTag),
+                isShown: isShown,
+                languageTag: strings.localization.appLanguageTag,
                 label: strings.text("voice_search"),
                 action: action
             )
@@ -21,6 +22,7 @@ extension View {
 
 private struct SearchFieldMicrophoneInstaller: UIViewControllerRepresentable {
     let isShown: Bool
+    let languageTag: String
     let label: String
     let action: () -> Void
 
@@ -30,6 +32,7 @@ private struct SearchFieldMicrophoneInstaller: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: SearchFieldMicrophoneController, context _: Context) {
         controller.isShown = isShown
+        controller.languageTag = languageTag
         controller.label = label
         controller.action = action
         controller.apply()
@@ -37,18 +40,18 @@ private struct SearchFieldMicrophoneInstaller: UIViewControllerRepresentable {
 }
 
 private final class SearchFieldMicrophoneController: UIViewController {
-    /// The search controller reaches the navigation item after this view does, so the first tries find no field:
-    /// it keeps looking for two seconds.
-    private let maxAttempts = 20
-    private let retryDelay: TimeInterval = 0.1
-
     var isShown = false
     var label = ""
     var action: () -> Void = {}
-    private var attempts = 0
-    /// One retry at a time: each update that finds no field would otherwise start a chain of its own, and they
-    /// share the attempts.
-    private var isRetryPending = false
+    var languageTag = "" {
+        didSet {
+            if languageTag != oldValue { refreshAvailability() }
+        }
+    }
+
+    /// Asked once per language and each time the screen appears, not on every update: an unavailable answer
+    /// builds a recognizer on the main thread, and it can change while the app runs.
+    private var isRecognitionAvailable = false
 
     private lazy var button: UIButton = {
         var configuration = UIButton.Configuration.plain()
@@ -66,10 +69,15 @@ private final class SearchFieldMicrophoneController: UIViewController {
 
     /// The field holding the button, so hiding it needs no search, and leaving takes it out while no parent leads there.
     private weak var installedField: UISearchTextField?
+    /// The search controller reaches a navigation item after this view does: these tell when, instead of a timer.
+    private var searchControllerObservations: [NSKeyValueObservation] = []
 
     override func willMove(toParent parent: UIViewController?) {
         // Why: once this leaves, its button would stay in the field, dead, since its action reaches this controller.
-        if parent == nil { removeButton() }
+        if parent == nil {
+            removeButton()
+            searchControllerObservations = []
+        }
         super.willMove(toParent: parent)
     }
 
@@ -80,52 +88,64 @@ private final class SearchFieldMicrophoneController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        attempts = 0
+        refreshAvailability()
         apply()
     }
 
     func apply() {
         button.accessibilityLabel = label
-        guard isShown else {
+        guard isShown, isRecognitionAvailable else {
             removeButton()
             return
         }
         guard let field = searchField else {
-            retry()
+            observeSearchControllers()
             return
         }
+        searchControllerObservations = []
         if field.rightView !== button { field.rightView = button }
         field.rightViewMode = .always
-        installedField = field
+        if installedField !== field {
+            installedField = field
+            // The search bar is free to set its field's right view as editing starts or ends: put the button back.
+            field.addTarget(self, action: #selector(fieldEditingChanged), for: [.editingDidBegin, .editingDidEnd])
+        }
+    }
+
+    @objc private func fieldEditingChanged() {
+        apply()
+    }
+
+    private func refreshAvailability() {
+        isRecognitionAvailable = VoiceSearchRecognizer.isAvailable(languageTag: languageTag)
     }
 
     private func removeButton() {
-        if let installedField, installedField.rightView === button {
-            installedField.rightView = nil
-            installedField.rightViewMode = .never
+        if let installedField {
+            installedField.removeTarget(self, action: #selector(fieldEditingChanged), for: .allEditingEvents)
+            if installedField.rightView === button {
+                installedField.rightView = nil
+                installedField.rightViewMode = .never
+            }
         }
         installedField = nil
     }
 
-    private func retry() {
-        guard parent != nil, !isRetryPending, attempts < maxAttempts else { return }
-        attempts += 1
-        isRetryPending = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + retryDelay) { [weak self] in
-            self?.isRetryPending = false
-            self?.apply()
+    private func observeSearchControllers() {
+        searchControllerObservations = ancestors.map { ancestor in
+            ancestor.navigationItem.observe(\.searchController) { [weak self] _, _ in
+                // Next turn of the main queue: the search bar isn't set up inside the change itself.
+                DispatchQueue.main.async { self?.apply() }
+            }
         }
     }
 
+    private var ancestors: [UIViewController] {
+        Array(sequence(first: parent) { $0?.parent }.compactMap { $0 })
+    }
+
     private var searchField: UISearchTextField? {
-        var controller = parent
-        while let current = controller {
-            if let searchController = current.navigationItem.searchController {
-                return searchController.searchBar.searchTextField
-            }
-            controller = current.parent
-        }
-        return nil
+        ancestors.lazy.compactMap(\.navigationItem.searchController).first?.searchBar.searchTextField
     }
 }
 #endif
