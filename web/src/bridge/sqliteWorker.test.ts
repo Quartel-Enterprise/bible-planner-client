@@ -37,16 +37,17 @@ function fakeDirectory() {
   return directory
 }
 
-function fakeSqlite({ hasFallbackVfs }: { hasFallbackVfs: boolean }) {
+/** With the default OPFS VFS of a cross-origin isolated page too, which keeps a database of its own. */
+function fakeSqlite() {
   // Why: the worker calls these with new, as it does the VFSs' database constructors.
   const PoolDb = function () {
     opened.push('pool')
   }
-  const FallbackDb = function () {
-    opened.push('fallback')
+  const OtherDb = function () {
+    opened.push('other')
   }
   return {
-    oo1: hasFallbackVfs ? { OpfsDb: FallbackDb } : {},
+    oo1: { OpfsDb: OtherDb },
     installOpfsSAHPoolVfs: () => {
       if (!isPoolHeld) return Promise.resolve({ OpfsSAHPoolDb: PoolDb })
       installsWhileHeld++
@@ -55,27 +56,16 @@ function fakeSqlite({ hasFallbackVfs }: { hasFallbackVfs: boolean }) {
   }
 }
 
-/** Another page has the Web Lock until the returned function runs; a request with a signal gives up when it aborts. */
+/** Another page has the Web Lock until the returned function runs. */
 function stubLockHeldByAnotherPage(): () => void {
   let grant = () => {}
   const locks = {
-    request: (_name: string, { signal }: { signal?: AbortSignal }, callback: () => void) =>
-      new Promise((_resolve, reject) => {
+    request: (_name: string, callback: () => void) =>
+      new Promise(() => {
         grant = callback
-        signal?.addEventListener('abort', () => {
-          reject(signal.reason as Error)
-        })
       }),
   }
   vi.stubGlobal('navigator', { storage: navigator.storage, locks })
-  // Why: the fake timers don't drive AbortSignal.timeout.
-  vi.spyOn(AbortSignal, 'timeout').mockImplementation((milliseconds) => {
-    const controller = new AbortController()
-    setTimeout(() => {
-      controller.abort(new DOMException('signal timed out', 'TimeoutError'))
-    }, milliseconds)
-    return controller.signal
-  })
   return () => {
     grant()
   }
@@ -108,11 +98,12 @@ describe('SQLite worker', () => {
     vi.restoreAllMocks()
   })
 
-  it('waits for the page it replaced to let go of the database, with no fallback to open', async () => {
-    sqliteInit.mockResolvedValue(fakeSqlite({ hasFallbackVfs: false }))
+  it('waits for another page to let go of the database, and never opens a second one', async () => {
+    sqliteInit.mockResolvedValue(fakeSqlite())
     await startWorkerAndOpenDatabase()
     await vi.advanceTimersByTimeAsync(60_000)
     expect(replies).toEqual([])
+    expect(opened).toEqual([])
 
     isPoolHeld = false
     await vi.advanceTimersByTimeAsync(100)
@@ -122,31 +113,9 @@ describe('SQLite worker', () => {
     expect(installsWhileHeld).toBe(0)
   })
 
-  it('opens the same database once the replaced page is gone, rather than the fallback one', async () => {
-    sqliteInit.mockResolvedValue(fakeSqlite({ hasFallbackVfs: true }))
-    await startWorkerAndOpenDatabase()
-    await vi.advanceTimersByTimeAsync(500)
-
-    isPoolHeld = false
-    await vi.advanceTimersByTimeAsync(100)
-
-    expect(opened).toEqual(['pool'])
-    expect(installsWhileHeld).toBe(0)
-  })
-
-  it('falls back when another tab keeps the database, without ever trying to install over it', async () => {
-    sqliteInit.mockResolvedValue(fakeSqlite({ hasFallbackVfs: true }))
-    await startWorkerAndOpenDatabase()
-
-    await vi.advanceTimersByTimeAsync(5_000)
-
-    expect(opened).toEqual(['fallback'])
-    expect(installsWhileHeld).toBe(0)
-  })
-
   it('opens the database as soon as the page holding its lock is gone', async () => {
     const releaseLock = stubLockHeldByAnotherPage()
-    sqliteInit.mockResolvedValue(fakeSqlite({ hasFallbackVfs: false }))
+    sqliteInit.mockResolvedValue(fakeSqlite())
     await startWorkerAndOpenDatabase()
     await vi.advanceTimersByTimeAsync(60_000)
     expect(replies).toEqual([])
@@ -158,32 +127,26 @@ describe('SQLite worker', () => {
     expect(opened).toEqual(['pool'])
   })
 
-  it('lets go of the lock when it falls back, so the next page can still take the database', async () => {
+  it('answers with an error, and lets go of the lock, when the database cannot be set up', async () => {
     let isLockReleased = false
     const locks = {
-      request: async (_name: string, _options: unknown, callback: () => Promise<void>) => {
+      request: async (_name: string, callback: () => Promise<void>) => {
         await callback()
         isLockReleased = true
       },
     }
     vi.stubGlobal('navigator', { storage: navigator.storage, locks })
-    sqliteInit.mockResolvedValue(fakeSqlite({ hasFallbackVfs: true }))
+    isPoolHeld = false
+    sqliteInit.mockResolvedValue({
+      ...fakeSqlite(),
+      installOpfsSAHPoolVfs: () => Promise.reject(new Error('no OPFS')),
+    })
     await startWorkerAndOpenDatabase()
 
-    await vi.advanceTimersByTimeAsync(5_000)
+    await vi.advanceTimersByTimeAsync(0)
 
-    expect(opened).toEqual(['fallback'])
+    expect(replies).toEqual([{ id: 1, error: 'the database could not be set up in this browser' }])
+    expect(opened).toEqual([])
     expect(isLockReleased).toBe(true)
-  })
-
-  it('falls back when another tab keeps the lock', async () => {
-    stubLockHeldByAnotherPage()
-    sqliteInit.mockResolvedValue(fakeSqlite({ hasFallbackVfs: true }))
-    await startWorkerAndOpenDatabase()
-
-    await vi.advanceTimersByTimeAsync(3_000)
-
-    expect(opened).toEqual(['fallback'])
-    expect(installsWhileHeld).toBe(0)
   })
 })

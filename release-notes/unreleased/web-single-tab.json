@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["web"],
+      "text": {
+        "en": "Opening Bible Planner in a second tab now says it is already open, and lets you keep using it in the new tab.",
+        "pt": "Ao abrir o Bible Planner em uma segunda aba, agora aparece um aviso de que ele já está aberto, e você pode continuar usando na aba nova.",
+        "es": "Al abrir Bible Planner en una segunda pestaña, ahora aparece un aviso de que ya está abierto, y puedes seguir usándolo en la pestaña nueva."
+      }
+    }
+  ]
+}
