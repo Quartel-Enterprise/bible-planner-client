@@ -2,9 +2,9 @@ package com.quare.bibleplanner.feature.chat.data.mapper
 
 import com.quare.bibleplanner.core.daystudy.domain.mapper.BookIdWireNameMapper
 import com.quare.bibleplanner.core.model.plan.PassageModel
-import com.quare.bibleplanner.feature.chat.data.dto.ChapterRequestDto
+import com.quare.bibleplanner.feature.chat.data.dto.ChatChapterRequestDto
 import com.quare.bibleplanner.feature.chat.data.dto.ChatContextRequestDto
-import com.quare.bibleplanner.feature.chat.data.dto.PassageRequestDto
+import com.quare.bibleplanner.feature.chat.data.dto.ChatPassageRequestDto
 import com.quare.bibleplanner.feature.chat.domain.model.ChatPlanDayModel
 
 internal class ChatContextRequestMapper(
@@ -23,10 +23,10 @@ internal class ChatContextRequestMapper(
         readingPlanType = planDay?.readingPlanType,
     )
 
-    private fun mapPassage(passage: PassageModel): PassageRequestDto = PassageRequestDto(
+    private fun mapPassage(passage: PassageModel): ChatPassageRequestDto = ChatPassageRequestDto(
         book = bookIdWireNameMapper.map(passage.bookId),
         chapters = passage.chapters.map { chapter ->
-            ChapterRequestDto(
+            ChatChapterRequestDto(
                 number = chapter.number,
                 startVerse = chapter.startVerse,
                 endVerse = chapter.endVerse,

@@ -132,3 +132,30 @@ kotlin {
         }
     }
 }
+
+// Why: WebTypeNamesTest reads other modules' sources, which a test task doesn't track: without them as inputs, a run
+// would be skipped or taken from the build cache after a change that adds a name twice. The test takes the same folders
+// from here, with the repository's root relative to this module, so the build cache stays relocatable.
+val webModuleFolders = listOf("core", "feature", "shared", "webBridge")
+
+// Why: storeScreenshotsOff is jsMain's in every build but the README captures', whose twins declare the same names.
+val webSourceSets = listOf("commonMain", "webMain", "jsMain", "nonAndroidMain", "nonMobileMain", "storeScreenshotsOff")
+
+tasks.named<Test>("jvmTest") {
+    inputs
+        .files(
+            webModuleFolders.map { folder ->
+                rootProject.fileTree(folder) {
+                    webSourceSets.forEach { sourceSet -> include("**/src/$sourceSet/**/*.kt") }
+                    // Why: a tree that reaches the build folders reads what other tasks write.
+                    exclude("**/build/**")
+                    // Why: the fakes of the :testing modules reach no app, and the test skips them.
+                    exclude("**/testing/src/**")
+                }
+            },
+        ).withPropertyName("webSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("webTypeNames.root", rootDir.toRelativeString(projectDir))
+    systemProperty("webTypeNames.folders", webModuleFolders.joinToString(","))
+    systemProperty("webTypeNames.sourceSets", webSourceSets.joinToString(","))
+}
