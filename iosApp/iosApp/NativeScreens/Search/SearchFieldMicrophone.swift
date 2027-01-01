@@ -64,6 +64,15 @@ private final class SearchFieldMicrophoneController: UIViewController {
         return button
     }()
 
+    /// The field holding the button, so hiding it needs no search, and leaving takes it out while no parent leads there.
+    private weak var installedField: UISearchTextField?
+
+    override func willMove(toParent parent: UIViewController?) {
+        // Why: once this leaves, its button would stay in the field, dead, since its action reaches this controller.
+        if parent == nil { removeButton() }
+        super.willMove(toParent: parent)
+    }
+
     override func didMove(toParent parent: UIViewController?) {
         super.didMove(toParent: parent)
         apply()
@@ -76,18 +85,26 @@ private final class SearchFieldMicrophoneController: UIViewController {
     }
 
     func apply() {
+        button.accessibilityLabel = label
+        guard isShown else {
+            removeButton()
+            return
+        }
         guard let field = searchField else {
             retry()
             return
         }
-        button.accessibilityLabel = label
-        if isShown {
-            if field.rightView !== button { field.rightView = button }
-            field.rightViewMode = .always
-        } else if field.rightView === button {
-            field.rightView = nil
-            field.rightViewMode = .never
+        if field.rightView !== button { field.rightView = button }
+        field.rightViewMode = .always
+        installedField = field
+    }
+
+    private func removeButton() {
+        if let installedField, installedField.rightView === button {
+            installedField.rightView = nil
+            installedField.rightViewMode = .never
         }
+        installedField = nil
     }
 
     private func retry() {
