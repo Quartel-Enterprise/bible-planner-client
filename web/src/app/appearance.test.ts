@@ -29,6 +29,10 @@ describe('resolveColorScheme', () => {
 })
 
 describe('applyAppearance', () => {
+  afterEach(() => {
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.remove()
+  })
+
   it('sets the scheme and a raised contrast on the element', () => {
     const root = document.createElement('html')
 
@@ -49,20 +53,20 @@ describe('applyAppearance', () => {
     expect(root.dataset.contrast).toBeUndefined()
   })
 
-  afterEach(() => {
-    document.querySelector('meta[name="theme-color"]')?.remove()
-  })
-
-  it("gives the browser's theme color the scheme's background", () => {
-    const meta = document.createElement('meta')
-    meta.name = 'theme-color'
-    document.head.append(meta)
+  it("gives every theme color, whatever the system scheme its media matches, the scheme's background", () => {
+    const metas = ['(prefers-color-scheme: light)', '(prefers-color-scheme: dark)'].map((media) => {
+      const meta = document.createElement('meta')
+      meta.name = 'theme-color'
+      meta.media = media
+      document.head.append(meta)
+      return meta
+    })
 
     applyAppearance(document.createElement('html'), 'dark', 'standard')
-    expect(meta.content).toBe('#09090b')
+    expect(metas.map((meta) => meta.content)).toEqual(['#09090b', '#09090b'])
 
     applyAppearance(document.createElement('html'), 'light', 'standard')
-    expect(meta.content).toBe('#ffffff')
+    expect(metas.map((meta) => meta.content)).toEqual(['#ffffff', '#ffffff'])
   })
 })
 
