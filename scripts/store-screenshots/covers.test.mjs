@@ -21,6 +21,12 @@ test('what is no color stays as it is', () => {
   assert.deepEqual(greyOf(shape), shape)
 })
 
+test('a color of fewer than three channels stays as it is, as in CoverGreyMaker', () => {
+  const shape = { ty: 'fl', c: { k: [] }, shapes: [{ ty: 'st', c: { k: [0.5, 0.5] } }] }
+
+  assert.deepEqual(greyOf(shape), shape)
+})
+
 test('the drawings take the names the seed asks for', () => {
   const drawings = drawingsOf(['covers/1-kings.svg', 'thumbnails/genesis/03.svg', 'thumbnails/exodus/09.svg', 'thumbnails/exodus/10.svg', 'covers/a.json'])
 

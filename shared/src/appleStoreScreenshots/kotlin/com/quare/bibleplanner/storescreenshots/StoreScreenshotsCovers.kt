@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.GetEpisodeBookSlug
 import com.quare.bibleplanner.core.model.book.BookId
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -38,7 +39,10 @@ private class StoreScreenshotsCovers(
     override fun observeCover(
         bookId: BookId,
         kind: CoverKind,
-    ): Flow<CoverAnimation?> = flowOf(if (kind == CoverKind.BOOK) readCover(getBookSlug(bookId)) else null)
+    ): Flow<CoverAnimation?> = flow {
+        // Why: read where the flow is collected, on the store's dispatcher, not on the thread that asks for it.
+        emit(if (kind == CoverKind.BOOK) readCover(getBookSlug(bookId)) else null)
+    }
 
     override fun observeVerses(bookId: BookId): Flow<BookCoverVerses?> = flowOf(null)
 

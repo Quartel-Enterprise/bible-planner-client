@@ -19,8 +19,9 @@ import org.koin.dsl.module
 /*
  * Why: the episodes and the narration of the captures and the store video, which the app streams from a server only its
  * real users reach. The series are the published ones (StoreScreenshotsEpisodes), their pictures the files of
- * picturesDirectory (prepare-pictures.mjs's on Apple, scripts/store-screenshots/episodes elsewhere), and whatever plays is a silent file (createSilentAudio) the platform wrote at
- * silentAudioPath, so the players run for real and a capture makes no sound.
+ * picturesDirectory (prepare-pictures.mjs's on Apple, scripts/store-screenshots/episodes elsewhere), and whatever plays
+ * is a silent file (createSilentAudio) the platform wrote at silentAudioPath, so the players run for real and a capture
+ * makes no sound.
  */
 internal class StoreScreenshotsMedia(
     private val language: Language,

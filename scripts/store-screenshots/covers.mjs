@@ -31,6 +31,8 @@ function greyKeyframe(keyframe) {
 }
 
 function greyColor(color) {
+  // Why: CoverGreyMaker leaves what isn't a color of three channels as it is.
+  if (!Array.isArray(color) || color.length < 3) return color
   const [red, green, blue, ...rest] = color
   const luminance = Math.round((0.2126 * red + 0.7152 * green + 0.0722 * blue) * PRECISION) / PRECISION
   return [luminance, luminance, luminance, ...rest]

@@ -25,7 +25,9 @@ struct WatchStoreScreenshotsView: View {
                 WatchEpisodePlayerStateView(
                     uiState: samples.createEpisodePlayer(
                         languageTag: run.languageTag,
-                        coverUrl: run.picturesDirectory.map { "file://\($0)/episode_0.webp" }
+                        coverUrl: run.picturesDirectory.map {
+                            URL(fileURLWithPath: $0).appendingPathComponent("episode_0.webp").absoluteString
+                        }
                     ),
                     onEvent: { _ in }
                 )

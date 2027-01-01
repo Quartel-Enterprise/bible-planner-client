@@ -19,7 +19,9 @@ const TABLES = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(TABLES, '../..')
 const OUTPUT = join(ROOT, 'build/store-screenshots/pictures')
 const REF = process.env.BIBLE_PLANNER_MEDIA_REF || 'origin/main'
-const SOURCES = ['covers', 'thumbnails/genesis', 'thumbnails/exodus', 'animations/book-covers']
+const DRAWING_SOURCES = ['covers', 'thumbnails/genesis', 'thumbnails/exodus']
+const BOOK_COVERS = 'animations/book-covers'
+const SOURCES = [...DRAWING_SOURCES, BOOK_COVERS]
 const WIDTH = 1280
 const HEIGHT = 720
 const BOOKS = 66
@@ -47,16 +49,16 @@ try {
   const pictures = join(work, 'pictures')
   cpSync(join(TABLES, 'episodes'), pictures, { recursive: true })
 
-  const books = readdirSync(join(work, 'animations/book-covers')).filter((name) => name.endsWith('.json') && name !== 'passages.json')
+  const books = readdirSync(join(work, BOOK_COVERS)).filter((name) => name.endsWith('.json') && name !== 'passages.json')
   if (books.length !== BOOKS) throw new Error(`${books.length} books' covers in ${REF} of ${media}, not ${BOOKS}`)
   mkdirSync(join(pictures, 'book-covers'))
   for (const name of books) {
-    const cover = readFileSync(join(work, 'animations/book-covers', name), 'utf8')
+    const cover = readFileSync(join(work, BOOK_COVERS, name), 'utf8')
     writeFileSync(join(pictures, 'book-covers', name), cover)
     writeFileSync(join(pictures, 'book-covers', name.replace('.json', '.grey.json')), JSON.stringify(greyOf(JSON.parse(cover))))
   }
 
-  const files = SOURCES.slice(0, 3).flatMap((folder) => readdirSync(join(work, folder)).map((name) => `${folder}/${name}`))
+  const files = DRAWING_SOURCES.flatMap((folder) => readdirSync(join(work, folder)).map((name) => `${folder}/${name}`))
   const drawings = drawingsOf(files)
   // Why: a picture left from the versioned ones would put an old painting in the listing. The player's scene is one of them.
   const drawn = new Set(drawings.map(({ to }) => to))

@@ -30,6 +30,7 @@ NAME="Store screenshots watch"
 DEVICE="Apple Watch Series 12 (46mm)"
 DERIVED_DATA="$ROOT/iosApp/build/DerivedData"
 APP="$DERIVED_DATA/Build/Products/Debug-watchsimulator/BiblePlannerWatch.app"
+PICTURES="$ROOT/build/store-screenshots/pictures"
 SHOWN_MINUTE=$((9 * 60 + 41))
 # How long after a start its minute comes: the simulator's boot, the install and Today's database.
 LEAD_SECONDS=55
@@ -59,6 +60,8 @@ for screen in ${SCREENS//,/ }; do
     fi
 done
 
+node "$TABLES/prepare-pictures.mjs"
+
 udid="$(xcrun simctl list devices --json | jq -r --arg name "$NAME" \
     '[.devices[][] | select(.name == $name and .isAvailable)][0].udid // empty')"
 if [ -z "$udid" ]; then
@@ -81,7 +84,6 @@ if [ -z "$udid" ]; then
     trap - EXIT
 fi
 
-node "$TABLES/prepare-pictures.mjs"
 # Why: a Debug build, the only one whose framework has the sample reading.
 xcodebuild -project "$ROOT/iosApp/iosApp.xcodeproj" -scheme watchApp -configuration Debug \
     -destination "platform=watchOS Simulator,id=$udid" -derivedDataPath "$DERIVED_DATA" \
@@ -116,7 +118,7 @@ open_screen() {
     ready="$(xcrun simctl get_app_container "$udid" "$bundle_id" data)/tmp/store-screenshot-ready"
     rm -f "$ready"
     xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" -StoreScreenshotsLanguage "$tag" \
-        -StoreScreenshotsScreen "$screen" -StoreScreenshotsPictures "$ROOT/build/store-screenshots/pictures" -AppleLanguages "($language)" -AppleLocale "$locale" > /dev/null
+        -StoreScreenshotsScreen "$screen" -StoreScreenshotsPictures "$PICTURES" -AppleLanguages "($language)" -AppleLocale "$locale" > /dev/null
     for _ in $(seq $((READY_TIMEOUT * 2))); do
         [ -e "$ready" ] && return 0
         sleep 0.5

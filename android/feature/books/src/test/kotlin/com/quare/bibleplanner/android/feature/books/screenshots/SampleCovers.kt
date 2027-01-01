@@ -16,7 +16,7 @@ internal class SampleCovers(
 ) {
     private val directory = File(
         checkNotNull(System.getProperty(PICTURES_DIRECTORY_PROPERTY)) {
-            "$PICTURES_DIRECTORY_PROPERTY is not set: configurePlayStoreScreenshots sets it"
+            "$PICTURES_DIRECTORY_PROPERTY is not set: configurePlayArtTests sets it"
         },
         COVERS_DIRECTORY,
     )
