@@ -5,6 +5,8 @@ $root = (Resolve-Path "$PSScriptRoot\..").Path
 $app = "$root\build\windows-capture\app"
 $data = "$root\build\windows-capture\data"
 $startTimeout = 90
+# Several times what the three languages take.
+$captureMinutes = 20
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
 Add-Type @'
@@ -29,8 +31,9 @@ public static class CaptureWindow {
   [DllImport("kernel32.dll")] static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
   [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr process, out int code);
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
-  // Runs the command on a desktop of its own, with this process' output, and returns its exit code.
-  public static int RunOnOwnDesktop(string command, string folder) {
+  // Runs the command on a desktop of its own, with this process' output, and returns its exit code. Ends it, with all it opened, when
+  // it takes longer: nobody would see what it is stuck on.
+  public static int RunOnOwnDesktop(string command, string folder, uint minutes) {
     const string name = "BiblePlannerCapture";
     var desktop = CreateDesktopW(name, IntPtr.Zero, IntPtr.Zero, 0, 0x10000000, IntPtr.Zero);
     if (desktop == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
@@ -40,12 +43,18 @@ public static class CaptureWindow {
       foreach (var handle in new[] { startup.Input, startup.Output, startup.Error }) SetHandleInformation(handle, 1, 1);
       ProcessInfo started;
       if (!CreateProcessW(null, new System.Text.StringBuilder(command), IntPtr.Zero, IntPtr.Zero, true, 0, IntPtr.Zero, folder, ref startup, out started)) throw new System.ComponentModel.Win32Exception();
-      WaitForSingleObject(started.Process, 0xFFFFFFFF);
-      int code;
-      GetExitCodeProcess(started.Process, out code);
-      CloseHandle(started.Thread);
-      CloseHandle(started.Process);
-      return code;
+      try {
+        if (WaitForSingleObject(started.Process, minutes * 60000) != 0) {
+          System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("taskkill.exe", "/T /F /PID " + started.ProcessId) { UseShellExecute = false }).WaitForExit();
+          throw new TimeoutException("The capture took longer than " + minutes + " minutes");
+        }
+        int code;
+        GetExitCodeProcess(started.Process, out code);
+        return code;
+      } finally {
+        CloseHandle(started.Thread);
+        CloseHandle(started.Process);
+      }
     } finally { CloseDesktop(desktop); }
   }
   [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out Rect rect, int size);
@@ -78,7 +87,7 @@ function Restore-Bridge {
 function Invoke-OnOwnDesktop([string]$Script, [string]$Arguments) {
     # The PowerShell this one is, Windows PowerShell or pwsh, so both parts run alike.
     $shell = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
-    $code = [CaptureWindow]::RunOnOwnDesktop("`"$shell`" -NoProfile -ExecutionPolicy Bypass -File `"$Script`" -OnOwnDesktop $Arguments", $root)
+    $code = [CaptureWindow]::RunOnOwnDesktop("`"$shell`" -NoProfile -ExecutionPolicy Bypass -File `"$Script`" -OnOwnDesktop $Arguments", $root, $captureMinutes)
     if ($code -ne 0) { throw "The capture failed: $code" }
 }
 

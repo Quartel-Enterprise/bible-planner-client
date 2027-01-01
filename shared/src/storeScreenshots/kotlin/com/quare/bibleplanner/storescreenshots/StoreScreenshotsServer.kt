@@ -9,11 +9,15 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /*
  * Why: stands in for the Supabase project in the App Store captures, the way FakeSupabaseServer does in the end-to-end
@@ -54,12 +58,16 @@ internal class StoreScreenshotsServer(
         },
     )
 
-    private suspend fun requestCoversOrNull(request: HttpRequestData): String? =
-        request.headers[APP_CHECK_HEADER]?.let { token -> coversAccess?.requestOrNull(token) }
+    // Why: the function also gives access to the episodes, which a signed-out answer keeps out of the captures.
+    private suspend fun requestCoversOrNull(request: HttpRequestData): String? {
+        val body = Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
+        if (body[ACTION_FIELD]?.jsonPrimitive?.content != COVERS_ACTION) return null
+        return request.headers[APP_CHECK_HEADER]?.let { token -> coversAccess?.requestOrNull(token) }
+    }
 
     private companion object {
         const val DAY_STUDY_FUNCTION_PATH = "/functions/v1/get-day-study"
-        const val COVERS_FUNCTION_PATH = "/functions/v1/get-episode-access"
+        const val ACTION_FIELD = "action"
         const val COMPLETE_EVENT = "complete"
         const val SIGNED_OUT_MESSAGE = "Signed out in the App Store captures"
     }
