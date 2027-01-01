@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["web"],
+      "text": {
+        "en": "Fixed a problem that kept showing you as Pro after your subscription ended, until you opened the app again.",
+        "pt": "Corrigimos um problema que continuava mostrando você como Pro depois do fim da assinatura, até abrir o app de novo.",
+        "es": "Corregimos un problema que seguía mostrándote como Pro después del fin de tu suscripción, hasta volver a abrir la app."
+      }
+    }
+  ]
+}
