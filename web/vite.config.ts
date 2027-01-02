@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { loadEnv, searchForWorkspaceRoot, type Connect, type Plugin } from 'vite'
+import { loadEnv, normalizePath, searchForWorkspaceRoot, type Connect, type Plugin } from 'vite'
 import { defineConfig, type ViteUserConfig } from 'vitest/config'
 
 import { readAppVersion } from './app-version.mjs'
@@ -91,13 +91,15 @@ function publicFolderPages(): Plugin {
  * files.
  */
 function sharedLibrarySourceMaps(): Plugin {
+  // Why: Vite hands over the module ids with forward slashes, a Windows path included.
+  const directory = normalizePath(sharedLibraryDirectory)
   return {
     name: 'bibleplanner-shared-library-source-maps',
     apply: 'build',
     load(id) {
       const [file] = splitQuery(id)
       const map = `${file}.map`
-      if (!file.startsWith(sharedLibraryDirectory) || !file.endsWith('.mjs') || !fs.existsSync(map)) return null
+      if (!file.startsWith(directory) || !file.endsWith('.mjs') || !fs.existsSync(map)) return null
       return { code: fs.readFileSync(file, 'utf8'), map: fs.readFileSync(map, 'utf8') }
     },
   }
