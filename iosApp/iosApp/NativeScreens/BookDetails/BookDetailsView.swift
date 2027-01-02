@@ -617,7 +617,7 @@ private struct BookDetailsList: View {
 
     private var chaptersSection: some View {
         Section {
-            AdaptiveRowGrid(minimumColumnWidth: 48, spacing: 8) {
+            AdaptiveRowGrid(minimumColumnWidth: 48, spacing: 8).callAsFunction {
                 ForEach(state.chapters, id: \.number) { chapter in
                     ChapterCell(
                         chapter: chapter,
