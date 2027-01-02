@@ -759,6 +759,7 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [reading_reminder_time_changed](events/reading_reminder_time_changed.md) | P2 | Settings |
 | [reading_reminder_time_dismissed](events/reading_reminder_time_dismissed.md) | P2 | Settings |
 | [reading_reminder_settings_clicked](events/reading_reminder_settings_clicked.md) | P2 | Settings |
+| [reading_reminder_snoozed](events/reading_reminder_snoozed.md) | P2 | Settings |
 | [reading_reminder_dismissed](events/reading_reminder_dismissed.md) | P2 | Settings |
 | [pro_card_clicked](events/pro_card_clicked.md) | P2 | Settings |
 | [account_card_clicked](events/account_card_clicked.md) | P2 | Settings |

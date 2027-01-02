@@ -152,6 +152,11 @@
             android:name=".reminder.ReadingReminderMarkReadReceiver"
             android:exported="false" />
 
+        <!-- The "Remind me later" button of the reminder's notification. -->
+        <receiver
+            android:name=".reminder.ReadingReminderSnoozeReceiver"
+            android:exported="false" />
+
         <!-- WorkManager foreground service for Bible initialization -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

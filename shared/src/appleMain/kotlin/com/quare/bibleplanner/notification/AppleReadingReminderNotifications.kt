@@ -4,6 +4,8 @@ import bibleplanner.shared.generated.strings.BundledStrings
 import com.quare.bibleplanner.core.books.util.toReadingLabel
 import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderMessage
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
+import com.quare.bibleplanner.core.readingreminder.domain.model.SnoozedReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.PlannedReadingNotifications
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.async
@@ -11,7 +13,9 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.atTime
 import kotlinx.datetime.number
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarIdentifierGregorian
@@ -34,7 +38,10 @@ import platform.UserNotifications.UNUserNotificationCenter
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-// Why: one pending notification for each date, whose id carries the date, so planning it again replaces it.
+/*
+ * Why: one pending notification for each date, whose id carries the date, so planning it again replaces it, and so
+ * does putting it off.
+ */
 internal class AppleReadingReminderNotifications : PlannedReadingNotifications {
     private val center = UNUserNotificationCenter.currentNotificationCenter()
     private val plannedUnits = NSCalendarUnitEra or
@@ -44,28 +51,33 @@ internal class AppleReadingReminderNotifications : PlannedReadingNotifications {
 
     override suspend fun replacePlanned(
         reminders: List<PlannedReadingReminderModel>,
+        snoozed: SnoozedReadingReminderModel?,
         time: LocalTime,
         language: Language,
     ) {
-        val plannedIds = reminders.map { reminder -> getNotificationId(reminder.date) }.toSet()
+        val requests = reminders.map { planned ->
+            createRequest(
+                reminder = planned.reminder,
+                dateTime = planned.date.atTime(time),
+                language = language,
+            )
+        } + listOfNotNull(
+            snoozed?.let {
+                createRequest(
+                    reminder = snoozed.reminder,
+                    dateTime = snoozed.until,
+                    language = language,
+                )
+            },
+        )
+        val plannedIds = requests.map { request -> request.identifier }.toSet()
         val leftoverIds = fetchPendingIds().filter { id -> isReadingReminder(id) && id !in plannedIds }
         center.removePendingNotificationRequestsWithIdentifiers(leftoverIds)
-        if (reminders.isEmpty()) return
+        if (requests.isEmpty()) return
         registerActions(language)
         // Why: up to 61 requests, each a round trip to the system, so they go together instead of one after another.
         coroutineScope {
-            reminders
-                .map { reminder ->
-                    async {
-                        addRequest(
-                            createRequest(
-                                planned = reminder,
-                                time = time,
-                                language = language,
-                            ),
-                        )
-                    }
-                }.awaitAll()
+            requests.map { request -> async { addRequest(request) } }.awaitAll()
         }
     }
 
@@ -76,11 +88,10 @@ internal class AppleReadingReminderNotifications : PlannedReadingNotifications {
     }
 
     private fun createRequest(
-        planned: PlannedReadingReminderModel,
-        time: LocalTime,
+        reminder: ReadingReminderModel,
+        dateTime: LocalDateTime,
         language: Language,
     ): UNNotificationRequest {
-        val reminder = planned.reminder
         val content = UNMutableNotificationContent().apply {
             setTitle(reminder.message.getTitle(language))
             setBody(
@@ -98,13 +109,10 @@ internal class AppleReadingReminderNotifications : PlannedReadingNotifications {
             setUserInfo(reminder.location.toUserInfo())
         }
         return UNNotificationRequest.requestWithIdentifier(
-            getNotificationId(planned.date),
+            getNotificationId(dateTime.date),
             content,
             UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(
-                dateComponents = createComponents(
-                    date = planned.date,
-                    time = time,
-                ),
+                dateComponents = createComponents(dateTime),
                 repeats = false,
             ),
         )
@@ -129,10 +137,8 @@ internal class AppleReadingReminderNotifications : PlannedReadingNotifications {
      * calendar (Buddhist, Japanese), so the date is written in that one. It is converted at noon, an hour no change of
      * the clocks skips, so the chosen hour is kept as it is.
      */
-    private fun createComponents(
-        date: LocalDate,
-        time: LocalTime,
-    ): NSDateComponents {
+    private fun createComponents(dateTime: LocalDateTime): NSDateComponents {
+        val date = dateTime.date
         val gregorianComponents = NSDateComponents().apply {
             year = date.year.toLong()
             month = date.month.number.toLong()
@@ -149,8 +155,9 @@ internal class AppleReadingReminderNotifications : PlannedReadingNotifications {
                 unitFlags = plannedUnits,
                 fromDate = plannedDate,
             ).apply {
-                hour = time.hour.toLong()
-                minute = time.minute.toLong()
+                hour = dateTime.hour.toLong()
+                minute = dateTime.minute.toLong()
+                second = dateTime.second.toLong()
             }
     }
 
@@ -178,9 +185,14 @@ internal class AppleReadingReminderNotifications : PlannedReadingNotifications {
             title = BundledStrings.notification_reading_reminder_read_now.get(language),
             options = UNNotificationActionOptionForeground,
         )
+        val snooze = UNNotificationAction.actionWithIdentifier(
+            identifier = ACTION_SNOOZE,
+            title = BundledStrings.notification_reading_reminder_snooze.get(language),
+            options = UNNotificationActionOptionNone,
+        )
         val category = UNNotificationCategory.categoryWithIdentifier(
             identifier = CATEGORY_ID,
-            actions = listOf(markRead, readNow),
+            actions = listOf(markRead, readNow, snooze),
             intentIdentifiers = emptyList<String>(),
             options = UNNotificationCategoryOptionNone,
         )
@@ -204,6 +216,7 @@ internal class AppleReadingReminderNotifications : PlannedReadingNotifications {
     companion object {
         const val ACTION_MARK_READ = "reading_reminder_mark_read"
         const val ACTION_READ_NOW = "reading_reminder_read_now"
+        const val ACTION_SNOOZE = "reading_reminder_snooze"
         private const val CATEGORY_ID = "reading_reminder"
         private const val NOON_HOUR = 12L
         private const val ID_PREFIX = "reading_reminder_"

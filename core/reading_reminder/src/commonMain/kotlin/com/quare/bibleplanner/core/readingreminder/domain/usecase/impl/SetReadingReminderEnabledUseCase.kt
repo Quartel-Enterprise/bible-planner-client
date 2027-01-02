@@ -13,7 +13,11 @@ internal class SetReadingReminderEnabledUseCase(
     override suspend fun invoke(isEnabled: Boolean) {
         // Why: a sheet closed right after a change would cancel it halfway, stored and not scheduled.
         withContext(NonCancellable) {
-            scheduler.changeSettings { repository.setEnabled(isEnabled) }
+            scheduler.changeSettings {
+                repository.setEnabled(isEnabled)
+                // Why: turned off and on again within the hour, what was put off before doesn't come back.
+                if (!isEnabled) repository.setSnoozedUntil(null)
+            }
         }
     }
 }

@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.readingreminder.data.repository
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -28,6 +29,7 @@ internal class ReadingReminderRepositoryImpl(
     private val secondOfDayKey = intPreferencesKey("reading_reminder_second_of_day")
     private val settledEpochDayKey = longPreferencesKey("reading_reminder_settled_epoch_day")
     private val changedAtKey = stringPreferencesKey("reading_reminder_changed_at")
+    private val snoozedUntilKey = stringPreferencesKey("reading_reminder_snoozed_until")
     private val defaultTime = LocalTime(
         hour = 7,
         minute = 0,
@@ -75,5 +77,19 @@ internal class ReadingReminderRepositoryImpl(
             key = changedAtKey,
             value = dateTime.toString(),
         )
+    }
+
+    override suspend fun getSnoozedUntil(): LocalDateTime? = dataStore
+        .read(snoozedUntilKey)
+        ?.let(LocalDateTime::parse)
+
+    override suspend fun setSnoozedUntil(dateTime: LocalDateTime?) {
+        dataStore.edit { preferences ->
+            if (dateTime == null) {
+                preferences.remove(snoozedUntilKey)
+            } else {
+                preferences[snoozedUntilKey] = dateTime.toString()
+            }
+        }
     }
 }

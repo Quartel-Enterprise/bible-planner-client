@@ -1,0 +1,17 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": [
+        "android",
+        "ios",
+        "mac"
+      ],
+      "text": {
+        "en": "Not a good time to read? Press Remind me later on the reading reminder and it comes back in an hour, if the day is still unread.",
+        "pt": "Não é uma boa hora para ler? Toque em Mais tarde no lembrete de leitura e ele volta em uma hora, se o dia ainda não tiver sido lido.",
+        "es": "¿No es buen momento para leer? Toca Más tarde en el recordatorio de lectura y volverá en una hora, si el día sigue sin leer."
+      }
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.readingreminder.domain.scheduler
 
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
+
 /*
  * Why: how a platform wakes up at the reminder's time. Android sets an alarm and applies the rule when it goes off,
  * iOS, macOS and Windows plan the days ahead and plan them again when the reading changes; the web has none, so its
@@ -17,4 +19,10 @@ interface ReadingReminderScheduler {
      * It may go on for as long as the app runs, to follow the reading.
      */
     suspend fun onAppOpen()
+
+    /*
+     * Why: the reminder of this day comes back in an hour, unless the day is read by then. It does nothing for a day
+     * that is no longer today's: a notification can stay there until the next one.
+     */
+    suspend fun snooze(location: PlanDayLocationModel)
 }
