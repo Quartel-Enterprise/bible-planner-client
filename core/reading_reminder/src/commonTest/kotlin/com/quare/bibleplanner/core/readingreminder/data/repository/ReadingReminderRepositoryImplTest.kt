@@ -33,6 +33,14 @@ internal class ReadingReminderRepositoryImplTest {
         hour = 8,
         minute = 5,
     )
+    private val snoozedUntil = LocalDateTime(
+        year = 2026,
+        month = 12,
+        day = 10,
+        hour = 8,
+        minute = 10,
+        second = 25,
+    )
     private val settledDate = LocalDate(
         year = 2026,
         month = 12,
@@ -197,6 +205,39 @@ internal class ReadingReminderRepositoryImplTest {
 
         // Then
         assertEquals(changedAt, keptMoment)
+    }
+
+    @Test
+    fun `GIVEN nothing put off WHEN reading when it comes back THEN there is no moment`() = runTest {
+        // When
+        val keptMoment = repository.getSnoozedUntil()
+
+        // Then
+        assertNull(keptMoment)
+    }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN the app starts again THEN it still knows when it comes back`() = runTest {
+        // Given
+        repository.setSnoozedUntil(snoozedUntil)
+
+        // When
+        val keptMoment = ReadingReminderRepositoryImpl(dataStore).getSnoozedUntil()
+
+        // Then
+        assertEquals(snoozedUntil, keptMoment)
+    }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN forgetting it THEN there is no moment`() = runTest {
+        // Given
+        repository.setSnoozedUntil(snoozedUntil)
+
+        // When
+        repository.setSnoozedUntil(null)
+
+        // Then
+        assertNull(repository.getSnoozedUntil())
     }
 
     @BeforeTest

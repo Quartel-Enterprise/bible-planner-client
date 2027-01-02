@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.PlannedReadingReminderScheduler
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.MarkReminderDayRead
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.OpenReminderDay
+import com.quare.bibleplanner.core.readingreminder.domain.usecase.SnoozeReadingReminder
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +46,10 @@ object ReadingReminderResponses {
                         koin.get<MarkReminderDayRead>().invoke(location)
                         koin.get<PlannedReadingReminderScheduler>().planAgain()
                     }
+
+                    AppleReadingReminderNotifications.ACTION_SNOOZE -> koin.get<SnoozeReadingReminder>().invoke(
+                        location,
+                    )
 
                     in openingActionIds -> koin.get<OpenReminderDay>().invoke(location)
                 }

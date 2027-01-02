@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.screen.reminder
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderMessage
+import com.quare.bibleplanner.core.readingreminder.domain.model.SnoozedReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.PlannedReadingNotifications
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.windows.bridge.screen.readingplan.toState
@@ -23,8 +24,10 @@ internal class WindowsReadingNotifications : PlannedReadingNotifications {
 
     val state: Flow<RemindersState> = planned.filterNotNull()
 
+    // Why: none is ever put off here, since Windows' notification has no buttons.
     override suspend fun replacePlanned(
         reminders: List<PlannedReadingReminderModel>,
+        snoozed: SnoozedReadingReminderModel?,
         time: LocalTime,
         language: Language,
     ) {

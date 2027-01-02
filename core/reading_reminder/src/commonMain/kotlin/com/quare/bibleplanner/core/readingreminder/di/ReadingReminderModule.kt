@@ -17,6 +17,7 @@ import com.quare.bibleplanner.core.readingreminder.domain.usecase.SetReadingRemi
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.SetReadingReminderTime
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.SettleReadingReminderOffer
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.ShouldOfferReadingReminder
+import com.quare.bibleplanner.core.readingreminder.domain.usecase.SnoozeReadingReminder
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.GetTodayReadingReminderUseCase
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.MarkReminderDayReadUseCase
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.ObserveActiveReadingReminderUseCase
@@ -27,6 +28,7 @@ import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.SetReadin
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.SetReadingReminderTimeUseCase
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.SettleReadingReminderOfferUseCase
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.ShouldOfferReadingReminderUseCase
+import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.SnoozeReadingReminderUseCase
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
@@ -55,4 +57,5 @@ val readingReminderModule = module {
     }
     factoryOf(::MarkReminderDayReadUseCase).bind<MarkReminderDayRead>()
     factoryOf(::OpenReminderDayUseCase).bind<OpenReminderDay>()
+    factoryOf(::SnoozeReadingReminderUseCase).bind<SnoozeReadingReminder>()
 }
