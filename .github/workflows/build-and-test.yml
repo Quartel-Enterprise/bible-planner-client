@@ -121,7 +121,7 @@ jobs:
   # captures, which a Mac or Robolectric makes, so CI runs their tests alone. See docs/store-listing-screenshots.md.
   # Also the tests of scripts/heavy-check.sh, the queue a Mac's heavy builds share, of the keys
   # scripts/build_web_site.sh lets into the published website and scripts/write_windows_package_properties.sh into the
-  # Microsoft Store's package, of what a release sends to that store, of what ios-app.yml takes a change to reach, of
+  # Microsoft Store's package, of what a release sends to that store, of what ios-app.yml and ui-tests.yml take a change to reach, of
   # when merge-when-green.yml takes a pull request for green and of whom main-apple-builds.yml tells of a break, which
   # no other job reaches.
   store-art-scripts:
@@ -172,6 +172,12 @@ jobs:
       - name: Test what the iOS app workflow takes a change to reach
         if: ${{ !cancelled() }}
         run: node --test scripts/ci/ios-app-look-at-what-the-change-reaches.test.mjs
+
+      # Whether a pull request's change runs the UI tests: a rule that is wrong there skips them without failing
+      # anything (docs/ci.md, "UI tests").
+      - name: Test what the UI tests workflow takes a change to reach
+        if: ${{ !cancelled() }}
+        run: node --test scripts/ci/ui-tests-look-at-what-the-change-reaches.test.mjs
 
       # When merge-when-green.yml takes a pull request for green: a rule that is wrong there merges one whose
       # requested builds or tests never ran (docs/ci.md, "Merge when green").

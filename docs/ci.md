@@ -602,8 +602,10 @@ not deleted, and run:
   label starts no run of these workflows itself, since each other label would leave skipped checks
   of the same names that hide the real ones; the `run-ui-tests` workflow instead dispatches it
   for the current head with the pull request's number, and their jobs check out
-  `refs/pull/<number>/merge`. Add it when the change touches a screen, the navigation, the
-  end-to-end flows or the test infrastructure itself; remove it to stop. A fork's pull request gets
+  `refs/pull/<number>/merge`. Add it when the change touches a screen or the navigation of the Android
+  app, the end-to-end flows or the test infrastructure itself; remove it to stop. Even labeled, a pull
+  request that changes nothing the Android app is built from skips the emulator (see
+  [UI tests](#ui-tests)). A fork's pull request gets
   the runs of its pushes, not the dispatch.
 - **By hand**, from the Actions tab (`workflow_dispatch`), on any branch.
 
@@ -617,7 +619,17 @@ the Android host and take about a minute.
 The `ui-tests` workflow runs `:androidApp`'s [end-to-end flows](testing/end-to-end-tests.md) on an
 emulator, in its `android` job. The shared modules' Compose UI tests left with the shared Compose UI,
 so the flows are all it runs, through `scripts/ui_test_shard.sh`, which builds or runs `:androidApp`'s `androidTest`
-flows.
+flows. There are none for the other apps yet.
+
+On a pull request a `changes` job first reads the paths it touches
+(`scripts/ci/ui-tests-look-at-what-the-change-reaches.sh`), and `android` is skipped when none is
+built into the Android app: Markdown, `docs/`, `.claude/`, the store listings, the release notes,
+`iosApp/`, `web/`, `webBridge/`, `windows/`, `wearApp/`, `watchShared/`, `supabase/`,
+`tools/agent-cli/`, the other workflows and scripts, and the source sets Android doesn't compile
+(`iosMain`, `jvmMain`, `webMain`, the unit tests…). A change to the workflow, the Gradle action or the
+job's own scripts runs it, and so does a path nobody listed. The nightly run and one from the Actions
+tab always run it. The passing `changes` check is what `merge-when-green` takes for `ui-tests` having
+run on a labeled pull request whose change skips `android`.
 
 The job boots an API 35 `x86_64` emulator with KVM and writes the placeholder `google-services.json`
 `:androidApp` needs. It assembles the test APKs before the emulator boots: that gives Gradle all four
