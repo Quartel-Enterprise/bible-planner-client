@@ -21,7 +21,7 @@ import platform.UIKit.UIApplicationWillEnterForegroundNotification
 internal class IosBibleVersionDownloaderFacade(
     private val downloader: InProcessBibleVersionDownloader,
     private val inProcessFacade: InProcessBibleVersionDownloaderFacade,
-    private val backgroundTask: IosDownloadBackgroundTask,
+    private val backgroundTask: IosBackgroundTask,
     private val liveActivity: IosBibleDownloadLiveActivity,
     private val bibleVersionDao: BibleVersionDao,
 ) : BibleVersionDownloaderFacade {
@@ -33,7 +33,8 @@ internal class IosBibleVersionDownloaderFacade(
 
     override fun downloadVersion(versionId: String) {
         backgroundTask.keepAppRunningUntil(
-            download = downloader.startDownload(versionId),
+            taskName = TASK_NAME,
+            work = downloader.startDownload(versionId),
             onExpired = { pauseUntilForeground(versionId) },
         )
     }
@@ -121,5 +122,9 @@ internal class IosBibleVersionDownloaderFacade(
                 onShown = onShown,
             )
         }
+    }
+
+    private companion object {
+        const val TASK_NAME = "bible_version_download"
     }
 }

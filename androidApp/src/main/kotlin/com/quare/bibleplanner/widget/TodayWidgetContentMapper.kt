@@ -44,7 +44,7 @@ internal class TodayWidgetContentMapper(
                 locale.formatPercent(day.planProgress),
             ),
             markAsReadText = resources.getString(R.string.today_widget_mark_as_read),
-            dayToRead = (reading as? TodayReadingModel.Due)?.day,
+            dayToRead = reading.dayToRead,
         )
     }
 

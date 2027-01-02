@@ -13,7 +13,7 @@ import platform.UIKit.UIApplicationWillEnterForegroundNotification
  * outlasts that time stops with its bytes kept and resumes on coming back or at the next launch.
  */
 internal class IosEpisodeDownloadKeeper(
-    private val backgroundTask: IosDownloadBackgroundTask,
+    private val backgroundTask: IosBackgroundTask,
 ) : EpisodeDownloadKeeper {
     override fun keep(
         key: EpisodeDownloadKeyModel,
@@ -21,7 +21,8 @@ internal class IosEpisodeDownloadKeeper(
         onExpired: suspend () -> Unit,
     ) {
         backgroundTask.keepAppRunningUntil(
-            download = download,
+            taskName = TASK_NAME,
+            work = download,
             onExpired = onExpired,
         )
     }
@@ -31,6 +32,8 @@ internal class IosEpisodeDownloadKeeper(
     }
 
     companion object {
+        private const val TASK_NAME = "episode_download"
+
         fun startResumingInterruptedDownloads(resumeInterrupted: ResumeInterruptedEpisodeDownloads) {
             resumeInterrupted()
             NSNotificationCenter.defaultCenter.addObserverForName(

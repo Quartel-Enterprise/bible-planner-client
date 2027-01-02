@@ -58,7 +58,12 @@ struct iOSApp: App {
             appCheckTokenProvider: appCheckTokenProvider
         )
 
+        // Not in an App Store capture's launch, whose sample reading would stay in the widget after it.
+        #if DEBUG
+        if storeScreenshotsRun == nil { TodayWidgetPublisher.start() }
+        #else
         TodayWidgetPublisher.start()
+        #endif
 
         dlog("Koin initialized", tag: "INIT")
 

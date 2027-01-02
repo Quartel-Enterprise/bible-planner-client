@@ -17,7 +17,7 @@ internal fun TodayReadingDayModel.toWidgetDay(language: Language): TodayWidgetDa
             dayIndex = dayReading.dayIndex,
             totalDays = dayReading.totalDays,
             planProgress = planProgress,
-            dayToRead = dayReading.day,
+            dayToRead = dayReading.dayToRead,
         )
 
         is TodayReadingModel.UpToDate -> TodayWidgetDayModel(
@@ -28,7 +28,7 @@ internal fun TodayReadingDayModel.toWidgetDay(language: Language): TodayWidgetDa
             dayIndex = dayReading.nextDayIndex,
             totalDays = dayReading.totalDays,
             planProgress = planProgress,
-            dayToRead = null,
+            dayToRead = dayReading.dayToRead,
         )
 
         is TodayReadingModel.PlanDone -> TodayWidgetDayModel(
@@ -39,6 +39,6 @@ internal fun TodayReadingDayModel.toWidgetDay(language: Language): TodayWidgetDa
             dayIndex = dayReading.totalDays,
             totalDays = dayReading.totalDays,
             planProgress = planProgress,
-            dayToRead = null,
+            dayToRead = dayReading.dayToRead,
         )
     }

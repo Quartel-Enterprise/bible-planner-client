@@ -5,6 +5,10 @@ import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanMode
 
 sealed interface TodayReadingModel {
+    // Why: what a widget marks and opens, the same on every platform. Null when today has nothing left to read.
+    val dayToRead: PlanDayLocationModel?
+        get() = (this as? Due)?.day
+
     // Why: the first day still unread, which may be an earlier one than the day planned for today.
     data class Due(
         val mode: PlanMode,

@@ -14,7 +14,7 @@ import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.notification.createPlanDayOrNull
-import com.quare.bibleplanner.worker.IosDownloadBackgroundTask
+import com.quare.bibleplanner.worker.IosBackgroundTask
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
@@ -49,7 +49,7 @@ object TodayWidgets {
         dayNumber: Int,
         planTypeName: String,
     ): TodayWidgetModel? {
-        // Why: a button can wake the app up, and it may reach this before Koin starts.
+        // Why: Koin is up by the time a button runs, unless it failed to start, which must not crash the app here too.
         val koin = KoinPlatform.getKoinOrNull() ?: return null
         return koin
             .get<ApplicationScope>()
@@ -116,9 +116,10 @@ object TodayWidgets {
             suspendRunCatching { get<SyncOnce>().invoke() }
                 .onFailure { throwable -> Logger.e(throwable) { "Failed to sync the widget's mark" } }
         }
-        get<IosDownloadBackgroundTask>().run {
+        get<IosBackgroundTask>().run {
             keepAppRunningUntil(
-                download = sync,
+                taskName = SYNC_TASK_NAME,
+                work = sync,
                 onExpired = sync::cancel,
             )
             awaitRequested()
@@ -137,4 +138,6 @@ object TodayWidgets {
             theme = theme,
         )
     }.distinctUntilChanged().flowOn(Dispatchers.Default)
+
+    private const val SYNC_TASK_NAME = "today_widget_sync"
 }
