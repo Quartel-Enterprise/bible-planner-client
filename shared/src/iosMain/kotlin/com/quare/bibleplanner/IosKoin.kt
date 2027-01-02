@@ -114,8 +114,8 @@ fun initializeKoinForIos(
                     single<EpisodeDownloadNotifier> {
                         IosEpisodeDownloadNotifier(
                             liveActivity = get(),
-                            episodesRepository = inject(),
                             appForegroundStateHolder = get(),
+                            episodesRepository = inject(),
                         )
                     }
                     singleOf(::IosBibleVersionDownloaderFacade).bind<BibleVersionDownloaderFacade>()

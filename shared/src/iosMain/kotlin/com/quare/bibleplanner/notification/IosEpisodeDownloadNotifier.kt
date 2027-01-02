@@ -12,8 +12,8 @@ import kotlinx.coroutines.flow.update
 
 internal class IosEpisodeDownloadNotifier(
     private val liveActivity: IosEpisodeDownloadLiveActivity,
-    episodesRepository: Lazy<EpisodesRepository>,
     private val appForegroundStateHolder: AppForegroundStateHolder,
+    episodesRepository: Lazy<EpisodesRepository>,
 ) : EpisodeDownloadNotifier {
     // Why: lazy, since the repository needs the signed in person, whose logout deletes the downloads this notifies of.
     private val episodesRepository: EpisodesRepository by episodesRepository
