@@ -1,16 +1,5 @@
 import AppIntents
 import Foundation
-import WidgetKit
-
-// MARK: - Widget Configuration (keep for BibleDownloadWidget.swift)
-
-struct ConfigurationAppIntent: WidgetConfigurationIntent {
-    static var title: LocalizedStringResource { "Configuration" }
-    static var description: IntentDescription { "This is an example widget." }
-
-    @Parameter(title: "Favorite Emoji", default: "😃")
-    var favoriteEmoji: String
-}
 
 // MARK: - Live Activity Action Intents
 
