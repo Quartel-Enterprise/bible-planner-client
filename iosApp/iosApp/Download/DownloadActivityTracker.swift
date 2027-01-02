@@ -55,7 +55,8 @@ final class DownloadActivityTracker<Attributes: DownloadActivityAttributes> {
             return
         }
         let progress = max(progress, entry.progress)
-        let isAdvancing = progress - entry.progress >= 0.01
+        // A whole percent, with room for the Float it comes from: 0.06 - 0.05 is 0.0099999979 once widened to Double.
+        let isAdvancing = progress - entry.progress >= 0.01 - 0.000_01
         guard entry.isPaused || isAdvancing else { return }
         if isAdvancing, runStarts[id] == nil { runStarts[id] = (time: Date(), progress: progress) }
         entry.isPaused = false
