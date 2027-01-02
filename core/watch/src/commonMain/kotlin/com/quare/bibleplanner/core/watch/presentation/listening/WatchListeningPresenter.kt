@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.todayreading.domain.usecase.ObserveSelectedPlan
 import com.quare.bibleplanner.core.watch.domain.audio.WatchAudioOutput
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchListeningOriginModel
@@ -25,7 +26,6 @@ import com.quare.bibleplanner.core.watch.domain.model.toListeningSegment
 import com.quare.bibleplanner.core.watch.domain.repository.WatchProStatusRepository
 import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActive
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
-import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watch.domain.usecase.WatchListeningOriginHolder
 import com.quare.bibleplanner.core.watch.presentation.WatchOutputFlows
@@ -69,7 +69,7 @@ class WatchListeningPresenter internal constructor(
     private val getSelectedVersionId: GetSelectedVersionIdFlow,
     private val watchListeningOriginHolder: WatchListeningOriginHolder,
     watchProStatusRepository: WatchProStatusRepository,
-    observeWatchPlan: ObserveWatchPlan,
+    observeSelectedPlan: ObserveSelectedPlan,
     booksRepository: BooksRepository,
     watchListeningDayMapper: WatchListeningDayMapper,
 ) {
@@ -89,7 +89,7 @@ class WatchListeningPresenter internal constructor(
 
     // Why: shared, since several flows of the screen read it and each one would map the whole plan again.
     private val listeningDay: Flow<WatchListeningDay?> = combine(
-        observeWatchPlan(),
+        observeSelectedPlan(),
         booksRepository.getBooksFlow(),
     ) { plan, books ->
         plan.findDay(day)?.let { planDay ->

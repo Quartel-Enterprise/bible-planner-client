@@ -16,10 +16,13 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.plan.data.mapper.ChaptersRangeMapper
+import com.quare.bibleplanner.core.plan.testing.chaptersPassage
+import com.quare.bibleplanner.core.plan.testing.planDay
+import com.quare.bibleplanner.core.plan.testing.week
+import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
 import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchListeningOriginModel
-import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActiveUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.WatchListeningOriginHolder
 import com.quare.bibleplanner.core.watch.fake.FakeWatchAudioOutput
@@ -28,16 +31,13 @@ import com.quare.bibleplanner.core.watch.fake.FakeWatchProStatusRepository
 import com.quare.bibleplanner.core.watch.fake.MarkRequest
 import com.quare.bibleplanner.core.watch.fake.UnansweredDeviceAudioOutput
 import com.quare.bibleplanner.core.watch.fake.chapterLocation
-import com.quare.bibleplanner.core.watch.fake.chaptersPassage
 import com.quare.bibleplanner.core.watch.fake.dayLocation
 import com.quare.bibleplanner.core.watch.fake.genesisVerses
 import com.quare.bibleplanner.core.watch.fake.headphones
 import com.quare.bibleplanner.core.watch.fake.listeningSession
-import com.quare.bibleplanner.core.watch.fake.planDay
 import com.quare.bibleplanner.core.watch.fake.storedBook
 import com.quare.bibleplanner.core.watch.fake.watchPlan
 import com.quare.bibleplanner.core.watch.fake.watchSpeaker
-import com.quare.bibleplanner.core.watch.fake.week
 import com.quare.bibleplanner.core.watch.fake.wholeBookPassage
 import com.quare.bibleplanner.core.watch.fake.wholeChapterSegment
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
@@ -90,7 +90,7 @@ internal class WatchListeningPresenterTest {
         ).map(::wholeChapterSegment),
     )
 
-    private lateinit var planFlow: MutableStateFlow<WatchPlanModel?>
+    private lateinit var planFlow: MutableStateFlow<SelectedPlanModel?>
     private lateinit var controller: FakeWatchListeningController
     private lateinit var audioOutput: FakeWatchAudioOutput
     private lateinit var watchProStatusRepository: FakeWatchProStatusRepository
@@ -1599,7 +1599,7 @@ internal class WatchListeningPresenterTest {
             getSelectedVersionId = { flowOf(VERSION_ID) },
             watchListeningOriginHolder = originHolder,
             watchProStatusRepository = watchProStatusRepository,
-            observeWatchPlan = { planFlow.filterNotNull() },
+            observeSelectedPlan = { planFlow.filterNotNull() },
             booksRepository = FakeBooksRepository(
                 listOf(
                     storedBook(

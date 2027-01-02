@@ -7,11 +7,12 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.toAnalyticsValue
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.todayreading.domain.mapper.toTodayReading
+import com.quare.bibleplanner.core.todayreading.domain.usecase.ObserveSelectedPlan
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActive
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveQueuedMarks
-import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.domain.usecase.OpenOnPhone
 import com.quare.bibleplanner.core.watch.domain.usecase.ScheduleWatchSync
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +28,7 @@ import kotlinx.coroutines.launch
 
 class WatchTodayPresenter internal constructor(
     private val coroutineScope: CoroutineScope,
-    private val observeWatchPlan: ObserveWatchPlan,
+    private val observeSelectedPlan: ObserveSelectedPlan,
     private val observeQueuedMarks: ObserveQueuedMarks,
     private val updateDayReadStatus: UpdateDayReadStatusUseCase,
     private val scheduleWatchSync: ScheduleWatchSync,
@@ -82,10 +83,10 @@ class WatchTodayPresenter internal constructor(
     private fun observeToday() {
         coroutineScope.launch {
             combine(
-                observeWatchPlan(),
+                observeSelectedPlan(),
                 observeQueuedMarks(),
             ) { plan, queuedMarks ->
-                plan.toTodayUiState(queuedMarks)
+                plan.toTodayReading().toTodayUiState(queuedMarks)
             }.collect { state -> uiState.value = state }
         }
     }
@@ -142,7 +143,7 @@ class WatchTodayPresenter internal constructor(
         markJob = coroutineScope.launch {
             suspendRunCatching {
                 // Why: another device may have just marked it, and the screen is about to show the next day.
-                if (observeWatchPlan().first().findDay(day)?.isRead == true) return@launch
+                if (observeSelectedPlan().first().findDay(day)?.isRead == true) return@launch
                 updateDayReadStatus(
                     weekNumber = day.weekNumber,
                     dayNumber = day.dayNumber,

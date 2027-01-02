@@ -180,7 +180,8 @@ Wear OS.
 Without an account the small ones show the app's icon.
 
 - **What they draw.** `WatchGlanceTimelinePresenter` in `:core:watch` answers today and the six days after it, as if
-  nothing else were read, because today's reading changes at midnight with the app closed. `WatchGlancePublisher` turns it
+  nothing else were read, because today's reading changes at midnight with the app closed (`TodayReadingDaysMapper` in
+  `:core:today_reading`, which the phones share). `WatchGlancePublisher` turns it
   into text and writes it to `WatchGlanceStore`, a file in the App Group, whenever the plan or the account changes and
   after each background refresh. It asks for new timelines only when
   the file changed, since the system grants few a day, and each time the app is on screen, when they cost nothing.

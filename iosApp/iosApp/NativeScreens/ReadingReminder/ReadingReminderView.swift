@@ -16,9 +16,9 @@ struct ReadingReminderText: Equatable, LocalizedStringTable {
     /// Only an iPhone pairs with a watch.
     var description: String {
         #if os(iOS)
-        text(UIDevice.current.userInterfaceIdiom == .pad ? "description_ipad" : "description")
+        text(UIDevice.current.userInterfaceIdiom == .pad ? "description_no_watch" : "description")
         #else
-        text("description")
+        text("description_no_watch")
         #endif
     }
 
@@ -36,7 +36,7 @@ struct ReadingReminderText: Equatable, LocalizedStringTable {
 @Observable
 final class ReadingReminderScreenModel {
     private(set) var state: ReadingReminderUiState? = nil
-    /// The time on the wheel, nil until it moves. It stays once saved, which takes a moment to reach the state.
+    /// The time on the wheel, or typed on the Mac, nil until it changes. It stays once saved, which takes a moment to reach the state.
     private(set) var pickedTime: ReadingReminderTime? = nil
     private(set) var isPickerOpen = false
 
@@ -79,7 +79,7 @@ final class ReadingReminderScreenModel {
     }
 
     /// The wheel reports every hour it goes by, so the time is saved when the picker or the sheet closes, or the app is
-    /// left with it open. Closing the sheet closes the picker first, so the same time isn't sent twice.
+    /// left with it open; on the Mac also once the typing pauses. Closing the sheet closes the picker first, so the same time isn't sent twice.
     func savePickedTime() {
         guard let time = pickedTime, time != (sentTime ?? savedTime) else { return }
         sentTime = time
@@ -89,6 +89,8 @@ final class ReadingReminderScreenModel {
 
     func dismiss() {
         closePicker()
+        // The Mac's time field has no picker to close.
+        savePickedTime()
         send(ReadingReminderUiEventOnDismiss.shared)
     }
 
@@ -96,7 +98,9 @@ final class ReadingReminderScreenModel {
         connection.hasViewModel
     }
 
+    /// The Mac's window can close within the typing's pause, without closing the sheet first.
     func clear() {
+        savePickedTime()
         connection.clear()
     }
 
@@ -127,6 +131,7 @@ struct ReadingReminderView: View {
         SheetNavigation(
             title: strings.text("title"),
             closeTitle: strings.text("close"),
+            isClosedByReturn: false,
             onClose: model.dismiss
         ) {
             Form {
@@ -143,6 +148,11 @@ struct ReadingReminderView: View {
         .onReceive(NotificationCenter.default.publisher(for: AppActivity.willResignActive)) { _ in
             model.savePickedTime()
         }
+        #if os(macOS)
+        .onReceive(NotificationCenter.default.publisher(for: .macAppWillQuit)) { _ in
+            model.savePickedTime()
+        }
+        #endif
         .environment(\.locale, localization.locale)
         .followingAppLanguage($localization)
     }
@@ -150,6 +160,10 @@ struct ReadingReminderView: View {
 
 private struct ReadingReminderSections: View {
     private let blockedOpacity = 0.45
+    #if os(macOS)
+    /// Long enough to go from one digit to the next, so no half-typed time is saved on the way.
+    private let typingPause = Duration.seconds(3)
+    #endif
 
     let content: ReadingReminderContentModel
     let strings: ReadingReminderText
@@ -162,10 +176,25 @@ private struct ReadingReminderSections: View {
                 set: { model.send(ReadingReminderUiEventOnToggleClick(isNewValueOn: $0)) }
             ))
             .tint(.accentColor)
+            #if os(iOS)
             timeRow
             if model.isPickerOpen, !content.isBlockedBySystem {
                 timePicker
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity)
             }
+            #else
+            // A Mac types the time in its row, so there is nothing to close that would save it: it is saved once the
+            // typing pauses.
+            timePicker
+                .task(id: model.pickedTime) {
+                    try? await Task.sleep(for: typingPause)
+                    if !Task.isCancelled { model.savePickedTime() }
+                }
+                // A page opened from the profile covers it beside it without closing it.
+                .onDisappear { model.savePickedTime() }
+            #endif
         } footer: {
             if !content.isBlockedBySystem {
                 Text(strings.description)
@@ -191,6 +220,7 @@ private struct ReadingReminderSections: View {
         model.pickedTime ?? ReadingReminderTime(content.time)
     }
 
+    #if os(iOS)
     private var timeRow: some View {
         Button {
             withAnimation { model.togglePicker() }
@@ -204,6 +234,7 @@ private struct ReadingReminderSections: View {
         .choiceRowButtonStyle()
         .foregroundStyle(.primary)
     }
+    #endif
 
     private var timePicker: some View {
         DatePicker(
@@ -214,11 +245,6 @@ private struct ReadingReminderSections: View {
             ),
             displayedComponents: .hourAndMinute
         )
-        #if os(iOS)
-        .datePickerStyle(.wheel)
-        #endif
-        .labelsHidden()
-        .frame(maxWidth: .infinity)
         .environment(\.locale, UserClock.locale(strings.locale))
     }
 }

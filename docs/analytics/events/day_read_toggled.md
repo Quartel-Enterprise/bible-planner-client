@@ -13,7 +13,7 @@ User taps the read checkbox on a day row in the reading plan list, taps the day-
 - `feature/reading_plan/src/commonMain/kotlin/com/quare/bibleplanner/feature/readingplan/presentation/viewmodel/ReadingPlanViewModel.kt` — `ReadingPlanUiEvent.OnDayReadClick` (`source=plan_list`)
 - `feature/day/src/commonMain/kotlin/com/quare/bibleplanner/feature/day/presentation/viewmodel/DayViewModel.kt` — `DayUiEvent.OnDayReadToggle` (`source=day_screen`)
 - `core/watch/src/commonMain/kotlin/com/quare/bibleplanner/core/watch/presentation/today/WatchTodayPresenter.kt` — `WatchTodayUiEvent.OnMarkAsReadClick` (`source=watch_today`)
-- `core/watch/src/commonMain/kotlin/com/quare/bibleplanner/core/watch/presentation/glance/WatchGlancePresenter.kt` — `markIfStillDue`, the Wear OS Tile and the Apple Watch's Smart Stack widget (`source=watch_glance`)
+- `core/today_reading/src/commonMain/kotlin/com/quare/bibleplanner/core/todayreading/domain/usecase/impl/MarkDueDayReadUseCase.kt` — called by `WatchGlancePresenter.markIfStillDue` in `core/watch`, the Wear OS Tile and the Apple Watch's Smart Stack widget (`source=watch_glance`)
 - `core/reading_reminder/src/commonMain/kotlin/com/quare/bibleplanner/core/readingreminder/domain/usecase/impl/MarkReminderDayReadUseCase.kt` (`source=reading_reminder`)
 
 ## Parameters

@@ -2,7 +2,7 @@ package com.quare.bibleplanner.core.watch.presentation.daycomplete
 
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.plan.domain.usecase.ClassifyDayTimingUseCase
-import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
+import com.quare.bibleplanner.core.todayreading.domain.usecase.ObserveSelectedPlan
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -16,7 +16,7 @@ import kotlin.time.Duration.Companion.seconds
 class WatchDayCompletePresenter internal constructor(
     private val day: PlanDayLocationModel,
     private val coroutineScope: CoroutineScope,
-    private val observeWatchPlan: ObserveWatchPlan,
+    private val observeSelectedPlan: ObserveSelectedPlan,
     private val classifyDayTiming: ClassifyDayTimingUseCase,
 ) {
     private val visibleDuration = 3.seconds
@@ -33,7 +33,7 @@ class WatchDayCompletePresenter internal constructor(
 
     private fun showThenClose() {
         coroutineScope.launch {
-            val plan = observeWatchPlan().first()
+            val plan = observeSelectedPlan().first()
             val completedDay = plan.findDay(day)
             if (completedDay != null) {
                 uiState.value = WatchDayCompleteUiState.Loaded(

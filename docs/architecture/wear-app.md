@@ -185,7 +185,8 @@ listen to resumes. A chapter played by itself doesn't say which day of the plan 
 ## Tile and complications
 
 `TodayTileService` and `TodayComplicationService` (`wearApp/.../glance`) both draw what `WatchGlancePresenter` in
-`:core:watch` answers, with the states of the Today page plus "Connect your account". "Mark read" on the Tile marks
+`:core:watch` answers, with the states of the Today page plus "Connect your account". The presenter adds the account and
+the watch's sync to what `:core:today_reading` resolves for every glance, the phones' included. "Mark read" on the Tile marks
 without opening the app: the id of the button carries the day drawn on it and the time of the drawing, the Tile handles
 each id once, and the presenter ignores it when that day isn't the one to read anymore. `RefreshWearGlances` asks for a
 new drawing when the plan or the account changes.

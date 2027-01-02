@@ -39,8 +39,6 @@ import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchEpisodes
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchEpisodesUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchNowPlaying
 import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchNowPlayingUseCase
-import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
-import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlanUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.RefreshWatchData
 import com.quare.bibleplanner.core.watch.domain.usecase.RefreshWatchDataUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.SeedWatchContent
@@ -84,7 +82,6 @@ import org.koin.dsl.module
 val watchModule = module {
     singleOf(::WatchSyncRepositoryImpl).bind<WatchSyncRepository>()
     singleOf(::WatchAccountRepositoryImpl).bind<WatchAccountRepository>()
-    factoryOf(::ObserveWatchPlanUseCase).bind<ObserveWatchPlan>()
     factoryOf(::ObserveQueuedMarksUseCase).bind<ObserveQueuedMarks>()
     factoryOf(::RefreshWatchDataUseCase).bind<RefreshWatchData>()
     factoryOf(::TrackWatchScreenUseCase).bind<TrackWatchScreen>()
@@ -141,7 +138,7 @@ val watchModule = module {
             day = day,
             rowIndex = rowIndex,
             coroutineScope = coroutineScope,
-            observeWatchPlan = get(),
+            observeSelectedPlan = get(),
             booksRepository = get(),
             watchDayPassagesMapper = get(),
             getSelectedVersionId = get(),
@@ -166,7 +163,7 @@ val watchModule = module {
             trackEvent = get(),
             getSelectedVersionId = get(),
             watchProStatusRepository = get(),
-            observeWatchPlan = get(),
+            observeSelectedPlan = get(),
             booksRepository = get(),
             watchListeningDayMapper = get(),
             watchListeningOriginHolder = get(),

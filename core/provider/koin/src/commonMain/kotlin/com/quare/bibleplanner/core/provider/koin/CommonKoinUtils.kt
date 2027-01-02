@@ -40,6 +40,7 @@ import com.quare.bibleplanner.core.review.di.reviewModule
 import com.quare.bibleplanner.core.search.di.searchModule
 import com.quare.bibleplanner.core.studyunlock.di.studyUnlockModule
 import com.quare.bibleplanner.core.sync.di.syncModule
+import com.quare.bibleplanner.core.todayreading.di.todayReadingModule
 import com.quare.bibleplanner.core.user.di.userModule
 import com.quare.bibleplanner.core.utils.di.utilsModule
 import com.quare.bibleplanner.core.utils.jsonreader.di.jsonReaderModule
@@ -121,6 +122,7 @@ object CommonKoinUtils {
         studySuggestionModule,
         featureStudySuggestionModule,
         readingReminderModule,
+        todayReadingModule,
         featureReadingReminderModule,
         materialYouModule,
         featureMaterialYouModule,
