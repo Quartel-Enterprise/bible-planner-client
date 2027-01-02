@@ -38,12 +38,7 @@ struct BookFinaleView: View {
         #if os(iOS)
         NavigationStack {
             ScrollView(content: content)
-                .scrollBounceBehavior(.basedOnSize)
-                .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                    (geometry.contentSize.height + geometry.contentInsets.top).rounded(.up)
-                } action: { _, height in
-                    presentation.contentHeight = height
-                }
+                .reportsSheetContentHeight(to: presentation)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { closeButton(strings) }
                 }
