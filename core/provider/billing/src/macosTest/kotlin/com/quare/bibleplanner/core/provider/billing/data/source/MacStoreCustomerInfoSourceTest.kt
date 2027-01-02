@@ -186,25 +186,24 @@ internal class MacStoreCustomerInfoSourceTest {
     }
 
     @Test
-    fun `GIVEN an app in the foreground WHEN the payment is failed THEN asks the current customer again at once`() =
-        runTest {
-            // Given
-            prepareScenario(
-                cachedOrFetched = failed,
-                fetchCurrent = failed,
-                isForeground = true,
-            )
+    fun `GIVEN an app in the foreground WHEN the payment is failed THEN asks nothing more right away`() = runTest {
+        // Given
+        prepareScenario(
+            cachedOrFetched = failed,
+            fetchCurrent = failed,
+            isForeground = true,
+        )
 
-            // When
-            collectInBackground()
-            awaitUntil { macStoreBilling.requestedFetchPolicies.size == 3 }
+        // When
+        collectInBackground()
+        settle()
 
-            // Then
-            assertEquals(
-                expected = seedPolicies + MacStoreFetchPolicy.FETCH_CURRENT,
-                actual = macStoreBilling.requestedFetchPolicies,
-            )
-        }
+        // Then
+        assertEquals(
+            expected = seedPolicies,
+            actual = macStoreBilling.requestedFetchPolicies,
+        )
+    }
 
     @Test
     fun `GIVEN a failed payment WHEN the person comes back to the app THEN asks the current customer again`() =
@@ -216,11 +215,11 @@ internal class MacStoreCustomerInfoSourceTest {
                 isForeground = true,
             )
             collectInBackground()
-            awaitUntil { macStoreBilling.requestedFetchPolicies.size == 3 }
+            awaitUntil { macStoreBilling.requestedFetchPolicies.size == 2 }
 
             // When
-            appForegroundStateHolder.onReturned()
-            awaitUntil { macStoreBilling.requestedFetchPolicies.size == 4 }
+            comeBackToTheApp()
+            awaitUntil { macStoreBilling.requestedFetchPolicies.size == 3 }
 
             // Then
             assertEquals(
@@ -239,11 +238,11 @@ internal class MacStoreCustomerInfoSourceTest {
                 isForeground = true,
             )
             val emissions = async { source.customerInfo.take(2).toList() }
-            awaitUntil { macStoreBilling.requestedFetchPolicies.size == 3 }
+            awaitUntil { macStoreBilling.requestedFetchPolicies.size == 2 }
             answerWith(current)
 
             // When
-            appForegroundStateHolder.onReturned()
+            comeBackToTheApp()
 
             // Then
             assertEquals(
@@ -261,19 +260,19 @@ internal class MacStoreCustomerInfoSourceTest {
             isForeground = true,
         )
         collectInBackground()
-        awaitUntil { macStoreBilling.requestedFetchPolicies.size == 3 }
+        awaitUntil { macStoreBilling.requestedFetchPolicies.size == 2 }
         answerWith(current)
-        appForegroundStateHolder.onReturned()
+        comeBackToTheApp()
         source.customerInfo.first { customerInfo -> customerInfo == current }
         settle()
 
         // When
-        appForegroundStateHolder.onReturned()
+        comeBackToTheApp()
         settle()
 
         // Then
         assertEquals(
-            expected = 4,
+            expected = 3,
             actual = macStoreBilling.requestedFetchPolicies.size,
         )
     }
@@ -391,6 +390,14 @@ internal class MacStoreCustomerInfoSourceTest {
 
     private fun TestScope.collectInBackground() {
         backgroundScope.launch { source.customerInfo.collect {} }
+    }
+
+    // Why: the pauses let the source, on a thread of its own, see the failure and the app leaving before it is back.
+    private suspend fun comeBackToTheApp() {
+        settle()
+        appForegroundStateHolder.onBackgrounded()
+        settle()
+        appForegroundStateHolder.onForegrounded()
     }
 
     // Why: long enough, in real time, for a request that should not be sent to have been.
