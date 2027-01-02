@@ -50,6 +50,10 @@ internal class ConnectionOutcomes(
         recordFailure { it.copy(hasWrongClock = true) }
     }
 
+    fun forgetFailures() {
+        streak.value = emptyStreak.copy(lastAttemptAtMillis = streak.value.lastAttemptAtMillis)
+    }
+
     private fun recordFailure(mark: (RequestStreak) -> RequestStreak) {
         val now = currentTimestampProvider.getCurrentTimestamp()
         streak.update { current ->

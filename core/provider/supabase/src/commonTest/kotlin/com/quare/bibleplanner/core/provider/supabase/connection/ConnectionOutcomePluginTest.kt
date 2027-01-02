@@ -61,6 +61,23 @@ internal class ConnectionOutcomePluginTest {
     }
 
     @Test
+    fun `GIVEN a person who asked a function too much WHEN it refuses THEN records nothing`() = runTest {
+        // Given
+        prepareScenario {
+            respond(
+                content = "",
+                status = HttpStatusCode.TooManyRequests,
+            )
+        }
+
+        // When
+        client.get(FUNCTION_URL)
+
+        // Then
+        assertEquals(emptyList(), outcomes)
+    }
+
+    @Test
     fun `GIVEN a healthy server WHEN it answers THEN records the answer`() = runTest {
         listOf(200, 400, 404).forEach { status ->
             // Given

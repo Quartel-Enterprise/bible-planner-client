@@ -17,12 +17,8 @@ private struct RetryWhenFixedModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onAppear {
-                guard let cause else { return }
-                watch?.cancel()
-                watch = NativeConnection.shared.createFixedWatcher(cause: cause, isRetryCostly: isCostly)
-                    .observe { _ in onRetry() }
-            }
+            .onAppear { start(cause) }
+            .onChange(of: cause) { _, newCause in start(newCause) }
             .onDisappear {
                 watch?.cancel()
                 watch = nil
@@ -31,5 +27,13 @@ private struct RetryWhenFixedModifier: ViewModifier {
                 // A clock set right shows at once when the person is back from the settings.
                 if cause == .wrongClock { onRetry() }
             }
+    }
+
+    private func start(_ cause: ConnectionFailureCause?) {
+        watch?.cancel()
+        watch = cause.map { cause in
+            NativeConnection.shared.createFixedWatcher(cause: cause, isRetryCostly: isCostly)
+                .observe { _ in onRetry() }
+        }
     }
 }

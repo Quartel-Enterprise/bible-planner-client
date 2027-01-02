@@ -5,7 +5,6 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlayback
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.chapterlistening.testing.FakeEpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.testing.session
-import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.resolver.EpisodeLanguagePicker
 import com.quare.bibleplanner.core.episodes.testing.ENGLISH_DURATION_SECONDS
@@ -181,7 +180,7 @@ internal class EpisodeLinkViewModelTest {
             assertEquals(
                 EpisodeLinkUiState.Failed(
                     isAppCheckRejected = false,
-                    cause = ConnectionFailureCause.SERVER,
+                    cause = null,
                 ),
                 state,
             )
@@ -405,7 +404,7 @@ internal class EpisodeLinkViewModelTest {
             assertEquals(
                 EpisodeLinkUiState.Failed(
                     isAppCheckRejected = false,
-                    cause = ConnectionFailureCause.SERVER,
+                    cause = null,
                 ),
                 state,
             )

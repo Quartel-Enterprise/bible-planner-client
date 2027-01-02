@@ -82,6 +82,7 @@ internal class ConnectionTroubleViewModelTest {
         runTest(testDispatcher) {
             // Given
             prepareScenario(cause = ConnectionFailureCause.SERVER)
+            checkResult.complete(Result.success(Unit))
 
             // When
             fixed.emit(Unit)

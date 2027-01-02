@@ -1,18 +1,20 @@
 package com.quare.bibleplanner.core.episodes.data.mapper
 
 import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+import com.quare.bibleplanner.core.connection.domain.usecase.FindConnectionFailureCause
 import com.quare.bibleplanner.core.episodes.data.exception.EpisodeDownloadException
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.provider.supabase.readBodyField
 import com.quare.bibleplanner.core.user.domain.exception.NotSignedInException
 import com.quare.bibleplanner.core.user.domain.exception.SessionRenewalException
+import com.quare.bibleplanner.core.utils.isTemporaryHttpFailure
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import kotlinx.io.IOException
-import software.quare.connectivity.IsConnected
 
 internal class EpisodeFailureMapper(
-    private val isConnected: IsConnected,
+    private val findConnectionFailureCause: FindConnectionFailureCause,
 ) {
     private val logger = Logger.withTag(LOG_TAG)
 
@@ -23,39 +25,50 @@ internal class EpisodeFailureMapper(
             // Why: a session the server refused while being renewed needs a new sign-in.
             is NotSignedInException -> EpisodeFailureModel.LOGIN_REQUIRED
 
-            is SessionRenewalException -> EpisodeFailureModel.UNAVAILABLE
+            is SessionRenewalException -> EpisodeFailureModel.SERVER_TROUBLE
 
-            is EpisodeDownloadException -> if (throwable.statusCode == NOT_FOUND_STATUS) {
-                EpisodeFailureModel.NOT_FOUND
-            } else {
-                EpisodeFailureModel.UNAVAILABLE
+            is EpisodeDownloadException -> when {
+                throwable.statusCode == NOT_FOUND_STATUS -> EpisodeFailureModel.NOT_FOUND
+                isTemporaryHttpFailure(throwable.statusCode) -> EpisodeFailureModel.SERVER_TROUBLE
+                else -> EpisodeFailureModel.UNAVAILABLE
             }
 
-            is HttpRequestException -> findLostConnectionFailure()
-
-            is IOException -> findLostConnectionFailure()
+            is HttpRequestException, is IOException -> findConnectionFailure(throwable)
 
             else -> EpisodeFailureModel.UNAVAILABLE
         }
         when (failure) {
-            EpisodeFailureModel.UNAVAILABLE -> logger.e(throwable) { "Could not get the episode" }
+            EpisodeFailureModel.UNAVAILABLE,
+            EpisodeFailureModel.SERVER_TROUBLE,
+            -> logger.e(throwable) { "Could not get the episode" }
+
             EpisodeFailureModel.APP_CHECK_REJECTED -> logger.e(throwable) { APP_CHECK_REJECTED_LOG }
+
             else -> Unit
         }
         return failure
     }
 
-    private suspend fun findLostConnectionFailure(): EpisodeFailureModel =
-        if (isConnected()) EpisodeFailureModel.NO_ANSWER else EpisodeFailureModel.NO_CONNECTION
+    private suspend fun findConnectionFailure(throwable: Throwable): EpisodeFailureModel =
+        when (findConnectionFailureCause(throwable)) {
+            ConnectionFailureCause.OFFLINE -> EpisodeFailureModel.NO_CONNECTION
+            ConnectionFailureCause.UNCONFIRMED -> EpisodeFailureModel.NO_ANSWER
+            ConnectionFailureCause.SLOW_NETWORK -> EpisodeFailureModel.SLOW_NETWORK
+            ConnectionFailureCause.CAPTIVE_PORTAL -> EpisodeFailureModel.CAPTIVE_PORTAL
+            ConnectionFailureCause.WRONG_CLOCK -> EpisodeFailureModel.WRONG_CLOCK
+            ConnectionFailureCause.SERVER -> EpisodeFailureModel.SERVER_TROUBLE
+            null -> EpisodeFailureModel.UNAVAILABLE
+        }
 
-    // Why: the function says why it refused in its "error" field; a refusal it doesn't name is just unavailable.
-    private fun toFailure(exception: RestException): EpisodeFailureModel = when (exception.readBodyField(ERROR_FIELD)) {
-        LOGIN_REQUIRED_CODE -> EpisodeFailureModel.LOGIN_REQUIRED
-        PRO_REQUIRED_CODE -> EpisodeFailureModel.PRO_REQUIRED
-        NOT_FOUND_CODE -> EpisodeFailureModel.NOT_FOUND
-        APP_CHECK_FAILED_CODE -> EpisodeFailureModel.APP_CHECK_REJECTED
-        else -> EpisodeFailureModel.UNAVAILABLE
-    }
+    // Why: the function says why it refused in its "error" field; one it doesn't name may be the server's trouble.
+    private suspend fun toFailure(exception: RestException): EpisodeFailureModel =
+        when (exception.readBodyField(ERROR_FIELD)) {
+            LOGIN_REQUIRED_CODE -> EpisodeFailureModel.LOGIN_REQUIRED
+            PRO_REQUIRED_CODE -> EpisodeFailureModel.PRO_REQUIRED
+            NOT_FOUND_CODE -> EpisodeFailureModel.NOT_FOUND
+            APP_CHECK_FAILED_CODE -> EpisodeFailureModel.APP_CHECK_REJECTED
+            else -> findConnectionFailure(exception)
+        }
 
     private companion object {
         const val LOG_TAG = "Episodes"

@@ -85,6 +85,7 @@ internal class ReaderMapperTest {
         isDownloadStalled = true,
         problem = null,
         readableVersionId = null,
+        isResumedWhenFixed = false,
     )
 
     @Test

@@ -841,7 +841,10 @@ internal class LoginViewModelTest {
         }
         viewModel = LoginViewModel(
             signInStarter = { signInResult },
-            throwableToLoginErrorMapper = ThrowableToLoginErrorMapper(findConnectionFailureCause = { failureCause }),
+            throwableToLoginErrorMapper = ThrowableToLoginErrorMapper(
+                findConnectionFailureCause = { failureCause },
+                diagnoseMissingAnswer = { ConnectionFailureCause.UNCONFIRMED },
+            ),
             isGoogleCredentialUnavailable = { error -> error === credentialUnavailableException },
             addGoogleAccountLauncher = { addGoogleAccountLaunches++ },
             isNewAccount = { isNewAccount },

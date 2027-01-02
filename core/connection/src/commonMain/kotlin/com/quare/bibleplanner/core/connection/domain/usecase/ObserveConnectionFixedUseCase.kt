@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.connection.domain.usecase
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -11,7 +12,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import software.quare.connectivity.NetworkConnectivityObserver
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /*
  * Why: the network and the other requests tell most recoveries at once. A page standing still makes no request though,
@@ -21,16 +25,21 @@ internal class ObserveConnectionFixedUseCase(
     private val networkConnectivityObserver: NetworkConnectivityObserver,
     private val observeConnectionTrouble: ObserveConnectionTrouble,
     private val checkConnection: CheckConnection,
+    private val timeSource: TimeSource,
 ) : ObserveConnectionFixed {
     private val firstCheckDelay: Duration = 10.seconds
     private val maxCheckDelay: Duration = 60.seconds
+
+    // Why: a retry that fails again puts a new failure on screen, which goes on waiting longer instead of starting over.
+    private val retryMemory: Duration = 2.minutes
+    private val lastRetry = MutableStateFlow<Retry?>(null)
 
     override fun invoke(
         cause: ConnectionFailureCause,
         isRetryCostly: Boolean,
     ): Flow<Unit> = flow {
-        var checkDelay = firstCheckDelay
         while (true) {
+            val checkDelay = getNextDelay()
             merge(
                 observeRecovery(cause),
                 observeChecks(
@@ -38,11 +47,17 @@ internal class ObserveConnectionFixedUseCase(
                     isRetryCostly = isRetryCostly,
                 ),
             ).first()
+            lastRetry.value = Retry(
+                nextDelay = calculateNextDelay(checkDelay),
+                mark = timeSource.markNow(),
+            )
             emit(Unit)
-            // Why: the screen stays here only when trying again failed too, so the next attempt waits longer.
-            checkDelay = calculateNextDelay(checkDelay)
         }
     }
+
+    private fun getNextDelay(): Duration = lastRetry.value
+        ?.takeIf { retry -> retry.mark.elapsedNow() < retryMemory }
+        ?.nextDelay ?: firstCheckDelay
 
     private fun observeRecovery(cause: ConnectionFailureCause): Flow<Unit> = observeIsWorking(cause)
         .dropWhile { isWorking -> isWorking }
@@ -74,4 +89,9 @@ internal class ObserveConnectionFixedUseCase(
     }
 
     private fun calculateNextDelay(current: Duration): Duration = (current * 2).coerceAtMost(maxCheckDelay)
+
+    private class Retry(
+        val nextDelay: Duration,
+        val mark: TimeMark,
+    )
 }

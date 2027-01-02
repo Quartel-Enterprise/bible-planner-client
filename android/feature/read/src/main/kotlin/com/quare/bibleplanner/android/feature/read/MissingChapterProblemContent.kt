@@ -8,7 +8,6 @@ import com.quare.bibleplanner.android.designsystem.connection.StorageFailureCont
 import com.quare.bibleplanner.android.designsystem.connection.messageRes
 import com.quare.bibleplanner.core.books.domain.model.BibleDownloadProblemModel
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
-import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.feature.read.presentation.model.ReadContentUiState
 import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
@@ -38,8 +37,7 @@ internal fun MissingChapterProblemContent(
                     problem.cause.messageRes
                 },
             ),
-            // Why: only a download the person already asked for goes on by itself.
-            onFixed = onDownload.takeIf { content.downloadStatus is DownloadStatusModel.InProgress },
+            onFixed = onDownload.takeIf { content.isResumedWhenFixed },
             onReadDownloadedClick = onReadDownloaded,
         )
 

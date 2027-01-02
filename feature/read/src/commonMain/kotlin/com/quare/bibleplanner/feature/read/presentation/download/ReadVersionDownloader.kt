@@ -60,10 +60,11 @@ internal class ReadVersionDownloader(
         val missing = content as? ReadContentUiState.Error.ChapterNotFound
         /*
          * Why: a first run without a connection has no list of versions, and none can be downloaded before it. Only where
-         * the first reading downloads by itself does the screen say so; elsewhere the tap always asks for the download.
+         * the first reading downloads by itself, or while the screen tells a problem, does it ask for the list first;
+         * elsewhere the tap always asks for the download.
          */
-        val shouldLoadVersions = isFirstReadingDownloadAutomatic() &&
-            missing?.selectedBibleVersionName?.isEmpty() == true
+        val shouldLoadVersions = missing?.selectedBibleVersionName?.isEmpty() == true &&
+            (isFirstReadingDownloadAutomatic() || missing.problem != null)
         if (shouldLoadVersions && !loadVersions()) return false
         val versionId = getSelectedVersionIdFlow().first()
         val isStalled = missing?.isDownloadStalled == true

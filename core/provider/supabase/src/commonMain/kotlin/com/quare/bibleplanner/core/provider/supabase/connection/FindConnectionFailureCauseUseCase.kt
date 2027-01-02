@@ -23,7 +23,7 @@ internal class FindConnectionFailureCauseUseCase(
     override suspend fun invoke(throwable: Throwable): ConnectionFailureCause? {
         val statusCode = throwable.findStatusCodeOrNull()
         return when {
-            throwable is ServerTroubleFailure -> ConnectionFailureCause.SERVER
+            throwable.isServerTroubleFailure() -> ConnectionFailureCause.SERVER
             statusCode != null -> ConnectionFailureCause.SERVER.takeIf { isServerTrouble(statusCode) }
             throwable.isMissingAnswer() -> diagnoseMissingAnswer()
             else -> null
@@ -41,6 +41,10 @@ internal class FindConnectionFailureCauseUseCase(
         val expiresAt = auth.currentSessionOrNull()?.expiresAt ?: return false
         return expiresAt.toEpochMilliseconds() > currentTimestampProvider.getCurrentTimestamp()
     }
+
+    private fun Throwable.isServerTroubleFailure(): Boolean = generateSequence(this) { it.cause }
+        .take(MAX_CAUSES)
+        .any { cause -> cause is ServerTroubleFailure }
 
     // Why: a caller may wrap the server's answer in an exception of its own.
     private fun Throwable.findStatusCodeOrNull(): Int? = generateSequence(this) { it.cause }

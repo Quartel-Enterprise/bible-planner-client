@@ -168,6 +168,7 @@ internal class ReadDataPresentationModelFactory(
                 // Why: a download that moves proves the connection works, whatever other requests say.
                 problem = problem.ofDownload ?: problem.ofConnection.takeUnless { isMoving },
                 readableVersionId = readableVersionId,
+                isResumedWhenFixed = problem.ofDownload != null,
             )
         } ?: ReadContentUiState.Loading
 

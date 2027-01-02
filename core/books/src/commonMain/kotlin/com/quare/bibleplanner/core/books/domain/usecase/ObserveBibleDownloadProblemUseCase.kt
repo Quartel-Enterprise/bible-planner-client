@@ -5,7 +5,8 @@ import com.quare.bibleplanner.core.books.domain.repository.BibleDownloadFailureR
 import com.quare.bibleplanner.core.connection.domain.usecase.FindConnectionFailureCause
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.transformLatest
 
 internal class ObserveBibleDownloadProblemUseCase(
     private val repository: BibleDownloadFailureRepository,
@@ -14,10 +15,14 @@ internal class ObserveBibleDownloadProblemUseCase(
     // Why: each platform's database and file system word a full device in their own exception, but in few phrases.
     private val fullStorageMessages = listOf("disk is full", "disk full", "no space left", "quotaexceeded")
 
+    // Why: the diagnosis may ask the network, and the text that is already here doesn't wait for it.
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun invoke(versionId: String): Flow<BibleDownloadProblemModel?> = repository
         .observe(versionId)
-        .mapLatest { failure -> failure?.let { findProblemOrNull(it) } }
+        .transformLatest { failure ->
+            emit(null)
+            failure?.let { emit(findProblemOrNull(it)) }
+        }.distinctUntilChanged()
 
     private suspend fun findProblemOrNull(failure: Throwable): BibleDownloadProblemModel? =
         if (failure.isFullStorage()) {

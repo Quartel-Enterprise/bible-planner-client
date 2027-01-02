@@ -146,21 +146,40 @@ internal class ConnectionNoticeViewModelTest {
             )
         }
 
+    @Test
+    fun `GIVEN a lost session already told WHEN the root is created again THEN stays quiet`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sessionLossRecorder.recordLost()
+            runCurrent()
+
+            // When
+            val recreated = createViewModel()
+            runCurrent()
+
+            // Then
+            assertTrue(viewModel.uiState.value.isSessionLost)
+            assertFalse(recreated.uiState.value.isSessionLost)
+        }
+
     private fun createTrouble(cause: ConnectionFailureCause): ConnectionTrouble = ConnectionTrouble(
         cause = cause,
         lastAttemptAtMillis = 0L,
     )
 
+    private fun createViewModel(): ConnectionNoticeViewModel = ConnectionNoticeViewModel(
+        memory = memory,
+        navigator = navigator,
+        observeConnectionTrouble = { trouble },
+        sessionLossRecorder = sessionLossRecorder,
+        trackEvent = { name, params -> trackedEvents += name to params },
+    )
+
     private fun TestScope.prepareScenario() {
         navigator = Navigator()
         backgroundScope.launch { navigator.commands.collect { commands += it } }
-        viewModel = ConnectionNoticeViewModel(
-            memory = memory,
-            navigator = navigator,
-            observeConnectionTrouble = { trouble },
-            sessionLossRecorder = sessionLossRecorder,
-            trackEvent = { name, params -> trackedEvents += name to params },
-        )
+        viewModel = createViewModel()
     }
 }
 

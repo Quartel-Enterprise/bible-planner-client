@@ -198,6 +198,7 @@ private fun ReadContentUiState.Error.ChapterNotFound.toJs(): JsReadMissingChapte
         null -> null
     },
     isReadableInAnotherVersion = readableVersionId != null,
+    isResumedWhenFixed = isResumedWhenFixed,
 )
 
 private fun ReaderSettingsModel.toJs(): JsReaderSettings = JsReaderSettings(

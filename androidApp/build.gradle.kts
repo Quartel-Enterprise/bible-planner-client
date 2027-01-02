@@ -201,7 +201,6 @@ dependencies {
     implementation(projects.core.connection)
     implementation(projects.feature.connectionTrouble)
     implementation(projects.feature.syncStatus)
-    implementation(libs.quare.connectivity)
 
     // Core
     implementation(projects.core.books)

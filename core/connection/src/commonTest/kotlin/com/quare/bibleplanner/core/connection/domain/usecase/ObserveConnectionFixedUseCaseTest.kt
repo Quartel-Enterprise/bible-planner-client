@@ -4,17 +4,21 @@ import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCaus
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionTrouble
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.testTimeSource
 import software.quare.connectivity.NetworkConnectivityObserver
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 internal class ObserveConnectionFixedUseCaseTest {
@@ -23,6 +27,7 @@ internal class ObserveConnectionFixedUseCaseTest {
     private val firstCheckDelay = 10.seconds
     private var checkResult: Result<Unit> = Result.failure(IllegalStateException("504"))
     private var fixedCount = 0
+    private lateinit var observeConnectionFixed: ObserveConnectionFixed
 
     @Test
     fun `GIVEN a server failure WHEN the trouble ends THEN tells it is fixed once`() = runTest {
@@ -116,15 +121,42 @@ internal class ObserveConnectionFixedUseCaseTest {
         assertEquals(1, fixedCount)
     }
 
+    @Test
+    fun `GIVEN retries that keep failing WHEN each one shows the failure again THEN waits longer each time`() =
+        runTest {
+            // Given
+            prepareScenario(
+                cause = ConnectionFailureCause.SERVER,
+                isObserved = false,
+            )
+            checkResult = Result.success(Unit)
+
+            // When
+            val waits = List(5) {
+                val start = currentTime
+                observeConnectionFixed(
+                    cause = ConnectionFailureCause.SERVER,
+                    isRetryCostly = false,
+                ).first()
+                (currentTime - start).milliseconds
+            }
+
+            // Then
+            assertEquals(listOf(10, 20, 40, 60, 60).map { it.seconds }, waits)
+        }
+
     private fun TestScope.prepareScenario(
         cause: ConnectionFailureCause,
         isRetryCostly: Boolean = false,
+        isObserved: Boolean = true,
     ) {
-        val observeConnectionFixed = ObserveConnectionFixedUseCase(
+        observeConnectionFixed = ObserveConnectionFixedUseCase(
             networkConnectivityObserver = NetworkConnectivityObserver { isOnline },
             observeConnectionTrouble = { trouble },
             checkConnection = { checkResult },
+            timeSource = testTimeSource,
         )
+        if (!isObserved) return
         observeConnectionFixed(
             cause = cause,
             isRetryCostly = isRetryCostly,

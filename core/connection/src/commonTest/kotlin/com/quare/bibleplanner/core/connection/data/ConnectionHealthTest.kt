@@ -1,9 +1,12 @@
 package com.quare.bibleplanner.core.connection.data
 
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionTrouble
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import software.quare.connectivity.NetworkConnectivityObserver
 import kotlin.test.Test
@@ -206,6 +209,27 @@ internal class ConnectionHealthTest {
             now = time
             outcomes.recordServerTrouble()
         }
+    }
+
+    @Test
+    fun `GIVEN requests that failed without a network WHEN it comes back THEN there is no trouble`() = runTest {
+        // Given
+        prepareScenario(isConnected = false)
+        val troubles = mutableListOf<ConnectionTrouble?>()
+        backgroundScope.launch { health().collect { trouble -> troubles += trouble } }
+        runCurrent()
+        listOf(0L, 6_000L, 12_000L).forEach { time ->
+            now = time
+            outcomes.recordNoAnswer()
+        }
+        runCurrent()
+
+        // When
+        isOnline.value = true
+        runCurrent()
+
+        // Then
+        assertNull(troubles.last())
     }
 
     private fun prepareScenario(

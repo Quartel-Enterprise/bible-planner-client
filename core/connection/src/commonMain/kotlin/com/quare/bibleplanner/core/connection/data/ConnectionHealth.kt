@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onEach
 import software.quare.connectivity.NetworkConnectivityObserver
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -30,7 +31,7 @@ internal class ConnectionHealth(
     override fun invoke(): Flow<ConnectionTrouble?> {
         val cause = combine(
             outcomes.streak.map { streak -> streak.toSuspicion() }.distinctUntilChanged(),
-            networkConnectivityObserver.observe().distinctUntilChanged(),
+            observeNetwork(),
             ::Pair,
         ).mapLatest { (suspicion, isOnline) -> findCauseOrNull(suspicion, isOnline) }
         return combine(cause, outcomes.streak) { currentCause, streak ->
@@ -41,6 +42,18 @@ internal class ConnectionHealth(
                 )
             }
         }.distinctUntilChanged()
+    }
+
+    // Why: what failed without a network says nothing of the server, so it is forgotten once the network is back.
+    private fun observeNetwork(): Flow<Boolean> {
+        var wasOnline = true
+        return networkConnectivityObserver
+            .observe()
+            .distinctUntilChanged()
+            .onEach { isOnline ->
+                if (isOnline && !wasOnline) outcomes.forgetFailures()
+                wasOnline = isOnline
+            }
     }
 
     private suspend fun findCauseOrNull(

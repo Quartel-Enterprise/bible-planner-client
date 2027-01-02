@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -61,10 +62,12 @@ class ConnectionTroubleViewModel internal constructor(
         viewModelScope.launch { observeConnectionTrouble().collect(::onTroubleChanged) }
         uiState.value.cause?.let { cause ->
             viewModelScope.launch {
+                // Why: one function failing alone leaves the server answering, so the page waits to see it fail first.
                 observeConnectionFixed(
                     cause = cause,
-                    isRetryCostly = false,
-                ).collect { uiState.update { it.copy(cause = null) } }
+                    isRetryCostly = true,
+                ).first { checkConnection().isSuccess }
+                uiState.update { it.copy(cause = null) }
             }
         }
     }

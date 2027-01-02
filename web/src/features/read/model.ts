@@ -78,6 +78,8 @@ export interface ReadMissingChapter {
   readonly problem?: string | null
   /** Whether another version already downloaded has the chapter. */
   readonly isReadableInAnotherVersion?: boolean
+  /** Whether its failed download goes on by itself; one the person paused or never asked for waits. */
+  readonly isResumedWhenFixed?: boolean
 }
 
 export interface ReaderSettings {

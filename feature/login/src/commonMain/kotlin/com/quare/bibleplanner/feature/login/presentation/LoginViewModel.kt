@@ -234,8 +234,7 @@ class LoginViewModel internal constructor(
     private suspend fun findLoginErrorOrNull(result: SocialSignInResult): LoginError? = when (result) {
         is SocialSignInResult.Success, is SocialSignInResult.ClosedByUser -> null
 
-        // Why: the sign-in libraries only say the request got no answer, which a slow server causes too.
-        is SocialSignInResult.NetworkError -> LoginError.UNCONFIRMED
+        is SocialSignInResult.NetworkError -> throwableToLoginErrorMapper.findMissingAnswerError()
 
         is SocialSignInResult.Error -> if (isGoogleCredentialUnavailable(result.exception)) {
             null

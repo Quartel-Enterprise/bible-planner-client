@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.books.domain.usecase
 import com.quare.bibleplanner.core.books.domain.model.BibleDownloadProblemModel
 import com.quare.bibleplanner.core.books.testing.FakeBibleDownloadFailureRepository
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -36,7 +37,7 @@ internal class ObserveBibleDownloadProblemUseCaseTest {
             prepareScenario(failure = IllegalStateException("Could not save", RuntimeException(message)))
 
             // When
-            val problem = observeProblem(VERSION_ID).first()
+            val problem = observeProblem(VERSION_ID).first { it != null }
 
             // Then
             assertEquals(BibleDownloadProblemModel.NoStorage, problem)
@@ -52,7 +53,7 @@ internal class ObserveBibleDownloadProblemUseCaseTest {
         )
 
         // When
-        val problem = observeProblem(VERSION_ID).first()
+        val problem = observeProblem(VERSION_ID).first { it != null }
 
         // Then
         assertEquals(BibleDownloadProblemModel.Connection(ConnectionFailureCause.SERVER), problem)
@@ -62,6 +63,25 @@ internal class ObserveBibleDownloadProblemUseCaseTest {
     fun `GIVEN a failure of another kind WHEN observing THEN has no problem to tell`() = runTest {
         // Given
         prepareScenario(failure = IllegalStateException("Version not found"))
+
+        // When
+        val problem = observeProblem(VERSION_ID).first()
+
+        // Then
+        assertNull(problem)
+    }
+
+    @Test
+    fun `GIVEN a diagnosis still under way WHEN observing THEN tells nothing meanwhile instead of waiting`() = runTest {
+        // Given
+        repository.record(
+            versionId = VERSION_ID,
+            failure = IllegalStateException("timeout"),
+        )
+        observeProblem = ObserveBibleDownloadProblemUseCase(
+            repository = repository,
+            findConnectionFailureCause = { awaitCancellation() },
+        )
 
         // When
         val problem = observeProblem(VERSION_ID).first()

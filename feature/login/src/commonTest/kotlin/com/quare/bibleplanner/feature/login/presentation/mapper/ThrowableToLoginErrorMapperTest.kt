@@ -82,7 +82,22 @@ internal class ThrowableToLoginErrorMapperTest {
         assertEquals(LoginError.GENERIC, error)
     }
 
+    @Test
+    fun `GIVEN a device offline WHEN a sign-in got no answer THEN says there is no connection`() = runTest {
+        // Given
+        prepareScenario(cause = ConnectionFailureCause.OFFLINE)
+
+        // When
+        val error = mapper.findMissingAnswerError()
+
+        // Then
+        assertEquals(LoginError.CONNECTION, error)
+    }
+
     private fun prepareScenario(cause: ConnectionFailureCause?) {
-        mapper = ThrowableToLoginErrorMapper(findConnectionFailureCause = { cause })
+        mapper = ThrowableToLoginErrorMapper(
+            findConnectionFailureCause = { cause },
+            diagnoseMissingAnswer = { checkNotNull(cause) },
+        )
     }
 }

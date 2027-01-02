@@ -145,6 +145,7 @@ class JsReadMissingChapter internal constructor(
     val versionSizeInBytes: Double?,
     val problem: String?,
     val isReadableInAnotherVersion: Boolean,
+    val isResumedWhenFixed: Boolean,
 )
 
 // Why: fontSize is in sp, which the web draws as CSS pixels; font is the ReaderFont name ("LORA").

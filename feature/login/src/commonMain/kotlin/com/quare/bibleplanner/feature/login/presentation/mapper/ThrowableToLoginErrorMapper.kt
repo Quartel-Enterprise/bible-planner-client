@@ -1,12 +1,17 @@
 package com.quare.bibleplanner.feature.login.presentation.mapper
 
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+import com.quare.bibleplanner.core.connection.domain.usecase.DiagnoseMissingAnswer
 import com.quare.bibleplanner.core.connection.domain.usecase.FindConnectionFailureCause
 import com.quare.bibleplanner.feature.login.presentation.model.LoginError
 
 internal class ThrowableToLoginErrorMapper(
     private val findConnectionFailureCause: FindConnectionFailureCause,
+    private val diagnoseMissingAnswer: DiagnoseMissingAnswer,
 ) {
+    // Why: the sign-in libraries only say the request got no answer, with no exception to read the cause from.
+    suspend fun findMissingAnswerError(): LoginError = diagnoseMissingAnswer().toLoginError()
+
     // Why: Supabase answers a sign-in without an email with a 500, so that refusal is told before the server's trouble.
     suspend operator fun invoke(throwable: Throwable?): LoginError = when {
         throwable == null -> LoginError.GENERIC

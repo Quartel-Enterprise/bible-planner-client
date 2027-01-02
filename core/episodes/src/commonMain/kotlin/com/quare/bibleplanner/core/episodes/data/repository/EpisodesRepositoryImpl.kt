@@ -68,6 +68,9 @@ internal class EpisodesRepositoryImpl(
     private val failuresSkippingBookCall = setOf(
         EpisodeFailureModel.NO_CONNECTION,
         EpisodeFailureModel.NO_ANSWER,
+        EpisodeFailureModel.SLOW_NETWORK,
+        EpisodeFailureModel.CAPTIVE_PORTAL,
+        EpisodeFailureModel.WRONG_CLOCK,
         EpisodeFailureModel.APP_CHECK_REJECTED,
     )
 

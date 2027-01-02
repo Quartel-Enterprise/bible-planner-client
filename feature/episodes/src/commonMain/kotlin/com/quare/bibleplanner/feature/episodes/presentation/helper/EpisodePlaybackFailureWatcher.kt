@@ -14,6 +14,10 @@ internal class EpisodePlaybackFailureWatcher(
     private val failuresShown = setOf(
         EpisodeFailureModel.NO_CONNECTION,
         EpisodeFailureModel.NO_ANSWER,
+        EpisodeFailureModel.SLOW_NETWORK,
+        EpisodeFailureModel.CAPTIVE_PORTAL,
+        EpisodeFailureModel.WRONG_CLOCK,
+        EpisodeFailureModel.SERVER_TROUBLE,
         EpisodeFailureModel.UNAVAILABLE,
         EpisodeFailureModel.NOT_FOUND,
         EpisodeFailureModel.APP_CHECK_REJECTED,

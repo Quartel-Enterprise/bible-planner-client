@@ -86,8 +86,7 @@ function ErrorContent({ state, bookNames, events }: { state: ReadState; bookName
         cause={missing.problem}
         subject="chapter"
         onRetry={download}
-        // Why: only a download the person already asked for goes on by itself.
-        retriesByItself={missing.downloadStatus === 'paused' || missing.downloadStatus === 'downloading'}
+        retriesByItself={missing.isResumedWhenFixed === true}
         onReadDownloaded={readDownloaded}
       />
     )

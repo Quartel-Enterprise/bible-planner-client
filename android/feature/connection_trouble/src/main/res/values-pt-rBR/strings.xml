@@ -10,7 +10,7 @@
     <string name="connection_trouble_tips_title">Você pode tentar</string>
     <string name="connection_trouble_tips">Trocar entre Wi-Fi e dados móveis, pausar a VPN ou o bloqueador de anúncios e atualizar o app.</string>
     <string name="connection_trouble_last_attempt">Última tentativa: %1$s</string>
-    <string name="connection_trouble_resolved_title">Tudo voltou a funcionar</string>
+    <string name="connection_trouble_resolved_title">A conexão voltou a funcionar</string>
     <string name="connection_trouble_resolved_message">A conexão voltou.</string>
     <string name="connection_trouble_close">Fechar</string>
 </resources>

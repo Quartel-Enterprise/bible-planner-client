@@ -15,7 +15,11 @@ internal class EpisodeFailureCauseTest {
             EpisodeFailureModel.LOGIN_REQUIRED to null,
             EpisodeFailureModel.PRO_REQUIRED to null,
             EpisodeFailureModel.NOT_FOUND to null,
-            EpisodeFailureModel.UNAVAILABLE to ConnectionFailureCause.SERVER,
+            EpisodeFailureModel.UNAVAILABLE to null,
+            EpisodeFailureModel.SLOW_NETWORK to ConnectionFailureCause.SLOW_NETWORK,
+            EpisodeFailureModel.CAPTIVE_PORTAL to ConnectionFailureCause.CAPTIVE_PORTAL,
+            EpisodeFailureModel.WRONG_CLOCK to ConnectionFailureCause.WRONG_CLOCK,
+            EpisodeFailureModel.SERVER_TROUBLE to ConnectionFailureCause.SERVER,
             EpisodeFailureModel.APP_CHECK_REJECTED to null,
         )
 

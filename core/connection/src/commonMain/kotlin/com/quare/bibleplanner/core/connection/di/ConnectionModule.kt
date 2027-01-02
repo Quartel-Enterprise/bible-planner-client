@@ -35,5 +35,12 @@ val connectionModule = module {
         )
     }
     factoryOf(::DiagnoseMissingAnswerUseCase).bind<DiagnoseMissingAnswer>()
-    factoryOf(::ObserveConnectionFixedUseCase).bind<ObserveConnectionFixed>()
+    single<ObserveConnectionFixed> {
+        ObserveConnectionFixedUseCase(
+            networkConnectivityObserver = get(),
+            observeConnectionTrouble = get(),
+            checkConnection = get(),
+            timeSource = TimeSource.Monotonic,
+        )
+    }
 }

@@ -135,7 +135,7 @@ internal class NavRouteToDestinationMapperImpl : NavRouteToDestinationMapper {
 
         is ConnectWatchNavRoute -> createResponsiveDestination("connect_watch")
 
-        is ConnectionTroubleNavRoute -> createDialogDestination("connection_trouble")
+        is ConnectionTroubleNavRoute -> createResponsiveDestination("connection_trouble")
 
         is ContactSupportNavRoute -> createResponsiveDestination("contact_support")
 

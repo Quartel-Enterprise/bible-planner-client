@@ -197,6 +197,7 @@ internal class ReadDataPresentationModelFactoryTest {
                 isDownloadStalled = false,
                 problem = null,
                 readableVersionId = null,
+                isResumedWhenFixed = false,
             ),
             actual = data.content,
         )
@@ -261,6 +262,7 @@ internal class ReadDataPresentationModelFactoryTest {
                     isDownloadStalled = false,
                     problem = null,
                     readableVersionId = null,
+                    isResumedWhenFixed = false,
                 ),
                 actual = data.content,
             )

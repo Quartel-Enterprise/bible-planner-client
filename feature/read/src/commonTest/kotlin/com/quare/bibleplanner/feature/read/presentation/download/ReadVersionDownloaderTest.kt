@@ -507,6 +507,7 @@ internal class ReadVersionDownloaderTest {
         isDownloadStalled = isDownloadStalled,
         problem = null,
         readableVersionId = readableVersionId,
+        isResumedWhenFixed = false,
     )
 
     private fun stalledChapter(): ReadContentUiState = missingChapter(

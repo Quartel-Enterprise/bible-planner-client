@@ -11,7 +11,6 @@ import com.quare.bibleplanner.core.chapterlistening.domain.episode.EpisodePlayba
 import com.quare.bibleplanner.core.chapterlistening.domain.model.EpisodePlaybackStatusModel
 import com.quare.bibleplanner.core.chapterlistening.testing.FakeEpisodePlaybackController
 import com.quare.bibleplanner.core.chapterlistening.testing.session
-import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeCatalogModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadedBooksModel
@@ -209,7 +208,7 @@ internal class EpisodesViewModelTest {
         assertEquals(
             EpisodesUiState.Failed(
                 isAppCheckRejected = false,
-                cause = ConnectionFailureCause.SERVER,
+                cause = null,
             ),
             state,
         )

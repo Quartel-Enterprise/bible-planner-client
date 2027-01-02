@@ -31,8 +31,7 @@ struct ReadErrorView: View {
                 cause: connection.cause,
                 subject: \.chapter,
                 onRetry: onDownload,
-                // Only a download the person already asked for goes on by itself.
-                retriesByItself: notFound.downloadStatus is any DownloadStatusModelInProgress,
+                retriesByItself: notFound.isResumedWhenFixed,
                 onReadDownloaded: onReadDownloaded
             )
             .id(connection.cause)

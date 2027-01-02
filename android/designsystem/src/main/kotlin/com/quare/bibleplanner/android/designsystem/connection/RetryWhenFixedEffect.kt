@@ -7,7 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 
 /*
@@ -29,11 +32,15 @@ fun RetryWhenFixedEffect(
             onPauseOrDispose { hasLeft = true }
         }
     }
-    LaunchedEffect(actions, cause, isRetryCostly) {
-        actions
-            ?.observeFixed(
-                cause = cause,
-                isRetryCostly = isRetryCostly,
-            )?.collect { latestOnRetry() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(actions, cause, isRetryCostly, lifecycle) {
+        actions ?: return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            actions
+                .observeFixed(
+                    cause = cause,
+                    isRetryCostly = isRetryCostly,
+                ).collect { latestOnRetry() }
+        }
     }
 }

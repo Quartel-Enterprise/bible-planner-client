@@ -30,7 +30,7 @@
 "tips_title" = "What you can try";
 "tips" = "Switch between Wi-Fi and mobile data, pause your VPN or ad blocker and update the app.";
 "last_attempt" = "Last try: %@";
-"resolved_title" = "Everything is working again";
+"resolved_title" = "The connection is working again";
 "close" = "Close";
 "notice_slow" = "%@. Some screens may take a while.";
 "notice_saved" = "%1$@. What you marked is saved on this %2$@.";

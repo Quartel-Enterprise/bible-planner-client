@@ -80,8 +80,14 @@ class ConnectionNoticeViewModel internal constructor(
     }
 
     private suspend fun onSessionLostChanged(isSessionLost: Boolean) {
-        showSessionLost(isSessionLost)
-        if (!isSessionLost) return
+        if (!isSessionLost) {
+            memory.hasToldSessionLoss = false
+            showSessionLost(false)
+            return
+        }
+        if (memory.hasToldSessionLoss) return
+        memory.hasToldSessionLoss = true
+        showSessionLost(true)
         delay(shownDuration)
         showSessionLost(false)
     }

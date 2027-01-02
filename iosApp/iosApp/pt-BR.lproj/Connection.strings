@@ -30,7 +30,7 @@
 "tips_title" = "Você pode tentar";
 "tips" = "Trocar entre Wi-Fi e dados móveis, pausar a VPN ou o bloqueador de anúncios e atualizar o app.";
 "last_attempt" = "Última tentativa: %@";
-"resolved_title" = "Tudo voltou a funcionar";
+"resolved_title" = "A conexão voltou a funcionar";
 "close" = "Fechar";
 "notice_slow" = "%@. Algumas telas podem demorar.";
 "notice_saved" = "%1$@. O que você marcou está salvo neste %2$@.";
