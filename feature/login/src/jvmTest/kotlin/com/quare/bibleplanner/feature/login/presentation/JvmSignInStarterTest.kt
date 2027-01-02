@@ -23,10 +23,13 @@ import io.ktor.http.Url
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import java.net.ConnectException
 import java.net.URI
 import java.net.http.HttpClient
@@ -37,8 +40,10 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 // Why: runBlocking, since the page comes over a real socket, and a test clock would run out of the wait for it at once.
 @OptIn(SupabaseExperimental::class)
@@ -118,6 +123,21 @@ internal class JvmSignInStarterTest {
         // Then
         assertEquals("User is banned", signIn.await().exceptionOrNull()?.message)
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `GIVEN nobody finishes in the browser WHEN ten minutes pass THEN fails instead of waiting for good`() =
+        runTest {
+            // Given
+            val signIn = async { starter(LoginProvider.GOOGLE) }
+
+            // When
+            val result = signIn.await()
+
+            // Then
+            assertIs<SignInTimeoutException>(result.exceptionOrNull())
+            assertEquals(10.minutes.inWholeMilliseconds, currentTime)
+        }
 
     @Test
     fun `GIVEN requests that are no answer WHEN signing in THEN keeps waiting for the page`() = runSignIn {

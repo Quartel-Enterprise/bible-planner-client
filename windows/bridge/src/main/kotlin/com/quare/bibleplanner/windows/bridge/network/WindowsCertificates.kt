@@ -60,21 +60,25 @@ private object JoinedKeyStore {
     val keyStoreOrNull: KeyStore? by lazy { createJoinedKeyStoreOrNull() }
 
     private fun createJoinedKeyStoreOrNull(): KeyStore? = runCatching {
-        val java = TrustManagerFactory.getInstance(JAVA_ALGORITHM).apply { init(null as KeyStore?) }
-        val windows = KeyStore.getInstance("Windows-ROOT").apply { load(null, null) }
-        val joined = KeyStore.getInstance("PKCS12").apply { load(null, null) }
-        val javaCertificates = java.trustManagers
-            .filterIsInstance<X509TrustManager>()
-            .flatMap { manager -> manager.acceptedIssuers.toList() }
-        val windowsCertificates = windows
-            .aliases()
-            .toList()
-            .mapNotNull(windows::getCertificate)
-        (javaCertificates + windowsCertificates).distinct().forEachIndexed { index, certificate ->
-            joined.setCertificateEntry("$index", certificate)
-        }
-        joined
+        joinWithJavaCertificates(KeyStore.getInstance("Windows-ROOT").apply { load(null, null) })
     }.onFailure { throwable ->
         Logger.w(throwable) { "Windows' certificates weren't read" }
     }.getOrNull()
+}
+
+internal fun joinWithJavaCertificates(keyStore: KeyStore): KeyStore {
+    val java = TrustManagerFactory.getInstance(JAVA_ALGORITHM).apply { init(null as KeyStore?) }
+    val javaCertificates = java.trustManagers
+        .filterIsInstance<X509TrustManager>()
+        .flatMap { manager -> manager.acceptedIssuers.toList() }
+    val otherCertificates = keyStore
+        .aliases()
+        .toList()
+        .mapNotNull(keyStore::getCertificate)
+    return KeyStore.getInstance("PKCS12").apply {
+        load(null, null)
+        (javaCertificates + otherCertificates).distinct().forEachIndexed { index, certificate ->
+            setCertificateEntry("$index", certificate)
+        }
+    }
 }
