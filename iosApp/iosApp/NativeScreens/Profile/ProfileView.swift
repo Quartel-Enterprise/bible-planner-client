@@ -306,7 +306,7 @@ private struct ProfileList: View {
 
     private var supportSection: some View {
         ProfileSection(title: strings.text("support_section")) {
-            if let cause = model.state?.connectionTrouble {
+            if let cause = state.connectionTrouble {
                 ProfileRow(
                     title: strings.text("connection_option"),
                     systemImage: "exclamationmark.icloud",

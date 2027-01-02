@@ -5,6 +5,9 @@ import kotlin.time.Duration
 interface ConnectionOutcomeRecorder {
     fun recordAnswer(duration: Duration)
 
+    // Why: any answer proves the clock, even one that says nothing of the server's health.
+    fun recordReached()
+
     fun recordServerTrouble()
 
     fun recordNoAnswer()

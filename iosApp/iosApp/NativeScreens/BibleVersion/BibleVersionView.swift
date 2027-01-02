@@ -163,9 +163,16 @@ struct BibleVersionView: View {
         #endif
     }
 
+    @ViewBuilder
     private func list(strings: BibleVersionText) -> some View {
-        List {
-            content(strings: strings)
+        if let cause = (model.state as? BibleVersionsUiStateError)?.cause {
+            ConnectionFailureView(cause: cause, subject: \.versions) {
+                model.send(BibleVersionUiEventTryToDownloadBibleVersionsAgain.shared)
+            }
+        } else {
+            List {
+                content(strings: strings)
+            }
         }
     }
 
@@ -218,18 +225,11 @@ struct BibleVersionView: View {
                     }
                 }
             }
-        } else if let failed = model.state as? BibleVersionsUiStateError {
+        } else if model.state is BibleVersionsUiStateError {
             Section {
-                if let cause = failed.cause {
-                    ConnectionFailureView(cause: cause, subject: \.versions) {
-                        model.send(BibleVersionUiEventTryToDownloadBibleVersionsAgain.shared)
-                    }
-                    .frame(minHeight: 480)
-                } else {
-                    Text(strings.text("load_error"))
-                    Button(strings.text("try_again")) {
-                        model.send(BibleVersionUiEventTryToDownloadBibleVersionsAgain.shared)
-                    }
+                Text(strings.text("load_error"))
+                Button(strings.text("try_again")) {
+                    model.send(BibleVersionUiEventTryToDownloadBibleVersionsAgain.shared)
                 }
             }
         } else {

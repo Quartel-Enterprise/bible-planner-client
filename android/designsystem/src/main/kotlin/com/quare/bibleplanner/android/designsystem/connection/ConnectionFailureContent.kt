@@ -38,6 +38,7 @@ fun ConnectionFailureContent(
             onRetry = retry,
         )
     }
+    ConnectionFailureShownEffect()
     FailureContent(
         illustration = cause.toIllustration(),
         title = stringResource(cause.titleRes),
@@ -63,6 +64,10 @@ fun ConnectionFailureContent(
                 cause = cause,
                 onRetryClick = onRetryClick.takeIf { fixLabelRes != null },
             )
+        } else if (fixLabelRes != null) {
+            TextButton(onClick = onRetryClick) {
+                Text(text = stringResource(R.string.connection_retry_now))
+            }
         }
     }
 }

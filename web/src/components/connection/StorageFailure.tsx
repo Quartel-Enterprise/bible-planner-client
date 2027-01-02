@@ -1,9 +1,6 @@
-import { useEffect } from 'react'
-
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import { ConnectionAnimation } from './ConnectionAnimation'
-import { useConnectionActions } from './connectionActions'
 
 /** The chapter didn't fit in the browser: the versions to free up space from, and the text in one already here. */
 export function StorageFailure({
@@ -16,8 +13,6 @@ export function StorageFailure({
   onReadDownloaded: (() => void) | undefined
 }) {
   const { connection: strings } = useMessages()
-  const actions = useConnectionActions()
-  useEffect(() => actions?.addShownFailure(), [actions])
   return (
     <section role="status" className="mx-auto flex max-w-sm flex-col items-center gap-3 px-6 py-10 text-center">
       <ConnectionAnimation cause="no_storage" className="max-w-65" />

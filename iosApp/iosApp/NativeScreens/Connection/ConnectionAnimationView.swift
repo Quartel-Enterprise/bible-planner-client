@@ -27,7 +27,15 @@ struct ConnectionAnimationView: View {
     }
 
     private var animation: LottieAnimation? {
-        let json = ConnectionAnimations.shared.readJson(illustration: illustration, isDark: colorScheme == .dark)
-        return try? LottieAnimation.from(data: Data(json.utf8))
+        let isDark = colorScheme == .dark
+        let key = "\(illustration.fileKey)-\(isDark)"
+        if let read = Self.readAnimations[key] { return read }
+        let json = ConnectionAnimations.shared.readJson(illustration: illustration, isDark: isDark)
+        let animation = try? LottieAnimation.from(data: Data(json.utf8))
+        Self.readAnimations[key] = animation
+        return animation
     }
+
+    /// Each file is read once: the view is drawn again with every change around it.
+    @MainActor private static var readAnimations: [String: LottieAnimation] = [:]
 }

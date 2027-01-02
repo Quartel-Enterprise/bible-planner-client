@@ -179,6 +179,9 @@ private class RecordingConnectionOutcomeRecorder(
         outcomes += ANSWER
     }
 
+    override fun recordReached() {
+    }
+
     override fun recordServerTrouble() {
         outcomes += SERVER_TROUBLE
     }

@@ -263,7 +263,7 @@ public sealed class StudyModelTests
         Assert.StartsWith("The AI is reading Genesis 3.", _chapter.Pending.Subtitle, StringComparison.Ordinal);
 
         _chapter.Update(Chapter with { Error = StudyError.Offline });
-        Assert.StartsWith("The connection was lost", _chapter.Pending.Error, StringComparison.Ordinal);
+        Assert.Equal("The study didn't load. Connect to go on.", _chapter.Pending.Error);
     }
 
     [Fact]

@@ -24,6 +24,7 @@ import com.quare.bibleplanner.feature.login.presentation.model.LoginUiAction
 import com.quare.bibleplanner.feature.login.presentation.model.LoginUiEvent
 import com.quare.bibleplanner.feature.login.presentation.model.LoginUiState
 import com.quare.bibleplanner.feature.login.presentation.model.SocialSignInResult
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -62,6 +63,9 @@ class LoginViewModel internal constructor(
      */
     private var browserProvider: LoginProvider? = pendingRedirectSignIn.take()
 
+    // Why: finding why a sign-in failed may ask the network, and by then the person may be trying another provider.
+    private var signInJob: Job? = null
+
     init {
         observe(observeAuthenticatedUserId()) { userId ->
             if (userId != null) {
@@ -86,7 +90,8 @@ class LoginViewModel internal constructor(
                     )
                 }
                 browserProvider = uiEvent.provider
-                viewModelScope.launch {
+                signInJob?.cancel()
+                signInJob = viewModelScope.launch {
                     signInStarter(uiEvent.provider)
                         .onSuccess { start ->
                             when (start) {
@@ -180,7 +185,7 @@ class LoginViewModel internal constructor(
     }
 
     private fun onSocialAuthResult(uiEvent: LoginUiEvent.SocialAuthResult) {
-        viewModelScope.launch {
+        signInJob = viewModelScope.launch {
             val result = uiEvent.result
             val error = findLoginErrorOrNull(result)
             trackAuthResult(

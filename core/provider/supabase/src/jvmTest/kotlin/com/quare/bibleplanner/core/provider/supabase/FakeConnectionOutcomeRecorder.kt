@@ -12,6 +12,9 @@ internal class FakeConnectionOutcomeRecorder : ConnectionOutcomeRecorder {
     override fun recordAnswer(duration: Duration) {
     }
 
+    override fun recordReached() {
+    }
+
     override fun recordServerTrouble() {
         serverTroubleCount++
     }

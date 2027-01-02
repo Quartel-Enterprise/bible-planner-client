@@ -11,7 +11,9 @@ import kotlinx.coroutines.test.runTest
 import software.quare.connectivity.NetworkConnectivityObserver
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 internal class ConnectionHealthTest {
@@ -209,6 +211,21 @@ internal class ConnectionHealthTest {
             now = time
             outcomes.recordServerTrouble()
         }
+    }
+
+    @Test
+    fun `GIVEN a wrong clock set right WHEN any answer comes THEN the clock is no longer wrong`() {
+        // Given
+        prepareScenario(isConnected = true)
+        outcomes.recordWrongClock()
+        val wasWrong = outcomes()
+
+        // When
+        outcomes.recordReached()
+
+        // Then
+        assertTrue(wasWrong)
+        assertFalse(outcomes())
     }
 
     @Test

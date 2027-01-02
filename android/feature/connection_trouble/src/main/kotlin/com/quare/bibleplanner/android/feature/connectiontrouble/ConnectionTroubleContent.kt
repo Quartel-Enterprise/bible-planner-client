@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.connection.ConnectionAutoRetryRow
 import com.quare.bibleplanner.android.designsystem.connection.ConnectionImage
+import com.quare.bibleplanner.android.designsystem.connection.ReturnFromFixEffect
 import com.quare.bibleplanner.android.designsystem.connection.fixLabelResOrNull
 import com.quare.bibleplanner.android.designsystem.connection.messageRes
 import com.quare.bibleplanner.android.designsystem.connection.titleRes
@@ -74,6 +75,7 @@ private fun ColumnScope.TroubleContent(
 ) {
     val context = LocalContext.current
     val fixLabelRes = cause.fixLabelResOrNull
+    if (fixLabelRes != null) ReturnFromFixEffect(onReturn = { onEvent(ConnectionTroubleUiEvent.OnReturnFromFix) })
     ConnectionImage(
         illustration = cause.toIllustration(),
         modifier = Modifier
@@ -118,12 +120,12 @@ private fun ColumnScope.TroubleContent(
     ActionButton(
         label = stringResource(
             when {
-                uiState.isRetrying -> DesignSystemR.string.connection_retrying
                 fixLabelRes != null -> fixLabelRes
+                uiState.isRetrying -> DesignSystemR.string.connection_retrying
                 else -> DesignSystemR.string.connection_retry
             },
         ),
-        isEnabled = !uiState.isRetrying,
+        isEnabled = fixLabelRes != null || !uiState.isRetrying,
         onClick = {
             val event = if (fixLabelRes == null) {
                 ConnectionTroubleUiEvent.OnRetryClick
@@ -138,6 +140,7 @@ private fun ColumnScope.TroubleContent(
             cause = cause,
             onRetryClick = { onEvent(ConnectionTroubleUiEvent.OnRetryClick) },
             modifier = Modifier.align(Alignment.CenterHorizontally),
+            isRetrying = uiState.isRetrying,
         )
     }
     uiState.lastAttemptAtMillis?.takeIf { fixLabelRes == null }?.let { lastAttempt ->

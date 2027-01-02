@@ -1,4 +1,5 @@
 import { ConnectionPresenter } from 'bibleplanner-shared'
+import { CircleUser, CloudOff } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
@@ -43,6 +44,7 @@ export function ConnectionProvider({ syncStatus, children }: { syncStatus: SyncS
     if (!presenter || cause == null) return null
     if (cause === SESSION_LOST) {
       return {
+        Icon: CircleUser,
         text: strings.sessionLost,
         actionLabel: strings.sessionLostLogin,
         onAction: () => {
@@ -52,6 +54,7 @@ export function ConnectionProvider({ syncStatus, children }: { syncStatus: SyncS
     }
     if (shownFailures > 0) return null
     return {
+      Icon: CloudOff,
       text: connectionNoticeText(cause, strings),
       actionLabel: strings.noticeUnderstand,
       onAction: () => {

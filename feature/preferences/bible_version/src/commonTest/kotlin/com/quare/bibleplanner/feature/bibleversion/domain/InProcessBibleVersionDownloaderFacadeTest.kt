@@ -96,6 +96,7 @@ internal class InProcessBibleVersionDownloaderFacadeTest {
                 verseDao = verseDao,
                 notifier = notifier,
                 deletedVersionRepository = FakeDeletedVersionRepository(hasDeletedVersion = false),
+                failureRepository = FakeBibleDownloadFailureRepository(),
             ),
         )
     }

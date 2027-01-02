@@ -57,7 +57,7 @@ internal class ChatStreamRemoteDataSourceImpl(
             }.timeout(streamIdleTimeout)
             .catch { throwable ->
                 if (throwable is TimeoutCancellationException) {
-                    throw ChatStreamStalledException()
+                    throw ChatStreamStalledException(throwable)
                 } else {
                     throw throwable
                 }

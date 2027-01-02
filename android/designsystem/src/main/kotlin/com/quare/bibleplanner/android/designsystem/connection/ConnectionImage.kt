@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
@@ -14,11 +13,11 @@ import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.quare.bibleplanner.android.designsystem.cover.rememberIsReducedMotion
+import com.quare.bibleplanner.android.designsystem.theme.isDark
 import com.quare.bibleplanner.core.connection.data.ConnectionAnimations
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionIllustration
 
 private const val PICTURE_RATIO = 320f / 220f
-private const val DARK_LUMINANCE = 0.5f
 
 // Why: the title under it says the same, so a screen reader skips the picture.
 @Composable
@@ -26,7 +25,7 @@ fun ConnectionImage(
     illustration: ConnectionIllustration,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = MaterialTheme.colorScheme.surface.luminance() < DARK_LUMINANCE
+    val isDark = MaterialTheme.colorScheme.isDark()
     val json = remember(illustration, isDark) {
         ConnectionAnimations.readJson(
             illustration = illustration,

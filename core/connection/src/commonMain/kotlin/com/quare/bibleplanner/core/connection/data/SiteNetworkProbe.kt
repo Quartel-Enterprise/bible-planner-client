@@ -6,6 +6,8 @@ import com.quare.bibleplanner.core.utils.suspendRunCatching
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -25,6 +27,8 @@ internal class SiteNetworkProbe(
         val start = timeSource.markNow()
         val answer = suspendRunCatching {
             httpClient.get(PROBE_URL) {
+                // Why: the app's JSON default makes the browser ask the site for permission first, which it refuses.
+                contentType(ContentType.Text.Plain)
                 timeout { requestTimeoutMillis = timeout.inWholeMilliseconds }
             }
         }

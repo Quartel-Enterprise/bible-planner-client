@@ -122,6 +122,21 @@ internal class ConnectionTroubleViewModelTest {
     }
 
     @Test
+    fun `GIVEN a clock set right WHEN coming back from the settings THEN says it works again without tracking`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(cause = ConnectionFailureCause.WRONG_CLOCK)
+            checkResult.complete(Result.success(Unit))
+
+            // When
+            viewModel.onEvent(ConnectionTroubleUiEvent.OnReturnFromFix)
+
+            // Then
+            assertNull(viewModel.uiState.value.cause)
+            assertEquals(emptyList(), trackedEvents)
+        }
+
+    @Test
     fun `GIVEN a wrong clock WHEN asking to fix it THEN the screen opens the fix`() = runTest(testDispatcher) {
         // Given
         prepareScenario(cause = ConnectionFailureCause.WRONG_CLOCK)

@@ -49,7 +49,7 @@ public sealed class EpisodesModelTests
     }
 
     [Theory]
-    [InlineData(EpisodesContent.Failed, "Couldn't load the episodes. Check your connection.")]
+    [InlineData(EpisodesContent.Failed, "Couldn't load the episodes. Try again.")]
     [InlineData(EpisodesContent.Refused, "Couldn't verify this copy of the app, so the episodes can't load. Update the app and try again.")]
     public async Task Says_why_there_is_no_series_and_tries_again(EpisodesContent content, string failure)
     {

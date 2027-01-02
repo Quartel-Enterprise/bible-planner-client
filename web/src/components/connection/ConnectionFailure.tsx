@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { ConnectionSubjectKey } from '@/i18n/messages'
+import { useIsTopScreen } from '@/navigation/screenVisibility'
 import { ConnectionAnimation } from './ConnectionAnimation'
 import { useConnectionActions } from './connectionActions'
 import { connectionCauseText } from './format'
@@ -30,8 +31,9 @@ export function ConnectionFailure({
 }) {
   const { connection: strings } = useMessages()
   const actions = useConnectionActions()
-  useEffect(() => actions?.addShownFailure(), [actions])
-  useRetryWhenFixed(retriesByItself ? cause : null, subject === 'study', onRetry)
+  const isTop = useIsTopScreen()
+  useEffect(() => (isTop ? actions?.addShownFailure() : undefined), [actions, isTop])
+  useRetryWhenFixed(retriesByItself && isTop ? cause : null, subject === 'study', onRetry)
   const text = connectionCauseText(cause, strings)
   const message = subject === 'chapter' && cause === 'server' ? strings.serverChapterMessage : text.message
   return (

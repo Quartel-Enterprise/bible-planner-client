@@ -149,7 +149,7 @@ public sealed class ChatPageModelTests
         Assert.Equal(("", "Subscribe to keep asking"), (_model.FailureTitle, _model.Subscribe));
 
         _model.Update(Empty with { Failure = ChatFailure.Offline });
-        Assert.Equal(("No connection", true, ""), (_model.FailureTitle, _model.CanRetry, _model.Subscribe));
+        Assert.Equal(("The answer didn't come", true, ""), (_model.FailureTitle, _model.CanRetry, _model.Subscribe));
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public sealed class ChatPageModelTests
         var failed = Answer("", 0, 0) with { Quotes = [], IsFailed = true };
         _model.Update(Empty with { Messages = [Question, failed] });
 
-        Assert.Equal(("No connection", true), (_model.FailureTitle, _model.CanRetry));
+        Assert.Equal(("The answer didn't come", true), (_model.FailureTitle, _model.CanRetry));
         Assert.True(_model.Messages[1].IsHidden);
 
         _model.Update(Empty with { Messages = [Question, failed], IsAnswering = true });

@@ -77,6 +77,10 @@ struct ConnectionTroubleView: View {
         }
         .environment(\.locale, localization.locale)
         .followingAppLanguage($localization)
+        .onReceive(NotificationCenter.default.publisher(for: AppActivity.didBecomeActive)) { _ in
+            guard let cause = model.state?.cause, cause == .wrongClock || cause.fix != nil else { return }
+            model.send(ConnectionTroubleUiEventOnReturnFromFix.shared)
+        }
     }
 
     /// The Mac sheet takes its size from this, which a scroll view doesn't report.
@@ -128,7 +132,7 @@ struct ConnectionTroubleView: View {
                 onFix: { model.send(ConnectionTroubleUiEventOnFixClick.shared) }
             )
             if cause.fix != nil {
-                ConnectionAutoRetryLabel(cause: cause, strings: strings, showsButton: true) {
+                ConnectionAutoRetryLabel(cause: cause, strings: strings, showsButton: true, isRetrying: state.isRetrying) {
                     model.send(ConnectionTroubleUiEventOnRetryClick.shared)
                 }
             } else if let lastAttempt = state.lastAttemptAtMillis?.doubleValue {

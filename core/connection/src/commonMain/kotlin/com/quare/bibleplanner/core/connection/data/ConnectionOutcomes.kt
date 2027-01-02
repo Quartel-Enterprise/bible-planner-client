@@ -38,8 +38,17 @@ internal class ConnectionOutcomes(
         }
     }
 
+    override fun recordReached() {
+        if (streak.value.hasWrongClock) streak.value = emptyStreak
+    }
+
     override fun recordServerTrouble() {
-        recordFailure { it.copy(hasServerTrouble = true) }
+        recordFailure {
+            it.copy(
+                hasServerTrouble = true,
+                hasWrongClock = false,
+            )
+        }
     }
 
     override fun recordNoAnswer() {

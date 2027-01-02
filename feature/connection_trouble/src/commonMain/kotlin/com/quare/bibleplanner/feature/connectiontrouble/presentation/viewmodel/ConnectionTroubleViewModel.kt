@@ -76,6 +76,7 @@ class ConnectionTroubleViewModel internal constructor(
         when (event) {
             ConnectionTroubleUiEvent.OnRetryClick -> retry()
             ConnectionTroubleUiEvent.OnFixClick -> openFix()
+            ConnectionTroubleUiEvent.OnReturnFromFix -> check()
             ConnectionTroubleUiEvent.OnDismiss -> navigator.close(route)
         }
     }
@@ -95,6 +96,11 @@ class ConnectionTroubleViewModel internal constructor(
     private fun retry() {
         if (uiState.value.isRetrying) return
         trackWithCause(AnalyticsEventNames.CONNECTION_RETRY_CLICKED)
+        check()
+    }
+
+    private fun check() {
+        if (uiState.value.isRetrying) return
         uiState.update { it.copy(isRetrying = true) }
         viewModelScope.launch {
             val isWorking = checkConnection().isSuccess

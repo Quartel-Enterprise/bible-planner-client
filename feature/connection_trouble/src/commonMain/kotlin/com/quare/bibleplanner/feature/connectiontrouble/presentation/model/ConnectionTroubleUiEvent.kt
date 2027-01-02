@@ -17,6 +17,11 @@ sealed interface ConnectionTroubleUiEvent : UiEvent {
         )
     }
 
+    // Why: coming back from the settings is no click, and the one that went there is tracked already.
+    data object OnReturnFromFix : ConnectionTroubleUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
     data object OnDismiss : ConnectionTroubleUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.CONNECTION_TROUBLE_DISMISSED,

@@ -19,6 +19,7 @@ fun ConnectionAutoRetryRow(
     // Why: null where the filled button already tries again.
     onRetryClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    isRetrying: Boolean = false,
 ) {
     FlowRow(
         modifier = modifier,
@@ -45,9 +46,14 @@ fun ConnectionAutoRetryRow(
             textAlign = TextAlign.Center,
         )
         onRetryClick?.let { retry ->
-            TextButton(onClick = retry) {
+            TextButton(
+                onClick = retry,
+                enabled = !isRetrying,
+            ) {
                 Text(
-                    text = stringResource(R.string.connection_retry_now),
+                    text = stringResource(
+                        if (isRetrying) R.string.connection_retrying else R.string.connection_retry_now,
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                 )
             }

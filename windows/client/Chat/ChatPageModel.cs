@@ -191,7 +191,7 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
             ? strings.Get("chat_input_placeholder_with_context", asked)
             : strings.Get("chat_input_placeholder_generic");
         Messages.Match([.. state.Messages.Select(message => message.Id)], message => message.Id, id => new ChatMessageModel(id));
-        var (failure, report) = (strings.Get("chat_offline_message"), strings.Get("windows_report"));
+        var (failure, report) = (strings.Get("chat_failed_message"), strings.Get("windows_report"));
         for (var i = 0; i < state.Messages.Count; i++)
         {
             Messages[i].Update(state.Messages[i], i == state.Messages.Count - 1, failure, report);
@@ -213,13 +213,13 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
         CanRetry = failure == ChatFailure.Offline;
         FailureTitle = failure switch
         {
-            ChatFailure.Offline => strings.Get("chat_offline_title"),
+            ChatFailure.Offline => strings.Get("chat_failed_title"),
             ChatFailure.RateLimited => strings.Get("chat_rate_limit_title"),
             _ => "",
         };
         Failure = failure switch
         {
-            ChatFailure.Offline => strings.Get("chat_offline_message"),
+            ChatFailure.Offline => strings.Get("chat_failed_message"),
             ChatFailure.RateLimited => strings.Get("chat_rate_limit_message"),
             _ => "",
         };

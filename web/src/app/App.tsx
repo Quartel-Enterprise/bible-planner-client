@@ -66,6 +66,7 @@ import { SubscriptionDetailsDialog } from '@/features/subscription-details/Subsc
 import { VerseNoteDialog } from '@/features/verse-note/VerseNoteDialog'
 import { VerseSelectionPanel } from '@/features/verse-selection/VerseSelectionPanel'
 import { NavigationHost, type ScreenControls } from '@/navigation/NavigationHost'
+import { ScreenVisibilityContext } from '@/navigation/screenVisibility'
 import {
   goBackTo,
   ScreenLabels,
@@ -274,12 +275,14 @@ export function App({ addressLink = null }: { addressLink?: AddressLink }) {
                    */}
                   {episodeLink.link !== null && (
                     <div hidden={!isLinkShown}>
-                      <EpisodeLinkScreen
-                        link={episodeLink.link.kind === 'link' ? episodeLink.link.link : null}
-                        onOpened={episodeLink.onOpened}
-                        onSeeEpisodes={dismissLink}
-                        onUnavailable={episodeLink.onUnavailable}
-                      />
+                      <ScreenVisibilityContext value={isLinkShown}>
+                        <EpisodeLinkScreen
+                          link={episodeLink.link.kind === 'link' ? episodeLink.link.link : null}
+                          onOpened={episodeLink.onOpened}
+                          onSeeEpisodes={dismissLink}
+                          onUnavailable={episodeLink.onUnavailable}
+                        />
+                      </ScreenVisibilityContext>
                     </div>
                   )}
                   <div hidden={isLinkShown} className="contents">

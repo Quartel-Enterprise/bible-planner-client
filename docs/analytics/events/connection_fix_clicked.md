@@ -16,7 +16,7 @@ The filled button of the page about the connection, when its cause has somewhere
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `reason` | string | `server` | The cause shown: `server` \| `offline` \| `no_answer` (nobody answered and the network looks fine) \| `slow_network` \| `captive_portal` (Android) \| `wrong_clock` (not on the web) \| `none` |
+| `reason` | string | `offline` | The cause shown: `offline` \| `captive_portal` (Android) \| `wrong_clock` (not on the web), the ones with somewhere to go |
 
 ## Notes
 

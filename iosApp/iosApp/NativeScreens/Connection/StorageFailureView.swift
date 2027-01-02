@@ -37,8 +37,6 @@ struct StorageFailureView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .followingAppLanguage($localization)
-        .onAppear(perform: ConnectionFailurePresence.shared.appear)
-        .onDisappear(perform: ConnectionFailurePresence.shared.disappear)
     }
 
     private func freeSpaceButton(strings: ConnectionText) -> some View {

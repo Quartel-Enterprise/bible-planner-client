@@ -63,6 +63,11 @@ def anim(kf,ease=True):
     for t,v in kf:
         v=v if isinstance(v,list) else [v];out.append({'t':t,'s':v,'i':{'x':[e[1]]*len(v),'y':[1 if ease else .67]*len(v)},'o':{'x':[e[0]]*len(v),'y':[0 if ease else .33]*len(v)}})
     return {'a':1,'k':out}
+def cut(kf):
+    def at(t):
+        for (t0,v0),(t1,v1) in zip(kf,kf[1:]):
+            if t0<=t<=t1: return v0 if t1==t0 else round(v0+(v1-v0)*(t-t0)/(t1-t0),2)
+    return [(0,at(0))]+[k for k in kf if 0<k[0]<OP]+[(OP,at(OP))]
 def layer(i,name,shapes,p=None,a=(0,0),r=None,o=None,parent=None):
     l={'ddd':0,'ind':i,'ty':4,'nm':name,'sr':1,'ks':{'o':o or K(100),'r':r or K(0),'p':p or K([0,0,0]),'a':K([a[0],a[1],0]),'s':K([100,100,100])},'ao':0,'shapes':shapes,'ip':0,'op':OP,'st':0,'bm':0}
     if parent: l['parent']=parent
@@ -97,12 +102,13 @@ def make(kind,t):
     elif kind in('server','unconfirmed','captive_portal','slow_network'):
         N=1 if kind=='slow_network' else 3;M=3/N
         for j in range(3):
-            pos=[];op=[];P=300//N
-            for c in range(N):
-                s=c*P+j*(10 if N==3 else 24);
+            pos=[];op=[];P=OP//N
+            # One cycle before and one after the loop, cut at its ends, so a dot that is halfway there closes on itself.
+            for c in range(-1,N+1):
+                s=c*P+j*(10 if N==3 else 24)
                 for a,y,o in((0,54,0),(18,38,100),(62,0,100),(82,0,100),(90,0,0)):
-                    pos.append((round(s+a*M),[0,y,0]));op.append((round(s+a*M),o))
-            pos=[k for k in pos if k[0]<=OP];op=[k for k in op if k[0]<=OP]
+                    pos.append((round(s+a*M),y));op.append((round(s+a*M),o))
+            pos=[(t,[0,y,0]) for t,y in cut(pos)];op=cut(op)
             add('dot',[group([ell(140+j*20,104,11,11),fill(t['p'])])],p=anim(pos,False),o=anim(op,False))
     c=([group(sh(SHADE)+[fill(t['shade'])]),group(sh(CLOUD)+[fill(t['cloud'])])] if kind!='offline' else [group(sh(CLOUD)+[stroke(t['off'],3,(7,8))])])
     if kind not in('wrong_clock','no_storage'): L.append(layer(CL,'cloud',c,p=anim([(0,[0,0,0]),(75,[0,5,0]),(150,[0,0,0]),(225,[0,5,0]),(300,[0,0,0])])))
@@ -111,7 +117,7 @@ def make(kind,t):
       group(sh('M82 152q32 -4 62 9M82 165q32 -4 62 9M82 178q20 -3 38 2M176 161q30 -13 62 -9M176 174q30 -13 62 -9')+[stroke(t['ln'],3.5)]),
       group(sh('M254 139q-49 -12 -94 11v49q45 -21 94 -10z')+[fill(t['pg2'])]),group(sh('M66 139q49 -12 94 11v49q-45 -21 -94 -10z')+[fill(t['pg'])]),
       group(sh('M58 146q52 -14 102 9 50 -23 102 -9v50q-52 -12 -102 9 -50 -21 -102 -9z')+[fill(t['p'])]),group([ell(160,205,196,14),fill(t['p'],13)])])
-    return {'v':'5.7.0','fr':FR,'ip':0,'op':OP,'w':320,'h':220,'nm':'connection_'+kind,'ddd':0,'assets':[],'layers':L,'markers':[{'tm':20,'cm':'still','dr':0}]}
+    return {'v':'5.7.0','fr':FR,'ip':0,'op':OP,'w':320,'h':220,'nm':'connection_'+kind,'ddd':0,'assets':[],'layers':L,'markers':[{'tm':140,'cm':'still','dr':0}]}
 # the app's own colours (Color.kt), not the canvas's
 T={'light':dict(p='#264DD9',cloud='#DDE1FF',shade='#C9D1FF',off='#747686',pg='#FFFFFF',pg2='#F3F2FE',ln='#C4C5D7',gold='#DAA520'),
  'dark':dict(p='#B8C3FF',cloud='#3A4578',shade='#2A3463',off='#8E90A0',pg='#282932',pg2='#33343D',ln='#8E90A0',gold='#FFD700')}

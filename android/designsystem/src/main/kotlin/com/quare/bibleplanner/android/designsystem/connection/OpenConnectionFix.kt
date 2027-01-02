@@ -30,5 +30,9 @@ fun Context.openConnectionFix(cause: ConnectionFailureCause) {
         ConnectionFailureCause.SLOW_NETWORK,
         -> return
     }
-    startFirstAvailableActivity(fix, Intent(Settings.ACTION_SETTINGS))
+    val fallbacks = listOfNotNull(
+        Intent(Settings.ACTION_WIFI_SETTINGS).takeIf { cause == ConnectionFailureCause.OFFLINE },
+        Intent(Settings.ACTION_SETTINGS),
+    )
+    startFirstAvailableActivity(fix, *fallbacks.toTypedArray())
 }

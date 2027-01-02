@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { ArrowUpRight, Clock, Hourglass, LoaderCircle, RefreshCw, CloudOff } from 'lucide-react'
+import { ArrowUpRight, CircleAlert, Clock, Hourglass, LoaderCircle, RefreshCw, CloudOff } from 'lucide-react'
 
 import { useConnectionActions } from '@/components/connection/connectionActions'
 import { connectionCauseText } from '@/components/connection/format'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { displayFont, readerFontFamily } from '@/lib/readerFonts'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
+import { useIsTopScreen } from '@/navigation/screenVisibility'
 import type { ChatQuote } from './model'
 import { splitByQuotes } from './quotePieces'
 
@@ -89,8 +90,10 @@ export function ChatFailureCard({ kind, cooldownSeconds, onRetry }: FailureProps
   const actions = useConnectionActions()
   const isRateLimited = kind === 'rate_limited'
   const isConnection = !isRateLimited && kind !== 'generic'
-  useEffect(() => (isConnection ? actions?.addShownFailure() : undefined), [actions, isConnection])
-  useRetryWhenFixed(isConnection ? kind : null, true, onRetry)
+  const isTop = useIsTopScreen()
+  const isTold = isConnection && isTop
+  useEffect(() => (isTold ? actions?.addShownFailure() : undefined), [actions, isTold])
+  useRetryWhenFixed(isTold ? kind : null, true, onRetry)
   const text = isRateLimited
     ? { title: strings.rateLimitTitle, message: strings.rateLimitMessage }
     : isConnection
@@ -104,8 +107,10 @@ export function ChatFailureCard({ kind, cooldownSeconds, onRetry }: FailureProps
       <h2 className="flex items-center gap-2 text-[15px] leading-6 font-bold">
         {isRateLimited ? (
           <Clock aria-hidden className="size-4.5 text-muted-foreground" />
-        ) : (
+        ) : isConnection ? (
           <CloudOff aria-hidden className="size-4.5 text-muted-foreground" />
+        ) : (
+          <CircleAlert aria-hidden className="size-4.5 text-muted-foreground" />
         )}
         {text.title}
       </h2>

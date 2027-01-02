@@ -22,7 +22,7 @@ Once per generation job, when it reaches a terminal state:
 | `duration_ms` | int | `18450` | Elapsed monotonic time from `start()` to the terminal state |
 | `success` | string | `"true"` | Whether the generation produced a study |
 | `is_pro` | string | `"false"` | Whether the user has the Pro entitlement |
-| `reason` | string | `limit_reached` | Only on `success=false`: `limit_reached` or `error` |
+| `reason` | string | `limit_reached` | Only on `success=false`: the same values as in [day_study_generation_failed](day_study_generation_failed.md) |
 | `reading_ms` | int | `2100` | Time spent in the `READING` phase (chapter aggregation before the model streams) |
 | `chapters_ms` | int | `9400` | Time from the `CHAPTERS` phase starting until the next phase |
 | `context_ms` | int | `5300` | Time from the `CONTEXT` phase starting until the next phase |

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { loadLottie } from '@/components/cover/loadLottie'
 import { useIsDarkTheme } from '@/lib/useIsDarkTheme'
@@ -14,14 +14,15 @@ export function ConnectionAnimation({ cause, className }: { cause: string; class
   const actions = useConnectionActions()
   const containerRef = useRef<HTMLDivElement>(null)
   const isDark = useIsDarkTheme()
+  const [hasFailed, setHasFailed] = useState(false)
   const isMotionReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   useEffect(() => {
     const container = containerRef.current
     if (!actions || !container) return
     let isGone = false
     let destroy: (() => void) | undefined
-    loadLottie().then(
-      (lottie) => {
+    loadLottie()
+      .then((lottie) => {
         if (isGone) return
         const animation = lottie.loadAnimation({
           container,
@@ -34,15 +35,16 @@ export function ConnectionAnimation({ cause, className }: { cause: string; class
         destroy = () => {
           animation.destroy()
         }
-      },
-      () => {
+      })
+      .catch(() => {
         // Why: without a connection the player itself may not download; the text says everything the drawing does.
-      },
-    )
+        if (!isGone) setHasFailed(true)
+      })
     return () => {
       isGone = true
       destroy?.()
     }
   }, [actions, cause, isDark, isMotionReduced])
+  if (!actions || hasFailed) return null
   return <div ref={containerRef} aria-hidden className={cn('aspect-[320/220] w-full', className)} />
 }

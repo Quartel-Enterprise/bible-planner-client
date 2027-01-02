@@ -41,7 +41,6 @@ internal fun FailureContent(
     modifier: Modifier = Modifier,
     otherActions: @Composable ColumnScope.() -> Unit,
 ) {
-    ConnectionFailureShownEffect()
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,

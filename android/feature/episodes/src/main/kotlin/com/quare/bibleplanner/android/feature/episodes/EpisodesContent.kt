@@ -118,6 +118,7 @@ internal fun EpisodesContent(
                         isAppCheckRejected = state.isAppCheckRejected,
                         cause = state.cause,
                         onRetryClick = { onEvent(EpisodesUiEvent.OnRetryClick) },
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
 

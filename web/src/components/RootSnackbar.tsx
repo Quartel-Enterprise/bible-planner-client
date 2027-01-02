@@ -27,7 +27,7 @@ const ShowMessageContext = createContext<((text: string) => void) | null>(null)
 export function RootSnackbarProvider({
   children,
   syncStatus = null,
-  connectionNotice = null,
+  connectionNotice,
 }: {
   children: ReactNode
   /** The first sync after a sign-in, shown at the root between messages (never inside a dialog). */

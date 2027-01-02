@@ -39,6 +39,8 @@ internal fun createConnectionOutcomePlugin(recorder: ConnectionOutcomeRecorder):
                             url = call.request.url,
                             status = status,
                         ) -> recorder.recordAnswer(start.elapsedNow())
+
+                        else -> recorder.recordReached()
                     }
                 }
             } catch (error: Throwable) {

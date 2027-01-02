@@ -49,6 +49,11 @@ struct ConnectionFailureView: View {
                             showsButton: cause.fix != nil,
                             onRetry: onRetry
                         )
+                    } else if cause.fix != nil {
+                        // The filled button opens the fix, so this is the only way to try again.
+                        Button(strings.text("retry_now"), action: onRetry)
+                            .font(.footnote)
+                            .buttonStyle(.borderless)
                     }
                 }
                 .multilineTextAlignment(.center)
@@ -59,12 +64,7 @@ struct ConnectionFailureView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .followingAppLanguage($localization)
-        .onAppear {
-            ConnectionFailurePresence.shared.appear()
-        }
-        .onDisappear {
-            ConnectionFailurePresence.shared.disappear()
-        }
+        .countingAsConnectionFailure()
         .retryingWhenFixed(retriesByItself ? cause : nil, isCostly: subject == \.study, onRetry: onRetry)
     }
 }
@@ -87,7 +87,7 @@ struct ConnectionActionButton: View {
     let onFix: (() -> Void)?
 
     var body: some View {
-        ConnectionFilledButton(title: strings.text(isRetrying ? "retrying" : cause.fix?.labelKey ?? "retry")) {
+        ConnectionFilledButton(title: strings.text(cause.fix?.labelKey ?? (isRetrying ? "retrying" : "retry"))) {
             guard let fix = cause.fix else { return onRetry() }
             if let onFix {
                 onFix()
@@ -95,7 +95,7 @@ struct ConnectionActionButton: View {
                 PlatformActions.open(url)
             }
         }
-        .disabled(isRetrying)
+        .disabled(isRetrying && cause.fix == nil)
     }
 }
 
@@ -118,6 +118,7 @@ struct ConnectionAutoRetryLabel: View {
     let cause: ConnectionFailureCause
     let strings: ConnectionText
     let showsButton: Bool
+    var isRetrying = false
     let onRetry: () -> Void
 
     var body: some View {
@@ -125,8 +126,9 @@ struct ConnectionAutoRetryLabel: View {
             Text(strings.text(cause == .offline || cause == .captivePortal ? "auto_retry" : "auto_retry_alone"))
                 .foregroundStyle(.secondary)
             if showsButton {
-                Button(strings.text("retry_now"), action: onRetry)
+                Button(strings.text(isRetrying ? "retrying" : "retry_now"), action: onRetry)
                     .buttonStyle(.borderless)
+                    .disabled(isRetrying)
             }
         }
         .font(.footnote)

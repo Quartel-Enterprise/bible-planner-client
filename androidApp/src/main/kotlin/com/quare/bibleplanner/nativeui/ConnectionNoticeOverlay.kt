@@ -73,6 +73,8 @@ internal fun BoxScope.ConnectionNoticeOverlay(bottomInsetPx: () -> Float) {
                             },
                         )
                     },
+                    // Why: it still shows while it leaves, and a second tap would open the login twice.
+                    enabled = isVisible,
                 ) {
                     Text(
                         text = stringResource(

@@ -72,14 +72,15 @@ internal class SignInMapper {
 
 // Why: the Windows app only knows these three, and a name it doesn't know would fail to read the whole state.
 private fun LoginError.toWindowsError(): LoginError = when (this) {
-    LoginError.CONNECTION,
+    LoginError.CONNECTION -> LoginError.CONNECTION
+
+    LoginError.EMAIL_REQUIRED -> LoginError.EMAIL_REQUIRED
+
+    LoginError.GENERIC,
+    LoginError.SERVER,
     LoginError.UNCONFIRMED,
     LoginError.SLOW_NETWORK,
     LoginError.CAPTIVE_PORTAL,
     LoginError.WRONG_CLOCK,
-    -> LoginError.CONNECTION
-
-    LoginError.EMAIL_REQUIRED -> LoginError.EMAIL_REQUIRED
-
-    LoginError.SERVER, LoginError.GENERIC -> LoginError.GENERIC
+    -> LoginError.GENERIC
 }
