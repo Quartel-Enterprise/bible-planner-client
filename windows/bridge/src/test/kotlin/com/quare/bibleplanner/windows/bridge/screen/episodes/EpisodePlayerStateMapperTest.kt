@@ -181,6 +181,10 @@ internal class EpisodePlayerStateMapperTest {
                     shortcut = EpisodePlayerShortcut.PLAY_PAUSE,
                     keys = listOf("space", "p"),
                 ),
+                EpisodePlayerShortcutUiModel(
+                    shortcut = EpisodePlayerShortcut.SKIP_FORWARD,
+                    keys = listOf("l"),
+                ),
             ),
             openSheet = EpisodePlayerSheet.SHORTCUTS,
         )
@@ -267,6 +271,12 @@ internal class EpisodePlayerStateMapperTest {
                         PlayerShortcutState(
                             shortcut = EpisodePlayerShortcut.PLAY_PAUSE,
                             keys = listOf("space", "p"),
+                            skippedSeconds = null,
+                        ),
+                        PlayerShortcutState(
+                            shortcut = EpisodePlayerShortcut.SKIP_FORWARD,
+                            keys = listOf("l"),
+                            skippedSeconds = 10,
                         ),
                     ),
                     isShortcutListOpen = true,

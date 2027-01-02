@@ -13,4 +13,6 @@ internal data class PlayerState(
     val sleepTimer: SleepTimerState,
     val isAutoNextOn: Boolean,
     val isWordHighlightOn: Boolean,
+    val canSkip: Boolean,
+    val skipKeys: List<SkipKeyState>,
 )

@@ -1029,8 +1029,9 @@ public sealed class ContractTests
         Assert.Equal(["pt-BR", "en"], settings.Languages);
         Assert.Equal([1f, 1.25f], settings.Speeds);
         Assert.Equal((SleepTimerOption.FIFTEEN_MINUTES, 2), (settings.SleepTimer, settings.SleepTimerOptions.Count));
-        var shortcut = Assert.Single(player.Shortcuts);
+        var shortcut = player.Shortcuts[0];
         Assert.Equal((PlayerShortcut.PLAY_PAUSE, "space k", true), (shortcut.Shortcut, string.Join(' ', shortcut.Keys), player.IsShortcutListOpen));
+        Assert.Equal([(PlayerShortcut.PLAY_PAUSE, null), (PlayerShortcut.SKIP_BACKWARD_SHORT, -5)], player.Shortcuts.Select(key => (key.Shortcut, key.SkippedSeconds)));
 
         var actions = ReadLines<EpisodePlayerAction>("episode-player-actions.jsonl").ToArray();
         var frame = actions[0].Frame!;
@@ -1108,6 +1109,7 @@ public sealed class ContractTests
         Assert.Equal((1.25, true, false), (player.Speed, player.IsAutoNextOn, player.IsWordHighlightOn));
         Assert.Equal([0.75, 1.25], player.Speeds);
         Assert.Equal(new SleepTimerState(SleepTimerOption.FIFTEEN_MINUTES, "14:59"), player.SleepTimer);
+        Assert.Equal((true, new SkipKeyState("left", -5)), (player.CanSkip, Assert.Single(player.SkipKeys)));
 
         Assert.Equal(
             new ReaderListeningState(true, session, new ChapterLinkState("GEN", 2), new ChapterLinkState("GEN", 3)),
@@ -1133,6 +1135,7 @@ public sealed class ContractTests
             ListeningEvents.PreviousChapter,
             ListeningEvents.NextChapter,
             ListeningEvents.Seek(0.5),
+            ListeningEvents.SkipBy(-5, true),
             ListeningEvents.SetSpeed(1.25),
             ListeningEvents.SetSleepTimer(SleepTimerOption.END_OF_CHAPTER),
             ListeningEvents.SetAutoNext(true),

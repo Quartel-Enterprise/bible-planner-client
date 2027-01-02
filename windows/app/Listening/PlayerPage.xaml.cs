@@ -21,6 +21,7 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
         Model = new PlayerPageModel(send);
         InitializeComponent();
         _seek = new SeekSlider(ProgressSlider, Model.SeekAsync);
+        Skipped.Attach(ProgressSlider);
         ApplyTexts(texts);
         Model.PropertyChanged += (_, change) =>
         {
@@ -72,7 +73,11 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
         NameChapters();
     }
 
-    public void Leave() => _seek.Stop();
+    public void Leave()
+    {
+        _seek.Stop();
+        Skipped.Stop();
+    }
 
     public Task GoBackAsync() => Model.GoBackAsync();
 
@@ -93,12 +98,35 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
         box.SelectedIndex = index;
     }
 
+    private async void OnKey(object sender, KeyRoutedEventArgs e)
+    {
+        if (PlayerKeys.FindNamed(XamlRoot, e) is not { } key || Model.FindSkip(key) is not { } seconds) return;
+        // With nowhere to skip to as well, or the slider in focus would step instead.
+        e.Handled = true;
+        await SkipAsync(seconds, e.KeyStatus.WasKeyDown);
+    }
+
+    private async void OnCharacter(UIElement sender, CharacterReceivedRoutedEventArgs args)
+    {
+        if (PlayerKeys.FindTyped(XamlRoot, args) is { } key && Model.FindSkip(key) is { } seconds)
+        {
+            await SkipAsync(seconds, args.KeyStatus.WasKeyDown);
+        }
+    }
+
+    private async Task SkipAsync(int seconds, bool isRepeat)
+    {
+        if (!Model.CanSkip) return;
+        Skipped.Add(seconds);
+        await Model.SkipByAsync(seconds, isRepeat);
+    }
+
     // The voice only starts from a verse, so a step of the slider's own could land on the same one again.
     private async void OnProgressKey(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key is not (VirtualKey.Left or VirtualKey.Down or VirtualKey.Right or VirtualKey.Up)) return;
+        if (e.Key is not (VirtualKey.Down or VirtualKey.Up)) return;
         e.Handled = true;
-        if (e.Key is VirtualKey.Left or VirtualKey.Down) await Model.PreviousVerseAsync();
+        if (e.Key is VirtualKey.Down) await Model.PreviousVerseAsync();
         else await Model.NextVerseAsync();
     }
 

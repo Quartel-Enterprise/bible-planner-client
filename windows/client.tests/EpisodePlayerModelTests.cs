@@ -194,6 +194,29 @@ public sealed class EpisodePlayerModelTests
     }
 
     [Theory]
+    [InlineData(EpisodePlayerStatus.PLAYING, "left", -5)]
+    [InlineData(EpisodePlayerStatus.PAUSED, "left", -5)]
+    [InlineData(EpisodePlayerStatus.ENDED, "left", -5)]
+    [InlineData(EpisodePlayerStatus.LOADING, "left", null)]
+    [InlineData(EpisodePlayerStatus.FAILED, "left", null)]
+    [InlineData(EpisodePlayerStatus.PLAYING, "k", null)]
+    [InlineData(EpisodePlayerStatus.PLAYING, "z", null)]
+    public void Says_how_far_a_key_skips(EpisodePlayerStatus status, string key, int? seconds)
+    {
+        Assert.Null(_model.FindSkip(key));
+
+        Show(Fall with { Status = status, Shortcuts = [.. Fall.Shortcuts, new(PlayerShortcut.SKIP_BACKWARD_SHORT, ["left"], -5)] });
+
+        Assert.Equal(seconds, _model.FindSkip(key));
+    }
+
+    [Theory]
+    [InlineData(false, "left")]
+    [InlineData(true, "shift+left")]
+    public void Names_a_key_that_types_nothing(bool isShiftHeld, string name) =>
+        Assert.Equal(name, PlayerShortcuts.NameOf("left", isShiftHeld));
+
+    [Theory]
     [InlineData("m")]
     [InlineData("z")]
     public async Task Ignores_a_key_that_does_nothing_here(string key)

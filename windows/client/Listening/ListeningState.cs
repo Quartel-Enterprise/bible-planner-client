@@ -75,6 +75,12 @@ public enum SleepTimerOption
 /// <param name="Remaining">Null when nothing counts down.</param>
 public sealed record SleepTimerState(SleepTimerOption Option, string? Remaining);
 
+/// <summary>A key that skips.</summary>
+/// <param name="Key">Named as the episode player's are.</param>
+/// <param name="Seconds">Back when negative.</param>
+public sealed record SkipKeyState(string Key, int Seconds);
+
+/// <param name="CanSkip">Whether there is a position to skip from.</param>
 public sealed record PlayerState(
     ListeningSessionState? Session,
     ChapterLinkState? Previous,
@@ -83,7 +89,9 @@ public sealed record PlayerState(
     IReadOnlyList<double> Speeds,
     SleepTimerState SleepTimer,
     bool IsAutoNextOn,
-    bool IsWordHighlightOn);
+    bool IsWordHighlightOn,
+    bool CanSkip,
+    IReadOnlyList<SkipKeyState> SkipKeys);
 
 /// <summary>What the reader follows of the voice.</summary>
 /// <param name="FinishedChapter">One heard to its end and not marked as read yet.</param>

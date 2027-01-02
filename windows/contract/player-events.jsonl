@@ -4,6 +4,7 @@
 {"type":"previousChapter"}
 {"type":"nextChapter"}
 {"type":"seek","fraction":0.5}
+{"type":"skipBy","seconds":-5,"isRepeat":true}
 {"type":"setSpeed","speed":1.25}
 {"type":"setSleepTimer","option":"END_OF_CHAPTER"}
 {"type":"setAutoNext","isOn":true}

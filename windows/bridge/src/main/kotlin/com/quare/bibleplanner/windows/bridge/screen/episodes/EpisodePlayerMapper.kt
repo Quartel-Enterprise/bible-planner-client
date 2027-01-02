@@ -220,6 +220,7 @@ internal class EpisodePlayerMapper {
             PlayerShortcutState(
                 shortcut = shortcut.shortcut,
                 keys = shortcut.keys,
+                skippedSeconds = shortcut.shortcut.skippedSeconds,
             )
         },
         isShortcutListOpen = state.openSheet == EpisodePlayerSheet.SHORTCUTS,

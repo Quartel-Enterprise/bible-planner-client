@@ -24,6 +24,10 @@ internal class PlayerEventTest {
                 PlayerEvent.PreviousChapter,
                 PlayerEvent.NextChapter,
                 PlayerEvent.Seek(fraction = 0.5f),
+                PlayerEvent.SkipBy(
+                    seconds = -5,
+                    isRepeat = true,
+                ),
                 PlayerEvent.SetSpeed(speed = 1.25f),
                 PlayerEvent.SetSleepTimer(option = ListeningSleepTimerOption.END_OF_CHAPTER),
                 PlayerEvent.SetAutoNext(isOn = true),

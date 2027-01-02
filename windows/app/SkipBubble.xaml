@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiblePlanner.App.SkipBubble"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    HorizontalAlignment="Left"
+    VerticalAlignment="Center"
+    IsHitTestVisible="False"
+    IsTabStop="False"
+    Opacity="0">
+    <UserControl.RenderTransform>
+        <TranslateTransform x:Name="Place" />
+    </UserControl.RenderTransform>
+    <Border
+        Padding="10,3"
+        Background="{ThemeResource AccentFillColorDefaultBrush}"
+        CornerRadius="12">
+        <!-- A screen reader says the position itself. -->
+        <TextBlock
+            x:Name="Seconds"
+            AutomationProperties.AccessibilityView="Raw"
+            FontWeight="Bold"
+            Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+            Style="{StaticResource CaptionTextBlockStyle}"
+            Typography.NumeralAlignment="Tabular" />
+    </Border>
+</UserControl>

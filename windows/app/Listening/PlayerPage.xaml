@@ -4,7 +4,9 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:app="using:BiblePlanner.App"
-    xmlns:reader="using:BiblePlanner.App.Reader">
+    xmlns:reader="using:BiblePlanner.App.Reader"
+    CharacterReceived="OnCharacter"
+    PreviewKeyDown="OnKey">
     <ScrollViewer>
         <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->
         <Grid>
@@ -76,13 +78,16 @@
                 </Border>
 
                 <StackPanel Visibility="{x:Bind app:Visible.When(Model.CanPlay), Mode=OneWay}">
-                    <Slider
-                        x:Name="ProgressSlider"
-                        IsThumbToolTipEnabled="False"
-                        LargeChange="10"
-                        Maximum="100"
-                        PreviewKeyDown="OnProgressKey"
-                        StepFrequency="0.1" />
+                    <Grid>
+                        <Slider
+                            x:Name="ProgressSlider"
+                            IsThumbToolTipEnabled="False"
+                            LargeChange="10"
+                            Maximum="100"
+                            PreviewKeyDown="OnProgressKey"
+                            StepFrequency="0.1" />
+                        <app:SkipBubble x:Name="Skipped" />
+                    </Grid>
                     <Grid>
                         <TextBlock
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"

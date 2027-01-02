@@ -105,6 +105,18 @@ public sealed class PlayerPageModel(Func<object, Task> send) : Observable
     /// <param name="progress">From 0 to 100.</param>
     public Task SeekAsync(double progress) => send(ListeningEvents.Seek(progress / 100));
 
+    /// <summary>Whether there is a position to skip from.</summary>
+    public bool CanSkip => _state?.CanSkip == true;
+
+    /// <summary>The seconds a key skips, back when negative, or null for a key that doesn't.</summary>
+    /// <param name="key">As the shared code names it.</param>
+    public int? FindSkip(string key) => _state?.SkipKeys.FirstOrDefault(skip => skip.Key == key)?.Seconds;
+
+    /// <param name="isRepeat">Whether the key is being held.</param>
+    public Task SkipByAsync(int seconds, bool isRepeat) => CanSkip
+        ? send(ListeningEvents.SkipBy(seconds, isRepeat))
+        : Task.CompletedTask;
+
     public Task SelectSpeedAsync(int index) => index < 0 || index == SpeedIndex || _state is not { } state
         ? Task.CompletedTask
         : send(ListeningEvents.SetSpeed(state.Speeds[index]));

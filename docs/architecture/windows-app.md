@@ -427,6 +427,12 @@ apart by a key that a renewed grant doesn't change. The page tells whether it is
 every page (`EpisodeBar`) steps aside, and whether its window is (`setVisible`), so nothing crosses while it is minimized.
 The keys go by the character they type, named as the shared `EpisodePlayerShortcut` does.
 
+In both players, the episode's and the chapter's, `PlayerKeys` names the key pressed and leaves alone the ones the control in focus
+uses (a list, a selector, a text field) or that go with Ctrl, Alt or the Windows key. The left and right arrows are the player's
+even on the position bar, where they skip seconds; Up, Down, Home and End stay the bar's. Which keys skip, and how far, comes from
+the shared code. `SkipBubble` shows the seconds in the thumb's place, added up by `SkipRun`. The controls are never hidden, in full
+screen either, so the bar is always there for it.
+
 The edge functions only give the episodes to an app that passes App Check, and Firebase has none for Windows. In an
 installed app the Microsoft Store vouches for it instead (`LoadStoreAppCheckToken`):
 
