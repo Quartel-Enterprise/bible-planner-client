@@ -20,6 +20,7 @@ class JsListeningPlayer internal constructor(
     val verseIndex: Int,
     val verseCount: Int,
     val status: String,
+    val canSkip: Boolean,
     val progress: Double,
     val elapsedText: String,
     val remainingText: String,
@@ -29,6 +30,12 @@ class JsListeningPlayer internal constructor(
     val dayChapterCount: Int?,
     val dayChapterIndex: Int?,
     val lockedChapter: JsListeningChapter?,
+)
+
+// Why: a key that skips, named as the episode player's shortcuts name it, and its seconds, back when negative.
+class JsListeningSkipKey internal constructor(
+    val key: String,
+    val seconds: Int,
 )
 
 // Why: bookId is the BookId name ("GEN").
@@ -67,6 +74,7 @@ class JsListeningPlayerState internal constructor(
     val previousChapter: JsListeningChapter?,
     val nextChapter: JsListeningChapter?,
     val speed: Double,
+    val skipKeys: Array<JsListeningSkipKey>,
     val speedOptions: Array<Double>,
     val sleepTimerOption: String,
     val sleepTimerOptions: Array<String>,

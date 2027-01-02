@@ -137,6 +137,22 @@ internal class ListeningPlayback(
         }
     }
 
+    fun seekTo(target: Duration) {
+        val current = store.session ?: return
+        val first = current.verses.firstOrNull() ?: return
+        val start = target.coerceIn(first.start, current.verses.last().end)
+        if (current.isPlaying) playFrom(start = start) else seekPaused(start)
+    }
+
+    fun skipBy(offset: Duration) {
+        val current = store.session ?: return
+        // Why: a finished chapter shows its end, though the position already waits at the start for the next play.
+        val isFinished = current.status == ListeningStatusModel.FINISHED
+        if (isFinished && offset.isPositive()) return
+        val shownPosition = if (isFinished) current.verses.lastOrNull()?.end ?: return else position
+        seekTo(shownPosition + offset * store.settings.speed.toDouble())
+    }
+
     fun seekPaused(start: Duration) {
         position = start
         // Why: Android's lock screen shows the player's own position, so a paused seek moves it too.

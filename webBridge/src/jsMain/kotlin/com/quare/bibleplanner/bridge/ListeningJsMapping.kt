@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningFinishOfferUiModel
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningPlayerUiModel
+import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningSkipKey
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
 import com.quare.bibleplanner.feature.read.presentation.listening.player.ChapterListeningPlayerUiState
@@ -42,6 +43,7 @@ internal fun ChapterListeningPlayerUiState.toJs(): JsListeningPlayerState = JsLi
     previousChapter = previousChapter?.toJs(),
     nextChapter = nextChapter?.toJs(),
     speed = speed.toDouble(),
+    skipKeys = ListeningSkipKey.entries.map { skipKey -> skipKey.toJs() }.toTypedArray(),
     speedOptions = speedOptions.map(Float::toDouble).toTypedArray(),
     sleepTimerOption = sleepTimer.selectedOption.key,
     sleepTimerOptions = ListeningSleepTimerOption.entries.map(ListeningSleepTimerOption::key).toTypedArray(),
@@ -63,6 +65,7 @@ internal fun ListeningPlayerUiModel.toJs(): JsListeningPlayer {
         verseIndex = verseIndex,
         verseCount = verseCount,
         status = status.name.lowercase(),
+        canSkip = canSkip,
         progress = progress.toDouble(),
         elapsedText = elapsedClockText,
         remainingText = remainingClockText,
@@ -74,6 +77,11 @@ internal fun ListeningPlayerUiModel.toJs(): JsListeningPlayer {
         lockedChapter = lockedChapter?.toJs(),
     )
 }
+
+private fun ListeningSkipKey.toJs(): JsListeningSkipKey = JsListeningSkipKey(
+    key = key,
+    seconds = seconds,
+)
 
 private fun ListeningFinishOfferUiModel.toJs(): JsListeningFinishOffer = JsListeningFinishOffer(
     chapter = chapter.toJs(),

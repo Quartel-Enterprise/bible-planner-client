@@ -419,6 +419,206 @@ internal class ListeningPlaybackTest {
     }
 
     @Test
+    fun `GIVEN a playing chapter WHEN skipping forward THEN plays on from the new position`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            playback.playFrom(3.seconds)
+
+            // When
+            playback.skipBy(5.seconds)
+
+            // Then
+            assertEquals(ListeningStatusModel.PLAYING, session?.status)
+            assertEquals(8.seconds, audioPlayer.plays.last().position)
+            assertEquals(1, session?.verseIndex)
+        }
+
+    @Test
+    fun `GIVEN a playing chapter WHEN skipping back THEN plays on from the new position`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        playback.playFrom(12.seconds)
+
+        // When
+        playback.skipBy(-10.seconds)
+
+        // Then
+        assertEquals(ListeningStatusModel.PLAYING, session?.status)
+        assertEquals(2.seconds, audioPlayer.plays.last().position)
+        assertEquals(0, session?.verseIndex)
+    }
+
+    @Test
+    fun `GIVEN a chapter at double speed WHEN skipping 5 seconds THEN moves 10 seconds of the recording`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(speed = 2f)
+            playback.playFrom(1.seconds)
+
+            // When
+            playback.skipBy(5.seconds)
+
+            // Then
+            assertEquals(11.seconds, audioPlayer.plays.last().position)
+        }
+
+    @Test
+    fun `GIVEN a playing chapter WHEN skipping several times in a row THEN adds the skips up`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            playback.playFrom(1.seconds)
+
+            // When
+            playback.skipBy(5.seconds)
+            playback.skipBy(5.seconds)
+            playback.skipBy(-3.seconds)
+
+            // Then
+            assertEquals(8.seconds, audioPlayer.plays.last().position)
+        }
+
+    @Test
+    fun `GIVEN a paused chapter WHEN skipping THEN only moves the position`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        playback.playFrom(3.seconds)
+        playback.pause()
+        val playCount = audioPlayer.plays.size
+
+        // When
+        playback.skipBy(5.seconds)
+
+        // Then
+        assertEquals(ListeningStatusModel.PAUSED, session?.status)
+        assertEquals(playCount, audioPlayer.plays.size)
+        assertEquals(8.seconds, playback.position)
+        assertEquals(listOf(8.seconds), audioPlayer.seeks)
+        assertEquals(1, session?.verseIndex)
+    }
+
+    @Test
+    fun `GIVEN an interrupted chapter WHEN skipping THEN moves the position and keeps it interrupted`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            playback.playFrom(3.seconds)
+            playback.interrupt()
+            val playCount = audioPlayer.plays.size
+
+            // When
+            playback.skipBy(5.seconds)
+
+            // Then
+            assertEquals(ListeningStatusModel.INTERRUPTED, session?.status)
+            assertEquals(playCount, audioPlayer.plays.size)
+            assertEquals(8.seconds, playback.position)
+        }
+
+    @Test
+    fun `GIVEN part of a chapter WHEN skipping back past its start THEN stops at its first verse`() =
+        runTest(testDispatcher) {
+            // Given
+            // Only verse 2, from 6 s to 10 s.
+            prepareScenario()
+            store.updateSession { it.copy(verses = listOf(verses[1])) }
+            playback.playFrom(8.seconds)
+
+            // When
+            playback.skipBy(-5.seconds)
+
+            // Then
+            assertEquals(6.seconds, audioPlayer.plays.last().position)
+            assertEquals(ListeningStatusModel.PLAYING, session?.status)
+        }
+
+    @Test
+    fun `GIVEN part of a chapter WHEN skipping past its end THEN stops at the end of its last verse`() =
+        runTest(testDispatcher) {
+            // Given
+            // Only verse 2, from 6 s to 10 s.
+            prepareScenario()
+            store.updateSession { it.copy(verses = listOf(verses[1])) }
+            playback.playFrom(8.seconds)
+
+            // When
+            playback.skipBy(5.seconds)
+
+            // Then
+            assertEquals(10.seconds, audioPlayer.plays.last().position)
+            assertEquals(1, segmentEndCount)
+        }
+
+    @Test
+    fun `GIVEN a finished chapter WHEN skipping back THEN moves back from its end and stays paused`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            playback.playFrom(7.seconds)
+            playback.finish(genesisOne)
+            val playCount = audioPlayer.plays.size
+
+            // When
+            playback.skipBy(-5.seconds)
+
+            // Then
+            assertEquals(ListeningStatusModel.PAUSED, session?.status)
+            assertEquals(playCount, audioPlayer.plays.size)
+            assertEquals(9.seconds, playback.position)
+            assertEquals(1, session?.verseIndex)
+        }
+
+    @Test
+    fun `GIVEN a finished chapter WHEN skipping forward THEN nothing changes`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        playback.playFrom(7.seconds)
+        playback.finish(genesisOne)
+        val finishedSession = session
+        val finishedPosition = playback.position
+
+        // When
+        playback.skipBy(5.seconds)
+
+        // Then
+        assertEquals(finishedSession, session)
+        assertEquals(finishedPosition, playback.position)
+        assertTrue(audioPlayer.seeks.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN no session WHEN skipping THEN nothing happens`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        store.update { it.copy(session = null) }
+
+        // When
+        playback.skipBy(5.seconds)
+
+        // Then
+        assertEquals(Duration.ZERO, playback.position)
+        assertTrue(audioPlayer.seeks.isEmpty())
+        assertTrue(audioPlayer.plays.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a chapter still loading its verses WHEN skipping THEN nothing happens`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(status = ListeningStatusModel.PREPARING)
+        store.updateSession { it.copy(verses = emptyList()) }
+
+        // When
+        playback.skipBy(5.seconds)
+
+        // Then
+        assertEquals(ListeningStatusModel.PREPARING, session?.status)
+        assertEquals(Duration.ZERO, playback.position)
+        assertTrue(audioPlayer.seeks.isEmpty())
+        assertTrue(audioPlayer.plays.isEmpty())
+    }
+
+    @Test
     fun `GIVEN a finished chapter WHEN showing a verse THEN shows it from its start as paused`() =
         runTest(testDispatcher) {
             // Given
@@ -629,6 +829,7 @@ internal class ListeningPlaybackTest {
         canActivate: Boolean = true,
         mode: ListeningModeModel = ListeningModeModel.CHAPTER,
         isAutoNextEnabled: Boolean = true,
+        speed: Float = 1f,
         sleepTimer: ListeningSleepTimerModel = ListeningSleepTimerModel.Off,
     ) {
         audioPlayer = FakeChapterAudioPlayer()
@@ -646,7 +847,10 @@ internal class ListeningPlaybackTest {
                     verses = verses,
                     status = status,
                 ),
-                settings = state.settings.copy(isAutoNextEnabled = isAutoNextEnabled),
+                settings = state.settings.copy(
+                    speed = speed,
+                    isAutoNextEnabled = isAutoNextEnabled,
+                ),
                 sleepTimer = sleepTimer,
             )
         }

@@ -8,6 +8,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -29,12 +30,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import com.quare.bibleplanner.android.designsystem.player.SkipRun
 import com.quare.bibleplanner.core.provider.platform.KeyboardShortcutsHelper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut.Companion.SHIFT_KEY_PREFIX
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcutUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import org.koin.compose.koinInject
+import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
 
 private const val PERCENT_PER_DIGIT = 10
 private val namedKeyCodes = mapOf(
@@ -47,7 +50,14 @@ private val namedKeyCodes = mapOf(
     "end" to KeyEvent.KEYCODE_MOVE_END,
 )
 
-internal val LocalStageKeySkip = compositionLocalOf<StageKeySkip?> { null }
+/*
+ * Why: the position slider has the arrows as steps of its own, a share of the episode, so a key that skips goes to the
+ * player before it.
+ */
+internal val LocalSkipKeyHandler = compositionLocalOf<(ComposeKeyEvent) -> Boolean> { { false } }
+
+// Why: what the keys are skipping now, which whichever bar shows the position draws over it.
+internal val LocalKeySkipRun = compositionLocalOf<SkipRun?> { null }
 
 // Why: theater mode needs two columns, and full screen a video.
 internal fun EpisodePlayerUiState.Loaded.getSupportedShortcuts(
@@ -83,29 +93,37 @@ internal fun EpisodePlayerKeysBox(
         if (isEnabled && !isFocusInside) focusRequester.requestFocus()
     }
     if (isEnabled) KeyboardShortcutsHelperEffect(shortcuts)
+    val onKey = { event: ComposeKeyEvent, isSkipOnly: Boolean ->
+        val name = event.nativeKeyEvent.toShortcutKeyOrNull()
+        val shortcut = shortcuts
+            .firstOrNull { model -> name in model.keys }
+            ?.shortcut
+            ?.takeIf { shortcut -> !isSkipOnly || shortcut.skippedSeconds != null }
+        val isTaken = isEnabled && name != null && shortcut != null
+        // Why: the key's release is taken too, so nothing under the page acts on it.
+        if (isTaken && event.type == KeyEventType.KeyDown) {
+            val isRepeat = event.nativeKeyEvent.repeatCount > 0
+            if (shortcut != EpisodePlayerShortcut.SEEK_TO_PERCENT) {
+                onPress(shortcut, isRepeat)
+            } else if (!isRepeat) {
+                onPercentPress(name.toInt() * PERCENT_PER_DIGIT)
+            }
+        }
+        isTaken
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
             .focusRequester(focusRequester)
             .onFocusChanged { focusState -> isFocusInside = focusState.hasFocus }
             .onEscapeKey(onEscape.takeIf { isEnabled })
-            .onKeyEvent { event ->
-                val name = event.nativeKeyEvent.toShortcutKeyOrNull()
-                val shortcut = shortcuts.firstOrNull { model -> name in model.keys }?.shortcut
-                if (!isEnabled || name == null || shortcut == null) return@onKeyEvent false
-                // Why: the key's release is taken too, so nothing under the page acts on it.
-                if (event.type == KeyEventType.KeyDown) {
-                    val isRepeat = event.nativeKeyEvent.repeatCount > 0
-                    if (shortcut != EpisodePlayerShortcut.SEEK_TO_PERCENT) {
-                        onPress(shortcut, isRepeat)
-                    } else if (!isRepeat) {
-                        onPercentPress(name.toInt() * PERCENT_PER_DIGIT)
-                    }
-                }
-                true
-            }.focusTarget(),
+            .onKeyEvent { event -> onKey(event, false) }
+            .focusTarget(),
     ) {
-        content()
+        CompositionLocalProvider(
+            LocalSkipKeyHandler provides { event -> onKey(event, true) },
+            content = content,
+        )
     }
 }
 

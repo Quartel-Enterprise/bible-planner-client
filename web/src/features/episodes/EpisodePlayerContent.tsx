@@ -11,6 +11,7 @@ import type { EpisodePlayerMessages } from '@/i18n/messages'
 import { useIsTabHidden } from '@/lib/useIsTabHidden'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useOnce } from '@/lib/useOnce'
+import { useSkipRun } from '@/lib/useSkipRun'
 import { cn } from '@/lib/utils'
 import { useScreenLabel, useScreenParents } from '@/navigation/screenPath'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
@@ -32,7 +33,6 @@ import type { FullScreen, StageActions } from './stageActions'
 import { useEpisodePictureInPicture } from './useEpisodePictureInPicture'
 import { useEscapeForPanel } from './useEscapeForPanel'
 import { usePlayerShortcuts } from './usePlayerShortcuts'
-import { useSkipFeedback } from './useSkipFeedback'
 
 /** From this width the series and the transcript stand in a card beside the stage, as on the desktop board. */
 const WIDE_PLAYER_QUERY = '(min-width: 1024px)'
@@ -236,7 +236,8 @@ export function EpisodePlayerContent({ state, events }: Props) {
           }
         : null,
     onMinimize: minimize,
-    skipFeedback: useSkipFeedback(),
+    clickSkips: useSkipRun(),
+    keySkips: useSkipRun(),
   }
   const isSheetOpen = isSheetKey(openSheet)
   const [hasVolume] = useState(canSetVolume)
@@ -250,7 +251,13 @@ export function EpisodePlayerContent({ state, events }: Props) {
         : [],
     [playerShortcuts, fullScreen.isSupported, hasTheater, hasVolume],
   )
-  usePlayerShortcuts({ player: isTop && !isSheetOpen ? (player ?? null) : null, shortcuts, events, actions })
+  usePlayerShortcuts({
+    player: isTop && !isSheetOpen ? (player ?? null) : null,
+    shortcuts,
+    events,
+    actions,
+    onSkip: actions.keySkips.show,
+  })
   useEscapeForPanel(fullScreen.isFullScreen && isSheetOpen)
   // Why: the dialog can't show over a sheet or a screen covering the player, nor inside the stage's full screen.
   const celebrationCount = isTop && !isSheetOpen ? player?.pendingCelebrationEpisodeCount : null

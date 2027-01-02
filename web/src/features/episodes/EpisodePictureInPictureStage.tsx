@@ -3,9 +3,10 @@ import type { ReactNode } from 'react'
 
 import { useMessages } from '@/i18n/I18nProvider'
 import { useMediaQuery } from '@/lib/useMediaQuery'
+import { useSkipRun } from '@/lib/useSkipRun'
 import { cn } from '@/lib/utils'
 import { PlaybackActionIcon, StageIconButton } from './EpisodeStageButtons'
-import { StageProgress, StageTime } from './EpisodeStageControls'
+import { StageProgress, StageSkipProgress, StageTime } from './EpisodeStageControls'
 import { EpisodeStageElements } from './EpisodeStageElements'
 import { SceneImage, StageFit, StageSubtitle } from './EpisodeStagePicture'
 import type { EpisodePictureInPictureControl, EpisodePlayer, EpisodePlayerEvents, EpisodePlayerShortcut } from './model'
@@ -67,8 +68,15 @@ export function EpisodePictureInPictureStage({
     else events.handlePictureInPictureControlClick('play_pause')
   }
   const hasOpenNext = player.nextEpisode?.isLocked === false
+  const keySkips = useSkipRun()
   usePlayerShortcuts(
-    { player, shortcuts: pictureInPictureShortcuts(shortcuts, hasOpenNext), events, actions: null },
+    {
+      player,
+      shortcuts: pictureInPictureShortcuts(shortcuts, hasOpenNext),
+      events,
+      actions: null,
+      onSkip: keySkips.show,
+    },
     keySource,
   )
   return (
@@ -133,7 +141,7 @@ export function EpisodePictureInPictureStage({
               </StageIconButton>
             )}
           </div>
-          <StageProgress player={player} events={events} className="inset-x-3 bottom-3">
+          <StageProgress player={player} events={events} className="inset-x-3 bottom-3" skipRun={keySkips.run}>
             {(shown) => (
               <p
                 aria-hidden
@@ -144,11 +152,19 @@ export function EpisodePictureInPictureStage({
             )}
           </StageProgress>
         </div>
+        {/* Why: the controls hide while it plays, and the seconds skipped still show. */}
+        {keySkips.run !== null && isPlaying && (
+          <div className="group-hover:hidden group-has-[:focus-visible]:hidden">
+            <StageSkipProgress player={player} run={keySkips.run} />
+          </div>
+        )}
         {player.subtitle && (
           <div
             className={cn(
               'pointer-events-none absolute inset-x-[2cqw] transition-[bottom,opacity] duration-200',
               isPlaying ? SUBTITLE_WHILE_PLAYING : 'bottom-12 @max-[28rem]:opacity-0',
+              // Why: over the position a key's skip shows, whose place it would take.
+              isPlaying && keySkips.run !== null && 'bottom-8',
             )}
           >
             <StageSubtitle subtitle={player.subtitle} className="text-[max(1.9cqw,0.875rem)]" />

@@ -1,10 +1,12 @@
 package com.quare.bibleplanner.feature.read.presentation.listening.model
 
+import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningStatusModel
 import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningWordTargetModel
 import com.quare.bibleplanner.feature.read.fixture.listeningPlayer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 internal class ListeningPlayerUiModelTest {
@@ -53,5 +55,39 @@ internal class ListeningPlayerUiModelTest {
             ),
             span,
         )
+    }
+
+    @Test
+    fun `GIVEN a player with its verses loaded WHEN reading if it can skip THEN only a chapter with a position can`() {
+        // Given
+        val players = ListeningStatusModel.entries.map { status -> listeningPlayer(status = status) }
+
+        // When
+        val skippableStatuses = players.filter { player -> player.canSkip }.map { player -> player.status }
+
+        // Then
+        assertEquals(
+            setOf(
+                ListeningStatusModel.PLAYING,
+                ListeningStatusModel.PAUSED,
+                ListeningStatusModel.INTERRUPTED,
+                ListeningStatusModel.FINISHED,
+            ),
+            skippableStatuses.toSet(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a player without its verses WHEN reading if it can skip THEN no status can`() {
+        // Given
+        val players = ListeningStatusModel.entries.map { status ->
+            listeningPlayer(status = status).copy(verseCount = 0)
+        }
+
+        // When
+        val skippablePlayers = players.filter { player -> player.canSkip }
+
+        // Then
+        assertTrue(skippablePlayers.isEmpty())
     }
 }

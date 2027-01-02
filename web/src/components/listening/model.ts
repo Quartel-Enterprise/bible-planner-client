@@ -21,6 +21,8 @@ export interface ListeningPlayer {
   readonly verseCount: number
   /** The ListeningStatusModel in lower case ("playing", "needs_sign_in"). */
   readonly status: string
+  /** Whether the keys can skip: there is a position to move from. */
+  readonly canSkip: boolean
   /** From 0 to 1. */
   readonly progress: number
   readonly elapsedText: string

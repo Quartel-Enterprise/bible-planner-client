@@ -277,24 +277,9 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
         latest.onPercentPress = onPercentPress
         latest.onEscape = onEscape
         return content
-            .focusable(isEnabled)
-            .focusEffectDisabled()
-            .focused($isFocused)
-            // Why: the page appears before it is reported shown and while the episode loads, when it can't take
-            // focus yet, and it takes it back when a sheet or a page over it leaves.
-            .onChange(of: isEnabled, initial: true) { _, canFocus in
-                if canFocus { isFocused = true }
-            }
+            .holdsPlayerKeys(isEnabled: isEnabled, isKept: true, isFocused: $isFocused)
             #if os(iOS)
             .onEscapeKey(isEnabled: isEnabled && isEscapeEnabled) { _ = onEscape() }
-            // The Mac reads the window's key events. Here a key needs the focus, so the page takes it back once nothing
-            // has it: a touch cleared it, or the button that had it left with the controls.
-            .onReceive(NotificationCenter.default.publisher(for: UIFocusSystem.didUpdateNotification)) { _ in
-                takeFocusBack()
-            }
-            .onChange(of: isFocused) { _, hasFocus in
-                if !hasFocus { takeFocusBack() }
-            }
             #endif
             .modifier(EpisodeKeyListener(latest: latest))
             #if os(macOS)
@@ -309,15 +294,6 @@ private struct EpisodePlayerKeysModifier: ViewModifier {
             }
             .onDisappear { EpisodePlayerCommandTarget.shared.clear(owner: owner) }
     }
-
-    #if os(iOS)
-    private func takeFocusBack() {
-        let isFocusElsewhere = UIApplication.shared.connectedScenes
-            .compactMap { ($0 as? UIWindowScene)?.focusSystem?.focusedItem }
-            .contains { _ in true }
-        if isEnabled, !isFocused, !isFocusElsewhere { isFocused = true }
-    }
-    #endif
 
     #if os(macOS)
     private static let escapeKeyCode: UInt16 = 53
@@ -394,14 +370,4 @@ extension View {
             onEscape: onEscape
         ))
     }
-}
-
-/// The last skip a key made, back when negative, which the stage shows as it shows a double tap's.
-struct EpisodeKeySkip: Equatable {
-    let seconds: Int
-    let id: Int
-}
-
-extension EnvironmentValues {
-    @Entry var episodeKeySkip: EpisodeKeySkip?
 }

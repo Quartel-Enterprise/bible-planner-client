@@ -6,7 +6,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +31,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.date.toClockText
+import com.quare.bibleplanner.android.designsystem.player.SkipBubble
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
 import kotlin.time.DurationUnit
@@ -44,12 +47,14 @@ private val thumbRadius = 7.dp
  * seeks only then, so a tap near the edge of the picture shows the controls instead. The bar follows a drag until the
  * person lets go, so the playback ticks don't pull it back, and onScrub tells the stage where the drag is (null once
  * it ends), so the time over the stage follows it too. The track rises while the thumb shows, so the whole thumb fits
- * inside the stage, which clips what goes past its edges, and is easy to see and grab.
+ * inside the stage, which clips what goes past its edges, and is easy to see and grab. A key's skip shows its seconds
+ * in the thumb's place.
  */
 @Composable
 internal fun EpisodeStageProgressBar(
     state: EpisodePlayerUiState.Loaded,
     isExpanded: Boolean,
+    hasRoomBelow: Boolean,
     onEvent: (EpisodePlayerUiEvent) -> Unit,
     onScrub: (Float?) -> Unit,
     modifier: Modifier = Modifier,
@@ -178,6 +183,22 @@ internal fun EpisodeStageProgressBar(
                     cornerRadius = CornerRadius(thumbRadius.toPx()),
                 )
             }
+        }
+        // Why: lifted off the stage's edge, which clips what goes past it, the bubble sits right on the track.
+        val bubbleDrop = if (isExpanded) 4.dp else 9.dp
+        LocalKeySkipRun.current?.let { run ->
+            SkipBubble(
+                // Why: large text makes it taller than the bar, and then it grows over the picture rather than lose its edges.
+                modifier = Modifier
+                    .wrapContentHeight(
+                        align = Alignment.Bottom,
+                        unbounded = true,
+                    ).offset(y = if (hasRoomBelow) bubbleDrop else 0.dp),
+                run = run,
+                fraction = fraction,
+                containerColor = stagePrimary,
+                contentColor = onStagePrimary,
+            )
         }
     }
 }

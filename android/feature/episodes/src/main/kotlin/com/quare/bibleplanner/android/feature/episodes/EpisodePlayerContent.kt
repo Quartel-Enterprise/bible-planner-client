@@ -22,6 +22,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.quare.bibleplanner.android.designsystem.fold.foldLayoutMinWidth
 import com.quare.bibleplanner.android.designsystem.fold.rememberFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.rememberTabletopFold
+import com.quare.bibleplanner.android.designsystem.player.rememberSkipRunState
 import com.quare.bibleplanner.android.designsystem.statusbar.LightStatusBarIconsEffect
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
@@ -54,7 +55,7 @@ internal fun EpisodePlayerContent(
      * work where the rotation request is ignored (split screen, a free-form window).
      */
     var isSideFullScreenDismissed by rememberSaveable { mutableStateOf(false) }
-    var keySkip by remember { mutableStateOf<StageKeySkip?>(null) }
+    val keySkipState = rememberSkipRunState()
     val orientation = rememberPlayerOrientation()
     BoxWithConstraints(
         modifier = Modifier
@@ -138,12 +139,7 @@ internal fun EpisodePlayerContent(
                 shortcut == EpisodePlayerShortcut.TRANSCRIPT && isTranscriptBehindPanel -> isPanelOpen = true
 
                 else -> {
-                    shortcut.skippedSeconds?.takeIf { loaded?.status?.canSkip == true }?.let { seconds ->
-                        keySkip = StageKeySkip(
-                            seconds = seconds,
-                            id = (keySkip?.id ?: 0) + 1,
-                        )
-                    }
+                    shortcut.skippedSeconds?.takeIf { loaded?.status?.canSkip == true }?.let(keySkipState::add)
                     onEvent(
                         EpisodePlayerUiEvent.OnShortcutPress(
                             shortcut = shortcut,
@@ -177,7 +173,7 @@ internal fun EpisodePlayerContent(
             onPercentPress = { percent -> onEvent(EpisodePlayerUiEvent.OnShortcutPercentPress(percent)) },
             onEscape = onEscape,
         ) {
-            CompositionLocalProvider(LocalStageKeySkip provides keySkip) {
+            CompositionLocalProvider(LocalKeySkipRun provides keySkipState.run) {
                 when {
                     loaded != null && isFullScreen -> {
                         HiddenSystemBarsEffect()

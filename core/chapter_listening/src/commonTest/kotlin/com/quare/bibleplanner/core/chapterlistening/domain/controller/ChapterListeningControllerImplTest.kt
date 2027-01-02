@@ -1220,6 +1220,27 @@ internal class ChapterListeningControllerImplTest {
     }
 
     @Test
+    fun `GIVEN a paused chapter skipped forward WHEN resuming THEN plays from the new position`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            controller.startChapter(
+                chapter = genesisOne,
+                shouldForceCanonOrder = false,
+            )
+            audioPlayer.position = 3.seconds
+            controller.togglePlayPause()
+            controller.skipBy(5.seconds)
+
+            // When
+            controller.togglePlayPause()
+
+            // Then
+            assertEquals(ListeningStatusModel.PLAYING, session?.status)
+            assertEquals(8.seconds, audioPlayer.plays.last().position)
+        }
+
+    @Test
     fun `GIVEN a chapter playing WHEN the lock screen scrubs to a position THEN plays from there`() =
         runTest(testDispatcher) {
             // Given

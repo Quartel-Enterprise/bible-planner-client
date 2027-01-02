@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.android.feature.episodes
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,12 +26,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.date.toClockText
+import com.quare.bibleplanner.android.designsystem.player.SkipBubble
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerSheet
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
@@ -65,16 +68,28 @@ internal fun EpisodeWatchSlider(
     val shownPosition = shownSeconds.toDouble().seconds
     val positionLabel = stringResource(R.string.episode_player_position)
     Column(modifier = modifier.fillMaxWidth()) {
-        Slider(
-            value = shownSeconds / durationSeconds,
-            enabled = state.status != EpisodePlayerStatus.FAILED,
-            onValueChange = { fraction -> draggedSeconds = fraction * durationSeconds },
-            onValueChangeFinished = {
-                draggedSeconds?.let { value -> onEvent(EpisodePlayerUiEvent.OnSeek(value.toDouble())) }
-                draggedSeconds = null
-            },
-            modifier = Modifier.semantics { contentDescription = positionLabel },
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Slider(
+                value = shownSeconds / durationSeconds,
+                enabled = state.status != EpisodePlayerStatus.FAILED,
+                onValueChange = { fraction -> draggedSeconds = fraction * durationSeconds },
+                onValueChangeFinished = {
+                    draggedSeconds?.let { value -> onEvent(EpisodePlayerUiEvent.OnSeek(value.toDouble())) }
+                    draggedSeconds = null
+                },
+                modifier = Modifier
+                    .onPreviewKeyEvent(LocalSkipKeyHandler.current)
+                    .semantics { contentDescription = positionLabel },
+            )
+            LocalKeySkipRun.current?.let { run ->
+                SkipBubble(
+                    run = run,
+                    fraction = shownSeconds / durationSeconds,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+        }
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(
                 modifier = Modifier.weight(1f),
