@@ -119,11 +119,13 @@ internal class EpisodeDownloadCoordinatorImpl(
         }
         var previous: Job? = null
         val discard = applicationScope.launch(start = CoroutineStart.LAZY) {
+            // Why: stopping can take seconds (a request the launch just made), which the person shouldn't wait to see.
+            notifier.dismiss(key)
             job?.join()
             // Why: a pause being shown ends first, so it can't bring back what the dismissal takes away.
             previous?.join()
             repository.discardInterrupted(key)
-            // Why: once the download stopped, so its last progress can't bring back what this takes away.
+            // Why: again once the download stopped, whose last progress or pause may have brought it back.
             notifier.dismiss(key)
         }
         previous = lastJobs.getAndUpdate { current -> current + (key to discard) }[key]

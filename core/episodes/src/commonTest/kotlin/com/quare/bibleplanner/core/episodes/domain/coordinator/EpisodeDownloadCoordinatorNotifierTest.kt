@@ -100,6 +100,7 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
                     "removeOrphans",
                     "started GEN 3",
                     "stopped",
+                    "dismissed GEN 3",
                     "discardInterrupted $key",
                     "dismissed GEN 3",
                     "started GEN 3",
@@ -459,7 +460,10 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
 
             // Then
             assertFalse(shownMeanwhile.any { entry -> entry.startsWith("dismissed") })
-            assertEquals(listOf("paused GEN 3", "discardInterrupted $key", "dismissed GEN 3"), log.takeLast(3))
+            assertEquals(
+                listOf("paused GEN 3", "dismissed GEN 3", "discardInterrupted $key", "dismissed GEN 3"),
+                log.takeLast(4),
+            )
         }
 
     @Test
@@ -509,7 +513,7 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
     }
 
     @Test
-    fun `GIVEN a running download WHEN cancelling it THEN dismisses it after it stopped and was discarded`() = runTest {
+    fun `GIVEN a running download WHEN cancelling it THEN dismisses it at once and after its bytes went`() = runTest {
         // Given
         val stopGate = CompletableDeferred<Unit>()
         prepareScenario(
@@ -530,6 +534,7 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
                 "removeOrphans",
                 "started GEN 3",
                 "stopped",
+                "dismissed GEN 3",
                 "discardInterrupted $key",
                 "dismissed GEN 3",
             ),
@@ -564,6 +569,7 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
             listOf(
                 "removeOrphans",
                 "started GEN 3",
+                "dismissed GEN 3",
                 "discardInterrupted $key",
                 "dismissed GEN 3",
             ),
@@ -572,7 +578,7 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
     }
 
     @Test
-    fun `GIVEN a paused download WHEN cancelling it THEN dismisses it after its bytes were discarded`() = runTest {
+    fun `GIVEN a paused download WHEN cancelling it THEN dismisses it at once and after its bytes went`() = runTest {
         // Given
         prepareScenario(interrupted = listOf(key))
         coordinator.start(key)
@@ -590,6 +596,7 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
                 "removeOrphans",
                 "started GEN 3",
                 "paused GEN 3",
+                "dismissed GEN 3",
                 "discardInterrupted $key",
                 "dismissed GEN 3",
             ),
@@ -725,6 +732,7 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
                     "started GEN 3",
                     "keepOnly",
                     "stopped",
+                    "dismissed GEN 3",
                     "discardInterrupted $key",
                     "dismissed GEN 3",
                 ),
