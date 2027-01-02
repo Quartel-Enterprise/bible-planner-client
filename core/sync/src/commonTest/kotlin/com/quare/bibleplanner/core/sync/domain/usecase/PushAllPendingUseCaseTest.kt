@@ -3,6 +3,10 @@ package com.quare.bibleplanner.core.sync.domain.usecase
 import com.quare.bibleplanner.core.sync.FakeBackgroundSession
 import com.quare.bibleplanner.core.sync.domain.FetchedSnapshot
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
+import com.quare.bibleplanner.core.sync.testing.FakeSynchronizer
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,6 +14,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class PushAllPendingUseCaseTest {
     private val backgroundSession = FakeBackgroundSession()
 
@@ -69,6 +74,32 @@ internal class PushAllPendingUseCaseTest {
         // Then
         assertTrue(result.isFailure)
         assertFalse(synchronizer.hasPushed)
+    }
+
+    @Test
+    fun `GIVEN a push still being sent WHEN the client drops the session THEN fails and keeps it pending`() = runTest {
+        // Given
+        val synchronizer = FakeSynchronizer(
+            pending = listOf("change"),
+            remote = emptyList(),
+        )
+        synchronizer.isPushGateOpen.value = false
+        val useCase = PushAllPendingUseCase(
+            backgroundSession = backgroundSession,
+            synchronizers = listOf(synchronizer),
+        )
+        val flush = async { runCatching { useCase() } }
+        runCurrent()
+
+        // When
+        backgroundSession.isSessionHeld.value = false
+        runCurrent()
+        synchronizer.isPushGateOpen.value = true
+        val result = flush.await()
+
+        // Then
+        assertTrue(result.isFailure)
+        assertEquals(listOf("change"), synchronizer.pending.value)
     }
 }
 
