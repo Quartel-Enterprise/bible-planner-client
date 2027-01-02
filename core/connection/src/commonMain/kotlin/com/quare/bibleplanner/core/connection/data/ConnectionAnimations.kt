@@ -12,6 +12,6 @@ object ConnectionAnimations {
         isDark: Boolean,
     ): String {
         val theme = if (isDark) "dark" else "light"
-        return BundledFiles.readBytes("animations/connection_${illustration.fileKey}_$theme.json").decodeToString()
+        return BundledFiles.readText("animations/connection_${illustration.fileKey}_$theme.json")
     }
 }
