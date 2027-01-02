@@ -6,11 +6,11 @@ import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.plan.domain.usecase.ClassifyDayTimingUseCase
+import com.quare.bibleplanner.core.plan.testing.chaptersPassage
+import com.quare.bibleplanner.core.plan.testing.planDay
+import com.quare.bibleplanner.core.plan.testing.week
 import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
-import com.quare.bibleplanner.core.watch.fake.chaptersPassage
-import com.quare.bibleplanner.core.watch.fake.planDay
 import com.quare.bibleplanner.core.watch.fake.planStatus
-import com.quare.bibleplanner.core.watch.fake.week
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull

@@ -19,12 +19,12 @@ import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCas
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
+import com.quare.bibleplanner.core.plan.testing.chaptersPassage
+import com.quare.bibleplanner.core.plan.testing.planDay
+import com.quare.bibleplanner.core.plan.testing.week
 import com.quare.bibleplanner.core.todayreading.domain.mapper.TodayReadingDaysMapper
 import com.quare.bibleplanner.core.todayreading.domain.usecase.impl.MarkDueDayReadUseCase
 import com.quare.bibleplanner.core.todayreading.domain.usecase.impl.ObserveSelectedPlanUseCase
-import com.quare.bibleplanner.core.watch.fake.chaptersPassage
-import com.quare.bibleplanner.core.watch.fake.planDay
-import com.quare.bibleplanner.core.watch.fake.week
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow

@@ -12,12 +12,10 @@ import com.quare.bibleplanner.core.todayreading.domain.model.TodayReadingModel
 import com.quare.bibleplanner.core.todayreading.domain.usecase.MarkDueDayRead
 import com.quare.bibleplanner.core.todayreading.domain.usecase.ObserveSelectedPlan
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /*
  * Why: the day drawn outside the app may be old by the time it is tapped (another device read it), and then there is
- * nothing to do. A second quick tap waits for the first, and then finds the day read.
+ * nothing to do. Of two quick taps, the second finds the day read by the first and counts as no mark.
  */
 class MarkDueDayReadUseCase(
     private val observeSelectedPlan: ObserveSelectedPlan,
@@ -25,21 +23,18 @@ class MarkDueDayReadUseCase(
     private val ownReadingMarks: OwnReadingMarks,
     private val trackEvent: TrackEvent,
 ) : MarkDueDayRead {
-    private val markMutex = Mutex()
-
     override suspend fun invoke(
         day: PlanDayLocationModel,
         source: String,
-    ): Boolean = markMutex.withLock {
-        val isDue = isDue(day)
-        if (isDue) {
-            markAsRead(day)
+    ): Boolean {
+        val isMarked = isDue(day) && updateAsRead(day)
+        if (isMarked) {
             trackMark(
                 day = day,
                 source = source,
             )
         }
-        isDue
+        return isMarked
     }
 
     private suspend fun isDue(day: PlanDayLocationModel): Boolean {
@@ -47,15 +42,17 @@ class MarkDueDayReadUseCase(
         return (reading as? TodayReadingModel.Due)?.day == day
     }
 
-    private suspend fun markAsRead(day: PlanDayLocationModel) {
+    private suspend fun updateAsRead(day: PlanDayLocationModel): Boolean {
+        var isMarked = false
         ownReadingMarks.markOutsideApp {
-            updateDayReadStatus(
+            isMarked = updateDayReadStatus(
                 weekNumber = day.weekNumber,
                 dayNumber = day.dayNumber,
                 isRead = true,
                 readingPlanType = day.readingPlanType,
             )
         }
+        return isMarked
     }
 
     private fun trackMark(

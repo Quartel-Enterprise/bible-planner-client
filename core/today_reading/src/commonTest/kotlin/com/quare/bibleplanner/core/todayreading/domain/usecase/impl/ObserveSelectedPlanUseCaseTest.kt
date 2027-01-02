@@ -12,10 +12,10 @@ import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayU
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.ResolvePlanStatusUseCase
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
+import com.quare.bibleplanner.core.plan.testing.chaptersPassage
+import com.quare.bibleplanner.core.plan.testing.planDay
+import com.quare.bibleplanner.core.plan.testing.week
 import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
-import com.quare.bibleplanner.core.todayreading.fake.chaptersPassage
-import com.quare.bibleplanner.core.todayreading.fake.planDay
-import com.quare.bibleplanner.core.todayreading.fake.week
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher

@@ -8,7 +8,6 @@ import com.quare.bibleplanner.core.todayreading.domain.usecase.impl.MarkDueDayRe
 import com.quare.bibleplanner.core.todayreading.domain.usecase.impl.ObserveSelectedPlanUseCase
 import com.quare.bibleplanner.core.todayreading.domain.usecase.impl.ObserveTodayReadingDaysUseCase
 import org.koin.core.module.dsl.factoryOf
-import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
@@ -16,6 +15,5 @@ val todayReadingModule = module {
     factoryOf(::TodayReadingDaysMapper)
     factoryOf(::ObserveSelectedPlanUseCase).bind<ObserveSelectedPlan>()
     factoryOf(::ObserveTodayReadingDaysUseCase).bind<ObserveTodayReadingDays>()
-    // Why: one instance, so that its lock covers every surface a tap may come from.
-    singleOf(::MarkDueDayReadUseCase).bind<MarkDueDayRead>()
+    factoryOf(::MarkDueDayReadUseCase).bind<MarkDueDayRead>()
 }

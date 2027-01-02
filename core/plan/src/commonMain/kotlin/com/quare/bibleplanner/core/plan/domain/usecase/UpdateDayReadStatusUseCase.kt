@@ -19,21 +19,22 @@ class UpdateDayReadStatusUseCase(
     private val trackReadingCompletionEvents: TrackReadingCompletionEventsUseCase,
     private val updateLock: ReadStatusUpdateLock,
 ) {
+    /*
+     * Why: the screen may close right after the tap, which must not lose the mark or save only its passages. False when
+     * the day already was that way, so that of two taps at once only one counts as a mark.
+     */
     suspend operator fun invoke(
         weekNumber: Int,
         dayNumber: Int,
         isRead: Boolean,
         readingPlanType: ReadingPlanType,
-    ) {
-        // Why: the screen may close right after the tap, which must not lose the mark or save only its passages.
-        withContext(NonCancellable) {
-            updateDay(
-                weekNumber = weekNumber,
-                dayNumber = dayNumber,
-                isRead = isRead,
-                readingPlanType = readingPlanType,
-            )
-        }
+    ): Boolean = withContext(NonCancellable) {
+        updateDay(
+            weekNumber = weekNumber,
+            dayNumber = dayNumber,
+            isRead = isRead,
+            readingPlanType = readingPlanType,
+        )
     }
 
     private suspend fun updateDay(
@@ -41,17 +42,17 @@ class UpdateDayReadStatusUseCase(
         dayNumber: Int,
         isRead: Boolean,
         readingPlanType: ReadingPlanType,
-    ) {
+    ): Boolean {
         updateLock.mutex.withLock {
             val plansModel = getPlansByWeekUseCase().first()
-            val week = plansModel.weeksFor(readingPlanType).find { it.number == weekNumber } ?: return
-            val day = week.days.find { it.number == dayNumber } ?: return
+            val week = plansModel.weeksFor(readingPlanType).find { it.number == weekNumber } ?: return false
+            val day = week.days.find { it.number == dayNumber } ?: return false
 
             /*
              * Why: a repeated mark (a watch's Tile showing an old state) keeps the date the day was read on, and an unread
              * one would erase the verses already read of an unfinished day.
              */
-            if (day.isRead == isRead) return
+            if (day.isRead == isRead) return false
 
             updatePassageReadStatus(
                 passages = day.passages,
@@ -79,6 +80,7 @@ class UpdateDayReadStatusUseCase(
                     weekNumber = weekNumber,
                 )
             }
+            return true
         }
     }
 }

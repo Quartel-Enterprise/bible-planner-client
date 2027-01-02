@@ -1,15 +1,15 @@
 package com.quare.bibleplanner.core.watch.domain.usecase
 
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.plan.testing.chaptersPassage
+import com.quare.bibleplanner.core.plan.testing.planDay
+import com.quare.bibleplanner.core.plan.testing.week
 import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchAccountState
 import com.quare.bibleplanner.core.watch.fake.FakeWatchAccountRepository
 import com.quare.bibleplanner.core.watch.fake.FakeWatchSyncRepository
-import com.quare.bibleplanner.core.watch.fake.chaptersPassage
 import com.quare.bibleplanner.core.watch.fake.dayLocation
-import com.quare.bibleplanner.core.watch.fake.planDay
 import com.quare.bibleplanner.core.watch.fake.watchPlan
-import com.quare.bibleplanner.core.watch.fake.week
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
