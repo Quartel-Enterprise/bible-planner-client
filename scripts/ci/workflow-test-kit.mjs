@@ -1,8 +1,9 @@
 // What the tests of the workflows' scripts share: a folder with a stand-in for gh (gh-stand-in.mjs), which answers
-// each request with what the test stored for it, so no test reaches GitHub, and the script of a workflow's step.
+// each request with what the test stored for it, so no test reaches GitHub, the script of a workflow's step and a
+// temporary repository for the scripts that read what a change touches.
 
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -15,6 +16,51 @@ export const REPO = "quartel/bible";
 
 /** The workflow of this name, as it is written. */
 export const workflow = (name) => readFileSync(join(HERE, "..", "..", ".github", "workflows", `${name}.yml`), "utf8");
+
+// Why: the developer's own git settings (a signing key, hooks) stay out of the temporary repositories, and so does
+// the maintenance a commit may start in the background, which would still be writing when a test removes its folder.
+const GIT_ENV = {
+  PATH: process.env.PATH,
+  GIT_CONFIG_GLOBAL: "/dev/null",
+  GIT_CONFIG_NOSYSTEM: "1",
+  GIT_CONFIG_COUNT: "2",
+  GIT_CONFIG_KEY_0: "gc.auto",
+  GIT_CONFIG_VALUE_0: "0",
+  GIT_CONFIG_KEY_1: "maintenance.auto",
+  GIT_CONFIG_VALUE_1: "false",
+  GIT_AUTHOR_NAME: "test",
+  GIT_AUTHOR_EMAIL: "test@example.com",
+  GIT_COMMITTER_NAME: "test",
+  GIT_COMMITTER_EMAIL: "test@example.com",
+};
+
+/** A repository in a temporary folder of its own, for a script that reads what the last commit changed. */
+export const repository = () => {
+  const folder = mkdtempSync(join(tmpdir(), "workflow-changes-"));
+  const git = (...args) => execFileSync("git", args, { cwd: folder, env: GIT_ENV, stdio: "pipe" });
+  git("init", "--quiet", "--initial-branch=main");
+  return {
+    folder,
+    write: (path, content = `${path}\n`) => {
+      mkdirSync(dirname(join(folder, path)), { recursive: true });
+      writeFileSync(join(folder, path), content);
+    },
+    commit: (message = "commit") => {
+      git("add", "--all");
+      git("commit", "--quiet", "--allow-empty", "--message", message);
+    },
+    /** Runs the script in the repository as it is, and returns what it wrote for the job. */
+    run: (script, environment) => {
+      const output = join(folder, ".git", "output");
+      writeFileSync(output, "");
+      const env = { ...GIT_ENV, GITHUB_OUTPUT: output, ...environment };
+      const { status, stderr } = spawnSync("bash", [script], { cwd: folder, encoding: "utf8", env });
+      assert.equal(status, 0, stderr);
+      return readFileSync(output, "utf8").trim();
+    },
+    remove: () => rmSync(folder, { recursive: true, force: true }),
+  };
+};
 
 /** A folder of its own for a test, with the stand-in on its PATH. */
 export const standIn = () => {
