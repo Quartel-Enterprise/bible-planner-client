@@ -6,48 +6,13 @@ import { loadEnv, normalizePath, searchForWorkspaceRoot, type Connect, type Plug
 import { defineConfig, type ViteUserConfig } from 'vitest/config'
 
 import { readAppVersion } from './app-version.mjs'
-import { devServerFileUrl } from './dev-server-url.mjs'
+import { splitQuery, sqliteWorker } from './sqlite-worker-plugin.ts'
 
-const sqliteWorkerSpecifier = 'bibleplanner-sqlite-worker/worker.js'
 const sqliteWorkerDirectory = path.resolve(import.meta.dirname, '../core/provider/room/web-worker')
 // Why: :webBridge builds the library the app imports as bibleplanner-shared (see package.json).
 const sharedLibraryDirectory = path.resolve(import.meta.dirname, '../webBridge/build/dist/js/productionLibrary')
 // Why: the share card imports its logo from the module the native apps bundle it in.
 const shareCardLogoDirectory = path.resolve(import.meta.dirname, '../feature/verse/share/src/commonMain/bundledFiles')
-
-const splitQuery = (url: string): [string, string] => {
-  const queryStart = url.indexOf('?')
-  return queryStart === -1 ? [url, ''] : [url.slice(0, queryStart), url.slice(queryStart)]
-}
-
-/*
- * Why: :core:provider:room starts its SQLite worker with new URL("bibleplanner-sqlite-worker/worker.js",
- * import.meta.url), a local npm package of that module. Vite reads that URL as a file next to the library, which
- * isn't there (the library's package.json leaves local npm packages out), so this points it at the worker's source
- * in the module.
- */
-function sqliteWorker(): Plugin {
-  const worker = path.join(sqliteWorkerDirectory, 'worker.js')
-  // Why: Vite asks for the worker as worker.js?worker_file&type=module, a query it still needs, so it is kept.
-  const redirect = (id: string): string | null => {
-    const [file, query] = splitQuery(id)
-    return file.endsWith(sqliteWorkerSpecifier) ? worker + query : null
-  }
-  return {
-    name: 'bibleplanner-sqlite-worker',
-    // The production build resolves the worker entry through the plugins.
-    resolveId: redirect,
-    // The dev server rewrites the URL to /@fs/<library>/bibleplanner-sqlite-worker/worker.js and serves it as a file,
-    // without asking the plugins, so the request is pointed at the worker's source before Vite looks it up.
-    configureServer(server) {
-      server.middlewares.use((request, _response, next) => {
-        const target = request.url === undefined ? null : redirect(request.url)
-        if (target !== null) request.url = devServerFileUrl(target)
-        next()
-      })
-    },
-  }
-}
 
 /*
  * Why: Cloudflare Pages answers a folder of public/ with its index.html, while the dev and preview servers answer it
@@ -180,7 +145,7 @@ const config: ViteUserConfig = {
   plugins: [
     react(),
     tailwindcss(),
-    sqliteWorker(),
+    sqliteWorker(sqliteWorkerDirectory),
     sharedLibrarySourceMaps(),
     publicFolderPages(),
     versionFile(appVersion),
@@ -216,7 +181,7 @@ const config: ViteUserConfig = {
   },
   worker: {
     format: 'es',
-    plugins: () => [sqliteWorker()],
+    plugins: () => [sqliteWorker(sqliteWorkerDirectory)],
   },
   test: {
     projects: [
@@ -236,7 +201,7 @@ const config: ViteUserConfig = {
       },
       {
         // Why: the helpers of this config run in Node too.
-        test: { name: 'config', environment: 'node', include: ['*.test.js'] },
+        test: { name: 'config', environment: 'node', include: ['*.test.{js,mjs,ts}'] },
       },
     ],
   },
