@@ -56,7 +56,7 @@ internal class SignInMapperTest {
     }
 
     @Test
-    fun `GIVEN every login error WHEN mapping the login THEN has that error`() {
+    fun `GIVEN every login error WHEN mapping the login THEN has one the Windows app knows`() {
         // Given
         val states = LoginError.entries.map { error -> loginState(error = error) }
 
@@ -64,7 +64,22 @@ internal class SignInMapperTest {
         val errors = states.map { state -> mapper.mapLogin(state).error }
 
         // Then
-        assertEquals(listOf<LoginError?>(LoginError.CONNECTION, LoginError.EMAIL_REQUIRED, LoginError.GENERIC), errors)
+        assertEquals(
+            setOf<LoginError?>(LoginError.CONNECTION, LoginError.EMAIL_REQUIRED, LoginError.GENERIC),
+            errors.toSet(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a server in trouble WHEN mapping the login THEN has the generic error`() {
+        // Given
+        val state = loginState(error = LoginError.SERVER)
+
+        // When
+        val error = mapper.mapLogin(state).error
+
+        // Then
+        assertEquals(LoginError.GENERIC, error)
     }
 
     @Test

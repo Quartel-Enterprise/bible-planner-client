@@ -13,7 +13,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Core
-            implementation(projects.core.connection)
+            api(projects.core.connection)
             implementation(projects.core.date)
             implementation(projects.core.model)
             implementation(projects.core.utils)

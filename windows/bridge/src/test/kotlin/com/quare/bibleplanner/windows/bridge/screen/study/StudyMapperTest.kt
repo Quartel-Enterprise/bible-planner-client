@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyQuotaMo
 import com.quare.bibleplanner.core.chapterstudy.domain.model.CrossReferenceModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.KeyVerseModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.OutlineSectionModel
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.model.ChapterSummaryModel
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyModel
 import com.quare.bibleplanner.core.daystudy.domain.model.FactModel
@@ -614,8 +615,8 @@ internal class StudyMapperTest {
     @Test
     fun `GIVEN a failure online and one offline WHEN mapping the chapter THEN has only the error of each`() {
         // Given
-        val states = listOf(false, true).map { isOffline ->
-            chapterState(content = ChapterStudyContentUiState.Failed(isOffline = isOffline))
+        val states = listOf(null, ConnectionFailureCause.OFFLINE).map { cause ->
+            chapterState(content = ChapterStudyContentUiState.Failed(cause = cause))
         }
 
         // When

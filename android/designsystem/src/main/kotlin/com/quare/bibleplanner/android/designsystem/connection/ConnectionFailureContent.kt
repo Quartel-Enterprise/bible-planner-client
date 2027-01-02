@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.android.designsystem.connection
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,8 +27,11 @@ import com.quare.bibleplanner.android.designsystem.R
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.connection.domain.model.toIllustration
 
+// Why: below this height (a phone on its side) the picture shrinks, so the buttons stay in sight.
+private val shortHeight = 420.dp
+private val smallPictureMaxWidth = 120.dp
+private val largePictureMaxWidth = 260.dp
 private val contentMaxWidth = 480.dp
-private val pictureMaxWidth = 260.dp
 private val buttonMaxWidth = 360.dp
 
 /*
@@ -51,10 +54,11 @@ fun ConnectionFailureContent(
         cause = cause,
         onRetry = onRetryClick,
     )
-    Box(
-        modifier = modifier,
+    BoxWithConstraints(
+        modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,
     ) {
+        val pictureMaxWidth = if (maxHeight < shortHeight) smallPictureMaxWidth else largePictureMaxWidth
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
@@ -92,7 +96,10 @@ fun ConnectionFailureContent(
             }
             actions?.let {
                 TextButton(onClick = { it.openTrouble(cause) }) {
-                    Text(text = stringResource(R.string.connection_understand))
+                    Text(
+                        text = stringResource(R.string.connection_understand),
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
             if (fixLabelRes != null) {

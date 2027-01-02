@@ -16,7 +16,8 @@ struct ConnectionFailureView: View {
             ScrollView {
                 VStack(spacing: 12) {
                     ConnectionAnimationView(illustration: cause.toIllustration())
-                        .frame(maxWidth: 260)
+                        // A phone on its side keeps the buttons in sight.
+                        .frame(maxWidth: proxy.size.height < 420 ? 120 : 260)
                     Text(strings.title(cause))
                         .font(.title2.bold())
                         .accessibilityAddTraits(.isHeader)
