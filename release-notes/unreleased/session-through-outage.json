@@ -1,0 +1,26 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "Fixed a problem that could sign you out of your account when our servers were overloaded.",
+        "pt": "Corrigimos um problema que podia desconectar você da sua conta quando nossos servidores estavam sobrecarregados.",
+        "es": "Corregimos un problema que podía cerrar tu sesión cuando nuestros servidores estaban sobrecargados."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "Fixed a problem that could show an error when you signed out while our servers were down, and leave your account's data on the device.",
+        "pt": "Corrigimos um problema que podia mostrar um erro ao sair da conta com nossos servidores fora do ar e deixar os dados da sua conta no dispositivo.",
+        "es": "Corregimos un problema que podía mostrar un error al cerrar sesión con nuestros servidores caídos y dejar los datos de tu cuenta en el dispositivo."
+      }
+    }
+  ]
+}

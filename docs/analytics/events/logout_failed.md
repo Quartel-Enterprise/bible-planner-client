@@ -19,7 +19,7 @@ Captures a confirmed logout that could not complete. The `pending_changes` reaso
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `reason` | string | `pending_changes` | `pending_changes` (flush of unsynced changes failed; logout aborted) \| `unknown` (sign-out or local clear failed) |
+| `reason` | string | `pending_changes` | `pending_changes` (flush of unsynced changes failed; logout aborted) \| `unknown` (the server couldn't be reached to sign out, or the local clear failed) |
 
 ## Notes
 

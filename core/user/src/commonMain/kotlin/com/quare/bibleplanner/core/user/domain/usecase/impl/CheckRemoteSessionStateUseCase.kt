@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.user.domain.usecase.impl
 
+import com.quare.bibleplanner.core.provider.supabase.session.isTemporaryRefreshFailure
 import com.quare.bibleplanner.core.user.domain.model.RemoteSessionState
 import com.quare.bibleplanner.core.user.domain.usecase.CheckRemoteSessionState
 import com.quare.bibleplanner.core.utils.suspendRunCatching
@@ -17,15 +18,11 @@ internal class CheckRemoteSessionStateUseCase(
             onFailure = { it.toRemoteSessionState() },
         )
 
-    // Why: a rate-limited refresh says nothing about the session, so only other client errors mean it was revoked.
+    // Why: a late or rate-limited refresh says nothing of the session, so only other client errors mean it was revoked.
     private fun Throwable.toRemoteSessionState(): RemoteSessionState =
-        if (this is RestException && statusCode in clientErrorStatusCodes && statusCode != TOO_MANY_REQUESTS_STATUS) {
+        if (this is RestException && statusCode in clientErrorStatusCodes && !isTemporaryRefreshFailure(statusCode)) {
             RemoteSessionState.REVOKED
         } else {
             RemoteSessionState.UNKNOWN
         }
-
-    private companion object {
-        const val TOO_MANY_REQUESTS_STATUS = 429
-    }
 }

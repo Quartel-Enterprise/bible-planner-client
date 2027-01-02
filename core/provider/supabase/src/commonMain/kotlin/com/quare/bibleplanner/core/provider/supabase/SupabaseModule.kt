@@ -60,6 +60,7 @@ val supabaseModule = module {
                 appCheckTokenProvider = get(),
                 applicationScope = get(),
             ),
+            engine = createPlatformHttpEngine(),
         )
     }
     single<Auth> { get<SupabaseClient>().auth }

@@ -15,6 +15,7 @@ kotlin {
             // Core
             implementation(projects.core.date)
             implementation(projects.core.model)
+            implementation(projects.core.provider.supabase)
             implementation(projects.core.utils)
 
             // Json
