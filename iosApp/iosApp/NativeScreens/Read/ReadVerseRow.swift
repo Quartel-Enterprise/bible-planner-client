@@ -11,7 +11,6 @@ struct ReadVerseRow: View {
     private static let verticalPadding = VerseTextPlacements.verticalReach
     private static let noteMarkWidth: CGFloat = 40
     private static let listeningOpacity = 0.12
-    private static let hoverOpacity = 0.05
 
     let chapter: ChapterRef
     let verse: VerseUiModel
@@ -35,8 +34,6 @@ struct ReadVerseRow: View {
     let onHeadingTap: ((CGPoint) -> Void)?
     /// Hears how much of the row the section heading takes over the verse.
     var onHeadingHeightChange: ((CGFloat) -> Void)?
-    /// Under a pointer or a hovering Apple Pencil: a finger never hovers.
-    @State private var isHovered = false
 
     var body: some View {
         let noteMark = isNoteMarkShown ? verse.noteMark : nil
@@ -78,13 +75,7 @@ struct ReadVerseRow: View {
                         .fill(Color.accentColor.opacity(max(flashOpacity, isListening ? Self.listeningOpacity : 0)))
                         .animation(.easeInOut(duration: 0.3), value: isListening)
                 )
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.primary.opacity(isHovered ? Self.hoverOpacity : 0))
-                )
-                .onHover { isHovered = $0 }
-                // A lazy row that scrolls away may never hear the pointer leave, and keeps its state.
-                .onDisappear { isHovered = false }
+                .modifier(VerseHoverTint())
         }
         // Another Bible version may have no heading here, and a heading that is gone tells no height.
         .onChange(of: verse.heading == nil, initial: true) { _, isMissing in
@@ -214,6 +205,25 @@ struct ReadVerseRow: View {
             ListeningWordStyle.apply(spokenWord.range(in: verse.text, isTextUntrimmed: true), to: &text)
         }
         return text
+    }
+}
+
+/// A light tint behind the verse under a pointer or a hovering Apple Pencil: a finger never hovers. Its own state, so
+/// the pointer crossing the verses redraws only the tint and not the verse's text.
+private struct VerseHoverTint: ViewModifier {
+    private static let opacity = 0.05
+
+    @State private var isHovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color.primary.opacity(isHovered ? Self.opacity : 0))
+            )
+            .onHover { isHovered = $0 }
+            // A lazy row that scrolls away may never hear the pointer leave, and keeps its state.
+            .onDisappear { isHovered = false }
     }
 }
 
