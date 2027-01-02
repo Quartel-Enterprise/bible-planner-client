@@ -45,7 +45,14 @@ val readingReminderModule = module {
     factoryOf(::ShouldOfferReadingReminderUseCase).bind<ShouldOfferReadingReminder>()
     factoryOf(::SettleReadingReminderOfferUseCase).bind<SettleReadingReminderOffer>()
     factoryOf(::GetTodayReadingReminderUseCase).bind<GetTodayReadingReminder>()
-    factoryOf(::ObserveUnreadReadingRemindersUseCase).bind<ObserveUnreadReadingReminders>()
+    factory<ObserveUnreadReadingReminders> {
+        ObserveUnreadReadingRemindersUseCase(
+            planRepository = get(),
+            booksRepository = get(),
+            getPlansByWeek = get(),
+            unreadReadingRemindersMapper = get(),
+        )
+    }
     factoryOf(::MarkReminderDayReadUseCase).bind<MarkReminderDayRead>()
     factoryOf(::OpenReminderDayUseCase).bind<OpenReminderDay>()
 }

@@ -314,6 +314,7 @@ internal class ObserveUnreadReadingRemindersUseCaseTest {
                     Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(TimeZone.UTC)
                 },
             ),
+            mappingDispatcher = StandardTestDispatcher(testScheduler),
         )
     }
 
