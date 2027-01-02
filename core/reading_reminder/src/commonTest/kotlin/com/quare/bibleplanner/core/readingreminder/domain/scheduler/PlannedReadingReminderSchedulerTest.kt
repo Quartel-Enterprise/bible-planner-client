@@ -474,6 +474,34 @@ internal class PlannedReadingReminderSchedulerTest {
         }
 
     @Test
+    fun `GIVEN the app open behind a newer plan WHEN its turn comes THEN never plans the older reading`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow, dayAfterTomorrow))
+        openApp()
+        moveClockTo(
+            hour = 6,
+            minute = 0,
+            date = tomorrow,
+        )
+        val gate = CompletableDeferred<Unit>()
+        notifications.gate = gate
+        launch { scheduler.planAgain() }
+        runCurrent()
+        launch { scheduler.planAgain() }
+        runCurrent()
+
+        // When
+        changeUnreadDates(tomorrow, dayAfterTomorrow)
+        changeUnreadDates(dayAfterTomorrow)
+        gate.complete(Unit)
+        runCurrent()
+
+        // Then
+        assertEquals(planOf(dayAfterTomorrow), notifications.plans.last())
+        assertEquals(1, notifications.plans.count { plan -> plan == planOf(tomorrow, dayAfterTomorrow) })
+    }
+
+    @Test
     fun `GIVEN no app open WHEN the settings change THEN plans once with them and returns`() = runTest {
         // Given
         prepareScenario(unreadDates = listOf(today, tomorrow))

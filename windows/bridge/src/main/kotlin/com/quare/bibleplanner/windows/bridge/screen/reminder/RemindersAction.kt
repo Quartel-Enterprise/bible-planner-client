@@ -7,9 +7,11 @@ import kotlinx.serialization.Serializable
 internal sealed interface RemindersAction {
     /*
      * Why: a button of the notification did its work, and the state already has what it changed. With the app closed, it
-     * starts this process only for the button and ends it here.
+     * starts this process only for the button and ends it here. It says which one, since a later press may end first.
      */
     @Serializable
     @SerialName("answered")
-    data object Answered : RemindersAction
+    data class Answered(
+        val press: RemindersEvent,
+    ) : RemindersAction
 }

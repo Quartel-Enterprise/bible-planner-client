@@ -8,7 +8,7 @@ internal static class WindowlessAnswers
 {
     public static async Task SendAsync(IReadOnlyList<ReminderLink> links)
     {
-        var notifications = ReminderNotifications.CreateOrNull();
+        var notifications = ReminderNotifications.Current;
         try
         {
             var process = BridgeProcess.Start(BridgeRuntime.Find(AppContext.BaseDirectory), AppLog.PathOf("bridge.log"), WindowsProxy.Find());

@@ -46,7 +46,7 @@ internal fun createRemindersScreen(
         markReminderDayRead = koin.get(),
         snoozeReadingReminder = koin.get(),
         planAgain = { koin.get<PlannedReadingReminderScheduler>().planAgain() },
-        onAnswered = { actions.trySend(RemindersAction.Answered) },
+        onAnswered = { press -> actions.trySend(RemindersAction.Answered(press)) },
     )
     return ViewModelBridgeScreen(
         stateWatcher = FlowWatcher(

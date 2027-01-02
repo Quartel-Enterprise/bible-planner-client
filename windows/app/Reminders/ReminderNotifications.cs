@@ -24,6 +24,9 @@ internal sealed class ReminderNotifications
     // shared code, which only adds the unread dates, has nothing new to plan.
     private IReadOnlyList<ReminderNotification>? _planned;
 
+    // One for the window and for what is answered without it, which plan one after the other.
+    private static readonly Lazy<ReminderNotifications?> LazyCurrent = new(() =>
+        MainWindow.TestArea is null && HasOwnData ? new ReminderNotifications() : null);
     private static readonly Lazy<string> Key = new(() => ReminderKey.In(Environment.GetEnvironmentVariable("APPDATA")));
 
     // Registering the app takes a while, so it starts before anyone asks, away from the window's thread.
@@ -39,8 +42,7 @@ internal sealed class ReminderNotifications
     /// None in an automated run, whose reminders would come up on the person's desktop, nor in one on another data folder,
     /// which would take the place of the person's own: Windows keeps one list for the app.
     /// </summary>
-    public static ReminderNotifications? CreateOrNull() =>
-        MainWindow.TestArea is null && HasOwnData ? new ReminderNotifications() : null;
+    public static ReminderNotifications? Current => LazyCurrent.Value;
 
     /// <summary>What was pressed in the notification that opened the app, or null when something else did.</summary>
     public static ReminderLink? Read(AppActivationArguments launch) =>
