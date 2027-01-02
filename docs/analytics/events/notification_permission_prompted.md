@@ -7,14 +7,14 @@ Captures every time the user is asked for notification permission — the just-i
 ## When it fires
 
 - The system permission prompt is launched when a user-initiated Bible-version download starts (download, resume, or update on the Bible-versions screen, the pending-updates dialog, or the reader's "download selected version" error CTA) and the prompt can still be shown (Android 13+ with the permission not granted; iOS with authorization not yet determined).
-- The reading reminder is turned on in its sheet while the prompt can still be shown.
+- The reading reminder is turned on, in its sheet or from the offer at the end of a day's reading, while the prompt can still be shown.
 - The in-app permission dialog re-requests the system prompt (`OnConfirm` while `isFirstTime` is true).
 
 ## Trigger source
 
 Two trigger points:
 
-- `core/provider/platform/src/commonMain/kotlin/com/quare/bibleplanner/core/provider/platform/domain/usecase/RequestNotificationPermissionUseCase.kt` — called by `ReadingReminderViewModel` (the switch) and by `RequestDownloadNotificationPermissionUseCase`, which `BibleVersionViewModel` (download/resume/update), `PendingBibleUpdatesViewModel` (update), and `ReadViewModel` (download CTA) invoke
+- `core/provider/platform/src/commonMain/kotlin/com/quare/bibleplanner/core/provider/platform/domain/usecase/RequestNotificationPermissionUseCase.kt` — called by `ReadingReminderViewModel` (the switch), by `ReadingReminderOffer` (the offer of the day-reading-complete sheet) and by `RequestDownloadNotificationPermissionUseCase`, which `BibleVersionViewModel` (download/resume/update), `PendingBibleUpdatesViewModel` (update), and `ReadViewModel` (download CTA) invoke
 - `feature/notification_permission/src/commonMain/kotlin/com/quare/bibleplanner/feature/notificationpermission/presentation/viewmodel/NotificationPermissionViewModel.kt` — `NotificationPermissionUiEvent.OnConfirm` → `NotificationPermissionUiAction.RequestSystemPermission`
 
 ## Parameters

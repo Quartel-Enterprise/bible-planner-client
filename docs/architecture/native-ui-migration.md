@@ -1492,7 +1492,9 @@ at half the screen and goes up when dragged, for a title, a few lines and button
 teaser, Pro unlocked, the update prompt); edit profile and the photo sheet only take half. `.fittedSheet` is the
 resizable sheet on iOS and, on the Mac, a sheet as large as its content, which follows it as it grows, for a screen
 that neither scrolls nor has a toolbar there (login, which draws its own X at its top right). `.contentSheet` is that one
-on the Mac and, on iOS, rests as tall as the content the screen measures (`NativePresentation.contentHeight`): a book's finale. Below its full height the
+on the Mac and, on iOS, rests as tall as the content the screen measures (`NativePresentation.contentHeight`, told by
+`reportsSheetContentHeight`): a book's finale, the connection trouble and the day reading complete, which keeps the resizable
+sheet on the Mac, where its content scrolls. Below its full height the
 system draws a sheet as glass, which left dark mode's text and the blue rows over the blurred screen below, so
 `NativeSheetPresenter` gives every sheet an opaque background. On the Mac both heights are the same sheet. Contact
 support is no sheet: it is a page on an iPhone and a dialog on wide windows, as the Bible versions are (see

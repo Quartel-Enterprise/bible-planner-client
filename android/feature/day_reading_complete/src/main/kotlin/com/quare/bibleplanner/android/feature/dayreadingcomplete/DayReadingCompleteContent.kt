@@ -300,6 +300,12 @@ private fun LoadedContent(
     ) {
         Text(text = stringResource(R.string.day_reading_complete_never_show))
     }
+    // Why: under the button that hides the study suggestion, which would otherwise read as the reminder's.
+    ReadingReminderOfferCard(
+        offer = state.reminderOffer,
+        onEvent = onEvent,
+        modifier = Modifier.padding(top = 8.dp),
+    )
 }
 
 @Composable

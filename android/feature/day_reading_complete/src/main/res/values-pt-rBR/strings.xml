@@ -33,4 +33,12 @@
         <item quantity="other">Suas %1$d análises grátis acabaram</item>
     </plurals>
     <string name="day_reading_complete_never_show">Não mostrar novamente</string>
+    <string name="day_reading_complete_reminder_title">Quer um lembrete diário?</string>
+    <string name="day_reading_complete_reminder_description">Às %1$s, só se a leitura do dia ainda não foi marcada.</string>
+    <string name="day_reading_complete_reminder_accept">Ativar lembrete</string>
+    <string name="day_reading_complete_reminder_decline">Dispensar</string>
+    <string name="day_reading_complete_reminder_on_title">Lembrete ativado, todos os dias às %1$s</string>
+    <string name="day_reading_complete_reminder_on_description">Você pode mudar o horário em Perfil › Lembrete de leitura.</string>
+    <string name="day_reading_complete_reminder_not_allowed_title">O lembrete não foi ativado</string>
+    <string name="day_reading_complete_reminder_not_allowed_description">Ele precisa da permissão para enviar notificações. Você pode ativá-lo em Perfil › Lembrete de leitura.</string>
 </resources>

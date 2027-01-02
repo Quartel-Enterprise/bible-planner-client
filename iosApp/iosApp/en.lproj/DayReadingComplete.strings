@@ -19,6 +19,16 @@
 "never_show" = "Don’t Show Again";
 "never_show_confirmation" = "You won’t see this suggestion anymore. You can turn it back on in Profile › Preferences.";
 
+/* The daily reading reminder offered under the study. */
+"reminder_title" = "Want a daily reminder?";
+"reminder_description" = "At %@, only if the day’s reading isn’t marked yet.";
+"reminder_accept" = "Turn On Reminder";
+"reminder_decline" = "No, Thanks";
+"reminder_on_title" = "Reminder on, every day at %@";
+"reminder_on_description" = "You can change the time in Profile › Reading reminder.";
+"reminder_not_allowed_title" = "The reminder wasn’t turned on";
+"reminder_not_allowed_description" = "It needs permission to send notifications. You can turn it on in Profile › Reading reminder.";
+
 /* The banner over the reader once a plan day's reading is complete. */
 "banner_title_today" = "Today’s reading complete · %@";
 "banner_title_other_day" = "Reading for %@ complete";

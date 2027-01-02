@@ -19,6 +19,16 @@
 "never_show" = "Não Mostrar Novamente";
 "never_show_confirmation" = "Você não verá mais essa sugestão. Pode reativar em Perfil › Preferências.";
 
+/* The daily reading reminder offered under the study. */
+"reminder_title" = "Quer um lembrete diário?";
+"reminder_description" = "Às %@, só se a leitura do dia ainda não foi marcada.";
+"reminder_accept" = "Ativar Lembrete";
+"reminder_decline" = "Dispensar";
+"reminder_on_title" = "Lembrete ativado, todos os dias às %@";
+"reminder_on_description" = "Você pode mudar o horário em Perfil › Lembrete de leitura.";
+"reminder_not_allowed_title" = "O lembrete não foi ativado";
+"reminder_not_allowed_description" = "Ele precisa da permissão para enviar notificações. Você pode ativá-lo em Perfil › Lembrete de leitura.";
+
 /* The banner over the reader once a plan day's reading is complete. */
 "banner_title_today" = "Leitura de hoje concluída · %@";
 "banner_title_other_day" = "Leitura de %@ concluída";

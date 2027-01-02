@@ -537,6 +537,9 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [day_reading_complete_banner_shown](events/day_reading_complete_banner_shown.md) | P1 | DayReadingComplete |
 | [day_reading_complete_banner_cta_clicked](events/day_reading_complete_banner_cta_clicked.md) | P1 | DayReadingComplete |
 | [day_reading_complete_banner_dismissed](events/day_reading_complete_banner_dismissed.md) | P2 | DayReadingComplete |
+| [reading_reminder_offer_shown](events/reading_reminder_offer_shown.md) | P1 | DayReadingComplete |
+| [reading_reminder_offer_accepted](events/reading_reminder_offer_accepted.md) | P1 | DayReadingComplete |
+| [reading_reminder_offer_declined](events/reading_reminder_offer_declined.md) | P1 | DayReadingComplete |
 
 ### AI Chat
 

@@ -30,4 +30,18 @@ sealed interface DayReadingCompleteUiEvent : UiEvent {
             ),
         )
     }
+
+    // Why: tracked once it is known whether the reminder is on, since the system may refuse the notifications.
+    data object OnReminderAcceptClick : DayReadingCompleteUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.READING_REMINDER_OFFER_ACCEPTED,
+        )
+    }
+
+    // Why: tracked only by the tap that answers the offer, not by one after it.
+    data object OnReminderDeclineClick : DayReadingCompleteUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.READING_REMINDER_OFFER_DECLINED,
+        )
+    }
 }
