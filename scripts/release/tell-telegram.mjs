@@ -15,6 +15,8 @@ import { fileURLToPath } from "node:url";
 
 const RETRY_WAITS_MS = [2_000, 10_000];
 const TIMEOUT_MS = 20_000;
+// Within the job's 5 minutes: three tries of TIMEOUT_MS and two waits of this.
+const MAX_RETRY_AFTER_MS = 60_000;
 
 const reviewNote = ({ prerelease, submit_for_review }) => {
   if (prerelease) return "TestFlight";
@@ -80,29 +82,19 @@ export function messageFor({ needs, inputs, runUrl }) {
     return `• ${name}${detail && ` (${detail})`}`;
   });
   const unsubmittedLines = unsubmitted.map(({ name }) => `• ${name}: o build ficou pronto, mas falta enviar à mão`);
-  const link = `Ver a release: ${runUrl}`;
+  if (problems.length === 0 && unsubmitted.length === 0) return [`🟢 ${app} lançado`, ...releasedLines].join("\n");
 
-  if (problems.length > 0) {
-    const lines = problems.map(([job, { result }]) => `• ${JOBS[job] ?? job} ${result === "cancelled" ? "(cancelado)" : "(falhou)"}`);
-    return [
-      `🔴 Problema na release: ${app}`,
-      ...lines,
-      ...unsubmittedLines,
-      ...(releasedLines.length > 0 ? ["", "O que saiu:", ...releasedLines] : ["", "Nenhuma plataforma saiu."]),
-      "",
-      link,
-    ].join("\n");
-  }
-  if (unsubmitted.length > 0) {
-    return [
-      `🟡 Release incompleta: ${app}`,
-      ...unsubmittedLines,
-      ...(releasedLines.length > 0 ? ["", "O que saiu:", ...releasedLines] : []),
-      "",
-      link,
-    ].join("\n");
-  }
-  return [`🟢 ${app} lançado`, ...releasedLines].join("\n");
+  const failed = problems.length > 0;
+  const problemLines = problems.map(([job, { result }]) => `• ${JOBS[job] ?? job} ${result === "cancelled" ? "(cancelado)" : "(falhou)"}`);
+  const out = releasedLines.length > 0 ? ["", "O que saiu:", ...releasedLines] : failed ? ["", "Nenhuma plataforma saiu."] : [];
+  return [
+    failed ? `🔴 Problema na release: ${app}` : `🟡 Release incompleta: ${app}`,
+    ...problemLines,
+    ...unsubmittedLines,
+    ...out,
+    "",
+    `Ver a release: ${runUrl}`,
+  ].join("\n");
 }
 
 /** Sends it, trying again when Telegram is out of reach. No error tells the address: it carries the bot's token. */
@@ -110,6 +102,8 @@ export async function send({ text, token, chatId, apiUrl = "https://api.telegram
   const body = JSON.stringify({ chat_id: chatId, text, link_preview_options: { is_disabled: true } });
   for (let attempt = 0; ; attempt++) {
     let failure;
+    // Telegram's 429 says how long it wants: a shorter wait would only be refused again.
+    let retryAfterMs = 0;
     try {
       const response = await fetch(`${apiUrl}/bot${token}/sendMessage`, {
         method: "POST",
@@ -117,7 +111,12 @@ export async function send({ text, token, chatId, apiUrl = "https://api.telegram
         body,
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
-      await response.body?.cancel();
+      if (response.status === 429) {
+        const seconds = Number((await response.json().catch(() => ({})))?.parameters?.retry_after);
+        if (Number.isFinite(seconds) && seconds > 0) retryAfterMs = Math.min(seconds * 1_000, MAX_RETRY_AFTER_MS);
+      } else {
+        await response.body?.cancel();
+      }
       if (response.ok) return;
       failure = `Telegram answered HTTP ${response.status}`;
       if (response.status < 500 && response.status !== 429) throw new Error(failure);
@@ -126,7 +125,7 @@ export async function send({ text, token, chatId, apiUrl = "https://api.telegram
       failure = `No answer from Telegram: ${error.cause?.code ?? error.name}`;
     }
     if (attempt === RETRY_WAITS_MS.length) throw new Error(failure);
-    await wait(RETRY_WAITS_MS[attempt]);
+    await wait(Math.max(RETRY_WAITS_MS[attempt], retryAfterMs));
   }
 }
 

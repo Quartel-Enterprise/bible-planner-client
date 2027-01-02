@@ -118,20 +118,22 @@ test("the workflow's job waits for every other one, and the message has a name f
   assert.ok(PLATFORMS.every(({ job: name }) => others.includes(name)));
 });
 
-/** Sends to a Telegram of its own, which answers with these statuses. */
-const sendTo = async (statuses) => {
+/** Sends to a Telegram of its own, which answers with these statuses, and with these bodies when given. */
+const sendTo = async (statuses, bodies = []) => {
   const taken = [];
+  const waits = [];
   const server = createServer(async (request, response) => {
     let body = "";
     for await (const chunk of request) body += chunk;
     taken.push({ url: request.url, body: JSON.parse(body) });
-    response.writeHead(statuses[taken.length - 1]).end("{}");
+    response.writeHead(statuses[taken.length - 1]).end(bodies[taken.length - 1] ?? "{}");
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
     const apiUrl = `http://127.0.0.1:${server.address().port}`;
-    const error = await send({ text: "oi", token: "a-token", chatId: "7", apiUrl, wait: async () => {} }).catch((it) => it);
-    return { taken, error };
+    const wait = async (ms) => void waits.push(ms);
+    const error = await send({ text: "oi", token: "a-token", chatId: "7", apiUrl, wait }).catch((it) => it);
+    return { taken, error, waits };
   } finally {
     server.close();
     server.closeAllConnections();
@@ -145,6 +147,13 @@ test("the message goes to the chat, again when Telegram fails", async () => {
   assert.equal(taken[1].url, "/bota-token/sendMessage");
   assert.equal(taken[1].body.chat_id, "7");
   assert.equal(taken[1].body.text, "oi");
+});
+
+test("a message Telegram holds back for a while is sent again after the wait it asks for", async () => {
+  const { taken, error, waits } = await sendTo([429, 200], [JSON.stringify({ ok: false, parameters: { retry_after: 35 } })]);
+  assert.equal(error, undefined);
+  assert.equal(taken.length, 2);
+  assert.deepEqual(waits, [35_000]);
 });
 
 test("a message Telegram refuses isn't sent again, and the error doesn't tell the token", async () => {

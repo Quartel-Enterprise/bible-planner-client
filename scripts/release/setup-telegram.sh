@@ -44,6 +44,12 @@ echo "Agora abra https://t.me/$username e mande qualquer mensagem para ele. Esto
 chat_id=""
 for _ in 1 2 3 4 5 6; do
     updates=$(telegram "getUpdates?offset=$next&timeout=30" || true)
+    # A refusal answers at once (a bot with a webhook gets 409): told as it is, not as a message that never came.
+    if grep -q '"ok":false' <<<"$updates"; then
+        echo "O Telegram não deixou ler as mensagens do bot: $updates" >&2
+        echo "Se o bot tem um webhook, apague-o (deleteWebhook) e rode outra vez." >&2
+        exit 1
+    fi
     chat_id=$(grep -oE '"chat":\{"id":-?[0-9]+' <<<"$updates" | tail -1 | grep -oE -- '-?[0-9]+$' || true)
     [[ -n "$chat_id" ]] && break
 done

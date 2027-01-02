@@ -582,6 +582,19 @@ describe("the release workflow", () => {
   // Where a job runs a reader, as a whole name: `fastlane android build` is not in `fastlane android build_wear`.
   const indexOfReader = (text, reader) => text.search(new RegExp(`${reader.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w)`));
 
+  // The jobs a job waits for, in any of the forms YAML writes them: `needs: plan`, `needs: [plan, finalize]` or a list of lines.
+  const needsOf = (text) => {
+    const [, inline, block] = /\n {4}needs:(?: ([^\n]+)|\n((?: {6}- [^\n]+\n)+))/.exec(text) ?? [];
+    if (block) return [...block.matchAll(/- ([a-z-]+)/g)].map(([, job]) => job);
+    return inline ? inline.replace(/[[\]]/g, "").split(",").map((job) => job.trim()) : [];
+  };
+  // The jobs that wait for one that matches. tell-telegram waits for every job only to tell how the run ended, and holds
+  // nothing back: no rule of who waits is about it.
+  const waitingOn = (pattern) =>
+    Object.entries(jobs)
+      .filter(([name, text]) => name !== "tell-telegram" && needsOf(text).some((job) => pattern.test(job)))
+      .map(([name]) => name);
+
   test("has the jobs the test knows", () => {
     assert.deepEqual(Object.keys(jobs), ["plan", "android-build", "android-upload", "wear-build", "wear-upload", "android-screenshots", "ios-build", "ios-prepare-version", "ios-upload", "ios-submit", "macos-build", "macos-prepare-version", "macos-upload", "macos-submit", "windows-app", "windows-submit", "react", "finalize", "site-release-notes", "tell-telegram"]);
   });
@@ -622,7 +635,7 @@ describe("the release workflow", () => {
       "inputs.submit_for_review",
       "inputs.track == 'production'",
     ]);
-    for (const [name, text] of Object.entries(jobs)) assert.equal(/needs:.*\breact\b/.test(text), false, name);
+    assert.deepEqual(waitingOn(/^react$/), []);
   });
 
   test("submits for review on Linux, without the binary, so no macOS runner holds a submission", () => {
@@ -642,8 +655,7 @@ describe("the release workflow", () => {
     const terms = /\n    if: \$\{\{ (.+) \}\}\n/.exec(job)[1].split(" && ").sort();
     assert.deepEqual(terms, ["!inputs.prerelease", "inputs.complete_android_release", "inputs.screenshots", "inputs.track == 'production'"]);
     // Only the watch's upload waits on it, for Play's single edit, and nothing waits on that one.
-    const waiting = Object.entries(jobs).filter(([, text]) => /needs:.*android-screenshots/.test(text)).map(([name]) => name);
-    assert.deepEqual(waiting, ["wear-upload"]);
+    assert.deepEqual(waitingOn(/^android-screenshots$/), ["wear-upload"]);
   });
 
   test("releases the watch unless told not to, only with the phone and after its upload, and holds the release for nothing of it", () => {
@@ -655,8 +667,7 @@ describe("the release workflow", () => {
     const terms = /\n    if: \$\{\{ (.+) \}\}\n/.exec(jobs["wear-upload"])[1].split(" && ").sort();
     assert.deepEqual(terms, ["!cancelled()", "inputs.android", "inputs.wear", "needs.android-upload.result == 'success'", "needs.wear-build.result == 'success'"]);
     // A watch Google Play refuses is retried alone: only its own upload waits on a watch job.
-    const waiting = Object.entries(jobs).filter(([, text]) => /needs:.*\bwear-/.test(text)).map(([name]) => name);
-    assert.deepEqual(waiting, ["wear-upload"]);
+    assert.deepEqual(waitingOn(/^wear-/), ["wear-upload"]);
   });
 
   test("releases Windows unless told not to, only in a stable release of both phone apps, and holds the release for nothing of it", () => {
@@ -671,8 +682,7 @@ describe("the release workflow", () => {
     // The package's name has the version, which the checkout only gets from the bump.
     const bump = jobs["windows-app"].indexOf('./scripts/bump-version.sh "${{ needs.plan.outputs.version }}"');
     assert.ok(bump >= 0 && bump < jobs["windows-app"].indexOf("uses: ./.github/actions/windows-package"));
-    const waiting = Object.entries(jobs).filter(([, text]) => /needs:.*\bwindows-/.test(text)).map(([name]) => name);
-    assert.deepEqual(waiting, ["windows-submit"]);
+    assert.deepEqual(waitingOn(/^windows-/), ["windows-submit"]);
   });
 
   test("sends a stable version's notes to the site once it is tagged, with nothing waiting on it", () => {
@@ -680,7 +690,7 @@ describe("the release workflow", () => {
     assert.match(job, /needs: \[plan, finalize\]/);
     assert.match(job, /if: \$\{\{ !cancelled\(\) && needs\.finalize\.result == 'success' && needs\.plan\.outputs\.prerelease != 'true' \}\}/);
     assert.match(job, /version: \$\{\{ needs\.plan\.outputs\.version \}\}\n      sha: \$\{\{ needs\.plan\.outputs\.notes_ref \}\}/);
-    for (const [name, text] of Object.entries(jobs)) assert.equal(/needs:.*site-release-notes/.test(text), false, name);
+    assert.deepEqual(waitingOn(/^site-release-notes$/), []);
   });
 
   test("the job that sends ends green without the site's token, and sends only with it", () => {
