@@ -12,7 +12,7 @@
         <FontIcon
             FontSize="16"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            Glyph="&#xE7F6;" />
+            Glyph="&#xE786;" />
         <Image Source="{x:Bind local:EpisodeItem.Picture(Address), Mode=OneWay}" Stretch="UniformToFill" />
         <!-- Its first picture is the one under it, which shows until this is drawn and wherever it can't move. -->
         <covers:CoverView

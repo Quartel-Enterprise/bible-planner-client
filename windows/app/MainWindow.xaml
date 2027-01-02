@@ -58,7 +58,7 @@
                 </NavigationViewItem>
                 <NavigationViewItem x:Name="EpisodesItem">
                     <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE7F6;" />
+                        <FontIcon Glyph="&#xE786;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
