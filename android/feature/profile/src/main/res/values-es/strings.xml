@@ -84,4 +84,7 @@
     <string name="profile_developer_section">Desarrollador</string>
     <string name="profile_tester_tools_option">Depuración</string>
     <string name="profile_tester_tools_option_subtitle">Restablecer o agotar las cuotas gratis de una cuenta de prueba</string>
+    <string name="profile_pro_ended">Tu Pro terminó</string>
+    <string name="profile_payment_failed_keep_pro">El pago falló. Actualízalo para seguir siendo Pro.</string>
+    <string name="profile_payment_failed_get_pro_back">El pago falló. Actualízalo para recuperar Pro.</string>
 </resources>

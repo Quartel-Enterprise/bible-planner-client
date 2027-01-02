@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.provider.billing.data.dto.proSubscriberRespon
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.mapper.FailedPaymentMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import kotlin.test.BeforeTest
@@ -406,6 +407,7 @@ internal class SubscriptionStatusMapperTest {
             epochMillisMapper = EpochMillisMapper(),
             purchaseStoreMapper = PurchaseStoreMapper(),
             managementUrlMapper = ManagementUrlMapper(),
+            failedPaymentMapper = FailedPaymentMapper(),
         )
     }
 

@@ -117,13 +117,16 @@ final class RevenueCatMacStoreBilling: MacStoreBilling {
 
     private static func macStoreCustomerInfo(_ customerInfo: CustomerInfo) -> MacStoreCustomerInfo {
         var subscriptionManagementUrls: [String: String] = [:]
+        var gracePeriodEndsMillis: [String: KotlinLong] = [:]
         customerInfo.subscriptionsByProductIdentifier.forEach { productIdentifier, subscription in
             subscriptionManagementUrls[productIdentifier] = subscription.managementURL?.absoluteString
+            gracePeriodEndsMillis[productIdentifier] = subscription.gracePeriodExpiresDate.map(epochMillis)
         }
         return MacStoreCustomerInfo(
-            activeEntitlements: customerInfo.entitlements.active.values.map(macStoreEntitlement),
+            entitlements: customerInfo.entitlements.all.values.map(macStoreEntitlement),
             managementUrl: customerInfo.managementURL?.absoluteString,
-            subscriptionManagementUrls: subscriptionManagementUrls
+            subscriptionManagementUrls: subscriptionManagementUrls,
+            gracePeriodEndsMillis: gracePeriodEndsMillis
         )
     }
 
@@ -133,7 +136,10 @@ final class RevenueCatMacStoreBilling: MacStoreBilling {
             productIdentifier: entitlement.productIdentifier,
             latestPurchaseDateMillis: entitlement.latestPurchaseDate.map(epochMillis),
             expirationDateMillis: entitlement.expirationDate.map(epochMillis),
+            isActive: entitlement.isActive,
             willRenew: entitlement.willRenew,
+            unsubscribeDetectedAtMillis: entitlement.unsubscribeDetectedAt.map(epochMillis),
+            billingIssueDetectedAtMillis: entitlement.billingIssueDetectedAt.map(epochMillis),
             store: purchaseStore(entitlement.store)
         )
     }

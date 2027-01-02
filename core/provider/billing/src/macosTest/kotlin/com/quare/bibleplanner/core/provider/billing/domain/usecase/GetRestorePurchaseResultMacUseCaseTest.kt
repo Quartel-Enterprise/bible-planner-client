@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.provider.billing.data.storekit.createError
 import com.quare.bibleplanner.core.provider.billing.data.storekit.createProCustomerInfo
 import com.quare.bibleplanner.core.provider.billing.domain.model.BillingException
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
+import com.quare.bibleplanner.core.provider.billing.mapper.FailedPaymentMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import kotlinx.coroutines.test.runTest
@@ -80,7 +81,7 @@ internal class GetRestorePurchaseResultMacUseCaseTest {
             prepareScenario(
                 restoreResult = MacStoreRestoreResult(
                     customerInfo = createCustomerInfo(
-                        activeEntitlements = listOf(createEntitlement(identifier = "Some Other Entitlement")),
+                        entitlements = listOf(createEntitlement(identifier = "Some Other Entitlement")),
                     ),
                     error = null,
                 ),
@@ -156,6 +157,8 @@ internal class GetRestorePurchaseResultMacUseCaseTest {
             subscriptionStatusMapper = MacStoreSubscriptionStatusMapper(
                 proPlanTypeMapper = ProPlanTypeMapper(),
                 managementUrlMapper = ManagementUrlMapper(),
+                failedPaymentMapper = FailedPaymentMapper(),
+                currentTimestampProvider = { 0L },
             ),
         )
     }

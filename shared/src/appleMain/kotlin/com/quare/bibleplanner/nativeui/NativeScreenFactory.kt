@@ -19,6 +19,7 @@ import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
+import com.quare.bibleplanner.core.model.route.PaymentFailedNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
@@ -65,6 +66,8 @@ interface NativeScreenFactory {
     fun createLoginWarningScreen(route: LoginWarningNavRoute): NativeSheetScreen
 
     fun createLoginSyncNudgeScreen(): NativeSheetScreen
+
+    fun createPaymentFailedScreen(route: PaymentFailedNavRoute): NativeSheetScreen
 
     fun createConnectionTroubleScreen(route: ConnectionTroubleNavRoute): NativeSheetScreen
 

@@ -50,6 +50,7 @@ val navigationSavedStateConfiguration = SavedStateConfiguration {
             subclass(LogoutNavRoute::class, LogoutNavRoute.serializer())
             subclass(MaterialYouBottomSheetNavRoute::class, MaterialYouBottomSheetNavRoute.serializer())
             subclass(NotificationPermissionNavRoute::class, NotificationPermissionNavRoute.serializer())
+            subclass(PaymentFailedNavRoute::class, PaymentFailedNavRoute.serializer())
             subclass(PaywallNavRoute::class, PaywallNavRoute.serializer())
             subclass(StudyUnlockNavRoute::class, StudyUnlockNavRoute.serializer())
             subclass(PaywallTeaserNavRoute::class, PaywallTeaserNavRoute.serializer())

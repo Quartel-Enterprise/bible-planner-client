@@ -18,6 +18,7 @@ export function aProfile(overrides: Partial<ProfileState> = {}): ProfileState {
   return {
     account: anAccount(),
     subscription: 'free',
+    isPaymentFailed: false,
     isProCardVisible: true,
     shouldShowDonateOption: false,
     isInstagramLinkVisible: false,

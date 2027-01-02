@@ -34,6 +34,7 @@ internal class HelpMapperTest {
         willRenew = true,
         store = null,
         managementUrl = null,
+        failedPayment = null,
     )
     private val loggedIn = SupportAccountStatusModel.LoggedIn(
         UserModel(

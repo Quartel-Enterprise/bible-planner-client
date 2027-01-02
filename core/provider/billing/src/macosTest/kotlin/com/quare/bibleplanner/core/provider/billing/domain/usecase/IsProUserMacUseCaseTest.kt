@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.provider.billing.data.storekit.createCustomer
 import com.quare.bibleplanner.core.provider.billing.data.storekit.createEntitlement
 import com.quare.bibleplanner.core.provider.billing.data.storekit.createProCustomerInfo
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
+import com.quare.bibleplanner.core.provider.billing.mapper.FailedPaymentMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import kotlinx.coroutines.test.runTest
@@ -49,7 +50,7 @@ internal class IsProUserMacUseCaseTest {
         // Given
         prepareScenario(
             customerInfo = createCustomerInfo(
-                activeEntitlements = listOf(createEntitlement(identifier = "Some Other Entitlement")),
+                entitlements = listOf(createEntitlement(identifier = "Some Other Entitlement")),
             ),
         )
 
@@ -96,6 +97,8 @@ internal class IsProUserMacUseCaseTest {
             subscriptionStatusMapper = MacStoreSubscriptionStatusMapper(
                 proPlanTypeMapper = ProPlanTypeMapper(),
                 managementUrlMapper = ManagementUrlMapper(),
+                failedPaymentMapper = FailedPaymentMapper(),
+                currentTimestampProvider = { 0L },
             ),
         )
     }

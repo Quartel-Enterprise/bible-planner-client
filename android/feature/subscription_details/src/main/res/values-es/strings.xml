@@ -89,4 +89,9 @@
     <string name="subscription_details_message_undone_annual">Cambio deshecho. Sigues en el plan anual.</string>
     <string name="subscription_details_message_undone_monthly">Cambio deshecho. Sigues en el plan mensual.</string>
     <string name="subscription_details_message_failed">No se pudo cambiar el plan. Inténtalo de nuevo.</string>
+    <string name="subscription_details_payment_failed">Pago rechazado</string>
+    <string name="subscription_details_payment_failed_until">No se pudo cobrar la renovación de tu suscripción Pro. Actualiza el pago hasta el %1$s para seguir siendo Pro.</string>
+    <string name="subscription_details_payment_failed_keep">No se pudo cobrar la renovación de tu suscripción Pro. Actualiza el pago para seguir siendo Pro.</string>
+    <string name="subscription_details_payment_failed_ended">Pro terminó porque no se pudo cobrar la renovación. Actualiza el pago para recuperarlo.</string>
+    <string name="subscription_details_update_payment">Actualizar pago</string>
 </resources>

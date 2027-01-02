@@ -38,6 +38,7 @@ internal class ProfileMapperTest {
         willRenew = true,
         store = null,
         managementUrl = null,
+        failedPayment = null,
     )
 
     @Test

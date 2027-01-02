@@ -10,6 +10,7 @@ internal fun proSubscriberResponse(
     expiresDate: String? = "2099-01-06T22:23:11Z",
     gracePeriodExpiresDate: String? = null,
     unsubscribeDetectedAt: String? = null,
+    billingIssuesDetectedAt: String? = null,
     productIdentifier: String = TEST_MONTHLY_PRODUCT_ID,
     store: String? = "stripe",
     subscriptionManagementUrl: String? = null,
@@ -28,7 +29,7 @@ internal fun proSubscriberResponse(
         subscriptions = mapOf(
             productIdentifier to SubscriptionDto(
                 unsubscribeDetectedAt = unsubscribeDetectedAt,
-                billingIssuesDetectedAt = null,
+                billingIssuesDetectedAt = billingIssuesDetectedAt,
                 store = store,
                 managementUrl = subscriptionManagementUrl,
             ),

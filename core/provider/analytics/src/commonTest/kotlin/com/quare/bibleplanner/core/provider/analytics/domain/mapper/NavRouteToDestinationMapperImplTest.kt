@@ -46,6 +46,7 @@ import com.quare.bibleplanner.core.model.route.MaterialYouBottomSheetNavRoute
 import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.model.route.NavRoute
 import com.quare.bibleplanner.core.model.route.NotificationPermissionNavRoute
+import com.quare.bibleplanner.core.model.route.PaymentFailedNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
@@ -163,6 +164,11 @@ class NavRouteToDestinationMapperImplTest {
             LogoutNavRoute to ("logout" to DestinationType.DIALOG),
             MaterialYouBottomSheetNavRoute to ("material_you" to DestinationType.DIALOG),
             NotificationPermissionNavRoute to ("notification_permission" to DestinationType.DIALOG),
+            PaymentFailedNavRoute(
+                isProEnded = false,
+                proEndDate = null,
+                hasPaymentPage = true,
+            ) to ("payment_failed" to DestinationType.DIALOG),
             PaywallNavRoute(source = PaywallEntrySource.PROFILE_MENU) to ("paywall" to DestinationType.SCREEN),
             PendingBibleUpdatesNavRoute to ("pending_bible_updates" to DestinationType.DIALOG),
             PixQrNavRoute to ("pix_qr" to DestinationType.DIALOG),

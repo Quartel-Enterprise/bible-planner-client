@@ -296,6 +296,9 @@ private fun Platform.toLabel(): Int = when (this) {
 
 @StringRes
 private fun SubscriptionStatus.toLabel(): Int = when (this) {
-    SubscriptionStatus.Free -> R.string.contact_support_subscription_free
+    SubscriptionStatus.Free,
+    is SubscriptionStatus.EndedByFailedPayment,
+    -> R.string.contact_support_subscription_free
+
     is SubscriptionStatus.Pro -> R.string.contact_support_subscription_pro
 }

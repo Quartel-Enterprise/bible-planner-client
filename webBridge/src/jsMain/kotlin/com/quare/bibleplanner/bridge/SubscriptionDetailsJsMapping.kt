@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.bridge
 
+import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.FailedPaymentUiModel
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.ProPerk
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsUiState
 
@@ -7,11 +8,13 @@ internal fun SubscriptionDetailsUiState.toJs(): JsSubscriptionDetailsState = whe
     SubscriptionDetailsUiState.Loading -> createEmptyJsState(
         status = "loading",
         perks = emptyList(),
+        failedPayment = null,
     )
 
     is SubscriptionDetailsUiState.Free -> createEmptyJsState(
         status = "free",
         perks = perks,
+        failedPayment = failedPayment,
     )
 
     is SubscriptionDetailsUiState.Loaded -> JsSubscriptionDetailsState(
@@ -30,6 +33,7 @@ internal fun SubscriptionDetailsUiState.toJs(): JsSubscriptionDetailsState = whe
         switchTiming = planSwitch?.timing?.name?.lowercase(),
         pendingTargetPlan = pendingChange?.targetPlan?.name?.lowercase(),
         pendingEffectiveDate = pendingChange?.effectiveDate?.toString(),
+        failedPayment = failedPayment?.toJs(),
         isOffline = isOffline,
         isBusy = isBusy,
         dialog = dialog?.name?.lowercase(),
@@ -39,9 +43,15 @@ internal fun SubscriptionDetailsUiState.toJs(): JsSubscriptionDetailsState = whe
 
 private fun List<ProPerk>.toJs(): Array<String> = map { perk -> perk.name.lowercase() }.toTypedArray()
 
+private fun FailedPaymentUiModel.toJs(): JsFailedPayment = JsFailedPayment(
+    proEndDate = proEndDate?.toString(),
+    hasPaymentPage = hasPaymentPage,
+)
+
 private fun createEmptyJsState(
     status: String,
     perks: List<ProPerk>,
+    failedPayment: FailedPaymentUiModel?,
 ): JsSubscriptionDetailsState = JsSubscriptionDetailsState(
     status = status,
     planType = null,
@@ -58,6 +68,7 @@ private fun createEmptyJsState(
     switchTiming = null,
     pendingTargetPlan = null,
     pendingEffectiveDate = null,
+    failedPayment = failedPayment?.toJs(),
     isOffline = false,
     isBusy = false,
     dialog = null,

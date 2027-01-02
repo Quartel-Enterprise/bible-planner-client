@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.provider.billing.data.mapper.SubscriptionStat
 import com.quare.bibleplanner.core.provider.billing.domain.model.PRO_ENTITLEMENT_ID
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.mapper.FailedPaymentMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import io.ktor.client.HttpClient
@@ -34,6 +35,7 @@ internal class RevenueCatSubscriberDecodingTest {
         epochMillisMapper = EpochMillisMapper(),
         purchaseStoreMapper = PurchaseStoreMapper(),
         managementUrlMapper = ManagementUrlMapper(),
+        failedPaymentMapper = FailedPaymentMapper(),
     )
     private val proWithoutOptionalFields =
         """

@@ -22,6 +22,7 @@ import software.quare.loadable.valueOrNull
 internal fun ProfileUiState.toJs(): JsProfileState = JsProfileState(
     account = accountStatusModel.toJs(),
     subscription = subscriptionStatus.toSubscriptionKey(),
+    isPaymentFailed = subscriptionStatus.valueOrNull()?.failedPayment != null,
     isProCardVisible = isProCardVisible.valueOrNull() == true,
     shouldShowDonateOption = shouldShowDonateOption.valueOrNull() == true,
     isInstagramLinkVisible = isInstagramLinkVisible.valueOrNull() == true,
@@ -63,6 +64,7 @@ internal fun Loadable<SubscriptionStatus?>.toSubscriptionKey(): String {
         null -> "none"
         SubscriptionStatus.Free -> "free"
         is SubscriptionStatus.Pro -> "pro"
+        is SubscriptionStatus.EndedByFailedPayment -> "free"
     }
 }
 

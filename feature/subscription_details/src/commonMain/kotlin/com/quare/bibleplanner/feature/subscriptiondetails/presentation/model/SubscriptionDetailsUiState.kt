@@ -20,6 +20,8 @@ sealed interface SubscriptionDetailsUiState {
         val hasManagePage: Boolean,
         val planSwitch: PlanSwitchUiModel?,
         val pendingChange: PendingPlanChangeUiModel?,
+        // Why: null while the renewals are paid.
+        val failedPayment: FailedPaymentUiModel?,
         val isOffline: Boolean,
         // Why: a plan change waits on the store's sheet; the buttons stay off until it answers.
         val isBusy: Boolean,
@@ -31,5 +33,7 @@ sealed interface SubscriptionDetailsUiState {
     // Why: no Pro subscription (it ended while the screen was open), so the screen invites to the Pro.
     data class Free(
         val perks: List<ProPerk>,
+        // Why: set when Pro ended because the renewal was never paid.
+        val failedPayment: FailedPaymentUiModel?,
     ) : SubscriptionDetailsUiState
 }

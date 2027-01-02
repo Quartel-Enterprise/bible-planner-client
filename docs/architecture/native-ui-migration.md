@@ -1019,7 +1019,7 @@ while it is on the stack, since a plain `object` route has no readable `toString
 `"edit_plan_start_date"`, `"study_suggestion"`, `"connect_watch"`, `"reader_appearance"`, `"annotations"`, `"chapter_study"`,
 `"day_study"`, `"book_details"`, `"episode_series"`, `"episode_player"`, `"day_reading_complete"`, `"pending_bible_updates"`, `"delete_version"`, `"donation"`,
 `"pix_qr"`, `"mobile_app"`, `"verse_selection"`, `"verse_note"`, `"delete_highlight_color"`, `"add_notes_free_warning"`, `"chat"`,
-`"login"`, `"login_warning"`, `"login_sync_nudge"`, `"paywall"`, `"paywall_teaser"`, `"congrats"`,
+`"login"`, `"login_warning"`, `"login_sync_nudge"`, `"payment_failed"`, `"paywall"`, `"paywall_teaser"`, `"congrats"`,
 `"subscription_details"`, `"account_details"`, `"rename_device"`, `"edit_profile"`, `"edit_name"`,
 `"edit_photo_source"`, `"expanded_photo"`, `"crop_photo"`, `"logout"`, `"delete_account"`, `"delete_all_progress"`,
 `"share_verse"`, `"share_verse_image"`, `"listening_player"`, `"book_finale"`, or `"unsupported"` for a route the web doesn't draw yet) and the route's

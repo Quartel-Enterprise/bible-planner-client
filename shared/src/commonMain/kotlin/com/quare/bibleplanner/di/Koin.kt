@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.provider.room.db.AppDatabase
 import com.quare.bibleplanner.domain.usecase.ContentRefreshUseCases
 import com.quare.bibleplanner.domain.usecase.InitializeAppContent
 import com.quare.bibleplanner.domain.usecase.PreferenceSyncUseCases
+import com.quare.bibleplanner.domain.usecase.PromptUseCases
 import com.quare.bibleplanner.domain.usecase.impl.InitializeAppContentUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionDownloader
 import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionDownloaderFacade
@@ -30,6 +31,7 @@ private val appModule = module {
     factoryOf(::ObserveSelectedVersionUseCase)
     factoryOf(::PreferenceSyncUseCases)
     factoryOf(::ContentRefreshUseCases)
+    factoryOf(::PromptUseCases)
     factoryOf(::InitializeAppContentUseCase).bind<InitializeAppContent>()
     viewModelOf(::AppViewModel)
 }

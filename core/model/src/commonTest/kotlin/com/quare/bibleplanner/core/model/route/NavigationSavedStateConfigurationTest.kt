@@ -94,6 +94,16 @@ internal class NavigationSavedStateConfigurationTest {
         LogoutNavRoute,
         MaterialYouBottomSheetNavRoute,
         NotificationPermissionNavRoute,
+        PaymentFailedNavRoute(
+            isProEnded = false,
+            proEndDate = "2027-01-15",
+            hasPaymentPage = true,
+        ),
+        PaymentFailedNavRoute(
+            isProEnded = true,
+            proEndDate = null,
+            hasPaymentPage = false,
+        ),
         PaywallNavRoute(source = PaywallEntrySource.CHAT),
         PaywallNavRoute(source = PaywallEntrySource.EPISODES),
         PaywallTeaserNavRoute(reason = PaywallTeaserReason.HIGHLIGHT_CUSTOM_COLOR),

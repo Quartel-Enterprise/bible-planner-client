@@ -13,12 +13,12 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.ObserveTest
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUserId
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.ReadingReminderScheduler
 import com.quare.bibleplanner.core.remoteconfig.domain.service.RemoteConfigService
-import com.quare.bibleplanner.core.review.domain.usecase.ObserveReviewMoments
 import com.quare.bibleplanner.core.studyunlock.domain.usecase.GatherAdsConsentIfEnabled
 import com.quare.bibleplanner.core.sync.domain.usecase.ObserveSync
 import com.quare.bibleplanner.domain.usecase.ContentRefreshUseCases
 import com.quare.bibleplanner.domain.usecase.InitializeAppContent
 import com.quare.bibleplanner.domain.usecase.PreferenceSyncUseCases
+import com.quare.bibleplanner.domain.usecase.PromptUseCases
 import com.quare.bibleplanner.feature.applanguage.domain.usecase.ObserveAppLocale
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.ObserveSelectedVersionUseCase
 import com.quare.bibleplanner.feature.logout.domain.usecase.HandleCurrentDeviceRevoked
@@ -49,7 +49,7 @@ internal class InitializeAppContentUseCase(
     private val applyKeptEpisodeVote: ApplyKeptEpisodeVote,
     private val contentRefreshUseCases: ContentRefreshUseCases,
     private val readingReminderScheduler: ReadingReminderScheduler,
-    private val observeReviewMoments: ObserveReviewMoments,
+    private val promptUseCases: PromptUseCases,
     // Why: unused, but injecting it initializes remote config; do not remove.
     private val remoteConfig: RemoteConfigService,
 ) : InitializeAppContent {
@@ -58,7 +58,7 @@ internal class InitializeAppContentUseCase(
          * Why: on its own and first, so a step below that stalls or fails doesn't keep the first opening from being
          * recorded, nor an early paywall or error from being noticed.
          */
-        coroutineScope.launch { observeReviewMoments() }
+        coroutineScope.launch { promptUseCases.observeReviewMoments() }
         coroutineScope.launch {
             // Why: legacy DataStore plan preferences must reach the synced store before anything reads them.
             migratePlanPreferencesToSyncStore()
@@ -82,6 +82,7 @@ internal class InitializeAppContentUseCase(
             launch { observeCurrentDeviceRevoked().collect { handleCurrentDeviceRevoked() } }
             launch { observeSessionLoss() }
             launch { syncBillingUserId() }
+            launch { promptUseCases.observePaymentFailedNotice() }
             launch { gatherAdsConsentIfEnabled() }
             launch { reportAppInstall() }
             launch { applyKeptEpisodeVote() }

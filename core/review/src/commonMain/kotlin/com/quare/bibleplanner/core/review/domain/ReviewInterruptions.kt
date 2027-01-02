@@ -5,16 +5,18 @@ import com.quare.bibleplanner.core.model.route.AddNotesFreeWarningNavRoute
 import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
+import com.quare.bibleplanner.core.model.route.PaymentFailedNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.StudyUnlockNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 
-// Why: the update prompt, the login nudges and what offers Pro.
+// Why: the update prompt, the login nudges, a failed payment and what offers Pro.
 internal val NavKey.isReviewInterruption: Boolean
     get() = this is InAppUpdateNavRoute ||
         this is LoginSyncNudgeNavRoute ||
         this is LoginWarningNavRoute ||
+        this is PaymentFailedNavRoute ||
         this is PaywallNavRoute ||
         this is PaywallTeaserNavRoute ||
         this is StudyUnlockNavRoute ||

@@ -173,6 +173,17 @@ struct ProText: Equatable, LocalizedStringTable {
         perks.compactMap(ProPerkKind.init).map { text("subscription_perk_\($0.key)") }
     }
 
+    /// What a renewal that couldn't be charged means: until when Pro stays, when the store said it, or that it ended.
+    func paymentFailedText(isProEnded: Bool, kotlinIsoEndDate: String?) -> String {
+        if isProEnded {
+            text("payment_failed_ended")
+        } else if let kotlinIsoEndDate {
+            format("payment_failed_until", dateText(kotlinIsoDateTime: kotlinIsoEndDate))
+        } else {
+            text("payment_failed_keep")
+        }
+    }
+
     /// A Kotlin `LocalDateTime` as its date alone, such as "Jan 15, 2027".
     func dateText(kotlinIsoDateTime: String) -> String {
         let day = kotlinIsoDateTime.split(separator: "T").first.map { $0.split(separator: "-").compactMap { Int($0) } } ?? []

@@ -343,6 +343,7 @@ internal class ChangeSubscriptionPlanUseCaseTest {
         willRenew = true,
         store = store,
         managementUrl = null,
+        failedPayment = null,
     )
 
     private fun annualPro(store: PurchaseStore): SubscriptionStatus.Pro = SubscriptionStatus.Pro(
@@ -353,6 +354,7 @@ internal class ChangeSubscriptionPlanUseCaseTest {
         willRenew = true,
         store = store,
         managementUrl = null,
+        failedPayment = null,
     )
 
     private fun keptChangeToAnnual(): PendingPlanChange = PendingPlanChange(

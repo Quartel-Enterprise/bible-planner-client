@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="payment_failed_title">Your payment didn\'t go through</string>
+    <string name="payment_failed_until">The renewal of your Pro subscription couldn\'t be charged. Update your payment by %1$s to keep Pro.</string>
+    <string name="payment_failed_keep">The renewal of your Pro subscription couldn\'t be charged. Update your payment to keep Pro.</string>
+    <string name="payment_failed_ended">Pro ended because the renewal couldn\'t be charged. Update your payment to get it back.</string>
+    <string name="payment_failed_update_payment">Update payment</string>
+    <string name="payment_failed_see_subscription">See subscription</string>
+    <string name="payment_failed_not_now">Not now</string>
+</resources>

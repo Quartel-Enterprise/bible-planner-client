@@ -77,6 +77,9 @@ struct SubscriptionDetailsView: View {
             if loaded.isOffline && isManagedHere {
                 noticeSection(systemImage: "wifi.slash", text: strings.text("subscription_offline_banner"))
             }
+            if let failedPayment = loaded.failedPayment {
+                paymentFailedSection(failedPayment, isProEnded: false, isEnabled: canAct, strings: strings)
+            }
             if let pending = loaded.pendingChange {
                 Section {
                     noticeLabel(
@@ -124,7 +127,8 @@ struct SubscriptionDetailsView: View {
     }
 
     private func isCanceled(_ loaded: SubscriptionDetailsUiStateLoaded, management: SubscriptionManagementKind) -> Bool {
-        !loaded.willRenew && management != .granted
+        // A failed payment says more than the renewal turned off, which a store may do because of it.
+        !loaded.willRenew && management != .granted && loaded.failedPayment == nil
     }
 
     private func statusSection(
@@ -134,6 +138,9 @@ struct SubscriptionDetailsView: View {
     ) -> some View {
         let isGranted = management == .granted
         let canceled = isCanceled(loaded, management: management)
+        let isPaymentFailed = loaded.failedPayment != nil
+        let chipKey = isPaymentFailed ? "payment_failed" : canceled ? "subscription_canceled" : "subscription_active"
+        let chipColor = isPaymentFailed || canceled ? Color.red : Color.accentColor
         return Section {
             HStack(spacing: 12) {
                 Image(systemName: "checkmark.seal.fill")
@@ -152,12 +159,12 @@ struct SubscriptionDetailsView: View {
                     }
                 }
                 Spacer(minLength: 8)
-                Text(strings.text(canceled ? "subscription_canceled" : "subscription_active"))
+                Text(strings.text(chipKey))
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .foregroundStyle(canceled ? Color.red : Color.accentColor)
-                    .background(Capsule().fill((canceled ? Color.red : Color.accentColor).opacity(0.12)))
+                    .foregroundStyle(chipColor)
+                    .background(Capsule().fill(chipColor.opacity(0.12)))
             }
             if loaded.isEndless {
                 LabeledContent(strings.text("subscription_validity"), value: strings.text("subscription_no_end_date"))
@@ -165,7 +172,9 @@ struct SubscriptionDetailsView: View {
             if let expiration = loaded.expirationDate {
                 LabeledContent(
                     strings.text(
-                        isGranted ? "subscription_valid_until" : canceled ? "subscription_pro_until" : "subscription_renews"
+                        isGranted
+                            ? "subscription_valid_until"
+                            : canceled || isPaymentFailed ? "subscription_pro_until" : "subscription_renews"
                     ),
                     value: strings.dateText(kotlinIsoDateTime: expiration.description)
                 )
@@ -330,9 +339,43 @@ struct SubscriptionDetailsView: View {
         }
     }
 
+    private func paymentFailedSection(
+        _ failedPayment: FailedPaymentUiModel,
+        isProEnded: Bool,
+        isEnabled: Bool,
+        strings: ProText
+    ) -> some View {
+        Section {
+            noticeLabel(
+                systemImage: "exclamationmark.circle",
+                text: strings.paymentFailedText(
+                    isProEnded: isProEnded,
+                    kotlinIsoEndDate: failedPayment.proEndDate?.description
+                ),
+                tint: .red
+            )
+            if failedPayment.hasPaymentPage {
+                pageButton(
+                    strings.text("payment_failed_update"),
+                    isEnabled: isEnabled,
+                    event: SubscriptionDetailsUiEventOnUpdatePaymentClick.shared
+                )
+            }
+        }
+    }
+
     private func manageButton(_ title: String, isEnabled: Bool) -> some View {
+        pageButton(title, isEnabled: isEnabled, event: SubscriptionDetailsUiEventOnManageSubscriptionClick.shared)
+    }
+
+    /// A button that leaves for a store's page or the portal.
+    private func pageButton(
+        _ title: String,
+        isEnabled: Bool,
+        event: any SubscriptionDetailsUiEvent
+    ) -> some View {
         Button {
-            model.send(SubscriptionDetailsUiEventOnManageSubscriptionClick.shared)
+            model.send(event)
         } label: {
             HStack {
                 Text(title)
@@ -353,13 +396,13 @@ struct SubscriptionDetailsView: View {
         }
     }
 
-    private func noticeLabel(systemImage: String, text: String) -> some View {
+    private func noticeLabel(systemImage: String, text: String, tint: Color = .accentColor) -> some View {
         Label {
             Text(text)
                 .font(.subheadline)
         } icon: {
             Image(systemName: systemImage)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(tint)
         }
     }
 
@@ -389,6 +432,9 @@ struct SubscriptionDetailsView: View {
 
     private func freeContent(_ free: SubscriptionDetailsUiStateFree, strings: ProText) -> some View {
         List {
+            if let failedPayment = free.failedPayment {
+                paymentFailedSection(failedPayment, isProEnded: true, isEnabled: true, strings: strings)
+            }
             Section {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(strings.text("subscription_free_kicker"))

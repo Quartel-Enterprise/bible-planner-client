@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
@@ -101,7 +102,7 @@ private fun ProAndDonateContent(
         when (val subscriptionStatus = state.subscriptionStatus) {
             Loadable.Loading -> ProCardSkeleton(modifier = cardModifier)
 
-            is Loadable.Loaded -> when (subscriptionStatus.value) {
+            is Loadable.Loaded -> when (val status = subscriptionStatus.value) {
                 // Why: the invitation to subscribe is the one tonal card of the tab; a subscriber's is neutral.
                 SubscriptionStatus.Free -> ProfileActionCard(
                     modifier = cardModifier,
@@ -112,12 +113,25 @@ private fun ProAndDonateContent(
                     onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.BECOME_PRO)) },
                 )
 
-                is SubscriptionStatus.Pro -> ProfileActionCard(
+                is SubscriptionStatus.Pro -> SubscriberCard(
+                    title = stringResource(R.string.profile_you_re_pro),
+                    subtitle = stringResource(
+                        if (status.failedPayment == null) {
+                            R.string.profile_pro_description_simple
+                        } else {
+                            R.string.profile_payment_failed_keep_pro
+                        },
+                    ),
+                    isPaymentFailed = status.failedPayment != null,
                     modifier = cardModifier,
-                    titleContent = { ActionCardTitle(text = stringResource(R.string.profile_you_re_pro)) },
-                    subtitle = stringResource(R.string.profile_pro_description_simple),
-                    icon = Icons.Rounded.WorkspacePremium,
-                    isTonal = false,
+                    onClick = { onEvent(ProfileUiEvent.OnProCardClick) },
+                )
+
+                is SubscriptionStatus.EndedByFailedPayment -> SubscriberCard(
+                    title = stringResource(R.string.profile_pro_ended),
+                    subtitle = stringResource(R.string.profile_payment_failed_get_pro_back),
+                    isPaymentFailed = true,
+                    modifier = cardModifier,
                     onClick = { onEvent(ProfileUiEvent.OnProCardClick) },
                 )
 
@@ -135,6 +149,25 @@ private fun ProAndDonateContent(
             onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.DONATE)) },
         )
     }
+}
+
+@Composable
+private fun SubscriberCard(
+    title: String,
+    subtitle: String,
+    isPaymentFailed: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ProfileActionCard(
+        modifier = modifier,
+        titleContent = { ActionCardTitle(text = title) },
+        subtitle = subtitle,
+        icon = if (isPaymentFailed) Icons.Rounded.ErrorOutline else Icons.Rounded.WorkspacePremium,
+        isTonal = false,
+        isWarning = isPaymentFailed,
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -182,12 +215,23 @@ private fun ProfileActionCard(
     isTonal: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isWarning: Boolean = false,
 ) {
     // Why: on the secondary container only its own "on" role keeps contrast in every scheme.
     val contentColor = if (isTonal) {
         MaterialTheme.colorScheme.onSecondaryContainer
     } else {
         MaterialTheme.colorScheme.onSurface
+    }
+    val accentColor = when {
+        isWarning -> MaterialTheme.colorScheme.error
+        isTonal -> contentColor
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val subtitleColor = when {
+        isWarning -> MaterialTheme.colorScheme.error
+        isTonal -> contentColor
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(
         onClick = onClick,
@@ -213,14 +257,14 @@ private fun ProfileActionCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isTonal) contentColor else MaterialTheme.colorScheme.primary,
+                tint = accentColor,
             )
             Column(modifier = Modifier.weight(1f)) {
                 titleContent()
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (isTonal) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = subtitleColor,
                 )
             }
         }

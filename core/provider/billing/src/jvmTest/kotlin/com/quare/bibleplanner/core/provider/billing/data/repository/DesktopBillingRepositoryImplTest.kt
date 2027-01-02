@@ -22,6 +22,7 @@ import com.quare.bibleplanner.core.provider.billing.data.mapper.WebPurchaseLinkB
 import com.quare.bibleplanner.core.provider.billing.domain.model.BillingUnavailableException
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.core.provider.billing.domain.model.UnsettledFreeStatusHolder
+import com.quare.bibleplanner.core.provider.billing.mapper.FailedPaymentMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import kotlinx.coroutines.test.runTest
@@ -331,6 +332,7 @@ internal class DesktopBillingRepositoryImplTest {
                 epochMillisMapper = EpochMillisMapper(),
                 purchaseStoreMapper = PurchaseStoreMapper(),
                 managementUrlMapper = ManagementUrlMapper(),
+                failedPaymentMapper = FailedPaymentMapper(),
             ),
             storePackageMapper = StorePackageMapper(PriceFormatter()),
             webPurchaseLinkBuilder = WebPurchaseLinkBuilder(config),

@@ -1,4 +1,4 @@
-import { Award, Check, CircleX, Clock, ExternalLink, Info, LoaderCircle, WifiOff, X } from 'lucide-react'
+import { Award, Check, CircleAlert, CircleX, Clock, ExternalLink, Info, LoaderCircle, WifiOff, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { LoadingState } from '@/components/LoadingState'
@@ -10,7 +10,7 @@ import type { SubscriptionDetailsMessages } from '@/i18n/messages'
 import { formatLocalDateTime } from '@/lib/format'
 import { keyedLookup } from '@/lib/keyed'
 import { useOnce } from '@/lib/useOnce'
-import type { SubscriptionDetailsEvents, SubscriptionDetailsState } from './model'
+import type { FailedPayment, SubscriptionDetailsEvents, SubscriptionDetailsState } from './model'
 
 const dateFormat: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }
 
@@ -25,7 +25,8 @@ function isManagedHere(state: SubscriptionDetailsState): boolean {
 }
 
 function isCanceled(state: SubscriptionDetailsState): boolean {
-  return !state.willRenew && state.management !== 'granted'
+  // Why: a failed payment says more than the renewal turned off, which a store may do because of it.
+  return !state.willRenew && state.management !== 'granted' && !state.failedPayment
 }
 
 function useDate(isoDateTime: string | null | undefined): string {
@@ -42,7 +43,7 @@ function StatusCard({ state, strings }: Omit<SectionProps, 'events'>) {
   const purchase = useDate(state.purchaseDate)
   const pendingDate = useDate(state.pendingEffectiveDate)
   const store = keyedLookup(strings.stores, state.store, null)
-  const expirationLabel = isGranted ? strings.validUntil : isCanceled(state) ? strings.proUntil : strings.renews
+  const expirationLabel = isGranted ? strings.validUntil : isCanceled(state) || state.failedPayment ? strings.proUntil : strings.renews
   const rows: [string, string][] = []
   if (state.isEndless) rows.push([strings.validity, strings.noEndDate])
   if (expiration) rows.push([expirationLabel, expiration])
@@ -65,12 +66,12 @@ function StatusCard({ state, strings }: Omit<SectionProps, 'events'>) {
         </div>
         <span
           className={
-            isCanceled(state)
+            isCanceled(state) || state.failedPayment
               ? 'rounded-md border px-2 py-0.5 text-xs font-medium text-destructive'
               : 'rounded-md bg-muted px-2 py-0.5 text-xs font-medium'
           }
         >
-          {isCanceled(state) ? strings.canceled : strings.active}
+          {state.failedPayment ? strings.paymentFailed : isCanceled(state) ? strings.canceled : strings.active}
         </span>
       </div>
       {rows.length > 0 && (
@@ -111,6 +112,30 @@ function PageButton({ label, disabled, onClick }: { label: string; disabled?: bo
   )
 }
 
+function PaymentFailedNotice({
+  state,
+  failedPayment,
+  events,
+}: Omit<SectionProps, 'strings'> & { failedPayment: FailedPayment }) {
+  const { paymentFailed: strings } = useMessages()
+  const endDate = useDate(failedPayment.proEndDate)
+  const text = state.status === 'free' ? strings.ended : endDate ? strings.until(endDate) : strings.keep
+  return (
+    <>
+      <Notice icon={<CircleAlert aria-hidden className="size-4 text-destructive" />}>{text}</Notice>
+      {failedPayment.hasPaymentPage && (
+        <PageButton
+          label={strings.updatePayment}
+          disabled={state.isOffline || state.isBusy}
+          onClick={() => {
+            events.handleUpdatePayment()
+          }}
+        />
+      )}
+    </>
+  )
+}
+
 /*
  * Why: what the subscriber needs before the plan options: a change waiting for the renewal, a canceled plan that can
  * come back, and, for a subscription the website can't change, where it can be. Google Play's page opens on the web;
@@ -133,6 +158,7 @@ function Notices({ state, strings, events }: SectionProps) {
       {state.isOffline && isManagedHere(state) && (
         <Notice icon={<WifiOff aria-hidden className="size-4" />}>{strings.offlineBanner}</Notice>
       )}
+      {state.failedPayment && <PaymentFailedNotice state={state} failedPayment={state.failedPayment} events={events} />}
       {state.pendingTargetPlan && (
         <Notice
           icon={<Clock aria-hidden className="size-4" />}
@@ -383,7 +409,16 @@ function DetailsBody({
   events: SubscriptionDetailsEvents
 }) {
   const { subscriptionDetails: strings } = useMessages()
-  if (state?.status === 'free') return <FreeCard state={state} strings={strings} events={events} />
+  if (state?.status === 'free') {
+    return (
+      <div className="flex flex-col gap-4">
+        {state.failedPayment && (
+          <PaymentFailedNotice state={state} failedPayment={state.failedPayment} events={events} />
+        )}
+        <FreeCard state={state} strings={strings} events={events} />
+      </div>
+    )
+  }
   if (state?.status !== 'loaded') return <LoadingState />
   return (
     <div className="flex flex-col gap-4">

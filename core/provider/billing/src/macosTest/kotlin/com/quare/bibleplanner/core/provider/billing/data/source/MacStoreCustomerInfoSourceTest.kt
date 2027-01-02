@@ -1,10 +1,12 @@
 package com.quare.bibleplanner.core.provider.billing.data.source
 
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.provider.billing.data.storekit.FakeMacStoreBilling
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreCustomerInfo
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreFetchPolicy
 import com.quare.bibleplanner.core.provider.billing.data.storekit.createCustomerInfo
 import com.quare.bibleplanner.core.provider.billing.data.storekit.createProCustomerInfo
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.KeepFailedPaymentCurrentUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -173,7 +175,10 @@ internal class MacStoreCustomerInfoSourceTest {
             MacStoreFetchPolicy.CACHED_OR_FETCHED to cachedOrFetched,
             MacStoreFetchPolicy.FETCH_CURRENT to fetchCurrent,
         )
-        source = MacStoreCustomerInfoSource(macStoreBilling)
+        source = MacStoreCustomerInfoSource(
+            macStoreBilling = macStoreBilling,
+            keepFailedPaymentCurrent = KeepFailedPaymentCurrentUseCase(AppForegroundStateHolder()),
+        )
     }
 }
 

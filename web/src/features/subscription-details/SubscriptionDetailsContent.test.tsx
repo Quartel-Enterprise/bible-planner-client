@@ -11,6 +11,7 @@ import { SubscriptionDetailsContent } from './SubscriptionDetailsContent'
 function fakeEvents() {
   return {
     handleManageSubscription: vi.fn<() => void>(),
+    handleUpdatePayment: vi.fn<() => void>(),
     handleSwitchPlan: vi.fn<() => void>(),
     handleConfirmPlanSwitch: vi.fn<() => void>(),
     handleUndoPlanChange: vi.fn<() => void>(),
@@ -42,6 +43,7 @@ function aState(
     switchTiming: 'in_portal',
     pendingTargetPlan: null,
     pendingEffectiveDate: null,
+    failedPayment: null,
     isOffline: false,
     isBusy: false,
     dialog: null,

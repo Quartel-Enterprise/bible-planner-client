@@ -853,6 +853,7 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
         willRenew = willRenew,
         store = PurchaseStore.WEB,
         managementUrl = null,
+        failedPayment = null,
     )
 
     // Why: the status arrives with the app already open, as after a sign-in, so nothing was asked before the When.

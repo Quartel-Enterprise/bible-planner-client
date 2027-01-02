@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="payment_failed_title">Tu pago no se procesó</string>
+    <string name="payment_failed_until">No se pudo cobrar la renovación de tu suscripción Pro. Actualiza el pago hasta el %1$s para seguir siendo Pro.</string>
+    <string name="payment_failed_keep">No se pudo cobrar la renovación de tu suscripción Pro. Actualiza el pago para seguir siendo Pro.</string>
+    <string name="payment_failed_ended">Pro terminó porque no se pudo cobrar la renovación. Actualiza el pago para recuperarlo.</string>
+    <string name="payment_failed_update_payment">Actualizar pago</string>
+    <string name="payment_failed_see_subscription">Ver suscripción</string>
+    <string name="payment_failed_not_now">Ahora no</string>
+</resources>

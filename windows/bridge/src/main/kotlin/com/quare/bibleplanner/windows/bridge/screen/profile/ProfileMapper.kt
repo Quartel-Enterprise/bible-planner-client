@@ -19,7 +19,10 @@ internal class ProfileMapper {
     fun mapState(state: ProfileUiState): ProfileState = ProfileState(
         account = mapAccount(state.accountStatusModel),
         canBecomePro = state.isProCardVisible.valueOrNull() == true &&
-            state.subscriptionStatus.valueOrNull() is SubscriptionStatus.Free,
+            state.subscriptionStatus.valueOrNull().let { status ->
+                // Why: the Windows app doesn't tell about a failed payment yet, so its end reads as any other.
+                status is SubscriptionStatus.Free || status is SubscriptionStatus.EndedByFailedPayment
+            },
         isPro = state.isProCardVisible.valueOrNull() == true &&
             state.subscriptionStatus.valueOrNull() is SubscriptionStatus.Pro,
         /*

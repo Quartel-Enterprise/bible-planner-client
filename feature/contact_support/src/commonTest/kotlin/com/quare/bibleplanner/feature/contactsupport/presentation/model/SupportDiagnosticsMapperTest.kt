@@ -105,6 +105,7 @@ internal class SupportDiagnosticsMapperTest {
             willRenew = false,
             store = PurchaseStore.APP_STORE,
             managementUrl = null,
+            failedPayment = null,
         )
 
         // When

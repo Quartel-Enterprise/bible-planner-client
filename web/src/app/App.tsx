@@ -52,6 +52,7 @@ import { LoginSyncNudgeDialog } from '@/features/login-sync-nudge/LoginSyncNudge
 import { LoginWarningDialog } from '@/features/login-warning/LoginWarningDialog'
 import { LogoutDialog } from '@/features/logout/LogoutDialog'
 import { PaywallScreen } from '@/features/paywall/PaywallScreen'
+import { PaymentFailedDialog } from '@/features/payment-failed/PaymentFailedDialog'
 import { PaywallTeaserDialog } from '@/features/paywall-teaser/PaywallTeaserDialog'
 import { AppLanguageDialog } from '@/features/preferences/AppLanguageDialog'
 import { ThemeSelectionDialog } from '@/features/preferences/ThemeSelectionDialog'
@@ -142,6 +143,7 @@ function renderDialog(route: JsRoute) {
     return <ConnectionTroubleDialog route={route.connectionTrouble} />
   }
   if (route.kind === 'login_sync_nudge') return <LoginSyncNudgeDialog />
+  if (route.kind === 'payment_failed' && route.paymentFailed) return <PaymentFailedDialog route={route.paymentFailed} />
   if (route.kind === 'paywall_teaser' && route.paywallTeaser) return <PaywallTeaserDialog route={route.paywallTeaser} />
   if (route.kind === 'congrats') return <CongratsDialog />
   if (route.kind === 'subscription_details') return <SubscriptionDetailsDialog />

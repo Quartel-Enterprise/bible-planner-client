@@ -74,6 +74,7 @@ kotlin {
                 implementation(projects.core.connection)
                 implementation(projects.feature.connectionTrouble)
                 implementation(projects.feature.loginSyncNudge)
+                implementation(projects.feature.paymentFailed)
                 // Why: the back stack a web sign-in saves before the page leaves for the provider (SignInReturnStack).
                 implementation(libs.kotlinx.serialization.json)
                 // Why: the account details and edit profile routes.

@@ -80,6 +80,7 @@ import com.quare.bibleplanner.feature.main.di.mainModule
 import com.quare.bibleplanner.feature.materialyou.di.featureMaterialYouModule
 import com.quare.bibleplanner.feature.mobileapp.di.featureMobileAppModule
 import com.quare.bibleplanner.feature.notificationpermission.di.notificationPermissionModule
+import com.quare.bibleplanner.feature.paymentfailed.di.paymentFailedModule
 import com.quare.bibleplanner.feature.paywall.di.paywallModule
 import com.quare.bibleplanner.feature.paywallteaser.di.paywallTeaserModule
 import com.quare.bibleplanner.feature.profile.di.featureProfileModule
@@ -186,6 +187,7 @@ object CommonKoinUtils {
         loginWarningModule,
         connectionTroubleModule,
         loginSyncNudgeModule,
+        paymentFailedModule,
         loginNudgeModule,
         reviewModule,
         logoutModule,

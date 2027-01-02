@@ -45,6 +45,9 @@
 "become_pro_subtitle" = "Unlock exclusive features & support our mission.";
 "you_re_pro" = "You're Pro";
 "pro_description" = "Thank you for your support!";
+"pro_ended" = "Your Pro ended";
+"payment_failed_keep_pro" = "Payment failed. Update it to keep Pro.";
+"payment_failed_get_pro_back" = "Payment failed. Update it to get Pro back.";
 "donate_option" = "Donate";
 "donate_subtitle" = "Support our work and help us keep the development.";
 "theme_light" = "Light";

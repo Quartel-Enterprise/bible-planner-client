@@ -32,6 +32,8 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.BillingUserAc
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ChangeSubscriptionPlan
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsResultDesktopUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsResultUseCase
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPaymentPageUrl
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPaymentPageUrlUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPurchaseResultDesktopUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPurchaseResultUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetRestorePurchaseResultDesktopUseCase
@@ -56,6 +58,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncBillingUs
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.SyncDesktopBillingUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpression
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.UndoSubscriptionPlanChange
+import com.quare.bibleplanner.core.provider.billing.mapper.FailedPaymentMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import com.quare.bibleplanner.core.utils.IsDebugBuild
@@ -107,6 +110,8 @@ actual val billingProviderModule = module {
     factoryOf(::StorePackageMapper)
     factoryOf(::ProPlanTypeMapper)
     factoryOf(::ManagementUrlMapper)
+    factoryOf(::FailedPaymentMapper)
+    factoryOf(::GetPaymentPageUrlUseCase).bind<GetPaymentPageUrl>()
     factoryOf(::PurchaseStoreMapper)
     factoryOf(::SubscriptionStatusMapper)
     factoryOf(::WebPurchaseLinkBuilder)

@@ -7,6 +7,9 @@ data class MacStoreEntitlement(
     val productIdentifier: String,
     val latestPurchaseDateMillis: Long?,
     val expirationDateMillis: Long?,
+    val isActive: Boolean,
     val willRenew: Boolean,
+    val unsubscribeDetectedAtMillis: Long?,
+    val billingIssueDetectedAtMillis: Long?,
     val store: PurchaseStore?,
 )

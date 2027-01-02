@@ -72,6 +72,43 @@ enum ProScreens {
         )
     }
 
+    /// Told once about each renewal that couldn't be charged, over whatever screen is open.
+    static func paymentFailed(route: PaymentFailedNavRoute) -> any NativeSheetScreen {
+        let model = NativeScreenModel<PaymentFailedViewModel, Never, any PaymentFailedUiEvent>(
+            { try NativeViewModels.shared.createPaymentFailed(route: route) },
+            deliver: { viewModel, event in viewModel.onEvent(event: event) }
+        )
+        model.followActions { viewModel in
+            viewModel.actionWatcher.observe { action in
+                if let openLink = action as? PaymentFailedUiActionOpenLink, let url = URL(string: openLink.url) {
+                    PlatformActions.open(url)
+                }
+            }
+        }
+        let strings = ProText(localization: NativeLocalization.current())
+        return SwiftUISheetScreen.alert(
+            title: strings.text("payment_failed_title"),
+            message: strings.paymentFailedText(
+                isProEnded: route.isProEnded,
+                kotlinIsoEndDate: route.proEndDate
+            ),
+            buttons: [
+                NativeAlertButton(title: strings.text("subscription_not_now"), role: .cancel) {
+                    model.send(PaymentFailedUiEventOnDismiss.shared)
+                },
+                NativeAlertButton(
+                    title: strings.text(
+                        route.hasPaymentPage ? "payment_failed_update" : "payment_failed_see_subscription"
+                    ),
+                    isPreferred: true
+                ) {
+                    model.send(PaymentFailedUiEventOnUpdatePaymentClick.shared)
+                },
+            ],
+            onDispose: model.clear
+        )
+    }
+
     static func subscriptionDetails() -> any NativeSheetScreen {
         let model = NativeScreenModel<
             SubscriptionDetailsViewModel,

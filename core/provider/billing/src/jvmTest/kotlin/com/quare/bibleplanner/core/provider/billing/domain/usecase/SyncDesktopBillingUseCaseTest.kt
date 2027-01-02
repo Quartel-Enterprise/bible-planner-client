@@ -33,6 +33,7 @@ internal class SyncDesktopBillingUseCaseTest {
         willRenew = false,
         store = PurchaseStore.WEB,
         managementUrl = null,
+        failedPayment = null,
     )
     private val userId = MutableStateFlow<String?>(null)
     private val appForegroundStateHolder = AppForegroundStateHolder()

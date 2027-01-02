@@ -40,6 +40,8 @@ import com.quare.bibleplanner.core.provider.ads.domain.service.AdsConsentService
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.provider.billing.domain.model.PaymentFailedSource
+import com.quare.bibleplanner.core.provider.billing.mapper.toPaymentFailedParams
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.GetAppReviewLinkUseCase
@@ -63,10 +65,12 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import software.quare.connectivity.IsConnected
+import software.quare.loadable.valueOrNull
 import kotlin.time.Duration.Companion.seconds
 
 class ProfileViewModel internal constructor(
@@ -88,6 +92,9 @@ class ProfileViewModel internal constructor(
     private val isRatingStoreChooserVisible = MutableStateFlow(false)
     private val externalActionJobs = mutableMapOf<ProfileOptionItemType, Job>()
     private val linkRepeatGuard = 1.seconds
+
+    // Why: the state is sent again for anything that changes, and the same warning is one impression.
+    private var shownFailedPaymentTimestamp: Long? = null
     private val privacyOptionsRepeatGuard = 5.seconds
     val uiState: StateFlow<ProfileUiState> = flow {
         val reducedState = combine(
@@ -100,7 +107,7 @@ class ProfileViewModel internal constructor(
                 isRatingStoreChooserVisible = isChooserVisible,
             )
         }
-        emitAll(reducedState)
+        emitAll(reducedState.onEach(::trackFailedPaymentShown))
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -202,6 +209,18 @@ class ProfileViewModel internal constructor(
                 )
             }
         }
+    }
+
+    private fun trackFailedPaymentShown(state: ProfileUiState) {
+        if (state.isProCardVisible.valueOrNull() != true) return
+        val status = state.subscriptionStatus.valueOrNull() ?: return
+        val detectedTimestamp = status.failedPayment?.detectedTimestamp ?: return
+        if (detectedTimestamp == shownFailedPaymentTimestamp) return
+        shownFailedPaymentTimestamp = detectedTimestamp
+        trackEvent(
+            name = AnalyticsEventNames.PAYMENT_FAILED_WARNING_SHOWN,
+            params = status.toPaymentFailedParams(PaymentFailedSource.PROFILE),
+        )
     }
 
     // Why: the web has no store of its own, so it asks which of the apps' stores to open.
