@@ -22,15 +22,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 internal class EpisodeDownloadCoordinatorImpl(
     private val applicationScope: ApplicationScope,
     private val repository: EpisodeDownloadRepository,
     private val keeper: EpisodeDownloadKeeper,
+    private val notifier: EpisodeDownloadNotifier,
     private val trackEvent: TrackEvent,
 ) : EpisodeDownloadCoordinator {
     private val logger = Logger.withTag(LOG_TAG)
+    private val stopTimeout: Duration = 300.milliseconds
 
     override val isSupported: Boolean get() = repository.isSupported
 
@@ -114,6 +119,8 @@ internal class EpisodeDownloadCoordinatorImpl(
         val discard = applicationScope.launch(start = CoroutineStart.LAZY) {
             previous?.join()
             repository.discardInterrupted(key)
+            // Why: once the download stopped, so its last progress can't bring back what this takes away.
+            notifier.dismiss(key)
         }
         lastJobs.update { current -> current + (key to discard) }
         discard.invokeOnCompletion {
@@ -140,15 +147,16 @@ internal class EpisodeDownloadCoordinatorImpl(
         if (!isSupported) return
         applicationScope.launch {
             cleanupJob.join()
-            suspendRunCatching { repository.fetchInterrupted() }
+            val interrupted = suspendRunCatching { repository.fetchInterrupted() }
                 .onFailure { throwable -> logger.w(throwable) { "Could not find the stopped downloads" } }
-                .getOrDefault(emptyList())
-                .forEach { key ->
-                    start(
-                        key = key,
-                        isResumed = true,
-                    )
-                }
+                .getOrNull() ?: return@launch
+            notifier.keepOnly(interrupted.toSet() + jobs.value.keys)
+            interrupted.forEach { key ->
+                start(
+                    key = key,
+                    isResumed = true,
+                )
+            }
         }
     }
 
@@ -173,7 +181,7 @@ internal class EpisodeDownloadCoordinatorImpl(
     }
 
     // Why: the download stops without giving up its bytes, so it resumes when the app comes back.
-    private fun pause(
+    private suspend fun pause(
         key: EpisodeDownloadKeyModel,
         job: Job,
     ) {
@@ -183,6 +191,10 @@ internal class EpisodeDownloadCoordinatorImpl(
             key = key,
             job = job,
         )
+        // Why: the stopped download writes out its bytes before the system suspends the app; short, as time is up.
+        withTimeoutOrNull(stopTimeout) { job.join() }
+        // Why: one started again meanwhile shows its own progress.
+        if (key !in jobs.value) notifier.showPaused(key)
     }
 
     private suspend fun run(
@@ -197,19 +209,36 @@ internal class EpisodeDownloadCoordinatorImpl(
             previous?.join()
             // Why: a stopped download may have been cancelled or wiped (a logout) while this one waited to resume.
             if (isResumed && !repository.isInterrupted(key)) return
+            notifier.showStarted(key)
             // Why: the audio reports every 64 KB; a whole percent keeps the screens from redrawing for each chunk.
             val result = repository.download(key) { fraction ->
                 val rounded = (fraction * PERCENT).roundToInt() / PERCENT
-                if (jobs.value[key] === ownJob) progressByKey.update { current -> current + (key to rounded) }
+                if (jobs.value[key] === ownJob && progressByKey.value[key] != rounded) {
+                    progressByKey.update { current -> current + (key to rounded) }
+                    notifier.showProgress(
+                        key = key,
+                        progress = rounded,
+                    )
+                }
             }
+            if (jobs.value[key] !== ownJob) return
+            val isConnectionLost = result is EpisodeDownloadResultModel.Failed && result.failure.isConnectionLost
             // Why: a download the app resumed on its own waits for the connection quietly, keeping its bytes.
-            val isWaitingForConnection =
-                isResumed && result is EpisodeDownloadResultModel.Failed && result.failure.isConnectionLost
-            if (jobs.value[key] === ownJob && !isWaitingForConnection) {
+            if (!isResumed || !isConnectionLost) {
                 report(
                     key = key,
                     result = result,
                 )
+            }
+            // Why: the screens show the end at once, without waiting for what is shown outside the app.
+            release(
+                key = key,
+                job = ownJob,
+            )
+            when {
+                result is EpisodeDownloadResultModel.Success -> notifier.showComplete(key)
+                isConnectionLost -> notifier.showPaused(key)
+                else -> notifier.showFailed(key)
             }
         } finally {
             release(

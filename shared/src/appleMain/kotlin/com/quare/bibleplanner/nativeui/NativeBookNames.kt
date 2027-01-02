@@ -39,6 +39,9 @@ object NativeBookNames {
     // Why: BookGroup is a sealed interface, which Swift sees as a protocol with no stable name to key by.
     fun getGroupKey(group: BookGroup): String = group.key
 
+    // Why: a download's Live Activity names its book as it writes its text again in a new language, all at once.
+    fun readBookName(bookId: String): String? = BookId.entries.find { book -> book.name == bookId }?.getBookName()
+
     // Why: a screen about one book reads only its name and group title instead of every book's.
     @Throws(Exception::class)
     suspend fun loadBookName(bookId: BookId): String = bookId.getBookName()

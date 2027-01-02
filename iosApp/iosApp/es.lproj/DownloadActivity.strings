@@ -1,0 +1,9 @@
+/* The Live Activities of the downloads: Bible versions and episodes. */
+
+"downloading" = "Descargando…";
+"paused" = "En pausa";
+"complete" = "¡Listo!";
+"failed" = "No se pudo descargar";
+"progress" = "%@ completado";
+"seconds_left" = "Aprox. %lds";
+"minutes_left" = "Aprox. %ldmin";

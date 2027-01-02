@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
 import com.quare.bibleplanner.core.devsignin.di.appleDevSignInModule
 import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadKeeper
+import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadNotifier
 import com.quare.bibleplanner.core.provider.ads.domain.service.AdsConsentDataSource
 import com.quare.bibleplanner.core.provider.ads.domain.service.RewardedAdDataSource
 import com.quare.bibleplanner.core.provider.analytics.domain.service.AnalyticsService
@@ -26,8 +27,10 @@ import com.quare.bibleplanner.feature.applanguage.di.appleAppLanguageModule
 import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionDownloader
 import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionDownloaderFacade
 import com.quare.bibleplanner.feature.login.di.appleLoginModule
+import com.quare.bibleplanner.notification.IosBibleDownloadLiveActivity
 import com.quare.bibleplanner.notification.IosBibleVersionDownloadNotifier
-import com.quare.bibleplanner.notification.IosDownloadLiveActivity
+import com.quare.bibleplanner.notification.IosEpisodeDownloadLiveActivity
+import com.quare.bibleplanner.notification.IosEpisodeDownloadNotifier
 import com.quare.bibleplanner.notification.IosReadingReminderNotifications
 import com.quare.bibleplanner.review.AppleReviewRequester
 import com.quare.bibleplanner.review.createAppleReviewModule
@@ -53,7 +56,8 @@ fun initializeKoinForIos(
     remoteConfigService: RemoteConfigDataSource,
     analyticsService: AnalyticsService,
     crashReporter: CrashReporter,
-    downloadLiveActivity: IosDownloadLiveActivity,
+    bibleDownloadLiveActivity: IosBibleDownloadLiveActivity,
+    episodeDownloadLiveActivity: IosEpisodeDownloadLiveActivity,
     reviewRequester: AppleReviewRequester,
     rewardedAdDataSource: RewardedAdDataSource,
     adsConsentDataSource: AdsConsentDataSource,
@@ -76,7 +80,8 @@ fun initializeKoinForIos(
                     single { crashReporter }
                     single { rewardedAdDataSource }
                     single { adsConsentDataSource }
-                    single { downloadLiveActivity }
+                    single { bibleDownloadLiveActivity }
+                    single { episodeDownloadLiveActivity }
                     single<AppCheckTokenProvider> { appCheckTokenProvider }
                     singleOf(::IosBibleVersionDownloadNotifier).bind<BibleVersionDownloadNotifier>()
                     includes(pairedWatchModule)
@@ -106,6 +111,7 @@ fun initializeKoinForIos(
                     singleOf(::InProcessBibleVersionDownloaderFacade)
                     singleOf(::IosDownloadBackgroundTask)
                     singleOf(::IosEpisodeDownloadKeeper).bind<EpisodeDownloadKeeper>()
+                    singleOf(::IosEpisodeDownloadNotifier).bind<EpisodeDownloadNotifier>()
                     singleOf(::IosBibleVersionDownloaderFacade).bind<BibleVersionDownloaderFacade>()
                 },
             ) + createStoreScreenshotsModules(),

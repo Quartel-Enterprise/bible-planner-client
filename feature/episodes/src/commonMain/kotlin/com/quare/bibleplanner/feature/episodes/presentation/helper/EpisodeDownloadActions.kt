@@ -12,9 +12,9 @@ import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 
 /*
  * Why: the series' rows, the player and the series' downloads list start, stop and remove downloads alike, and track
- * them alike.
+ * them alike, and so does the cancel button iOS shows outside the app.
  */
-internal class EpisodeDownloadActions(
+class EpisodeDownloadActions internal constructor(
     private val accessGate: EpisodeAccessGate,
     private val startEpisodeDownload: StartEpisodeDownload,
     private val cancelEpisodeDownload: CancelEpisodeDownload,

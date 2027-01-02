@@ -25,7 +25,7 @@ internal class AndroidEpisodeDownloadKeeper(
     override fun keep(
         key: EpisodeDownloadKeyModel,
         download: Job,
-        onExpired: () -> Unit,
+        onExpired: suspend () -> Unit,
     ) {
         workManager?.enqueueUniqueWork(
             uniqueWorkName = EpisodeDownloadWorkRequests.getWorkName(key),

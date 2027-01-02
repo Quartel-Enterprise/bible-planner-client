@@ -12,7 +12,7 @@ interface EpisodeDownloadKeeper {
     fun keep(
         key: EpisodeDownloadKeyModel,
         download: Job,
-        onExpired: () -> Unit,
+        onExpired: suspend () -> Unit,
     )
 
     // Why: a cancelled download never resumes, so whatever the platform kept for it goes.

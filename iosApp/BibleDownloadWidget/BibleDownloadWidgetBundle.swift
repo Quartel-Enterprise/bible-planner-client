@@ -11,6 +11,7 @@ import SwiftUI
 @main
 struct BibleDownloadWidgetBundle: WidgetBundle {
     var body: some Widget {
-        BibleDownloadWidgetLiveActivity()
+        DownloadLiveActivityWidget<BibleDownloadAttributes>()
+        DownloadLiveActivityWidget<EpisodeDownloadAttributes>()
     }
 }

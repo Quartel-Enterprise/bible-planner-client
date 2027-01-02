@@ -27,7 +27,9 @@ struct iOSApp: App {
         let adsConsentDataSource = IosAdsConsentDataSource()
         nativeScreenFactory = SwiftUINativeScreenFactory()
         let appCheckTokenProvider = FirebaseAppCheckTokenProvider()
-        let downloadLiveActivity = BibleDownloadLiveActivity()
+        let bibleDownloadLiveActivity = BibleDownloadLiveActivity()
+        let episodeDownloadLiveActivity = EpisodeDownloadLiveActivity()
+        DownloadActionHandler.install()
         LegacyBibleDownloadSession.cancelLeftoverTasks()
 
         #if DEBUG
@@ -48,7 +50,8 @@ struct iOSApp: App {
             remoteConfigService: remoteConfigService,
             analyticsService: analyticsService,
             crashReporter: crashReporter,
-            downloadLiveActivity: downloadLiveActivity,
+            bibleDownloadLiveActivity: bibleDownloadLiveActivity,
+            episodeDownloadLiveActivity: episodeDownloadLiveActivity,
             reviewRequester: reviewRequester,
             rewardedAdDataSource: rewardedAdDataSource,
             adsConsentDataSource: adsConsentDataSource,
@@ -80,15 +83,13 @@ struct iOSApp: App {
                 // An episode's share link (https://www.bibleplanner.app/e/...), a universal link: Kotlin opens it.
                 if url.scheme?.lowercased() == "https", EpisodeShareLinksKt.openEpisodeShareLink(url: url.absoluteString) { return }
                 guard url.scheme == "bibleplanner" else { return }
-                if url.host == "download" {
-                    let parts = url.pathComponents.filter { $0 != "/" }
-                    guard parts.count == 2 else { return }
-                    DownloadActionsKt.handleDownloadAction(action: parts[0], versionId: parts[1])
-                } else if url.host == "navigate" {
-                    let path = url.pathComponents.filter { $0 != "/" }.first
-                    if path == "bible-versions" {
-                        NotificationTapRouter.shared.routeToBibleVersions(notificationId: nil)
-                    }
+                // A tap on a download's Live Activity.
+                guard url.host == "navigate" else { return }
+                let path = url.pathComponents.filter { $0 != "/" }
+                if path.first == "bible-versions" {
+                    NotificationTapRouter.shared.routeToBibleVersions(notificationId: nil)
+                } else if path.first == "episode-download", path.count == 2 {
+                    DownloadActions.shared.openEpisode(downloadId: path[1])
                 }
             }
         }

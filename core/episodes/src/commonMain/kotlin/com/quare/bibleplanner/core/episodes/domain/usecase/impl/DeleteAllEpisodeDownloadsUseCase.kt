@@ -4,17 +4,24 @@ import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadCo
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeDownloadRepository
 import com.quare.bibleplanner.core.episodes.domain.usecase.DeleteAllEpisodeDownloads
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 
-// Why: the downloads under way are stopped first, so none writes its files back after they're removed.
+/*
+ * Why: the downloads under way are stopped first, so none writes its files back after they're removed. The ones the app
+ * stopped in the middle are cancelled too, so nothing of them stays shown outside the app, but only the ones under way
+ * are answered, since they are what the person cancels.
+ */
 internal class DeleteAllEpisodeDownloadsUseCase(
     private val repository: EpisodeDownloadRepository,
     private val coordinator: EpisodeDownloadCoordinator,
 ) : DeleteAllEpisodeDownloads {
     override suspend fun invoke(): List<EpisodeDownloadKeyModel> {
-        val cancelled = coordinator.progressByKey.value.keys
+        val underWay = coordinator.progressByKey.value.keys
             .toList()
-        cancelled.forEach { key -> coordinator.cancelAndWait(key) }
+        // Why: a disk that can't be read must not keep a logout from removing the rest.
+        val interrupted = suspendRunCatching { repository.fetchInterrupted() }.getOrDefault(emptyList())
+        (underWay + interrupted).distinct().forEach { key -> coordinator.cancelAndWait(key) }
         repository.deleteAll()
-        return cancelled
+        return underWay
     }
 }

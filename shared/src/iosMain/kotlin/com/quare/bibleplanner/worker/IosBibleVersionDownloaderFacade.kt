@@ -7,27 +7,23 @@ import com.quare.bibleplanner.core.provider.room.dao.BibleVersionDao
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionDownloader
 import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionDownloaderFacade
-import com.quare.bibleplanner.notification.IosDownloadLiveActivity
+import com.quare.bibleplanner.notification.IosBibleDownloadLiveActivity
+import com.quare.bibleplanner.notification.awaitLiveActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeoutOrNull
 import platform.Foundation.NSNotificationCenter
 import platform.UIKit.UIApplicationWillEnterForegroundNotification
-import kotlin.coroutines.resume
-import kotlin.time.Duration.Companion.seconds
 
 internal class IosBibleVersionDownloaderFacade(
     private val downloader: InProcessBibleVersionDownloader,
     private val inProcessFacade: InProcessBibleVersionDownloaderFacade,
     private val backgroundTask: IosDownloadBackgroundTask,
-    private val liveActivity: IosDownloadLiveActivity,
+    private val liveActivity: IosBibleDownloadLiveActivity,
     private val bibleVersionDao: BibleVersionDao,
 ) : BibleVersionDownloaderFacade {
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-    private val pausedShownTimeout = 2.seconds
     private val liveActivityStatuses = setOf(DownloadStatus.IN_PROGRESS, DownloadStatus.PAUSED)
 
     override fun downloadVersion(versionId: String) {
@@ -57,7 +53,12 @@ internal class IosBibleVersionDownloaderFacade(
             status = DownloadStatus.NOT_STARTED,
         )
         inProcessFacade.deleteDownload(versionId)
-        liveActivity.dismiss(versionId)
+        awaitLiveActivity { onShown ->
+            liveActivity.dismiss(
+                downloadId = versionId,
+                onShown = onShown,
+            )
+        }
     }
 
     /*
@@ -96,15 +97,12 @@ internal class IosBibleVersionDownloaderFacade(
         showPaused(versionId)
     }
 
-    // Why: bounded, since the background time may be about to end and the update must not hold it forever.
     private suspend fun showPaused(versionId: String) {
-        withTimeoutOrNull(pausedShownTimeout) {
-            suspendCancellableCoroutine { continuation ->
-                liveActivity.showPaused(
-                    versionId = versionId,
-                    onShown = { continuation.resume(Unit) },
-                )
-            }
+        awaitLiveActivity { onShown ->
+            liveActivity.showPaused(
+                downloadId = versionId,
+                onShown = onShown,
+            )
         }
     }
 }
