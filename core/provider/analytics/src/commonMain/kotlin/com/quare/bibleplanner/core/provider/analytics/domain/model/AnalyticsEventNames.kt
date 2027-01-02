@@ -266,6 +266,9 @@ object AnalyticsEventNames {
     const val READING_REMINDER_TIME_DISMISSED = "reading_reminder_time_dismissed"
     const val READING_REMINDER_SETTINGS_CLICKED = "reading_reminder_settings_clicked"
     const val READING_REMINDER_DISMISSED = "reading_reminder_dismissed"
+    const val READING_REMINDER_OFFER_SHOWN = "reading_reminder_offer_shown"
+    const val READING_REMINDER_OFFER_ACCEPTED = "reading_reminder_offer_accepted"
+    const val READING_REMINDER_OFFER_DECLINED = "reading_reminder_offer_declined"
     const val EDIT_PLAN_START_DATE_DISMISSED = "edit_plan_start_date_dismissed"
     const val BOTTOM_TAB_CLICKED = "bottom_tab_clicked"
 

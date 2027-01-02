@@ -171,13 +171,27 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         return MacAppDelegate.openEpisodeShareLink(url)
     }
 
+    /// The app quits as soon as its window closes, and what the person typed last is only saved then.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        NotificationCenter.default.post(name: .macAppWillQuit, object: nil)
+        ReadingReminderChanges.shared.whenSaved {
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
     @discardableResult
     private static func openEpisodeShareLink(_ url: URL) -> Bool {
         guard url.scheme?.lowercased() == "https",
               EpisodeShareLinksKt.openEpisodeShareLink(url: url.absoluteString) else { return false }
-        if !NSApp.windows.contains(where: { window in window.isVisible }) { openMainWindow?() }
-        NSApp.activate(ignoringOtherApps: true)
+        showMainWindow()
         return true
+    }
+
+    /// Brings the app forward, with its window back if it is in the Dock or was closed.
+    static func showMainWindow() {
+        if !NSApp.windows.contains(where: { window in window.isVisible && window.canBecomeMain }) { openMainWindow?() }
+        NSApp.activate(ignoringOtherApps: true)
     }
 }
 
@@ -192,8 +206,13 @@ private struct EpisodeShareLinkWindowReopener: ViewModifier {
 }
 
 private extension View {
-    /// Keeps the way to reopen the main window for a share link that arrives while it is closed.
+    /// Keeps the way to reopen the main window for a share link or a reading reminder pressed while it is closed.
     func reopeningForEpisodeShareLinks() -> some View {
         modifier(EpisodeShareLinkWindowReopener())
     }
+}
+
+extension Notification.Name {
+    /// Posted before the Mac app quits, for a screen to save what was typed and not saved yet.
+    static let macAppWillQuit = Notification.Name("MacAppWillQuit")
 }

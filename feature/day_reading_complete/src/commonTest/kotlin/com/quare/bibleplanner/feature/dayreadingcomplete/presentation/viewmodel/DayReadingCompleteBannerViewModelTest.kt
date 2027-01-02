@@ -38,6 +38,7 @@ import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.factory.Da
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteBannerUiAction
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteBannerUiEvent
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiState
+import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.ReadingReminderOfferUiState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -466,6 +467,20 @@ internal class DayReadingCompleteBannerViewModelTest {
         // Then
         assertEquals(listOf(DayReadingCompleteBannerUiAction.Dismiss), actions)
         assertEquals("day_reading_complete_banner_dismissed" to emptyMap(), trackedEvents.last())
+    }
+
+    @Test
+    fun `GIVEN a completed day WHEN loading the banner THEN never offers the reminder`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(usedCount = 1)
+
+        // When
+        val state = viewModel.uiState.value
+
+        // Then
+        assertIs<DayReadingCompleteUiState.Loaded>(state)
+        assertEquals(ReadingReminderOfferUiState.Hidden, state.reminderOffer)
+        assertTrue(trackedEvents.none { (name, _) -> name.startsWith("reading_reminder_offer") })
     }
 
     private fun TestScope.prepareScenario(

@@ -7,27 +7,28 @@ import com.quare.bibleplanner.core.provider.room.dao.BibleVersionDao
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionDownloader
 import com.quare.bibleplanner.feature.bibleversion.domain.InProcessBibleVersionDownloaderFacade
-import com.quare.bibleplanner.notification.IosDownloadLiveActivity
+import com.quare.bibleplanner.notification.IosBibleDownloadLiveActivity
+import com.quare.bibleplanner.notification.awaitLiveActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import platform.Foundation.NSNotificationCenter
 import platform.UIKit.UIApplicationWillEnterForegroundNotification
-import kotlin.coroutines.resume
-import kotlin.time.Duration.Companion.seconds
 
 internal class IosBibleVersionDownloaderFacade(
     private val downloader: InProcessBibleVersionDownloader,
     private val inProcessFacade: InProcessBibleVersionDownloaderFacade,
     private val backgroundTask: IosDownloadBackgroundTask,
-    private val liveActivity: IosDownloadLiveActivity,
+    private val liveActivity: IosBibleDownloadLiveActivity,
     private val bibleVersionDao: BibleVersionDao,
 ) : BibleVersionDownloaderFacade {
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-    private val pausedShownTimeout = 2.seconds
+
+    // Why: a Live Activity's button can wake the app up to pause or cancel the very version the launch is resuming.
+    private val statusMutex = Mutex()
     private val liveActivityStatuses = setOf(DownloadStatus.IN_PROGRESS, DownloadStatus.PAUSED)
 
     override fun downloadVersion(versionId: String) {
@@ -42,22 +43,31 @@ internal class IosBibleVersionDownloaderFacade(
          * Why: stopping the download ends its background task, so iOS can suspend or end the app before
          * the pause is saved; a version still in progress would then resume against the user's pause.
          */
-        bibleVersionDao.updateStatus(
-            id = versionId,
-            status = DownloadStatus.PAUSED,
-        )
-        inProcessFacade.pauseDownload(versionId)
+        statusMutex.withLock {
+            bibleVersionDao.updateStatus(
+                id = versionId,
+                status = DownloadStatus.PAUSED,
+            )
+            inProcessFacade.pauseDownload(versionId)
+        }
         showPaused(versionId)
     }
 
     override suspend fun deleteDownload(versionId: String) {
         // Why: same as pausing, a version still in progress when iOS suspends the app would download again.
-        bibleVersionDao.updateStatus(
-            id = versionId,
-            status = DownloadStatus.NOT_STARTED,
-        )
-        inProcessFacade.deleteDownload(versionId)
-        liveActivity.dismiss(versionId)
+        statusMutex.withLock {
+            bibleVersionDao.updateStatus(
+                id = versionId,
+                status = DownloadStatus.NOT_STARTED,
+            )
+            inProcessFacade.deleteDownload(versionId)
+        }
+        awaitLiveActivity { onShown ->
+            liveActivity.dismiss(
+                downloadId = versionId,
+                onShown = onShown,
+            )
+        }
     }
 
     /*
@@ -85,8 +95,16 @@ internal class IosBibleVersionDownloaderFacade(
                 )
                 versions
                     .filter { version -> version.status == DownloadStatus.IN_PROGRESS }
-                    .forEach { version -> downloadVersion(version.id) }
+                    .forEach { version -> resumeIfStillInterrupted(version.id) }
             }.onFailure { throwable -> Logger.e(throwable) { "Could not resume the interrupted Bible downloads" } }
+        }
+    }
+
+    private suspend fun resumeIfStillInterrupted(versionId: String) {
+        statusMutex.withLock {
+            if (bibleVersionDao.getVersionById(versionId)?.status == DownloadStatus.IN_PROGRESS) {
+                downloadVersion(versionId)
+            }
         }
     }
 
@@ -96,15 +114,12 @@ internal class IosBibleVersionDownloaderFacade(
         showPaused(versionId)
     }
 
-    // Why: bounded, since the background time may be about to end and the update must not hold it forever.
     private suspend fun showPaused(versionId: String) {
-        withTimeoutOrNull(pausedShownTimeout) {
-            suspendCancellableCoroutine { continuation ->
-                liveActivity.showPaused(
-                    versionId = versionId,
-                    onShown = { continuation.resume(Unit) },
-                )
-            }
+        awaitLiveActivity { onShown ->
+            liveActivity.showPaused(
+                downloadId = versionId,
+                onShown = onShown,
+            )
         }
     }
 }

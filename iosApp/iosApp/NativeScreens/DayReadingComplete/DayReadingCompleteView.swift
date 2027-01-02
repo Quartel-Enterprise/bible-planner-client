@@ -57,6 +57,9 @@ private struct DayReadingCompleteContent: View {
     let readingLabel: String?
     let strings: DayReadingCompleteText
     let onEvent: (any DayReadingCompleteUiEvent) -> Void
+    #if os(iOS)
+    @Environment(NativePresentation.self) private var presentation
+    #endif
 
     var body: some View {
         let dayLabel = strings.dayLabel(state)
@@ -90,6 +93,9 @@ private struct DayReadingCompleteContent: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.top, 4)
+                // Under the button that hides the study suggestion, which would otherwise read as the reminder's.
+                ReadingReminderOfferCard(offer: state.reminderOffer, strings: strings, onEvent: onEvent)
+                    .padding(.top, 12)
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: 480)
@@ -97,31 +103,19 @@ private struct DayReadingCompleteContent: View {
             .padding(.horizontal, 22)
             .padding(.bottom, 24)
         }
+        // As tall as it all: half the screen would leave the reminder's offer out of sight.
+        #if os(iOS)
+        .reportsSheetContentHeight(to: presentation)
+        #endif
     }
 
     private func studyCard(dayLabel: String?, readingLabel: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "sparkles")
-                .font(.title3)
-                .foregroundStyle(Color.accentColor)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(strings.cardTitle(dayLabel: dayLabel))
-                    .font(.subheadline.weight(.semibold))
-                Text(strings.cardSubtitle(readingLabel: readingLabel, chapterCount: state.chapterCount))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color(uiColor: .secondarySystemBackground))
+        DayReadingCardRow(
+            symbol: "sparkles",
+            title: strings.cardTitle(dayLabel: dayLabel),
+            subtitle: strings.cardSubtitle(readingLabel: readingLabel, chapterCount: state.chapterCount)
         )
-        .accessibilityElement(children: .combine)
+        .dayReadingCardBackground()
     }
 
     /// The study button once the study's plan and the reading label have loaded, and the free analyses left.

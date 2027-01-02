@@ -240,7 +240,8 @@ struct EpisodesText: Equatable, LocalizedStringTable {
         episodeOfBook(item.bookName, number: item.episodeNumber)
     }
 
-    private func episodeOfBook(_ bookName: String, number: Int32) -> String {
+    /// "Genesis · Ep. 3", as a download's Live Activity names it too.
+    func episodeOfBook(_ bookName: String, number: Int32) -> String {
         isIntroduction(number)
             ? format("book_introduction", bookName) : format("search_episode", bookName, Int(number))
     }

@@ -11,8 +11,9 @@ tab. The pipeline resolves the version from the [release notes](release-notes.md
 left, pauses for your approval, builds and uploads the mobile apps with those notes, deploys the website at the same version, and then tags
 the release and merges the version bump back into `main`.
 
-Nothing is created or published before you approve the run, and all credentials live in the
-`Production` GitHub Environment — only jobs that pass the approval gate can read them.
+Nothing is created or published before you approve the run, and the stores' credentials live in the
+`Production` GitHub Environment — only jobs that pass the approval gate can read them. The few secrets outside it are
+in the [configuration reference](#configuration-reference).
 
 ## Pipeline at a glance
 
@@ -49,6 +50,7 @@ flowchart TD
     F1 --> F2[Open + squash-merge the merge-back PR into main]
     F2 --> F3([Publish GitHub Release X.Y.Z])
     F3 -.->|stable only, never blocks| S[site-release-notes<br/>notes to bibleplanner.app]
+    S -.->|after every job, whatever its result| T[tell-telegram<br/>message to the owner]
 ```
 
 | Job | Runner | Gated | What it does |
@@ -72,6 +74,7 @@ flowchart TD
 | `react` | ubuntu | yes | For a public release of both phone apps only (stable, production track, Android rolled out, iOS submitted for review). Needs only `plan`, so the site is live before the stores have the version, and a store job that is slow or fails doesn't hold it: checks out the commit `plan` read, bumps the version, folds the release notes and deploys the website with the `web-deploy` action, as `web-site.yml` does. Fails when the Cloudflare secrets are missing. Nothing waits on it. Don't run `web-site.yml` until the merge-back lands: `main` still has the previous version |
 | `finalize` | ubuntu | no | Branch + version bump (for a stable version, with the folded notes and without the fragments it told), merge-back PR, GitHub Release |
 | `site-release-notes` | ubuntu | yes | Sends a stable version's notes to the site through a pull request there. Nothing waits on it, and without its token it ends green with a notice ([below](#the-sites-release-notes)) |
+| `tell-telegram` | ubuntu | no | Tells the owner on Telegram how the run ended, after every other job and whatever their results. Never fails the run ([below](#the-telegram-message)) |
 
 ## Retrying a failed run
 
@@ -679,6 +682,26 @@ For a pre-release the branch is `release/X.Y.Z-beta-N`, the bump commit only adv
 `versionCode` (the fragments and the JSON files stay as they are), and the GitHub Release `X.Y.Z-beta-N` carries the **pre-release** badge. Pre-releases are never marked "Latest", so anything that consumes the latest
 release (like `scripts/install-latest-release-android.sh`) keeps seeing the last stable.
 
+## The Telegram message
+
+`tell-telegram`, the run's last job, writes to the owner with [`tell-telegram.mjs`](../scripts/release/tell-telegram.mjs), through a
+bot of the releases' own. The bot of `bible-planner-api` that watches the backend is another one:
+
+| Message | When |
+|---------|------|
+| 🟢 | Nothing failed: the version and the platforms that went out. A platform the run skipped is left out |
+| 🟡 | Nothing failed, but a build was left for you to submit: an App Store locale without screenshots or notes, or the Microsoft Store without its secrets or its first version |
+| 🔴 | A job failed or was cancelled, a macOS one no runner picked up included: which, what went out anyway, what the failure held back and the link to the run |
+
+It comes once every other job has ended, so an approval that one of them waits for holds it too.
+**Re-run failed jobs** sends a new one. The messages and the setup script's prompts are in Portuguese, an exception to the
+project's English: only the owner reads them. Apple's and Microsoft's reviews come after the run, and it doesn't follow them.
+
+The bot's `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are repository secrets, not `Production`'s, whose approval would hold
+the message back. Without them the job ends green with a warning. To connect a bot, create it with Telegram's @BotFather and
+run [`scripts/release/setup-telegram.sh`](../scripts/release/setup-telegram.sh), which saves both. A new job in `release.yml` goes in this one's `needs`
+and in the script's `JOBS`; the script's test fails until it does.
+
 ## The site's release notes
 
 The site, bibleplanner.app, publishes the feed the apps read a version's notes from. Its repository,
@@ -686,7 +709,7 @@ The site, bibleplanner.app, publishes the feed the apps read a version's notes f
 keeps one file per version and language ([release-notes.md](release-notes.md#the-site)), and deploys when its
 `main` changes.
 
-`site-release-notes`, the last job of a stable release, calls the
+`site-release-notes`, a stable release's last step before [the Telegram message](#the-telegram-message), calls the
 [`site release notes`](../.github/workflows/site-release-notes.yml) workflow once `finalize` tagged the version. It
 checks the site out, writes the version's files from the fragments of the commit `plan` read
 ([`scripts/release/send-release-notes-to-site.sh`](../scripts/release/send-release-notes-to-site.sh)), runs the
@@ -788,7 +811,7 @@ To bump versions outside the pipeline (Android, iOS and macOS at once):
 | iOS and macOS certificates | fastlane match — private repo `bible-planner-certs` |
 | Approval gate | `Production` GitHub Environment (required reviewers) |
 
-The secrets are never committed. All but the website's two RevenueCat ones below are stored in the `Production`
+The secrets are never committed. All but the website's two RevenueCat ones and the Telegram bot's two below are stored in the `Production`
 environment:
 
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
@@ -803,7 +826,7 @@ the last two. The Windows jobs read `REVENUECAT_WINDOWS_PURCHASE_LINK`, `GA_MEAS
 
 `REVENUECAT_WEB_BILLING_API_KEY` and `REVENUECAT_WEB_PURCHASE_LINK` are repository secrets instead: the website's
 deploy adds them to its build, over any value in `LOCAL_PROPERTIES`, and fails when either has no value in both
-(see [docs/ci.md](ci.md)).
+(see [docs/ci.md](ci.md)). So are `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` ([The Telegram message](#the-telegram-message)).
 
 `LOCAL_PROPERTIES` holds the contents of `local.properties` (minus `sdk.dir`) — the
 build-time values consumed by BuildKonfig (Supabase, RevenueCat, donation addresses, the

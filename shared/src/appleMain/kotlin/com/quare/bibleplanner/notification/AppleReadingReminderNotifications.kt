@@ -34,7 +34,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 // Why: one pending notification for each date, whose id carries the date, so planning it again replaces it.
-internal class IosReadingReminderNotifications : PlannedReadingNotifications {
+internal class AppleReadingReminderNotifications : PlannedReadingNotifications {
     private val center = UNUserNotificationCenter.currentNotificationCenter()
     private val plannedUnits = NSCalendarUnitEra or
         NSCalendarUnitYear or
@@ -110,8 +110,8 @@ internal class IosReadingReminderNotifications : PlannedReadingNotifications {
     }
 
     /*
-     * Why: with no calendar and no time zone the hour is the one of wherever the phone is, so a trip needs no planning
-     * again: a calendar set here would keep the time zone it was made in. The phone then reads the date in its own
+     * Why: with no calendar and no time zone the hour is the one of wherever the device is, so a trip needs no planning
+     * again: a calendar set here would keep the time zone it was made in. The device then reads the date in its own
      * calendar (Buddhist, Japanese), so the date is written in that one. It is converted at noon, an hour no change of
      * the clocks skips, so the chosen hour is kept as it is.
      */

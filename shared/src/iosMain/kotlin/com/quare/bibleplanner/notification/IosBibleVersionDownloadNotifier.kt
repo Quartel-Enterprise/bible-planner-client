@@ -3,7 +3,7 @@ package com.quare.bibleplanner.notification
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
 
 internal class IosBibleVersionDownloadNotifier(
-    private val liveActivity: IosDownloadLiveActivity,
+    private val liveActivity: IosBibleDownloadLiveActivity,
 ) : BibleVersionDownloadNotifier {
     private val notifications = DownloadResultNotifications()
 
@@ -24,10 +24,12 @@ internal class IosBibleVersionDownloadNotifier(
         versionName: String,
         progress: Float,
     ) {
-        liveActivity.showPaused(
-            versionId = versionId,
-            onShown = {},
-        )
+        awaitLiveActivity { onShown ->
+            liveActivity.showPaused(
+                downloadId = versionId,
+                onShown = onShown,
+            )
+        }
     }
 
     override suspend fun showComplete(
@@ -35,7 +37,15 @@ internal class IosBibleVersionDownloadNotifier(
         versionName: String,
     ) {
         notifications.showComplete(versionId, versionName)
-        liveActivity.showComplete(versionId)
+        awaitLiveActivity { onShown ->
+            liveActivity.showResult(
+                downloadId = versionId,
+                isSuccess = true,
+                // Why: the system notification above is what stays.
+                isKept = false,
+                onShown = onShown,
+            )
+        }
     }
 
     override suspend fun showError(
@@ -43,7 +53,12 @@ internal class IosBibleVersionDownloadNotifier(
         versionName: String,
     ) {
         notifications.showError(versionId, versionName)
-        liveActivity.dismiss(versionId)
+        awaitLiveActivity { onShown ->
+            liveActivity.dismiss(
+                downloadId = versionId,
+                onShown = onShown,
+            )
+        }
     }
 
     /*

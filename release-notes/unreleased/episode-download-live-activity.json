@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["ios"],
+      "text": {
+        "en": "Follow an episode's download on the Lock Screen and in the Dynamic Island, and cancel or resume it from there.",
+        "pt": "Acompanhe o download de um episódio na Tela Bloqueada e na Dynamic Island, e cancele ou retome por lá.",
+        "es": "Sigue la descarga de un episodio en la pantalla de bloqueo y en la Dynamic Island, y cancélala o reanúdala desde ahí."
+      }
+    },
+    {
+      "kind": "fixed",
+      "platforms": ["ios"],
+      "text": {
+        "en": "The pause, resume and cancel buttons of a Bible download on the Lock Screen now work even when the app has been closed for a while.",
+        "pt": "Os botões de pausar, retomar e cancelar o download de uma Bíblia na Tela Bloqueada agora funcionam mesmo com o app fechado há algum tempo.",
+        "es": "Los botones de pausar, reanudar y cancelar la descarga de una Biblia en la pantalla de bloqueo ahora funcionan aunque la app lleve un rato cerrada."
+      }
+    }
+  ]
+}

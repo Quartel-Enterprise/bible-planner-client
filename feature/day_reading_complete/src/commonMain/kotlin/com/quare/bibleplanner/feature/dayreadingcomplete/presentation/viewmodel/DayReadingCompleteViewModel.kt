@@ -28,10 +28,12 @@ import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayR
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiAction
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiEvent
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiState
+import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.reminder.ReadingReminderOffer
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import software.quare.connectivity.IsConnected
@@ -47,6 +49,7 @@ class DayReadingCompleteViewModel internal constructor(
     private val navigator: Navigator,
     private val studyUnlockResultStore: StudyUnlockResultStore,
     private val reviewSession: ReviewSession,
+    private val reminderOffer: ReadingReminderOffer,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<DayReadingCompleteUiEvent>(trackEvent) {
     private val readingPlanType = ReadingPlanType.valueOf(route.readingPlanType)
@@ -72,6 +75,7 @@ class DayReadingCompleteViewModel internal constructor(
 
     init {
         loadDay()
+        offerReminder()
         observeRewardedUnlock()
     }
 
@@ -91,6 +95,8 @@ class DayReadingCompleteViewModel internal constructor(
             is DayReadingCompleteUiEvent.OnCtaClick -> onCtaClick(event.readingLabel)
             DayReadingCompleteUiEvent.OnDismiss -> navigator.navigateBack()
             DayReadingCompleteUiEvent.OnNeverShowAgainClick -> disableSuggestion()
+            DayReadingCompleteUiEvent.OnReminderAcceptClick -> viewModelScope.launch { reminderOffer.accept() }
+            DayReadingCompleteUiEvent.OnReminderDeclineClick -> viewModelScope.launch { reminderOffer.decline() }
         }
     }
 
@@ -110,10 +116,19 @@ class DayReadingCompleteViewModel internal constructor(
                 .observe(
                     day = dayLocation,
                     shownEventName = AnalyticsEventNames.DAY_READING_COMPLETE_SHOWN,
-                ).collect { loaded ->
+                ).combine(reminderOffer.state) { loaded, offer -> loaded.copy(reminderOffer = offer) }
+                .collect { loaded ->
                     passages = loaded.passages
                     uiState.value = loaded
                 }
+        }
+    }
+
+    private fun offerReminder() {
+        viewModelScope.launch {
+            // Why: a day that can't be found shows nothing to offer the reminder under.
+            uiState.first { it is DayReadingCompleteUiState.Loaded }
+            reminderOffer.load()
         }
     }
 

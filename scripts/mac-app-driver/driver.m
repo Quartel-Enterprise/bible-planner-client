@@ -3,6 +3,7 @@
 #import <objc/runtime.h>
 #import <dlfcn.h>
 #import <objc/message.h>
+#import "notifications.h"
 
 // Test driver for the debug Mac app, loaded with DYLD_INSERT_LIBRARIES by scripts/mac-app-driver/mac.sh
 // (docs/mac-app-driver.md). It polls $DRIVER_DIR/cmd (one command per line), renames it to cmd.running, runs it on
@@ -599,6 +600,11 @@ static void run(NSString *line) {
                 CMTimeGetSeconds(player.currentTime), CMTimeGetSeconds(player.currentItem.duration));
         }
         say(@"%lu players", (unsigned long)players.count);
+    } else if ([name isEqualToString:@"notifications"]) {
+        if (part(1).length) setNotificationPermission(part(1));
+        listNotifications(^(NSString *line) { say(@"%@", line); });
+    } else if ([name isEqualToString:@"notify"]) {
+        notify(part(1), part(2), ^(NSString *line) { say(@"%@", line); });
     } else if ([name isEqualToString:@"closewindow"]) {
         [windowFor(part(1)) performClose:nil];
     } else if ([name isEqualToString:@"open"]) {
@@ -635,6 +641,7 @@ __attribute__((constructor)) static void start(void) {
     // A command an earlier run of the copy died in the middle of is not run again.
     [NSFileManager.defaultManager removeItemAtPath:[directory stringByAppendingPathComponent:@"cmd.running"] error:nil];
     isolateDefaults();
+    isolateNotifications();
     // The copy opens behind the other apps and is never brought to the front. A window that isn't key or main, in
     // an app that isn't active, drops the clicks and keys it is sent, and its controls draw and behave as inactive.
     method_setImplementation(class_getInstanceMethod([NSWindow class], @selector(isKeyWindow)), (IMP)yes);
