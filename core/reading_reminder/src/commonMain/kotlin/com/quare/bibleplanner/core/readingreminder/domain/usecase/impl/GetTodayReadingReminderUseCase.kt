@@ -2,7 +2,7 @@ package com.quare.bibleplanner.core.readingreminder.domain.usecase.impl
 
 import com.quare.bibleplanner.core.plan.domain.repository.PlanRepository
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
-import com.quare.bibleplanner.core.readingreminder.domain.mapper.toReadingReminder
+import com.quare.bibleplanner.core.readingreminder.domain.mapper.UnreadReadingRemindersMapper
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.GetTodayReadingReminder
 import kotlinx.coroutines.flow.first
@@ -14,20 +14,17 @@ import kotlinx.coroutines.flow.first
 internal class GetTodayReadingReminderUseCase(
     private val planRepository: PlanRepository,
     private val getPlansByWeek: GetPlansByWeekUseCase,
+    private val unreadReadingRemindersMapper: UnreadReadingRemindersMapper,
 ) : GetTodayReadingReminder {
     override suspend fun invoke(): ReadingReminderModel? {
         val readingPlanType = planRepository.getSelectedReadingPlanFlow().first()
         val weeks = getPlansByWeek(readingPlanType).first()
-        return weeks.firstNotNullOfOrNull { week ->
-            week.days
-                .find { day -> day.isToday && !day.isRead }
-                ?.let { day ->
-                    day.toReadingReminder(
-                        weekNumber = week.number,
-                        readingPlanType = readingPlanType,
-                        totalDays = weeks.sumOf { planWeek -> planWeek.days.size },
-                    )
-                }
-        }
+        val today = weeks.firstNotNullOfOrNull { week -> week.days.find { day -> day.isToday } } ?: return null
+        return unreadReadingRemindersMapper
+            .map(
+                weeks = weeks,
+                readingPlanType = readingPlanType,
+            ).find { planned -> planned.date == today.plannedReadDate }
+            ?.reminder
     }
 }

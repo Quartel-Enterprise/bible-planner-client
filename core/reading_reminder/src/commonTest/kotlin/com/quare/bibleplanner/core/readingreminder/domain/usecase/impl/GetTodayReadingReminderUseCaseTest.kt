@@ -8,6 +8,8 @@ import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
+import com.quare.bibleplanner.core.readingreminder.domain.mapper.UnreadReadingRemindersMapper
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderMessage
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.fake.book
 import com.quare.bibleplanner.core.readingreminder.fake.day
@@ -17,9 +19,12 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Instant
 
 // Each plan has two weeks of seven days; day N of the whole plan reads chapter N of the plan's two books.
 internal class GetTodayReadingReminderUseCaseTest {
@@ -73,6 +78,7 @@ internal class GetTodayReadingReminderUseCaseTest {
                 ),
                 dayIndex = 9,
                 totalDays = 14,
+                message = ReadingReminderMessage.CatchUp,
             ),
             reminder,
         )
@@ -106,6 +112,7 @@ internal class GetTodayReadingReminderUseCaseTest {
                 ),
                 dayIndex = 9,
                 totalDays = 14,
+                message = ReadingReminderMessage.CatchUp,
             ),
             reminder,
         )
@@ -244,6 +251,11 @@ internal class GetTodayReadingReminderUseCaseTest {
                 getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
                 observeToday = { flowOf(today) },
                 scoringDispatcher = StandardTestDispatcher(testScheduler),
+            ),
+            unreadReadingRemindersMapper = UnreadReadingRemindersMapper(
+                localDateTimeProvider = { timestamp ->
+                    Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(TimeZone.UTC)
+                },
             ),
         )
     }

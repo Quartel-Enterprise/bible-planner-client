@@ -119,7 +119,7 @@ class PlannedReadingReminderScheduler(
 
     /*
      * Why: what is already planned isn't planned again: a passage marked in a day still unread changes nothing its
-     * notification says, and a setting changed with the app open gets here twice. A plan that failed isn't kept, so the
+     * notification says (a whole day read does, as it changes the streak the next one keeps), and a setting changed with the app open gets here twice. A plan that failed isn't kept, so the
      * next return to the app tries it again.
      */
     private suspend fun Plan.schedule() {

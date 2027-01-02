@@ -4,6 +4,9 @@
     <string name="notification_error_title">Download error — %1$s</string>
     <string name="notification_error_message">An error occurred. Open the app to try again.</string>
     <string name="notification_reading_reminder_title">Today’s reading</string>
+    <string name="notification_reading_reminder_title_streak">Keep your %1$d-day streak going</string>
+    <string name="notification_reading_reminder_title_catch_up">Today’s reading, at your own pace</string>
+    <string name="notification_reading_reminder_title_come_back">How about picking up your reading today?</string>
     <string name="notification_reading_reminder_text">%1$s · Day %2$d of %3$d</string>
     <string name="notification_reading_reminder_mark_read">Mark as read</string>
     <string name="notification_reading_reminder_read_now">Read now</string>

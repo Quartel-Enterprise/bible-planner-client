@@ -1,0 +1,17 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": [
+        "android",
+        "ios",
+        "mac"
+      ],
+      "text": {
+        "en": "The reading reminder now says what fits your moment: it cheers on your reading streak, or invites you back after a few days away.",
+        "pt": "O lembrete de leitura agora combina com o seu momento: incentiva sua sequência de leitura ou convida você a retomar depois de alguns dias sem ler.",
+        "es": "El recordatorio de lectura ahora se adapta a tu momento: te anima a seguir con tu racha de lectura o te invita a retomarla después de unos días sin leer."
+      }
+    }
+  ]
+}

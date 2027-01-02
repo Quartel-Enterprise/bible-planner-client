@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
 import com.quare.bibleplanner.core.readingreminder.data.repository.ReadingReminderRepositoryImpl
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderMessage
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.GetTodayReadingReminder
 import kotlinx.coroutines.delay
@@ -48,6 +49,7 @@ internal class AlarmReadingReminderSchedulerTest {
         passages = emptyList(),
         dayIndex = 10,
         totalDays = 364,
+        message = ReadingReminderMessage.Today,
     )
     private val shownReminders = mutableListOf<ReadingReminderModel>()
     private lateinit var clock: FakeClock

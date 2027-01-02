@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.readingreminder.di
 
 import com.quare.bibleplanner.core.readingreminder.data.repository.ReadingReminderRepositoryImpl
+import com.quare.bibleplanner.core.readingreminder.domain.mapper.UnreadReadingRemindersMapper
 import com.quare.bibleplanner.core.readingreminder.domain.repository.ReadingReminderRepository
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.ReadingReminderScheduler
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.SilentReadingReminderScheduler
@@ -33,6 +34,7 @@ val readingReminderModule = module {
     factoryOf(::ObserveActiveReadingReminderUseCase).bind<ObserveActiveReadingReminder>()
     factoryOf(::SetReadingReminderEnabledUseCase).bind<SetReadingReminderEnabled>()
     factoryOf(::SetReadingReminderTimeUseCase).bind<SetReadingReminderTime>()
+    factoryOf(::UnreadReadingRemindersMapper)
     factoryOf(::GetTodayReadingReminderUseCase).bind<GetTodayReadingReminder>()
     factoryOf(::ObserveUnreadReadingRemindersUseCase).bind<ObserveUnreadReadingReminders>()
     factoryOf(::MarkReminderDayReadUseCase).bind<MarkReminderDayRead>()
