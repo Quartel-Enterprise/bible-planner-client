@@ -41,7 +41,7 @@ enum WatchGlancePublisher {
         let previousPublish = lastPublish
         let publish = Task {
             await previousPublish?.value
-            guard let days = try? await loadDays(), WatchGlanceStore.write(days.map(WatchGlance.init)) else { return }
+            guard let days = try? await loadDays(), GlanceStore.write(days.map(WatchGlance.init)) else { return }
             WidgetCenter.shared.reloadAllTimelines()
         }
         lastPublish = publish

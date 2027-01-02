@@ -129,9 +129,6 @@ kotlin {
 
     sourceSets {
         androidMain.dependencies {
-            // Core
-            implementation(projects.core.todayReading)
-
             implementation(projects.core.notification)
             implementation(libs.androidx.activity.compose)
             implementation(project.dependencies.platform(libs.androidx.compose.bom))
@@ -218,6 +215,7 @@ kotlin {
             // Why: whether the phone is signed in, for "Open on phone" on the watch.
             implementation(projects.core.user)
             implementation(projects.core.watchLink)
+            implementation(projects.core.todayReading)
             // Feature
             api(projects.feature.materialYou)
             api(projects.feature.inAppUpdate)

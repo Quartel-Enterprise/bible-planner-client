@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["ios"],
+      "text": {
+        "en": "A new widget shows today's reading on the Home Screen and the Lock Screen, and on the Home Screen you can mark it as read without opening the app.",
+        "pt": "Um novo widget mostra a leitura de hoje na Tela de Início e na Tela Bloqueada, e na Tela de Início dá para marcar como lido sem abrir o app.",
+        "es": "Un nuevo widget muestra la lectura de hoy en la pantalla de inicio y en la pantalla bloqueada, y en la de inicio puedes marcarla como leída sin abrir la app."
+      }
+    }
+  ]
+}

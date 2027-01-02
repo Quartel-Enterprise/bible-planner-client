@@ -37,3 +37,28 @@ a new one collect it, so they can't disagree.
 - **Sizes**: `TodayWidgetSize` has four, from one row of the grid to a card with the plan's progress.
 - **The picker** shows `res/layout/today_widget_preview.xml`, a copy of the large size in plain views, and a picture of it
   before Android 12.
+
+## iPhone and iPad
+
+`TodayWidget` is in the extension that also holds the downloads' Live Activities, `iosApp/BibleDownloadWidget`: small and
+medium on the Home Screen, and the rectangular, circular and inline ones of the Lock Screen.
+
+- **What it draws.** The extension links no Kotlin and has no database, as the [watch's](watchos-app.md#the-widgets). The app
+  leaves it a file in the App Group: `TodayWidgets` (`:shared`, `iosMain`) joins the seven days with the app's language and
+  theme, `TodayWidgetPublisher` turns them into text and writes them through `GlanceStore`, and asks for a new drawing only
+  when the file changed. Each day starts at its own midnight, so it changes with the app closed. After seven days
+  without the app running, the last one stays.
+- **"Mark as read"** is `MarkTodayReadIntent`, which iOS runs in the app's process, started in the background if needed:
+  `MarkTodayWidgetDay` writes to the app's own database, the file is written again, and only then does the intent end, which
+  is when iOS draws the widget. The sync of the mark asks iOS for some more time, and what it doesn't manage to send
+  goes up when the app opens.
+- **A tap** opens `bibleplanner://today`, with the day and the state drawn, which `TodayWidgetPublisher.open` reads.
+- **Before the app is first opened** there is no file, and the widget asks to open the app. So does one in a build signed
+  without the App Group.
+
+The files of `iosApp/iosApp/TodayWidget` that the extension also compiles are in its exceptions in `project.pbxproj`, and
+so are `DatedGlance` and `GlanceStore` in the watch targets', which share them.
+
+**The App Group** is `group.com.quare.bibleplanner.BiblePlanner$(TEAM_ID)`, in the entitlements and the `Info.plist` of the
+app and of the extension. It has to exist in the Apple Developer account and be in both profiles before a signed build:
+[the steps](../release-process.md#the-iphone-widgets-app-group).

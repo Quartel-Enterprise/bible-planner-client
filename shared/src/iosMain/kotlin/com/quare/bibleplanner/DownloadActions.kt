@@ -14,7 +14,7 @@ import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.notification.NotificationAnalyticsType
 import com.quare.bibleplanner.notification.toEpisodeDownloadKeyOrNull
-import com.quare.bibleplanner.worker.IosDownloadBackgroundTask
+import com.quare.bibleplanner.worker.IosBackgroundTask
 import kotlinx.coroutines.launch
 import org.koin.core.Koin
 import org.koin.mp.KoinPlatform
@@ -32,7 +32,7 @@ object DownloadActions {
     suspend fun resumeBibleVersion(versionId: String) {
         perform {
             getBibleDownloader().downloadVersion(versionId)
-            get<IosDownloadBackgroundTask>().awaitRequested()
+            get<IosBackgroundTask>().awaitRequested()
         }
     }
 
@@ -46,7 +46,7 @@ object DownloadActions {
             // Why: one left up by an earlier launch may be of a download that ended, which must not start over.
             if (!get<EpisodeDownloadRepository>().isInterrupted(key)) return@perform
             get<EpisodeDownloadCoordinator>().start(key)
-            get<IosDownloadBackgroundTask>().awaitRequested()
+            get<IosBackgroundTask>().awaitRequested()
         }
     }
 

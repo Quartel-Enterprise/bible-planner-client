@@ -128,6 +128,7 @@
 		CBF3A7332F8B2E76008E92ED /* Exceptions for "BibleDownloadWidget" folder in "BibleDownloadWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				BibleDownloadWidget.entitlements,
 				Info.plist,
 			);
 			target = CBF3A7182F8B2E75008E92ED /* BibleDownloadWidgetExtension */;
@@ -137,6 +138,10 @@
 			membershipExceptions = (
 				Download/DownloadActionIntent.swift,
 				Download/DownloadActivityAttributes.swift,
+				TodayWidget/DatedGlance.swift,
+				TodayWidget/GlanceStore.swift,
+				TodayWidget/MarkTodayReadIntent.swift,
+				TodayWidget/TodayGlance.swift,
 			);
 			target = CBF3A7182F8B2E75008E92ED /* BibleDownloadWidgetExtension */;
 		};
@@ -149,6 +154,8 @@
 				NativeScreens/UserClock.swift,
 				Services/AppCheck/AppCheckConfiguration.swift,
 				Services/Crashlytics/IosCrashReporter.swift,
+				TodayWidget/DatedGlance.swift,
+				TodayWidget/GlanceStore.swift,
 			);
 			target = A3A7C0000000000000000001 /* watchApp */;
 		};
@@ -171,6 +178,12 @@
 				NativeScreens/NativeSheetPresenter.swift,
 				Services/Ads/IosAdsConsentDataSource.swift,
 				Services/Ads/IosRewardedAdDataSource.swift,
+				TodayWidget/DatedGlance.swift,
+				TodayWidget/GlanceStore.swift,
+				TodayWidget/MarkTodayReadIntent.swift,
+				TodayWidget/TodayGlance.swift,
+				TodayWidget/TodayGlanceMapper.swift,
+				TodayWidget/TodayWidgetPublisher.swift,
 				iOSApp.swift,
 				iosApp.entitlements,
 			);
@@ -213,9 +226,16 @@
 				"/Localized: Localizable.strings",
 				Shared/MarkReadingIntent.swift,
 				Shared/WatchGlance.swift,
-				Shared/WatchGlanceStore.swift,
 			);
 			target = A3A7C0000000000000000001 /* watchApp */;
+		};
+		A3A7C0000000000000000016 /* Exceptions for "iosApp" folder in "watchWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				TodayWidget/DatedGlance.swift,
+				TodayWidget/GlanceStore.swift,
+			);
+			target = A3A7C0000000000000000011 /* watchWidgets */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -232,6 +252,7 @@
 				CBF3A7382F8B2EBB008E92ED /* Exceptions for "iosApp" folder in "BibleDownloadWidgetExtension" target */,
 				DD3E0F000000000000000004 /* Exceptions for "iosApp" folder in "macosApp" target */,
 				A3A7C0000000000000000005 /* Exceptions for "iosApp" folder in "watchApp" target */,
+				A3A7C0000000000000000016 /* Exceptions for "iosApp" folder in "watchWidgets" target */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -1116,6 +1137,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = BibleDownloadWidget/BibleDownloadWidget.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -1149,6 +1171,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = BibleDownloadWidget/BibleDownloadWidget.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;

@@ -114,5 +114,21 @@
 			<string>Que conquista. %ld dias na Palavra.</string>
 		</dict>
 	</dict>
+	<key>widget_days_read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%ld dia lido</string>
+			<key>other</key>
+			<string>%ld dias lidos</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

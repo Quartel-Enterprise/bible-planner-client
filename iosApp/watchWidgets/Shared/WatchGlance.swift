@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the widgets draw on one day, in the app's language. The app writes it, since the widgets have no database.
-struct WatchGlance: Codable, Equatable {
+struct WatchGlance: DatedGlance {
     /// The reading the button marks.
     struct Reading: Codable, Equatable {
         let weekNumber: Int
@@ -9,7 +9,6 @@ struct WatchGlance: Codable, Equatable {
         let planType: String
     }
 
-    /// The day as "2026-12-23", so a change of time zone moves it to the new midnight.
     let date: String
     let isConnected: Bool
     let kicker: String

@@ -10,11 +10,11 @@ import kotlinx.coroutines.selects.select
 import platform.UIKit.UIApplication
 import platform.UIKit.UIBackgroundTaskInvalid
 
-internal class IosDownloadBackgroundTask {
+internal class IosBackgroundTask {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     // Why: resuming on every return to the foreground hands back a download already kept running.
-    private val keptDownloads = mutableSetOf<Job>()
+    private val keptWork = mutableSetOf<Job>()
 
     /*
      * Why: iOS suspends the app shortly after it leaves the foreground, and a whole version downloads
@@ -22,25 +22,26 @@ internal class IosDownloadBackgroundTask {
      * runs out anyway, the task is held until onExpired is done, since the app is suspended right after.
      */
     fun keepAppRunningUntil(
-        download: Job,
+        taskName: String,
+        work: Job,
         onExpired: suspend () -> Unit,
     ) {
         scope.launch {
-            if (!keptDownloads.add(download)) return@launch
+            if (!keptWork.add(work)) return@launch
             val expired = CompletableDeferred<Unit>()
             val task = UIApplication.sharedApplication.beginBackgroundTaskWithName(
-                taskName = TASK_NAME,
+                taskName = taskName,
                 expirationHandler = { expired.complete(Unit) },
             )
             try {
                 val hasExpired = select {
-                    download.onJoin { false }
+                    work.onJoin { false }
                     expired.onAwait { true }
                 }
                 if (hasExpired) onExpired()
             } finally {
                 if (task != UIBackgroundTaskInvalid) UIApplication.sharedApplication.endBackgroundTask(task)
-                keptDownloads.remove(download)
+                keptWork.remove(work)
             }
         }
     }
@@ -51,9 +52,5 @@ internal class IosDownloadBackgroundTask {
      */
     suspend fun awaitRequested() {
         scope.launch {}.join()
-    }
-
-    private companion object {
-        const val TASK_NAME = "bible_version_download"
     }
 }

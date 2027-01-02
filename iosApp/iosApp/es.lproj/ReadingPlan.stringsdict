@@ -114,5 +114,21 @@
 			<string>Qué logro. %ld días en la Palabra.</string>
 		</dict>
 	</dict>
+	<key>widget_days_read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%ld día leído</string>
+			<key>other</key>
+			<string>%ld días leídos</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -502,6 +502,41 @@ What only the builds installed from Google Play can prove, since Play signs them
 - An episode playing. When it says it can't be opened, look at App Check first: Firebase has to know the SHA-256 of the
   key Google Play signs with (**Test and release › App integrity**), which it already does for the phone.
 
+## The iPhone widget's App Group
+
+The widget with the day's reading ([home-widgets.md](architecture/home-widgets.md#iphone-and-ipad)) reads a file the app
+leaves in the App Group `group.com.quare.bibleplanner.BiblePlanner`. `ios-build` signs with the profiles match keeps and never
+changes them, so the release **fails to sign** when the group isn't in the account and in the two profiles that carry it.
+This was done on January 2, 2027, and is only needed again if the group is lost. An admin of the team does it:
+
+1. In [Identifiers](https://developer.apple.com/account/resources/identifiers/list/applicationGroup), **+** › **App Groups**:
+   description `Bible Planner`, identifier `com.quare.bibleplanner.BiblePlanner`. Apple adds the `group.` in front, so don't
+   type it. The watch's group, which ends in `.watchkitapp`, is another one and stays as it is.
+2. In [the App IDs](https://developer.apple.com/account/resources/identifiers/list), for
+   `com.quare.bibleplanner.BiblePlanner` and for `com.quare.bibleplanner.BiblePlanner.BibleDownloadWidget`: turn **App Groups**
+   on, **Configure**, pick that group, **Continue** and **Save**. Apple warns that this invalidates the profiles of each.
+3. Make the iOS profiles of those two ids again, from the repository root, in a real terminal: it asks for the match
+   passphrase and for the Apple ID. It keeps the certificate and replaces only these profiles.
+
+   ```bash
+   LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 fastlane match appstore --force --app_identifier com.quare.bibleplanner.BiblePlanner,com.quare.bibleplanner.BiblePlanner.BibleDownloadWidget
+   ```
+
+4. The Mac app shares the first App ID, so its profile was invalidated too. Make it again:
+
+   ```bash
+   LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 fastlane match appstore --force --platform macos --app_identifier com.quare.bibleplanner.BiblePlanner
+   ```
+
+5. Check that the group is in both iOS profiles: this lists the files of the profiles on this Mac that carry it, and the two
+   just made have to be there.
+
+   ```bash
+   find ~/Library -name '*.mobileprovision' -path '*Provisioning Profiles*' 2>/dev/null | while read -r file; do security cms -D -i "$file" 2>/dev/null | grep -q 'group.com.quare.bibleplanner.BiblePlanner<' && ls -l "$file"; done
+   ```
+
+A release started between steps 2 and 4 fails to sign, so do them in one go, with none running.
+
 ## Apple Watch
 
 The watch app (`watchApp` and `watchWidgets` in `iosApp/iosApp.xcodeproj`, see

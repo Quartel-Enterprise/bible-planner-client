@@ -35,8 +35,8 @@ import com.quare.bibleplanner.storescreenshots.createStoreScreenshotsModules
 import com.quare.bibleplanner.watch.IosWatchConnectedNotifier
 import com.quare.bibleplanner.watch.PairedAppleWatchListener
 import com.quare.bibleplanner.watch.WatchPhoneLinkOpener
+import com.quare.bibleplanner.worker.IosBackgroundTask
 import com.quare.bibleplanner.worker.IosBibleVersionDownloaderFacade
-import com.quare.bibleplanner.worker.IosDownloadBackgroundTask
 import com.quare.bibleplanner.worker.IosEpisodeDownloadKeeper
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
@@ -93,7 +93,7 @@ fun initializeKoinForIos(
                     }
                     singleOf(::InProcessBibleVersionDownloader)
                     singleOf(::InProcessBibleVersionDownloaderFacade)
-                    singleOf(::IosDownloadBackgroundTask)
+                    singleOf(::IosBackgroundTask)
                     singleOf(::IosEpisodeDownloadKeeper).bind<EpisodeDownloadKeeper>()
                     single<EpisodeDownloadNotifier> {
                         IosEpisodeDownloadNotifier(
