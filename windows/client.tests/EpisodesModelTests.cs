@@ -1,5 +1,6 @@
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Episodes;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Search;
@@ -43,7 +44,7 @@ public sealed class EpisodesModelTests
     [Fact]
     public void Shows_only_that_it_loads_until_the_series_come()
     {
-        _model.Update(new EpisodesState(EpisodesContent.Loading, null));
+        _model.Update(new EpisodesState(EpisodesContent.Loading, null, null));
 
         Assert.Equal((true, false, ""), (_model.IsLoading, _model.IsLoaded, _model.Failure));
     }
@@ -53,11 +54,34 @@ public sealed class EpisodesModelTests
     [InlineData(EpisodesContent.Refused, "Couldn't verify this copy of the app, so the episodes can't load. Update the app and try again.")]
     public async Task Says_why_there_is_no_series_and_tries_again(EpisodesContent content, string failure)
     {
-        _model.Update(new EpisodesState(content, null));
+        _model.Update(new EpisodesState(content, null, null));
         await _model.RetryAsync();
 
         Assert.Equal((false, false, failure), (_model.IsLoading, _model.IsLoaded, _model.Failure));
         Assert.Equal(["""{"type":"retry"}"""], _recorder.Sent);
+    }
+
+    [Fact]
+    public void Says_why_the_connection_kept_the_episodes_away()
+    {
+        _model.Update(new EpisodesState(EpisodesContent.Failed, null, ConnectionCause.Offline));
+
+        Assert.Equal(("", false, false), (_model.Failure, _model.IsLoading, _model.IsLoaded));
+        Assert.Equal(("You're offline", "The episodes didn't load. Connect to go on."), (_model.Connection!.Title, _model.Connection.Message));
+        Assert.Equal((false, true), (_model.Connection.IsCostly, _model.Connection.RetriesByItself));
+
+        Show(Series);
+
+        Assert.Null(_model.Connection);
+    }
+
+    [Fact]
+    public void Keeps_the_old_text_for_a_failure_without_a_cause()
+    {
+        _model.Update(new EpisodesState(EpisodesContent.Failed, null, null));
+
+        Assert.Null(_model.Connection);
+        Assert.NotEqual("", _model.Failure);
     }
 
     [Fact]
@@ -282,5 +306,5 @@ public sealed class EpisodesModelTests
     public void Says_what_went_wrong_with_an_episode(string type, bool isStorageFull, string expected) =>
         Assert.Equal(AppNotice.Error(expected), new EpisodeNotice(type, isStorageFull).ToNotice(new AppStrings("en")));
 
-    private void Show(LoadedEpisodesState state) => _model.Update(new EpisodesState(EpisodesContent.Loaded, state));
+    private void Show(LoadedEpisodesState state) => _model.Update(new EpisodesState(EpisodesContent.Loaded, state, null));
 }

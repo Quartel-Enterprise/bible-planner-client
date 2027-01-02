@@ -1,3 +1,4 @@
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Verses;
 using BiblePlanner.Client.Versions;
 
@@ -74,7 +75,20 @@ public enum NoteIcon
 
 /// <param name="VersionName">Empty while the versions couldn't be loaded.</param>
 /// <param name="IsStalled">Whether the download goes on with nothing to show for it, as without a connection.</param>
-public sealed record MissingChapterState(string VersionName, DownloadState Download, long? SizeInBytes, bool IsStalled);
+/// <param name="Problem">What keeps the version from downloading; null while nothing does.</param>
+/// <param name="CanReadDownloaded">Whether another version has the text here.</param>
+/// <param name="IsResumedWhenFixed">A download that failed goes on by itself; one paused or never asked for waits.</param>
+public sealed record MissingChapterState(
+    string VersionName,
+    DownloadState Download,
+    long? SizeInBytes,
+    bool IsStalled,
+    ChapterProblemState? Problem,
+    bool CanReadDownloaded,
+    bool IsResumedWhenFixed);
+
+/// <param name="Cause">Null for a computer with no room for the version.</param>
+public sealed record ChapterProblemState(ConnectionCause? Cause);
 
 /// <param name="Ruler">Null while the reading ruler is off.</param>
 public sealed record ReaderSettingsState(

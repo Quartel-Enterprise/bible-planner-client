@@ -3,6 +3,7 @@
     x:Class="BiblePlanner.App.Episodes.SeriesPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:connection="using:BiblePlanner.App.Connection"
     xmlns:app="using:BiblePlanner.App"
     xmlns:episodes="using:BiblePlanner.Client.Episodes"
     xmlns:local="using:BiblePlanner.App.Episodes">
@@ -40,6 +41,7 @@
             x:Name="Failure"
             CanRetry="{x:Bind Model.CanRetry, Mode=OneWay}"
             Text="{x:Bind Model.Failure, Mode=OneWay}" />
+        <connection:ConnectionFailureView x:Name="ConnectionView" Failure="{x:Bind Model.Connection, Mode=OneWay}" />
         <ScrollViewer Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
             <!-- Centers what has a widest size, which a ScrollViewer places wrong. -->
             <Grid>

@@ -18,6 +18,7 @@
 {"type":"open","item":"CheckForUpdate"}
 {"type":"open","item":"Privacy"}
 {"type":"open","item":"Terms"}
+{"type":"open","item":"Connection"}
 {"type":"login"}
 {"type":"logout"}
 {"type":"openAccount"}

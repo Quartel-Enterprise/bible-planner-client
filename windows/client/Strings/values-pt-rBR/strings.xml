@@ -70,4 +70,11 @@
     <string name="windows_cover_replay">Ver a animação de novo</string>
     <string name="windows_book_finale_title">Você terminou %1$s</string>
     <string name="windows_book_finale_continue">Continuar</string>
+    <string name="windows_connection_clock_title">A data e a hora deste computador estão erradas</string>
+    <string name="windows_connection_storage_title">Falta espaço neste computador</string>
+    <string name="windows_connection_trouble_saved_title">Salvo neste computador</string>
+    <string name="windows_connection_notice_saved">%1$s. O que você marcou está salvo neste computador.</string>
+    <string name="windows_connection_notice_session_lost">Sua sessão terminou. O que você marcou está salvo neste computador.</string>
+    <string name="windows_connection_trouble_tips">Usar outra rede, pausar a VPN ou o bloqueador de anúncios e atualizar o app.</string>
+    <string name="windows_login_error_wrong_clock">A data e a hora deste computador estão erradas. Ligue o ajuste automático e tente de novo.</string>
 </resources>

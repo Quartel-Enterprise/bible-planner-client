@@ -70,4 +70,11 @@
     <string name="windows_cover_replay">Play the animation again</string>
     <string name="windows_book_finale_title">You finished %1$s</string>
     <string name="windows_book_finale_continue">Continue</string>
+    <string name="windows_connection_clock_title">This PC\'s date and time are wrong</string>
+    <string name="windows_connection_storage_title">This PC is out of space</string>
+    <string name="windows_connection_trouble_saved_title">Saved on this PC</string>
+    <string name="windows_connection_notice_saved">%1$s. What you marked is saved on this PC.</string>
+    <string name="windows_connection_notice_session_lost">Your session ended. What you marked is saved on this PC.</string>
+    <string name="windows_connection_trouble_tips">Try another network, pause your VPN or ad blocker and update the app.</string>
+    <string name="windows_login_error_wrong_clock">This PC\'s date and time are wrong. Set them to automatic and try again.</string>
 </resources>

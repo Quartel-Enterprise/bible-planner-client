@@ -1,4 +1,5 @@
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Connection;
 
 namespace BiblePlanner.Client.Profile;
 
@@ -42,7 +43,8 @@ public sealed record ProfileState(
     StudySuggestionSummary? StudySuggestion,
     bool HasInstagram,
     string AppVersion,
-    bool IsCheckingForUpdate);
+    bool IsCheckingForUpdate,
+    ConnectionCause? ConnectionTrouble);
 
 public sealed record ReminderSummaryState(bool IsOn, TimeOnly Time);
 
@@ -77,6 +79,7 @@ public enum ProfileItem
     CheckForUpdate,
     Privacy,
     Terms,
+    Connection,
 }
 
 public enum ProfileNotice

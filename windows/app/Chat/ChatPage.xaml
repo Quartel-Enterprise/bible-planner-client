@@ -269,6 +269,10 @@
                                     Click="OnRetryClick"
                                     Visibility="{x:Bind app:Visible.When(Model.CanRetry), Mode=OneWay}" />
                             </InfoBar.ActionButton>
+                            <HyperlinkButton
+                                x:Name="ExplainButton"
+                                Margin="-12,0,0,4"
+                                Click="OnExplainClick" />
                         </InfoBar>
                         <StackPanel Visibility="{x:Bind app:Visible.WithItems(Model.FirstSuggestions.Count), Mode=OneWay}">
                             <TextBlock

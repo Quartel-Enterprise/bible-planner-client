@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using BiblePlanner.App.Audio;
+using BiblePlanner.App.Connection;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.App.EditProfile;
 using BiblePlanner.App.Profile;
@@ -11,6 +12,7 @@ using BiblePlanner.Client.Audio;
 using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Episodes;
 using BiblePlanner.Client.Bridge;
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.Listening;
 using BiblePlanner.Client.Localization;
@@ -63,6 +65,7 @@ public sealed partial class MainWindow : Window
     private Task<BridgeScreen>? _storeScreen;
     private readonly WindowsAudio _audio;
     private Task<BridgeScreen>? _remindersScreen;
+    private Task<BridgeScreen>? _connectionScreen;
     // None in an automated run, whose reminders would come up on the person's desktop, nor in one on another data folder,
     // which would take the place of the person's own: Windows keeps one list for the app.
     private readonly ReminderNotifications? _notifications;
@@ -194,6 +197,8 @@ public sealed partial class MainWindow : Window
                 Loading.IsActive = false;
                 Navigation.Visibility = Visibility.Visible;
             }
+            // Before any page, whose failures need it.
+            OpenConnection(bridge);
             _routes.Connect(bridge);
             await bridge.OpenAsync<AppState>("app", null, state =>
             {
@@ -376,6 +381,7 @@ public sealed partial class MainWindow : Window
         _wasBehind = args.WindowActivationState == WindowActivationState.Deactivated;
         // From the browser, where the subscription is paid for.
         if (isReturn && _bridge is { } bridge) await bridge.SetReturnedAsync();
+        if (isReturn) Connections.Return();
         if (args.WindowActivationState == WindowActivationState.Deactivated || _remindersScreen is null) return;
         var isAllowed = _notifications?.IsAllowed ?? true;
         if (isAllowed != _wasAllowed) await RouteHost.SendAsync(_remindersScreen, ReminderEvents.SetAllowed(isAllowed));
@@ -392,6 +398,30 @@ public sealed partial class MainWindow : Window
             ShowNotice(AppNotice.Information(_strings.Get("reading_plan_no_progress_to_delete_message")));
         }
     }
+
+    // The notice of an outage and of a lost session, and what tells each page's failure when to try again.
+    private void OpenConnection(BridgeClient bridge)
+    {
+        var center = new ConnectionCenter(screenEvent => RouteHost.SendAsync(_connectionScreen, screenEvent));
+        center.UpdateTexts(_strings);
+        center.PropertyChanged += (_, _) => ShowConnectionNotice(center);
+        _connectionScreen = bridge.OpenAsync<ConnectionState>(
+            "connection",
+            null,
+            center.Update,
+            action => center.Handle(action.Deserialize<ConnectionAction>(BridgeJson.Options)!),
+            message => AppLog.Write($"The connection's notice didn't open: {message}"));
+        Connections.Connect(center);
+    }
+
+    private void ShowConnectionNotice(ConnectionCenter center)
+    {
+        ConnectionNotice.Message = center.NoticeText;
+        ConnectionNoticeButton.Content = center.NoticeButton;
+        ConnectionNotice.IsOpen = center.NoticeText != "";
+    }
+
+    private void OnConnectionNoticeClick(object sender, RoutedEventArgs e) => _ = Connections.Center?.ActOnNoticeAsync();
 
     private void ShowMiniPlayerAction(JsonElement json)
     {
@@ -456,6 +486,7 @@ public sealed partial class MainWindow : Window
         if (isBooks) OpenBooks();
         if (isEpisodes) OpenEpisodes();
         if (isProfile) OpenProfile();
+        Connections.MoveViews();
     }
 
     // The text of the page in view, if it has a long one, or its first control.
@@ -546,7 +577,7 @@ public sealed partial class MainWindow : Window
     }
 
     // Over what the page suggests at its bottom, which the notice may be about, and over the studies'.
-    private void PlaceNotice() => Notice.Margin = new Thickness(
+    private void PlaceNotice() => Notice.Margin = ConnectionNotice.Margin = new Thickness(
         NoticeMargin,
         NoticeMargin,
         NoticeMargin,
@@ -654,6 +685,7 @@ public sealed partial class MainWindow : Window
         EpisodesItem.Content = _strings.Get("main_episodes");
         ProfileItem.Content = _strings.Get("main_profile");
         BackgroundStudies.Model.UpdateTexts(_strings);
+        Connections.Center?.UpdateTexts(_strings);
         StoppedTitle.Text = _strings.Get("windows_bridge_stopped_title");
         StoppedMessage.Text = _strings.Get("windows_bridge_stopped_message");
         RetryButton.Content = _strings.Get("windows_try_again");
@@ -725,6 +757,9 @@ public sealed partial class MainWindow : Window
         (_booksScreen, _episodesScreen, _profileScreen) = (null, null, null);
         (_studiesScreen, _miniPlayerScreen, _episodeBarScreen) = (null, null, null);
         (_remindersScreen, _reminders, _audioScreen, _storeScreen) = (null, null, null, null);
+        _connectionScreen = null;
+        Connections.Connect(null);
+        ConnectionNotice.IsOpen = false;
         _audio.Stop();
         // Their files came from it.
         (BooksPage.Covers.Bridge, EpisodesPage.Covers.Bridge) = (null, null);

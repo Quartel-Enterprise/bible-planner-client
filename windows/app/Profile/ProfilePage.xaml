@@ -175,6 +175,13 @@
                                 AutomationProperties.HeadingLevel="Level2"
                                 Style="{StaticResource KickerStyle}" />
                             <local:ProfileRow
+                                x:Name="ConnectionRow"
+                                Glyph="&#xE753;"
+                                Item="Connection"
+                                Opened="OnOpened"
+                                Subtitle="{x:Bind Model.ConnectionTrouble, Mode=OneWay}"
+                                Visibility="{x:Bind app:Visible.WithText(Model.ConnectionTrouble), Mode=OneWay}" />
+                            <local:ProfileRow
                                 x:Name="SupportRow"
                                 Glyph="&#xE715;"
                                 Item="Support"

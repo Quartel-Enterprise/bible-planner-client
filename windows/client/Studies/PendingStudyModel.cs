@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Localization;
 
 namespace BiblePlanner.Client.Studies;
@@ -19,6 +20,7 @@ public sealed class PendingStudyModel(StudyWording wording) : Observable
     private string _badge = "";
     private string _button = "";
     private string _error = "";
+    private ConnectionFailure? _connection;
     private string _phase = "";
 
     public ObservableCollection<StudyPhaseModel> Phases { get; } = [];
@@ -40,8 +42,11 @@ public sealed class PendingStudyModel(StudyWording wording) : Observable
     /// <summary>What it does: a locked study leads to the paywall.</summary>
     public string Button { get => _button; private set => Set(ref _button, value); }
 
-    /// <summary>Why it failed; empty when it didn't.</summary>
+    /// <summary>Why it failed, for what has nothing to do with the connection; empty when it didn't.</summary>
     public string Error { get => _error; private set => Set(ref _error, value); }
+
+    /// <summary>What the connection kept from happening; null when it isn't what failed.</summary>
+    public ConnectionFailure? Connection { get => _connection; private set => Set(ref _connection, value); }
 
     /// <summary>The step being done, for a place without room for them all.</summary>
     public string Phase { get => _phase; private set => Set(ref _phase, value); }
@@ -50,16 +55,19 @@ public sealed class PendingStudyModel(StudyWording wording) : Observable
     internal void Update(
         StudyOfferState? offer,
         int? phase,
-        StudyError? error,
+        StudyFailureState? failure,
         bool isBusy,
         AppStrings strings,
         string subject = "")
     {
         IsGenerating = phase is not null;
-        IsOffered = offer is not null && phase is null && error is null;
+        IsOffered = offer is not null && phase is null && failure is null;
         IsLocked = IsOffered && offer!.Kind == StudyOfferKind.Locked;
         IsBusy = isBusy;
-        Error = phase is null ? ErrorText(error, strings) : "";
+        Connection = phase is null && failure?.Cause is { } cause
+            ? ConnectionFailure.Of(cause, strings.Get("connection_study_subject"), strings, isCostly: true)
+            : null;
+        Error = phase is null && failure is { Cause: null } ? strings.Get("study_error") : "";
         if (phase is { } current) DrawPhases(current, strings, subject);
         else if (offer is not null) DrawOffer(offer, strings);
     }
@@ -69,7 +77,7 @@ public sealed class PendingStudyModel(StudyWording wording) : Observable
     {
         (IsGenerating, IsOffered, IsLocked, IsBusy) = (false, false, false, false);
         (Title, Subtitle) = (strings.Get(wording.Name(wording.Title)), strings.Get(wording.Name("view_hint")));
-        (Badge, Button, Error) = ("", "", "");
+        (Badge, Button, Error, Connection) = ("", "", "", null);
     }
 
     /// <summary>All that <see cref="Title"/> may say.</summary>
@@ -89,13 +97,6 @@ public sealed class PendingStudyModel(StudyWording wording) : Observable
     /// <summary>All that <see cref="Button"/> may say.</summary>
     internal static IEnumerable<string> CardButtons(StudyWording wording, AppStrings strings) =>
         new[] { "view", "generate", "subscribe" }.Select(name => strings.Get(wording.Name(name)));
-
-    private static string ErrorText(StudyError? error, AppStrings strings) => error switch
-    {
-        StudyError.Offline => $"{strings.Get("connection_study_subject")} {strings.Get("connection_offline_message")}",
-        StudyError.Generic => strings.Get("study_error"),
-        _ => "",
-    };
 
     private void DrawPhases(int current, AppStrings strings, string subject)
     {

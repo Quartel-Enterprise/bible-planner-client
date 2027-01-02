@@ -122,6 +122,9 @@
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/listening_player/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>listening_player/%(Folder)</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/connection_trouble/src/main/res/%(Identity)/strings.xml')">
+      <LogicalName>connection_trouble/%(Folder)</LogicalName>
+    </EmbeddedResource>
     <!-- The words of the notifications. -->
     <EmbeddedResource Include="@(StringFolder->'$(AndroidFeatures)/../../androidApp/src/main/res/%(Identity)/strings.xml')">
       <LogicalName>androidApp/%(Folder)</LogicalName>

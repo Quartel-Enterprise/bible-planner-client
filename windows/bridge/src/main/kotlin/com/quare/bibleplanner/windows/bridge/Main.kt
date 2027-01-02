@@ -26,6 +26,7 @@ import com.quare.bibleplanner.windows.bridge.di.createWindowsBillingModule
 import com.quare.bibleplanner.windows.bridge.di.createWindowsDevSignInModule
 import com.quare.bibleplanner.windows.bridge.di.createWindowsReportingModule
 import com.quare.bibleplanner.windows.bridge.di.windowsAudioModule
+import com.quare.bibleplanner.windows.bridge.di.windowsConnectionModule
 import com.quare.bibleplanner.windows.bridge.di.windowsEpisodesModule
 import com.quare.bibleplanner.windows.bridge.di.windowsReaderModule
 import com.quare.bibleplanner.windows.bridge.di.windowsRemindersModule
@@ -90,6 +91,7 @@ private fun runBridge() {
                 secret = readDevSignInSecretOrNull(System.getProperty("bibleplanner.devSignIn")),
             ),
             windowsAudioModule,
+            windowsConnectionModule,
             windowsEpisodesModule,
             windowsReaderModule,
             windowsRemindersModule,

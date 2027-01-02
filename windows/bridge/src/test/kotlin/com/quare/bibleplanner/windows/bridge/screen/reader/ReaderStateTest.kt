@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.screen.reader
 
 import com.quare.bibleplanner.core.model.font.ReaderFont
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import com.quare.bibleplanner.windows.bridge.screen.verses.HighlightColorState
 import com.quare.bibleplanner.windows.bridge.screen.versions.DownloadState
 import com.quare.bibleplanner.windows.bridge.screen.versions.DownloadStatus
@@ -128,6 +129,9 @@ internal class ReaderStateTest {
                 ),
                 sizeInBytes = 4_300_000,
                 isStalled = true,
+                problem = ChapterProblemState(ConnectionCause.Offline),
+                canReadDownloaded = true,
+                isResumedWhenFixed = true,
             ),
             settings = ReaderSettingsState(
                 fontSize = 14f,

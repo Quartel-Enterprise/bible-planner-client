@@ -36,6 +36,8 @@ internal class ReaderEventTest {
                 ReaderEvent.OpenVersions,
                 ReaderEvent.OpenAnnotations,
                 ReaderEvent.Download,
+                ReaderEvent.ReadDownloaded,
+                ReaderEvent.ConnectionFixed,
                 ReaderEvent.ShowChapter(
                     bookId = BookId.GEN,
                     chapterNumber = 2,

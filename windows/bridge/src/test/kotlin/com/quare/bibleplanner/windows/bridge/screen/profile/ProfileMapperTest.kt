@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.profile
 
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionMode
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
@@ -17,6 +18,7 @@ import com.quare.bibleplanner.feature.profile.presentation.model.ProfileOptionIt
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiAction
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiEvent
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiState
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import software.quare.loadable.Loadable
@@ -65,6 +67,7 @@ internal class ProfileMapperTest {
                 hasInstagram = false,
                 appVersion = "2.17.0",
                 isCheckingForUpdate = false,
+                connectionTrouble = null,
             ),
             mapped,
         )
@@ -145,6 +148,7 @@ internal class ProfileMapperTest {
                 hasInstagram = true,
                 appVersion = "2.17.0",
                 isCheckingForUpdate = false,
+                connectionTrouble = null,
             ),
             mapped,
         )
@@ -408,6 +412,7 @@ internal class ProfileMapperTest {
         // Then
         assertEquals(
             mapOf<ProfileItem, ProfileUiEvent>(
+                ProfileItem.Connection to ProfileUiEvent.OnItemClick(ProfileOptionItemType.CONNECTION),
                 ProfileItem.BecomePro to ProfileUiEvent.OnItemClick(ProfileOptionItemType.BECOME_PRO),
                 ProfileItem.Donate to ProfileUiEvent.OnItemClick(ProfileOptionItemType.DONATE),
                 ProfileItem.Annotations to ProfileUiEvent.OnItemClick(ProfileOptionItemType.ANNOTATIONS),
@@ -527,6 +532,18 @@ internal class ProfileMapperTest {
 
         // Then
         assertEquals(null, mapped)
+    }
+
+    @Test
+    fun `GIVEN a connection in trouble WHEN mapping the state THEN names its cause`() {
+        // Given
+        val state = state().copy(connectionTrouble = ConnectionFailureCause.SERVER)
+
+        // When
+        val connectionTrouble = mapper.mapState(state).connectionTrouble
+
+        // Then
+        assertEquals(ConnectionCause.Server, connectionTrouble)
     }
 
     private fun mapAccount(account: AccountStatusModel): AccountState =

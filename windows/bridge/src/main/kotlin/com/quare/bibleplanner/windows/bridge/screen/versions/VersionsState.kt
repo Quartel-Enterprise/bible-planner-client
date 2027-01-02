@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.versions
 
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import com.quare.bibleplanner.windows.bridge.screen.search.SearchCorrectionState
 import kotlinx.serialization.Serializable
 
@@ -7,6 +8,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class VersionsState(
     val status: VersionsStatus,
+    val failureCause: ConnectionCause?,
     val groups: List<VersionGroupState>,
     val searchQuery: String,
     val searchCorrection: SearchCorrectionState?,

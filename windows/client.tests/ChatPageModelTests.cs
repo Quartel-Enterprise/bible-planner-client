@@ -1,5 +1,6 @@
 using BiblePlanner.Client.Account;
 using BiblePlanner.Client.Chat;
+using BiblePlanner.Client.Connection;
 using Xunit;
 
 namespace BiblePlanner.Client.Tests;
@@ -19,6 +20,7 @@ public sealed class ChatPageModelTests
         IsThinking: false,
         IsAnswering: false,
         Failure: null,
+        FailureCause: null,
         Query: "",
         HasConversations: false,
         ConversationGroups: []);
@@ -89,7 +91,7 @@ public sealed class ChatPageModelTests
     {
         await _model.ChangeInputAsync("Who?");
         await _model.SendAsync();
-        _model.Update(Empty with { Failure = ChatFailure.Offline });
+        _model.Update(Empty with { Failure = ChatFailure.Generic });
 
         Assert.Equal(("", true), (_model.Input, _model.CanRetry));
     }
@@ -148,8 +150,50 @@ public sealed class ChatPageModelTests
         Assert.Equal(("0 free questions left", false), (_model.Status, _model.IsInputEnabled));
         Assert.Equal(("", "Subscribe to keep asking"), (_model.FailureTitle, _model.Subscribe));
 
-        _model.Update(Empty with { Failure = ChatFailure.Offline });
+        _model.Update(Empty with { Failure = ChatFailure.Generic });
         Assert.Equal(("The answer didn't come", true, ""), (_model.FailureTitle, _model.CanRetry, _model.Subscribe));
+    }
+
+    [Theory]
+    [InlineData(ConnectionCause.Offline, "You're offline", "Connect to go on.")]
+    [InlineData(ConnectionCause.Unconfirmed, "We couldn't reach the server", "It may be your connection or a problem on our side.")]
+    public void Says_why_the_connection_failed_the_answer(ConnectionCause cause, string title, string message)
+    {
+        _model.Update(Empty with { Failure = ChatFailure.Generic, FailureCause = cause });
+
+        Assert.Equal((cause, title, message, true), (_model.Cause, _model.FailureTitle, _model.Failure, _model.CanRetry));
+
+        _model.Update(Empty);
+
+        Assert.Equal((null, "", ""), (_model.Cause, _model.FailureTitle, _model.Failure));
+    }
+
+    [Fact]
+    public void Says_why_an_accepted_question_got_no_answer()
+    {
+        var failed = Answer("", 0, 0) with { Quotes = [], IsFailed = true };
+
+        _model.Update(Empty with { Messages = [Question, failed], FailureCause = ConnectionCause.SlowNetwork });
+
+        Assert.Equal((ConnectionCause.SlowNetwork, "Your internet is slow", true), (_model.Cause, _model.FailureTitle, _model.CanRetry));
+    }
+
+    [Fact]
+    public void Keeps_the_old_texts_for_a_failure_without_a_cause()
+    {
+        _model.Update(Empty with { Failure = ChatFailure.Generic });
+
+        Assert.Equal(
+            (null, "The answer didn't come", "Something went wrong. Try again."),
+            (_model.Cause, _model.FailureTitle, _model.Failure));
+    }
+
+    [Fact]
+    public void Tells_too_many_questions_over_the_connection()
+    {
+        _model.Update(Empty with { Failure = ChatFailure.RateLimited, FailureCause = ConnectionCause.Server });
+
+        Assert.Equal((null, "Hold on a moment", false), (_model.Cause, _model.FailureTitle, _model.CanRetry));
     }
 
     [Fact]

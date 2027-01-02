@@ -20,7 +20,7 @@ internal class ChapterStudyStateTest {
             ),
             isStarting = true,
             phase = 2,
-            error = StudyError.Generic,
+            failure = StudyFailureState(cause = null),
             study = ChapterStudyContentState(
                 summary = "A summary",
                 context = "A context",

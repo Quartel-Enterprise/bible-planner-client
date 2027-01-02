@@ -96,6 +96,11 @@ public sealed partial class LoginDialog : RouteDialog
             null => "",
             LoginError.CONNECTION => _strings.Get("login_error_connection"),
             LoginError.EMAIL_REQUIRED => _strings.Get("login_error_email_required"),
+            LoginError.SERVER => _strings.Get("login_error_server"),
+            LoginError.UNCONFIRMED => _strings.Get("login_error_unconfirmed"),
+            LoginError.SLOW_NETWORK => _strings.Get("login_error_slow_network"),
+            LoginError.CAPTIVE_PORTAL => _strings.Get("login_error_captive_portal"),
+            LoginError.WRONG_CLOCK => _strings.Get("windows_login_error_wrong_clock"),
             _ => _strings.Get("login_error_try_again_later"),
         };
     }

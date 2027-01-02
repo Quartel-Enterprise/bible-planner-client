@@ -15,6 +15,7 @@ import com.quare.bibleplanner.core.model.route.ChatEntrySource
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
 import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectionTroubleNavRoute
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
@@ -290,5 +291,17 @@ internal class RouteKindTest {
 
         // Then
         assertEquals(List<RouteKind?>(routes.size) { RouteKind.ProLimit }, kinds)
+    }
+
+    @Test
+    fun `GIVEN the route of a connection trouble WHEN getting its kind THEN is the trouble page`() {
+        // Given
+        val route = ConnectionTroubleNavRoute(causeName = "SERVER")
+
+        // When
+        val kind = route.toRouteKindOrNull()
+
+        // Then
+        assertEquals(RouteKind.ConnectionTrouble, kind)
     }
 }

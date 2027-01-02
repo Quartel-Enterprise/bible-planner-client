@@ -1,3 +1,4 @@
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Search;
 
 namespace BiblePlanner.Client.Versions;
@@ -6,6 +7,7 @@ namespace BiblePlanner.Client.Versions;
 /// <param name="Groups">By language, in the order to show; empty when nothing matches the search or the filters.</param>
 public sealed record VersionsState(
     VersionsStatus Status,
+    ConnectionCause? FailureCause,
     IReadOnlyList<VersionGroupState> Groups,
     string SearchQuery,
     SearchCorrectionState? SearchCorrection,

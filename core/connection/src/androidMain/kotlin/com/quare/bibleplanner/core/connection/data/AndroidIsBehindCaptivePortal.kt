@@ -8,7 +8,7 @@ import com.quare.bibleplanner.core.connection.domain.usecase.IsBehindCaptivePort
 internal class AndroidIsBehindCaptivePortal(
     private val context: Context,
 ) : IsBehindCaptivePortal {
-    override fun invoke(): Boolean {
+    override suspend fun invoke(): Boolean {
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
         val capabilities = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
         return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)

@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Connection;
+using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Versions;
 
 namespace BiblePlanner.Client.Reader;
@@ -28,6 +30,7 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
     private string _previous = "";
     private string _next = "";
     private string _error = "";
+    private ConnectionFailure? _connection;
     private string _downloadStatus = "";
     private string _downloadText = "";
     private double _downloadProgress;
@@ -72,6 +75,9 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
 
     /// <summary>Why there is no text; empty when there is, or while it loads.</summary>
     public string Error { get => _error; private set => Set(ref _error, value); }
+
+    /// <summary>What keeps the chapter from downloading; null while nothing does.</summary>
+    public ConnectionFailure? Connection { get => _connection; private set => Set(ref _connection, value); }
 
     /// <summary>Whether what is wrong is that the chapter isn't on this device.</summary>
     public bool IsMissing { get => _isMissing; private set => Set(ref _isMissing, value); }
@@ -193,6 +199,11 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
 
     public Task DownloadAsync() => send(ReaderEvents.Download);
 
+    public Task ReadDownloadedAsync() => send(ReaderEvents.ReadDownloaded);
+
+    /// <summary>The connection is back: what waited for it goes on.</summary>
+    public Task ResumeDownloadAsync() => send(ReaderEvents.ConnectionFixed);
+
     public Task RetryAsync() => send(ReaderEvents.Retry);
 
     public Task FinishFocusAsync() => send(ReaderEvents.FinishFocus);
@@ -265,10 +276,13 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
     {
         var strings = texts.Strings;
         var missing = state.MissingChapter;
+        Connection = missing is { Problem: { } problem } ? ConnectionOf(problem, missing, strings) : null;
+        // The problem's own page says it all.
+        if (Connection is not null) missing = null;
         IsMissing = missing is not null;
         Error = missing switch
         {
-            null => state.Content == ReaderContent.Failed ? strings.Get("read_unknown_error_occurred") : "",
+            null => state.Content == ReaderContent.Failed && Connection is null ? strings.Get("read_unknown_error_occurred") : "",
             // A first run without a connection doesn't know the versions yet.
             { VersionName: "" } => strings.Get("windows_versions_not_loaded"),
             { IsStalled: true } => strings.Get("windows_version_download_stopped", missing.VersionName),
@@ -292,6 +306,17 @@ public sealed class ReaderPageModel(Func<object, Task> send) : Observable
             _ => strings.Get("read_download_version"),
         };
     }
+
+    private static ConnectionFailure ConnectionOf(ChapterProblemState problem, MissingChapterState missing, AppStrings strings) =>
+        problem.Cause is { } cause
+            ? ConnectionFailure.Of(
+                cause,
+                strings.Get("read_chapter_subject"),
+                strings,
+                message: cause == ConnectionCause.Server ? strings.Get("connection_server_chapter_message") : null,
+                retriesByItself: missing.IsResumedWhenFixed,
+                canReadDownloaded: missing.CanReadDownloaded)
+            : ConnectionFailure.Storage(strings, missing.CanReadDownloaded);
 
     private static string NameOf(ChapterLinkState? chapter, AppTexts texts) => chapter is null
         ? ""

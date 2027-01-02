@@ -56,6 +56,15 @@ internal sealed interface ReaderEvent {
     data object Download : ReaderEvent
 
     @Serializable
+    @SerialName("readDownloaded")
+    data object ReadDownloaded : ReaderEvent
+
+    // Why: the app tries again alone once the connection is back, so it is no click.
+    @Serializable
+    @SerialName("connectionFixed")
+    data object ConnectionFixed : ReaderEvent
+
+    @Serializable
     @SerialName("showChapter")
     data class ShowChapter(
         val bookId: BookId,

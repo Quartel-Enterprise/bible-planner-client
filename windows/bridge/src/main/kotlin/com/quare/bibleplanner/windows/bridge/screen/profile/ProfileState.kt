@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.profile
 
 import com.quare.bibleplanner.core.model.theme.Theme
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
@@ -26,4 +27,6 @@ internal data class ProfileState(
     val hasInstagram: Boolean,
     val appVersion: String,
     val isCheckingForUpdate: Boolean,
+    // Why: its row only exists while the trouble lasts.
+    val connectionTrouble: ConnectionCause?,
 )

@@ -70,4 +70,11 @@
     <string name="windows_cover_replay">Ver la animación de nuevo</string>
     <string name="windows_book_finale_title">Terminaste %1$s</string>
     <string name="windows_book_finale_continue">Continuar</string>
+    <string name="windows_connection_clock_title">La fecha y la hora de este PC están mal</string>
+    <string name="windows_connection_storage_title">No queda espacio en este PC</string>
+    <string name="windows_connection_trouble_saved_title">Guardado en este PC</string>
+    <string name="windows_connection_notice_saved">%1$s. Lo que marcaste está guardado en este PC.</string>
+    <string name="windows_connection_notice_session_lost">Tu sesión terminó. Lo que marcaste está guardado en este PC.</string>
+    <string name="windows_connection_trouble_tips">Usa otra red, pausa la VPN o el bloqueador de anuncios y actualiza la app.</string>
+    <string name="windows_login_error_wrong_clock">La fecha y la hora de este PC están mal. Ponlas en automático y vuelve a intentarlo.</string>
 </resources>

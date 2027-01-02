@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.reader
 
+import com.quare.bibleplanner.core.books.domain.model.BibleDownloadProblemModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyBadgeModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
@@ -23,6 +24,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReaderMoreOption
 import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.findStudyBadgeOrNull
+import com.quare.bibleplanner.windows.bridge.screen.connection.toState
 import com.quare.bibleplanner.windows.bridge.screen.verses.toState
 import com.quare.bibleplanner.windows.bridge.screen.versions.toState
 
@@ -104,6 +106,10 @@ internal class ReaderMapper(
             ReaderEvent.DismissRuler -> ReadUiEvent.OnRulerDismissClick
 
             ReaderEvent.Download -> ReadUiEvent.OnDownloadSelectedVersionClick
+
+            ReaderEvent.ReadDownloaded -> ReadUiEvent.OnReadInDownloadedVersionClick
+
+            ReaderEvent.ConnectionFixed -> ReadUiEvent.OnConnectionFixed
 
             is ReaderEvent.ShowChapter ->
                 ReadUiEvent
@@ -306,7 +312,17 @@ internal class ReaderMapper(
             download = error.downloadStatus.toState(),
             sizeInBytes = error.versionSizeInBytes,
             isStalled = error.isDownloadStalled,
+            problem = error.problem?.let(::mapChapterProblem),
+            canReadDownloaded = error.readableVersionId != null,
+            isResumedWhenFixed = error.isResumedWhenFixed,
         )
+
+    private fun mapChapterProblem(problem: BibleDownloadProblemModel): ChapterProblemState = ChapterProblemState(
+        cause = when (problem) {
+            is BibleDownloadProblemModel.Connection -> problem.cause.toState()
+            BibleDownloadProblemModel.NoStorage -> null
+        },
+    )
 
     private fun mapSettings(settings: ReaderSettingsModel): ReaderSettingsState = ReaderSettingsState(
         fontSize = settings.fontSizeSp,

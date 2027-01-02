@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.windows.bridge.screen.reader
 
+import com.quare.bibleplanner.core.books.domain.model.BibleDownloadProblemModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyBadgeModel
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.book.ChapterRef
@@ -33,6 +35,7 @@ import com.quare.bibleplanner.feature.read.presentation.model.VerseNoteMarkUiMod
 import com.quare.bibleplanner.feature.read.presentation.model.VersePhraseSpanUiModel
 import com.quare.bibleplanner.feature.read.presentation.model.VersePick
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import com.quare.bibleplanner.windows.bridge.screen.verses.HighlightColorState
 import com.quare.bibleplanner.windows.bridge.screen.versions.DownloadState
 import com.quare.bibleplanner.windows.bridge.screen.versions.DownloadStatus
@@ -186,6 +189,9 @@ internal class ReaderMapperTest {
                 ),
                 sizeInBytes = 4_300_000,
                 isStalled = true,
+                problem = null,
+                canReadDownloaded = false,
+                isResumedWhenFixed = false,
             ),
             readerState.missingChapter,
         )
@@ -764,6 +770,8 @@ internal class ReaderMapperTest {
             ReaderEvent.StepRuler(delta = -1),
             ReaderEvent.StepRuler(delta = 1),
             ReaderEvent.DismissRuler,
+            ReaderEvent.ReadDownloaded,
+            ReaderEvent.ConnectionFixed,
         )
 
         // When
@@ -789,6 +797,8 @@ internal class ReaderMapperTest {
                 ReadUiEvent.OnRulerLinesStep(delta = -1),
                 ReadUiEvent.OnRulerLinesStep(delta = 1),
                 ReadUiEvent.OnRulerDismissClick,
+                ReadUiEvent.OnReadInDownloadedVersionClick,
+                ReadUiEvent.OnConnectionFixed,
             ),
             events,
         )
@@ -1345,6 +1355,60 @@ internal class ReaderMapperTest {
 
         // Then
         assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `GIVEN a download the connection keeps from going on WHEN mapping the state THEN names each cause`() {
+        // Given
+        val states = ConnectionFailureCause.entries.map { cause ->
+            state(content = chapterNotFound.copy(problem = BibleDownloadProblemModel.Connection(cause)))
+        }
+
+        // When
+        val problems = states.map { state -> mapper.mapState(state).missingChapter?.problem }
+
+        // Then
+        assertEquals(
+            listOf<ChapterProblemState?>(
+                ChapterProblemState(ConnectionCause.Server),
+                ChapterProblemState(ConnectionCause.Offline),
+                ChapterProblemState(ConnectionCause.Unconfirmed),
+                ChapterProblemState(ConnectionCause.SlowNetwork),
+                ChapterProblemState(ConnectionCause.CaptivePortal),
+                ChapterProblemState(ConnectionCause.WrongClock),
+            ),
+            problems,
+        )
+    }
+
+    @Test
+    fun `GIVEN a device without storage for the download WHEN mapping the state THEN the problem has no cause`() {
+        // Given
+        val state = state(content = chapterNotFound.copy(problem = BibleDownloadProblemModel.NoStorage))
+
+        // When
+        val problem = mapper.mapState(state).missingChapter?.problem
+
+        // Then
+        assertEquals(ChapterProblemState(cause = null), problem)
+    }
+
+    @Test
+    fun `GIVEN another version to read and a download to resume WHEN mapping the state THEN says both`() {
+        // Given
+        val state = state(
+            content = chapterNotFound.copy(
+                readableVersionId = "NVI",
+                isResumedWhenFixed = true,
+            ),
+        )
+
+        // When
+        val missingChapter = mapper.mapState(state).missingChapter
+
+        // Then
+        assertEquals(true, missingChapter?.canReadDownloaded)
+        assertEquals(true, missingChapter?.isResumedWhenFixed)
     }
 
     private fun presetState(key: String): HighlightColorState = HighlightColorState(

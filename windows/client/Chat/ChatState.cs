@@ -1,10 +1,12 @@
 using BiblePlanner.Client.Account;
+using BiblePlanner.Client.Connection;
 
 namespace BiblePlanner.Client.Chat;
 
 /// <param name="PendingQuestion">The question sent and not in the thread yet.</param>
 /// <param name="RemainingFree">Null for a Pro user, or before it loads.</param>
 /// <param name="Failure">Null for the free limit too, which locks the input instead.</param>
+/// <param name="FailureCause">Set when the connection is what failed.</param>
 public sealed record ChatState(
     string? ConversationId,
     string? ContextLabel,
@@ -18,6 +20,7 @@ public sealed record ChatState(
     bool IsThinking,
     bool IsAnswering,
     ChatFailure? Failure,
+    ConnectionCause? FailureCause,
     string Query,
     bool HasConversations,
     IReadOnlyList<ConversationGroupState> ConversationGroups);
@@ -42,7 +45,7 @@ public enum ChatInputMode
 
 public enum ChatFailure
 {
-    Offline,
+    Generic,
     RateLimited,
 }
 

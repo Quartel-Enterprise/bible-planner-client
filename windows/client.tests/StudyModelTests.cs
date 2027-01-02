@@ -1,6 +1,7 @@
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Help;
 using BiblePlanner.Client.Studies;
+using BiblePlanner.Client.Connection;
 using Xunit;
 
 namespace BiblePlanner.Client.Tests;
@@ -238,7 +239,7 @@ public sealed class StudyModelTests
     [Fact]
     public async Task Says_why_the_study_of_the_day_failed()
     {
-        await _day.UpdateAsync(Day with { Error = StudyError.Generic });
+        await _day.UpdateAsync(Day with { Failure = new StudyFailureState(null) });
         Assert.Equal("Could not load the study. Try again.", _day.Pending.Error);
         Assert.False(_day.Pending.IsOffered);
 
@@ -247,6 +248,51 @@ public sealed class StudyModelTests
 
         Assert.Equal(("", true), (_day.Pending.Error, _day.Pending.IsOffered));
         Assert.Equal(["""{"type":"retry"}"""], _shared.Sent);
+    }
+
+    [Fact]
+    public async Task Explains_why_the_connection_failed_the_study_of_the_day()
+    {
+        await _day.UpdateAsync(Day with { Failure = new StudyFailureState(ConnectionCause.Server) });
+
+        var failure = _day.Pending.Connection!;
+        Assert.Equal(("Our server is having trouble", FailureButton.Retry), (failure.Title, failure.Button));
+        Assert.StartsWith("The study didn't load. It isn't your internet.", failure.Message, StringComparison.Ordinal);
+        Assert.Equal((true, ""), (failure.IsCostly, failure.AutoRetryText));
+        Assert.Equal(("", false, false), (_day.Pending.Error, _day.Pending.IsOffered, _day.IsLoading));
+
+        await _day.UpdateAsync(Day);
+
+        Assert.Equal((null, true), (_day.Pending.Connection, _day.Pending.IsOffered));
+    }
+
+    [Fact]
+    public async Task Keeps_an_existing_study_closed_while_its_failure_is_told()
+    {
+        await _day.UpdateAsync(Day with { Offer = Existing, Failure = new StudyFailureState(ConnectionCause.Offline) });
+
+        Assert.Empty(_shared.Sent);
+        Assert.NotNull(_day.Pending.Connection);
+        Assert.False(_day.IsLoading);
+    }
+
+    [Fact]
+    public void Says_only_the_old_error_for_a_failure_the_connection_does_not_explain()
+    {
+        _chapter.Update(Chapter with { Failure = new StudyFailureState(null) });
+
+        Assert.Equal(("Could not load the study. Try again.", null), (_chapter.Pending.Error, _chapter.Pending.Connection));
+    }
+
+    [Fact]
+    public void Takes_the_failure_away_while_the_study_is_generated_again()
+    {
+        var failure = new StudyFailureState(ConnectionCause.Offline);
+        _chapter.Update(Chapter with { Failure = failure });
+
+        _chapter.Update(Chapter with { Failure = failure, Phase = 0 });
+
+        Assert.Equal((true, null, ""), (_chapter.Pending.IsGenerating, _chapter.Pending.Connection, _chapter.Pending.Error));
     }
 
     [Fact]
@@ -262,8 +308,9 @@ public sealed class StudyModelTests
         Assert.Equal("Reading Genesis 3", _chapter.Pending.Phases[0].Text);
         Assert.StartsWith("The AI is reading Genesis 3.", _chapter.Pending.Subtitle, StringComparison.Ordinal);
 
-        _chapter.Update(Chapter with { Error = StudyError.Offline });
-        Assert.Equal("The study didn't load. Connect to go on.", _chapter.Pending.Error);
+        _chapter.Update(Chapter with { Failure = new StudyFailureState(ConnectionCause.Offline) });
+        Assert.Equal("The study didn't load. Connect to go on.", _chapter.Pending.Connection!.Message);
+        Assert.Equal("", _chapter.Pending.Error);
     }
 
     [Fact]

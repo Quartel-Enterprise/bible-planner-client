@@ -1,0 +1,6 @@
+{"type":"failureScreen","isShown":true}
+{"type":"login"}
+{"type":"understand"}
+{"type":"openTrouble","cause":"Server"}
+{"type":"watch","watch":3,"cause":"CaptivePortal","isCostly":true}
+{"type":"unwatch","watch":3}

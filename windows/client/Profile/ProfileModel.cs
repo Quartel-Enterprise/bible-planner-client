@@ -1,4 +1,5 @@
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Store;
 
@@ -36,6 +37,7 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     private string _updateStatus = "";
     private bool _isBusyWithUpdate;
     private StoreUpdateStep _updateStep;
+    private string _connectionTrouble = "";
 
     public bool IsLoaded { get => _isLoaded; private set => Set(ref _isLoaded, value); }
     public bool IsLoggedIn { get => _isLoggedIn; private set => Set(ref _isLoggedIn, value); }
@@ -69,6 +71,9 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
     public string ReadingReminder { get => _readingReminder; private set => Set(ref _readingReminder, value); }
     public string StudySuggestion { get => _studySuggestion; private set => Set(ref _studySuggestion, value); }
     public string Version { get => _version; private set => Set(ref _version, value); }
+
+    /// <summary>The trouble's title under its row, empty while there is none.</summary>
+    public string ConnectionTrouble { get => _connectionTrouble; private set => Set(ref _connectionTrouble, value); }
 
     /// <summary>The version running, or what is being done about a newer one.</summary>
     public string UpdateStatus { get => _updateStatus; private set => Set(ref _updateStatus, value); }
@@ -158,6 +163,7 @@ public sealed class ProfileModel(Func<object, Task> send) : Observable
             StudySuggestionSummary.Off => strings.Get("profile_study_suggestion_disabled"),
             _ => "",
         };
+        ConnectionTrouble = state.ConnectionTrouble is { } trouble ? ConnectionTexts.Title(trouble, strings) : "";
         HasInstagram = state.HasInstagram;
         (CanBecomePro, IsPro, CanDonate) = (state.CanBecomePro, state.IsPro, state.CanDonate);
         Version = strings.Get("profile_app_version_disclaimer", state.AppVersion);

@@ -28,6 +28,7 @@ import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteU
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyUiAction
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyUiEvent
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyUiState
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import software.quare.loadable.Loadable
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -329,7 +330,7 @@ internal class StudyMapperTest {
                 passageLabel = null,
                 offer = null,
                 phase = null,
-                error = null,
+                failure = null,
                 study = null,
                 isOpening = false,
             ),
@@ -360,7 +361,7 @@ internal class StudyMapperTest {
                     freeLimit = 3,
                 ),
                 phase = null,
-                error = null,
+                failure = null,
                 study = null,
                 isOpening = true,
             ),
@@ -381,7 +382,7 @@ internal class StudyMapperTest {
     }
 
     @Test
-    fun `GIVEN each error of the generation WHEN mapping the page THEN each has its own name`() {
+    fun `GIVEN each error of the generation WHEN mapping the page THEN only the connection ones have a cause`() {
         // Given
         val states = listOf(
             DayStudyGenerationError.GENERIC,
@@ -389,10 +390,13 @@ internal class StudyMapperTest {
         ).map { error -> dayStudyState(generationError = error) }
 
         // When
-        val errors = states.map { state -> mapper.mapDayStudy(state).error }
+        val failures = states.map { state -> mapper.mapDayStudy(state).failure }
 
         // Then
-        assertEquals(listOf<StudyError?>(StudyError.Generic, StudyError.Offline), errors)
+        assertEquals(
+            listOf<StudyFailureState?>(StudyFailureState(cause = null), StudyFailureState(ConnectionCause.Offline)),
+            failures,
+        )
     }
 
     @Test
@@ -625,8 +629,8 @@ internal class StudyMapperTest {
         // Then
         assertEquals(
             listOf(
-                emptyChapterState().copy(error = StudyError.Generic),
-                emptyChapterState().copy(error = StudyError.Offline),
+                emptyChapterState().copy(failure = StudyFailureState(cause = null)),
+                emptyChapterState().copy(failure = StudyFailureState(ConnectionCause.Offline)),
             ),
             pages,
         )
@@ -842,6 +846,57 @@ internal class StudyMapperTest {
         assertEquals(states.map { ChapterStudyUiEvent.OnAskAiClick }, uiEvents)
     }
 
+    @Test
+    fun `GIVEN each connection failure of the generation WHEN mapping the page THEN names its cause`() {
+        // Given
+        val states = listOf(
+            DayStudyGenerationError.SERVER,
+            DayStudyGenerationError.UNCONFIRMED,
+            DayStudyGenerationError.SLOW_NETWORK,
+            DayStudyGenerationError.CAPTIVE_PORTAL,
+            DayStudyGenerationError.WRONG_CLOCK,
+        ).map { error -> dayStudyState(generationError = error) }
+
+        // When
+        val failures = states.map { state -> mapper.mapDayStudy(state).failure }
+
+        // Then
+        assertEquals(
+            listOf<StudyFailureState?>(
+                StudyFailureState(ConnectionCause.Server),
+                StudyFailureState(ConnectionCause.Unconfirmed),
+                StudyFailureState(ConnectionCause.SlowNetwork),
+                StudyFailureState(ConnectionCause.CaptivePortal),
+                StudyFailureState(ConnectionCause.WrongClock),
+            ),
+            failures,
+        )
+    }
+
+    @Test
+    fun `GIVEN a chapter study each connection cause failed WHEN mapping it THEN names the cause`() {
+        // Given
+        val states = ConnectionFailureCause.entries.map { cause ->
+            chapterState(content = ChapterStudyContentUiState.Failed(cause = cause))
+        }
+
+        // When
+        val failures = states.map { state -> mapper.mapChapterStudy(state).failure }
+
+        // Then
+        assertEquals(
+            listOf<StudyFailureState?>(
+                StudyFailureState(ConnectionCause.Server),
+                StudyFailureState(ConnectionCause.Offline),
+                StudyFailureState(ConnectionCause.Unconfirmed),
+                StudyFailureState(ConnectionCause.SlowNetwork),
+                StudyFailureState(ConnectionCause.CaptivePortal),
+                StudyFailureState(ConnectionCause.WrongClock),
+            ),
+            failures,
+        )
+    }
+
     private fun openEvents(index: Int): List<ChapterStudyEvent> = listOf(
         ChapterStudyEvent.OpenSection(index = index),
         ChapterStudyEvent.OpenReference(index = index),
@@ -929,7 +984,7 @@ internal class StudyMapperTest {
         offer = null,
         isStarting = false,
         phase = null,
-        error = null,
+        failure = null,
         study = null,
     )
 }

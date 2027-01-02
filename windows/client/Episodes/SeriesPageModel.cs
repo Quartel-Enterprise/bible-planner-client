@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Versions;
 
@@ -39,6 +40,7 @@ public sealed class SeriesPageModel(Func<object, Task> send) : Observable
     private bool _isLoaded;
     private bool _canRetry;
     private string _failure = "";
+    private ConnectionFailure? _connection;
     private string _title = "";
     private string _progressText = "";
     private string _continueText = "";
@@ -56,6 +58,9 @@ public sealed class SeriesPageModel(Func<object, Task> send) : Observable
 
     /// <summary>Why the series isn't on screen; empty otherwise.</summary>
     public string Failure { get => _failure; private set => Set(ref _failure, value); }
+
+    /// <summary>What the connection kept from loading; null when it isn't what failed.</summary>
+    public ConnectionFailure? Connection { get => _connection; private set => Set(ref _connection, value); }
 
     /// <summary>Not for a series that isn't out yet, which another try won't bring.</summary>
     public bool CanRetry { get => _canRetry; private set => Set(ref _canRetry, value); }
@@ -167,7 +172,8 @@ public sealed class SeriesPageModel(Func<object, Task> send) : Observable
         DrawDownloads(state.Loaded?.Downloads, texts);
         IsLoading = state.Content == EpisodesContent.Loading;
         IsLoaded = state.Loaded is not null;
-        Failure = SeriesFailure.TextOf(state.Content, strings);
+        Failure = SeriesFailure.TextOf(state.Content, state.FailureCause, strings);
+        Connection = SeriesFailure.ConnectionOf(state.FailureCause, strings);
         CanRetry = state.Content is EpisodesContent.Failed or EpisodesContent.Refused;
         CelebratedCount = state.Loaded?.CelebratedCount;
     }

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.chat
 
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.date.DateRepresentation
 import com.quare.bibleplanner.core.date.RelativeTime
 import com.quare.bibleplanner.feature.chat.domain.model.ChatSendFailureModel
@@ -16,6 +17,7 @@ import com.quare.bibleplanner.feature.chat.presentation.model.ChatUiEvent
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatUiState
 import com.quare.bibleplanner.windows.bridge.screen.account.RelativeTimeKind
 import com.quare.bibleplanner.windows.bridge.screen.account.RelativeTimeState
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlin.test.Test
@@ -52,6 +54,7 @@ internal class ChatMapperTest {
                 query = "",
                 hasConversations = false,
                 conversationGroups = emptyList(),
+                failureCause = null,
             ),
             chat,
         )
@@ -237,8 +240,8 @@ internal class ChatMapperTest {
         assertEquals(
             listOf(
                 ChatFailure.RateLimited,
-                ChatFailure.Offline,
-                ChatFailure.Offline,
+                ChatFailure.Generic,
+                ChatFailure.Generic,
                 null,
             ),
             failures,
@@ -561,6 +564,47 @@ internal class ChatMapperTest {
 
         // Then
         assertEquals<ChatAction>(ChatAction.ScrollToEnd, action)
+    }
+
+    @Test
+    fun `GIVEN a question the connection failed WHEN mapping the state THEN names each cause`() {
+        // Given
+        val states = ConnectionFailureCause.entries.map { cause ->
+            uiState().copy(failure = ChatSendFailureModel.Connection(cause))
+        }
+
+        // When
+        val causes = states.map { state -> mapper.mapState(state).failureCause }
+
+        // Then
+        assertEquals(
+            listOf<ConnectionCause?>(
+                ConnectionCause.Server,
+                ConnectionCause.Offline,
+                ConnectionCause.Unconfirmed,
+                ConnectionCause.SlowNetwork,
+                ConnectionCause.CaptivePortal,
+                ConnectionCause.WrongClock,
+            ),
+            causes,
+        )
+    }
+
+    @Test
+    fun `GIVEN a failure that is not of the connection WHEN mapping the state THEN there is no cause`() {
+        // Given
+        val states = listOf(
+            ChatSendFailureModel.RateLimited(retryAfterSeconds = 12),
+            ChatSendFailureModel.Generic,
+            ChatSendFailureModel.ConversationGone,
+            ChatSendFailureModel.LimitReached,
+        ).map { failure -> uiState().copy(failure = failure) }
+
+        // When
+        val causes = states.map { state -> mapper.mapState(state).failureCause }
+
+        // Then
+        assertEquals(List<ConnectionCause?>(states.size) { null }, causes)
     }
 
     private fun message(): ChatMessageUiModel = ChatMessageUiModel(

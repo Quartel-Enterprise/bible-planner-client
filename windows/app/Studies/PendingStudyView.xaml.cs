@@ -15,6 +15,7 @@ public sealed partial class PendingStudyView : UserControl
     {
         (Model, _generate, _retry) = (model, generate, retry);
         InitializeComponent();
+        ConnectionView.RetryRequested += async () => await _retry();
     }
 
     public PendingStudyModel Model { get; }

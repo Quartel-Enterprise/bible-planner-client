@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.screen.episodes
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,6 +68,7 @@ internal class SeriesStateTest {
                     totalBytes = 12_582_912,
                 ),
             ),
+            failureCause = ConnectionCause.CaptivePortal,
         )
 
         // When

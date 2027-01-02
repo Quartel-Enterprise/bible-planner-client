@@ -71,6 +71,7 @@ public sealed partial class ProfilePage : UserControl
         DeleteProgressRow.Subtitle = strings.Get("profile_delete_progress_option_subtitle");
         WatchRow.Title = strings.Get("profile_connect_watch_option");
         SupportTitle.Text = strings.Get("profile_support_comments_section");
+        ConnectionRow.Title = strings.Get("profile_connection_option");
         SupportRow.Title = strings.Get("profile_contact_support_option");
         RateAppRow.Title = strings.Get("profile_rate_app_option");
         ReleaseNotesRow.Title = strings.Get("profile_release_notes_option");

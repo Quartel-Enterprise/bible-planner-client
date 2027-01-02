@@ -10,4 +10,9 @@ internal data class MissingChapterState(
     val download: DownloadState,
     val sizeInBytes: Long?,
     val isStalled: Boolean,
+    // Why: what keeps the version from downloading, null while nothing does.
+    val problem: ChapterProblemState?,
+    val canReadDownloaded: Boolean,
+    // Why: a download the person paused or never asked for waits, instead of going on once the connection is back.
+    val isResumedWhenFixed: Boolean,
 )

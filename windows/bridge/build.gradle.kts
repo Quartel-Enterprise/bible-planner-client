@@ -56,8 +56,10 @@ val sqliteLibrary = configurations.runtimeClasspath.map { classpath ->
 
 dependencies {
     implementation(projects.shared)
+    implementation(projects.core.books)
     implementation(projects.core.chapterListening)
     implementation(projects.core.chapterStudy)
+    implementation(projects.core.connection)
     implementation(projects.core.covers)
     implementation(projects.core.date)
     implementation(projects.core.dayStudy)
@@ -78,6 +80,7 @@ dependencies {
     implementation(projects.feature.chapterStudy)
     implementation(projects.feature.chat)
     implementation(projects.feature.connectWatch)
+    implementation(projects.feature.connectionTrouble)
     implementation(projects.feature.contactSupport)
     implementation(projects.feature.dayStudy)
     implementation(projects.feature.deleteNotes)

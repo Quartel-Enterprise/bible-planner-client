@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.screen.versions
 
 import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.model.VersionModel
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
@@ -15,6 +16,7 @@ import com.quare.bibleplanner.feature.bibleversion.presentation.model.PendingBib
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.PendingBibleUpdatesUiEvent
 import com.quare.bibleplanner.feature.deleteversion.presentation.model.DeleteVersionUiEvent
 import com.quare.bibleplanner.feature.deleteversion.presentation.model.DeleteVersionUiState
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import com.quare.bibleplanner.windows.bridge.screen.dialog.ConfirmationEvent
 import com.quare.bibleplanner.windows.bridge.screen.search.SearchCorrectionState
 import com.quare.bibleplanner.windows.bridge.screen.search.SearchSuggestionState
@@ -117,6 +119,7 @@ internal class VersionsMapperTest {
                     searchCorrection = null,
                     filters = emptyList(),
                     isSyncOn = false,
+                    failureCause = null,
                 )
             },
             versionsStates,
@@ -169,6 +172,7 @@ internal class VersionsMapperTest {
                 searchCorrection = null,
                 filters = emptyList(),
                 isSyncOn = true,
+                failureCause = null,
             ),
             versionsState,
         )
@@ -545,6 +549,18 @@ internal class VersionsMapperTest {
             ),
             uiEvents,
         )
+    }
+
+    @Test
+    fun `GIVEN versions the connection failed WHEN mapping it THEN names the cause`() {
+        // Given
+        val state = BibleVersionsUiState.Error(cause = ConnectionFailureCause.OFFLINE)
+
+        // When
+        val failureCause = mapper.mapState(state).failureCause
+
+        // Then
+        assertEquals(ConnectionCause.Offline, failureCause)
     }
 
     private fun success(

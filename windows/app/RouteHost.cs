@@ -4,6 +4,7 @@ using BiblePlanner.App.Annotations;
 using BiblePlanner.App.Books;
 using BiblePlanner.App.Chat;
 using BiblePlanner.App.Completion;
+using BiblePlanner.App.Connection;
 using BiblePlanner.App.Days;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.App.Donation;
@@ -29,6 +30,7 @@ using BiblePlanner.Client.Books;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Chat;
 using BiblePlanner.Client.Completion;
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.Donation;
@@ -844,6 +846,14 @@ public sealed class RouteHost(
                     suggestion.Update(state);
                     Show(suggestion);
                 }, _ => { }, Fail);
+                break;
+            case RouteKind.ConnectionTrouble:
+                var trouble = new ConnectionTroubleDialog(strings, Send);
+                screen = bridge.OpenAsync<ConnectionTroubleState>("connectionTrouble", route.Id, state =>
+                {
+                    trouble.Update(state);
+                    Show(trouble);
+                }, action => _ = trouble.HandleAsync(action.Deserialize<ConnectionTroubleAction>(BridgeJson.Options)!), Fail);
                 break;
             case RouteKind.ProLimit:
                 screen = bridge.OpenAsync<ProLimitState>("proLimit", route.Id, limit => Show(new QuestionDialog(

@@ -63,6 +63,7 @@ public enum RouteKind
     ExpandedPhoto,
     InAppUpdate,
     BookFinale,
+    ConnectionTrouble,
 }
 
 public static class NavigationEvents

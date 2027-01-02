@@ -94,6 +94,28 @@
                 <!-- Only one of the two has something to play. -->
                 <listening:MiniPlayerBar x:Name="MiniPlayer" Grid.Row="1" />
                 <episodes:EpisodeBar x:Name="EpisodeBar" Grid.Row="1" />
+                <!-- Under the app's own messages, which may cover it. -->
+                <InfoBar
+                    x:Name="ConnectionNotice"
+                    MaxWidth="560"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom">
+                    <InfoBar.Resources>
+                        <ResourceDictionary>
+                            <ResourceDictionary.ThemeDictionaries>
+                                <ResourceDictionary x:Key="Light">
+                                    <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
+                                </ResourceDictionary>
+                                <ResourceDictionary x:Key="Default">
+                                    <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="{StaticResource SolidBackgroundFillColorQuarternary}" />
+                                </ResourceDictionary>
+                            </ResourceDictionary.ThemeDictionaries>
+                        </ResourceDictionary>
+                    </InfoBar.Resources>
+                    <InfoBar.ActionButton>
+                        <Button x:Name="ConnectionNoticeButton" Click="OnConnectionNoticeClick" />
+                    </InfoBar.ActionButton>
+                </InfoBar>
                 <InfoBar
                     x:Name="Notice"
                     MaxWidth="560"
