@@ -388,7 +388,7 @@ internal class UnreadReadingRemindersMapperTest {
         otherBooks: List<BookDataModel> = emptyList(),
     ): List<PlannedReadingReminderModel> = mapper.map(
         weeks = weeks,
-        books = otherBooks + genesisOf(weeks),
+        lastReadDate = mapper.getLastReadDate(otherBooks + genesisOf(weeks)),
         readingPlanType = ReadingPlanType.BOOKS,
     )
 
