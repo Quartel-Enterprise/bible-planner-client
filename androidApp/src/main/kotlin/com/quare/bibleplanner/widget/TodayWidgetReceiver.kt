@@ -11,7 +11,6 @@ internal class TodayWidgetReceiver :
     GlanceAppWidgetReceiver(),
     KoinComponent {
     private val keepTodayWidgetCurrent: KeepTodayWidgetCurrent by inject()
-    private val midnightAlarm: TodayWidgetMidnightAlarm by inject()
 
     override val glanceAppWidget: GlanceAppWidget = TodayWidget()
 
@@ -26,13 +25,11 @@ internal class TodayWidgetReceiver :
             appWidgetManager = appWidgetManager,
             appWidgetIds = appWidgetIds,
         )
-        midnightAlarm.set()
         keepTodayWidgetCurrent.start()
     }
 
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
-        midnightAlarm.cancel()
         keepTodayWidgetCurrent.stop()
     }
 }

@@ -27,6 +27,7 @@ internal val todayWidgetModule: Module = module {
             coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
             isTodayWidgetPlaced = get(),
             observeTodayWidgetUiState = get(),
+            midnightAlarm = get(),
         )
     }
 }

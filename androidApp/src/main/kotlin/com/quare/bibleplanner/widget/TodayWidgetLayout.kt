@@ -17,7 +17,6 @@ import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
-import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -47,9 +46,11 @@ internal fun TodayWidgetLayout(content: TodayWidgetContent) {
         modifier = GlanceModifier
             .fillMaxSize()
             .appWidgetBackground()
-            .background(GlanceTheme.colors.secondaryContainer)
-            .cornerRadius(android.R.dimen.system_app_widget_background_radius)
-            .clickable(
+            .withRoundedBackground(
+                color = GlanceTheme.colors.secondaryContainer,
+                radiusRes = R.dimen.today_widget_corner,
+                shapeRes = R.drawable.today_widget_card_shape,
+            ).clickable(
                 actionStartActivity(
                     Intent(context, MainActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -258,8 +259,11 @@ private fun MarkAsReadIcon(content: TodayWidgetContent) {
         Box(
             modifier = GlanceModifier
                 .size(markCircleSize)
-                .background(GlanceTheme.colors.primary)
-                .cornerRadius(markCircleSize / 2),
+                .withRoundedBackground(
+                    color = GlanceTheme.colors.primary,
+                    radiusRes = R.dimen.today_widget_button_corner,
+                    shapeRes = R.drawable.today_widget_button_shape,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Image(
@@ -282,9 +286,11 @@ private fun MarkAsReadPill(content: TodayWidgetContent) {
         Box(
             modifier = GlanceModifier
                 .height(markCircleSize)
-                .background(GlanceTheme.colors.primary)
-                .cornerRadius(markCircleSize / 2)
-                .padding(horizontal = 16.dp),
+                .withRoundedBackground(
+                    color = GlanceTheme.colors.primary,
+                    radiusRes = R.dimen.today_widget_button_corner,
+                    shapeRes = R.drawable.today_widget_button_shape,
+                ).padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(

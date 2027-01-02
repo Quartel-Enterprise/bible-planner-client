@@ -25,10 +25,11 @@ a new one collect it, so they can't disagree.
   a sync; by `TodayWidgetDateReceiver` at midnight and when the time zone or the clock changes; and by the system after
   a restart or an update of the app. With no widget on the home screen none of this runs.
 - **Midnight** is an alarm that doesn't wake the phone, with a window of 10 minutes, the shortest without the exact
-  alarm permission. A phone asleep then gets it when it wakes up.
+  alarm permission. A phone asleep then gets it when it wakes up. It is set again each time the process
+  starts, and counted on the clock the widget's date comes from, not on the phone's, which may be wrong.
 - **The language and the theme** are the app's own settings. They reach the drawing as parameters, since the system and
   a process with no activity don't know them. With the theme set to follow the system, the launcher switches between the
-  two schemes by itself.
+  two schemes by itself, and takes the wallpaper's colors when dynamic colors are on.
 - **"Mark as read"** carries the day it was drawn with (`MarkTodayReadAction`), so a tap on an old drawing marks no
   other day. It works with the app closed, and `WidgetSyncWorker` sends the mark once there is a network, since the
   app syncs only while open.

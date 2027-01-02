@@ -3,6 +3,7 @@ package com.quare.bibleplanner.widget
 import android.app.AlarmManager
 import android.app.Application
 import android.content.Intent
+import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -14,12 +15,14 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 import java.util.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 @RunWith(RobolectricTestRunner::class)
 @Config(
@@ -67,6 +70,25 @@ internal class TodayWidgetMidnightAlarmTest {
         assertNextMidnight(
             dateBefore = dateBefore,
             zoneId = "Asia/Tokyo",
+        )
+    }
+
+    // The trusted clock is ten minutes before midnight, and the phone's is hours away from it.
+    @Test
+    fun `GIVEN a phone with a wrong clock WHEN setting the alarm THEN it waits for the midnight of the trusted one`() {
+        // Given
+        val tenMinutesToMidnight = ZonedDateTime.parse("2026-01-01T23:50-03:00[America/Sao_Paulo]")
+        prepareScenario(currentTimestampProvider = { tenMinutesToMidnight.toInstant().toEpochMilli() })
+        val timeBefore = System.currentTimeMillis()
+
+        // When
+        midnightAlarm.set()
+
+        // Then
+        val minutesToWait = (getSingleAlarm().triggerAtMs - timeBefore).milliseconds.inWholeMinutes
+        assertEquals(
+            expected = 10,
+            actual = minutesToWait,
         )
     }
 
@@ -134,7 +156,8 @@ internal class TodayWidgetMidnightAlarmTest {
         assertTrue(alarmManager.scheduledAlarms.isEmpty())
     }
 
-    // The date is read again after the alarm is set, in case the test itself runs over midnight.
+    // The phone's clock is read twice, a moment apart, so the alarm may miss midnight by some milliseconds. The date is
+    // read again after the alarm is set, in case the test itself runs over midnight.
     private fun assertNextMidnight(
         dateBefore: LocalDate,
         zoneId: String,
@@ -145,11 +168,11 @@ internal class TodayWidgetMidnightAlarmTest {
         )
         assertEquals(
             expected = LocalTime.MIDNIGHT,
-            actual = triggerTime.toLocalTime(),
+            actual = triggerTime.plusSeconds(1).toLocalTime().truncatedTo(ChronoUnit.MINUTES),
         )
         assertContains(
             iterable = setOf(dateBefore, LocalDate.now()).map { date -> date.plusDays(1) },
-            element = triggerTime.toLocalDate(),
+            element = triggerTime.plusSeconds(1).toLocalDate(),
         )
     }
 
@@ -159,10 +182,16 @@ internal class TodayWidgetMidnightAlarmTest {
     @Suppress("DEPRECATION")
     private fun getAlarmIntent(): Intent = shadowOf(getSingleAlarm().operation).savedIntent
 
-    private fun prepareScenario(zoneId: String = "America/Sao_Paulo") {
+    private fun prepareScenario(
+        zoneId: String = "America/Sao_Paulo",
+        currentTimestampProvider: CurrentTimestampProvider = CurrentTimestampProvider(System::currentTimeMillis),
+    ) {
         TimeZone.setDefault(TimeZone.getTimeZone(zoneId))
         context = RuntimeEnvironment.getApplication()
         alarmManager = shadowOf(context.getSystemService(AlarmManager::class.java))
-        midnightAlarm = TodayWidgetMidnightAlarm(context)
+        midnightAlarm = TodayWidgetMidnightAlarm(
+            context = context,
+            currentTimestampProvider = currentTimestampProvider,
+        )
     }
 }

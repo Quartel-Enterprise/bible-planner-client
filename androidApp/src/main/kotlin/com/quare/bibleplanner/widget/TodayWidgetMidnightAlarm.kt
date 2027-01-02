@@ -4,9 +4,13 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import java.time.ZonedDateTime
+import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.toKotlinDuration
+import java.time.Duration as JavaDuration
 
 /*
  * Why: it doesn't wake the phone: nobody looks at a widget with the screen off, and the system sends a late alarm as
@@ -14,6 +18,7 @@ import kotlin.time.Duration.Companion.minutes
  */
 internal class TodayWidgetMidnightAlarm(
     private val context: Context,
+    private val currentTimestampProvider: CurrentTimestampProvider,
 ) {
     private val window: Duration = 10.minutes
     private val alarmManager: AlarmManager
@@ -22,7 +27,7 @@ internal class TodayWidgetMidnightAlarm(
     fun set() {
         alarmManager.setWindow(
             AlarmManager.RTC,
-            getNextMidnightMillis(),
+            System.currentTimeMillis() + getTimeUntilMidnight().inWholeMilliseconds,
             window.inWholeMilliseconds,
             createPendingIntent(),
         )
@@ -32,14 +37,17 @@ internal class TodayWidgetMidnightAlarm(
         alarmManager.cancel(createPendingIntent())
     }
 
-    private fun getNextMidnightMillis(): Long {
-        val now = ZonedDateTime.now()
-        return now
+    /*
+     * Why: the widget's date is the one of the trusted clock, and the alarm goes off by the phone's, which may be ahead: at
+     * the phone's midnight the widget would still be drawn for the day before, and then not again until the next one.
+     */
+    private fun getTimeUntilMidnight(): Duration {
+        val now = Instant.ofEpochMilli(currentTimestampProvider.getCurrentTimestamp()).atZone(ZoneId.systemDefault())
+        val midnight = now
             .toLocalDate()
             .plusDays(1)
             .atStartOfDay(now.zone)
-            .toInstant()
-            .toEpochMilli()
+        return JavaDuration.between(now, midnight).toKotlinDuration()
     }
 
     private fun createPendingIntent(): PendingIntent = PendingIntent.getBroadcast(

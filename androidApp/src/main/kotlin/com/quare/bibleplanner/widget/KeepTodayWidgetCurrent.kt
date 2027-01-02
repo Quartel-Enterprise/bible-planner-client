@@ -17,12 +17,16 @@ internal class KeepTodayWidgetCurrent(
     private val coroutineScope: CoroutineScope,
     private val isTodayWidgetPlaced: IsTodayWidgetPlaced,
     private val observeTodayWidgetUiState: ObserveTodayWidgetUiState,
+    private val midnightAlarm: TodayWidgetMidnightAlarm,
 ) {
     private var job: Job? = null
 
     @Synchronized
     fun start() {
-        if (job?.isActive == true || !isTodayWidgetPlaced()) return
+        if (!isTodayWidgetPlaced()) return
+        // Why: each time the process starts, since Android drops the alarms of an app the person force stopped.
+        midnightAlarm.set()
+        if (job?.isActive == true) return
         job = coroutineScope.launch {
             suspendRunCatching { observeTodayWidgetUiState().collect { TodayWidget().updateAll(context) } }
                 .onFailure { throwable -> Logger.e(throwable) { "Failed to keep the widget current" } }
@@ -31,6 +35,7 @@ internal class KeepTodayWidgetCurrent(
 
     @Synchronized
     fun stop() {
+        midnightAlarm.cancel()
         job?.cancel()
         job = null
     }
