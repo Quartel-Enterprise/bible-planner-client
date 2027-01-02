@@ -7,10 +7,10 @@
 "subtitle" = "Deepen your study without limits.";
 "choose_your_plan" = "Choose your plan";
 "what_you_unlock" = "What you unlock";
-"feature_ai_day_study" = "Unlimited AI daily study";
+"feature_ai_day_study" = "Unlimited daily study";
 "feature_ai_day_study_subtext" = "Overview, historical context, and guided questions for every reading.";
-"feature_ai_chapter_study" = "Unlimited AI chapter study";
-"feature_ai_chapter_study_subtext" = "Study any chapter of the Bible with AI, as many times as you want.";
+"feature_ai_chapter_study" = "Unlimited chapter study";
+"feature_ai_chapter_study_subtext" = "Study any chapter of the Bible, as many times as you want.";
 "feature_ai_chat" = "Unlimited AI chat";
 "feature_ai_chat_subtext" = "Ask anything about the Bible and keep the conversation going.";
 "feature_chapter_listening" = "Unlimited chapter listening";
@@ -59,7 +59,7 @@
 "teaser_highlight_custom_color_body" = "The first colors stay free. With Pro you get the whole palette and can mix your own colors to tell topics, promises and prayers apart.";
 "teaser_highlight_custom_color_dismiss" = "Use the free colors";
 "teaser_chapter_study_limit_title" = "Your free studies are used up";
-"teaser_chapter_study_limit_body" = "You have used your free chapter studies. With Pro you can study any chapter with AI, as many times as you want — along with unlimited day studies and chat.";
+"teaser_chapter_study_limit_body" = "You have used your free chapter studies. With Pro you can study any chapter, as many times as you want — along with unlimited day studies and chat.";
 "teaser_chapter_listening_limit_title" = "You've used today's free listening";
 "teaser_chapter_listening_limit_body" = "Each day you can unlock chapters to listen to with a short video. With Pro you can listen to any chapter, as many as you want — and keep going into the next one on its own.";
 "teaser_chapter_listening_limit_body_free" = "Free listening comes back tomorrow. With Pro you can listen to any chapter, as many as you want — and keep going into the next one on its own.";
@@ -77,7 +77,7 @@
 
 /* Study unlock; the videos left today are in Pro.stringsdict */
 "study_unlock_title" = "Unlock this study";
-"study_unlock_body" = "You have used your free studies. Subscribe to Pro for unlimited AI studies, or watch a short video to unlock this one.";
+"study_unlock_body" = "You have used your free studies. Subscribe to Pro for unlimited studies, or watch a short video to unlock this one.";
 "study_unlock_listening_title" = "Listen to this chapter";
 "study_unlock_listening_body" = "Subscribe to Pro to listen to as many chapters as you want, or watch a short video to unlock this one today.";
 "study_unlock_watch_video" = "Watch a short video";
@@ -150,7 +150,7 @@
 "subscription_free_kicker" = "FREE PLAN";
 "subscription_free_title" = "Become Pro";
 "subscription_free_subtitle" = "Go deeper in your study without limits.";
-"subscription_perk_day_study" = "Unlimited AI day study";
+"subscription_perk_day_study" = "Unlimited day study";
 "subscription_perk_chat" = "Unlimited AI chat";
 "subscription_perk_listening" = "Unlimited chapter listening";
 "subscription_perk_ad_free" = "No ads";

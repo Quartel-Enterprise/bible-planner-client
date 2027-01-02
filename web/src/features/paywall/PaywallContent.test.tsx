@@ -66,7 +66,7 @@ describe('PaywallContent', () => {
     render(<PaywallContent state={aState()} events={fakeEvents()} />)
 
     const list = screen.getByRole('region', { name: 'WHAT YOU UNLOCK' })
-    expect(list.textContent).toContain('Unlimited AI daily study')
+    expect(list.textContent).toContain('Unlimited daily study')
     expect(list.textContent).toContain('Free plan limited to 5 notes.')
   })
 

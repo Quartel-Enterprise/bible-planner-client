@@ -9,10 +9,10 @@
     <string name="paywall_subtitle">Deepen your study without limits.</string>
     <string name="paywall_choose_your_plan">Choose your plan</string>
     <string name="paywall_what_you_unlock">WHAT YOU UNLOCK</string>
-    <string name="paywall_feature_ai_day_study">Unlimited AI daily study</string>
+    <string name="paywall_feature_ai_day_study">Unlimited daily study</string>
     <string name="paywall_feature_ai_day_study_subtext">Overview, historical context, and guided questions for every reading.</string>
-    <string name="paywall_feature_ai_chapter_study">Unlimited AI chapter study</string>
-    <string name="paywall_feature_ai_chapter_study_subtext">Study any chapter of the Bible with AI, as many times as you want.</string>
+    <string name="paywall_feature_ai_chapter_study">Unlimited chapter study</string>
+    <string name="paywall_feature_ai_chapter_study_subtext">Study any chapter of the Bible, as many times as you want.</string>
     <string name="paywall_feature_ai_chat">Unlimited AI chat</string>
     <string name="paywall_feature_ai_chat_subtext">Ask anything about the Bible and keep the conversation going.</string>
     <string name="paywall_feature_chapter_listening">Unlimited chapter listening</string>

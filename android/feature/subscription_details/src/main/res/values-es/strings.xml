@@ -55,7 +55,7 @@
     <string name="subscription_details_free_kicker">PLAN GRATUITO</string>
     <string name="subscription_details_free_title">Hazte Pro</string>
     <string name="subscription_details_free_subtitle">Profundiza tu estudio sin límites.</string>
-    <string name="subscription_details_perk_day_study">Estudio del día ilimitado con IA</string>
+    <string name="subscription_details_perk_day_study">Estudio del día ilimitado</string>
     <string name="subscription_details_perk_chat">Chat con IA ilimitado</string>
     <string name="subscription_details_perk_listening">Escuchar capítulos sin límite</string>
     <string name="subscription_details_perk_ad_free">Sin anuncios</string>

@@ -1405,12 +1405,12 @@ export const messages: Record<Locale, Messages> = {
       whatYouUnlock: 'WHAT YOU UNLOCK',
       features: {
         ai_day_study: {
-          title: 'Unlimited AI daily study',
+          title: 'Unlimited daily study',
           description: 'Overview, historical context, and guided questions for every reading.',
         },
         ai_chapter_study: {
-          title: 'Unlimited AI chapter study',
-          description: 'Study any chapter of the Bible with AI, as many times as you want.',
+          title: 'Unlimited chapter study',
+          description: 'Study any chapter of the Bible, as many times as you want.',
         },
         ai_chat: { title: 'Unlimited AI chat', description: 'Ask anything about the Bible and keep the conversation going.' },
         chapter_listening: {
@@ -1468,7 +1468,7 @@ export const messages: Record<Locale, Messages> = {
         },
         chapter_study_limit: {
           title: 'Your free studies are used up',
-          body: 'You have used your free chapter studies. With Pro you can study any chapter with AI, as many times as you want — along with unlimited day studies and chat.',
+          body: 'You have used your free chapter studies. With Pro you can study any chapter, as many times as you want — along with unlimited day studies and chat.',
           dismiss: 'Not now',
         },
         chapter_listening_limit: {
@@ -1550,7 +1550,7 @@ export const messages: Record<Locale, Messages> = {
       freeKicker: 'FREE PLAN',
       freeTitle: 'Become Pro',
       freeSubtitle: 'Go deeper in your study without limits.',
-      perkDayStudy: 'Unlimited AI day study',
+      perkDayStudy: 'Unlimited day study',
       perkChat: 'Unlimited AI chat',
       perkListening: 'Unlimited chapter listening',
       perkAdFree: 'No ads',
@@ -3082,12 +3082,12 @@ export const messages: Record<Locale, Messages> = {
       whatYouUnlock: 'O QUE VOCÊ DESBLOQUEIA',
       features: {
         ai_day_study: {
-          title: 'Estudo do dia ilimitado com IA',
+          title: 'Estudo do dia ilimitado',
           description: 'Visão geral, contexto histórico e perguntas guiadas para cada leitura.',
         },
         ai_chapter_study: {
-          title: 'Estudo de capítulo ilimitado com IA',
-          description: 'Estude qualquer capítulo da Bíblia com IA, quantas vezes quiser.',
+          title: 'Estudo de capítulo ilimitado',
+          description: 'Estude qualquer capítulo da Bíblia, quantas vezes quiser.',
         },
         ai_chat: { title: 'Chat com IA ilimitado', description: 'Pergunte o que quiser sobre a Bíblia e siga a conversa.' },
         chapter_listening: {
@@ -3145,7 +3145,7 @@ export const messages: Record<Locale, Messages> = {
         },
         chapter_study_limit: {
           title: 'Seus estudos grátis acabaram',
-          body: 'Você já usou seus estudos de capítulo grátis. Com o Pro você estuda qualquer capítulo com IA, quantas vezes quiser — além do estudo do dia e do chat sem limites.',
+          body: 'Você já usou seus estudos de capítulo grátis. Com o Pro você estuda qualquer capítulo, quantas vezes quiser — além do estudo do dia e do chat sem limites.',
           dismiss: 'Agora não',
         },
         chapter_listening_limit: {
@@ -3227,7 +3227,7 @@ export const messages: Record<Locale, Messages> = {
       freeKicker: 'PLANO GRÁTIS',
       freeTitle: 'Seja Pro',
       freeSubtitle: 'Aprofunde seu estudo sem limites.',
-      perkDayStudy: 'Estudo do dia ilimitado com IA',
+      perkDayStudy: 'Estudo do dia ilimitado',
       perkChat: 'Chat com IA ilimitado',
       perkListening: 'Ouvir capítulos ilimitado',
       perkAdFree: 'Sem anúncios',
@@ -4776,12 +4776,12 @@ export const messages: Record<Locale, Messages> = {
       whatYouUnlock: 'LO QUE DESBLOQUEAS',
       features: {
         ai_day_study: {
-          title: 'Estudio del día ilimitado con IA',
+          title: 'Estudio del día ilimitado',
           description: 'Visión general, contexto histórico y preguntas guiadas para cada lectura.',
         },
         ai_chapter_study: {
-          title: 'Estudio de capítulo ilimitado con IA',
-          description: 'Estudia cualquier capítulo de la Biblia con IA, cuantas veces quieras.',
+          title: 'Estudio de capítulo ilimitado',
+          description: 'Estudia cualquier capítulo de la Biblia, cuantas veces quieras.',
         },
         ai_chat: {
           title: 'Chat con IA ilimitado',
@@ -4842,7 +4842,7 @@ export const messages: Record<Locale, Messages> = {
         },
         chapter_study_limit: {
           title: 'Tus estudios gratis se acabaron',
-          body: 'Ya usaste tus estudios de capítulo gratis. Con Pro puedes estudiar cualquier capítulo con IA, cuantas veces quieras — además del estudio del día y el chat sin límites.',
+          body: 'Ya usaste tus estudios de capítulo gratis. Con Pro puedes estudiar cualquier capítulo, cuantas veces quieras — además del estudio del día y el chat sin límites.',
           dismiss: 'Ahora no',
         },
         chapter_listening_limit: {
@@ -4924,7 +4924,7 @@ export const messages: Record<Locale, Messages> = {
       freeKicker: 'PLAN GRATUITO',
       freeTitle: 'Hazte Pro',
       freeSubtitle: 'Profundiza tu estudio sin límites.',
-      perkDayStudy: 'Estudio del día ilimitado con IA',
+      perkDayStudy: 'Estudio del día ilimitado',
       perkChat: 'Chat con IA ilimitado',
       perkListening: 'Escuchar capítulos sin límite',
       perkAdFree: 'Sin anuncios',
