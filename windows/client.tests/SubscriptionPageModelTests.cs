@@ -151,7 +151,7 @@ public sealed class SubscriptionPageModelTests
     public void Lists_only_what_Pro_gives_here()
     {
         _model.Update(new SubscriptionState(SubscriptionContent.Free, null, [ProPerk.DAY_STUDY, ProPerk.CHAT, ProPerk.LISTENING]));
-        Assert.Equal(["Unlimited AI day study", "Unlimited AI chat", "Unlimited chapter listening"], _model.Perks);
+        Assert.Equal(["Unlimited daily study", "Unlimited AI chat", "Unlimited chapter listening"], _model.Perks);
 
         _model.Update(new SubscriptionState(SubscriptionContent.Free, null, AllPerks));
         Assert.Equal("No ads", _model.Perks[^1]);
