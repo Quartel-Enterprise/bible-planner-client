@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["android"],
+      "text": {
+        "en": "In the reader, a mouse or stylus now shows a text cursor over a verse's words, where you can drag to mark just a phrase.",
+        "pt": "No leitor, o mouse ou a caneta agora mostra o cursor de texto sobre as palavras do versículo, onde dá para arrastar e marcar só um trecho.",
+        "es": "En el lector, el ratón o el lápiz ahora muestra el cursor de texto sobre las palabras del versículo, donde puedes arrastrar para marcar solo una frase."
+      }
+    }
+  ]
+}
