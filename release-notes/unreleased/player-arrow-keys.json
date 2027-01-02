@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["all"],
+      "text": {
+        "en": "With a keyboard, the left and right arrows now go back and forward 5 seconds while you listen to a chapter in the player. J and L move 10 seconds.",
+        "pt": "Com um teclado, as setas para a esquerda e para a direita agora voltam e avançam 5 segundos enquanto você ouve um capítulo no player. J e L movem 10 segundos.",
+        "es": "Con un teclado, las flechas izquierda y derecha ahora retroceden y avanzan 5 segundos mientras escuchas un capítulo en el reproductor. J y L mueven 10 segundos."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["all"],
+      "text": {
+        "en": "Skipping through an episode with the keyboard now shows, on the progress bar, how many seconds you went back or forward.",
+        "pt": "Ao avançar ou voltar um episódio pelo teclado, a barra de progresso agora mostra quantos segundos você pulou.",
+        "es": "Al avanzar o retroceder un episodio con el teclado, la barra de progreso ahora muestra cuántos segundos saltaste."
+      }
+    }
+  ]
+}

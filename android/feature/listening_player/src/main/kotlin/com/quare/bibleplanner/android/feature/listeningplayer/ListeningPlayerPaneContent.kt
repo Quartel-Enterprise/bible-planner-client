@@ -53,15 +53,21 @@ internal fun ListeningPlayerPaneContent(
                 onListenClick = onListenClick,
             )
         } else {
-            ListeningPlayerColumn(
-                modifier = Modifier
-                    .widthIn(max = paneMaxWidth)
-                    .verticalScroll(rememberScrollState())
-                    .padding(top = 8.dp),
-                uiState = uiState,
-                player = player,
+            ListeningPlayerKeysBox(
+                canSkip = player.canSkip,
+                isFocusKept = false,
                 onEvent = onEvent,
-            )
+            ) {
+                ListeningPlayerColumn(
+                    modifier = Modifier
+                        .widthIn(max = paneMaxWidth)
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = 8.dp),
+                    uiState = uiState,
+                    player = player,
+                    onEvent = onEvent,
+                )
+            }
         }
     }
 }

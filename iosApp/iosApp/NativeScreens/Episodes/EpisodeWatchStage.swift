@@ -39,14 +39,14 @@ struct EpisodeWatchStage: View {
     @State private var stageWidth: CGFloat?
     /// The last tap on the stage, which a second one on the same side soon after turns into a skip.
     @State private var lastTap: StageTap?
-    /// The seconds the taps or keys in a row skipped, shown on their side until they stop.
+    /// The seconds the taps in a row skipped, shown on their side until they stop.
     @State private var skipFeedback: SkipFeedback?
     /// "Autoplay is on" or "off", shown over the picture a moment after the switch is flipped.
     @State private var autoPlayFeedback: AutoPlayFeedback?
     /// Set for a moment after a tap on a side third, so a second tap there skips rather than pressing the previous or
     /// next button the first tap brought up under the finger.
     @State private var pendingSideTap: Int?
-    @Environment(\.episodeKeySkip) private var keySkip
+    @Environment(\.keySkipRun) private var keySkipRun
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
 
     private var isCovered: Bool {
@@ -56,12 +56,14 @@ struct EpisodeWatchStage: View {
     var body: some View {
         ZStack {
             withMenu(layers)
-            // Full screen shows the bar only with the controls, lifted off the screen's edge, as a video app does.
-            if !isCovered, hasControls, !isFullScreen || areControlsShown {
+            // Full screen shows the bar only with the controls or while a key skips, lifted off the screen's edge, as a
+            // video app does.
+            if !isCovered, hasControls, !isFullScreen || areControlsShown || keySkipRun != nil {
                 StageProgressBar(
                     state: state,
                     strings: strings,
                     isExpanded: areControlsShown,
+                    hasRoomBelow: isFullScreen,
                     onScrub: { fraction in
                         scrubFraction = fraction
                         lastTouch += 1
@@ -111,9 +113,8 @@ struct EpisodeWatchStage: View {
             guard !Task.isCancelled else { return }
             autoPlayFeedback = nil
         }
-        .onChange(of: keySkip) { _, keySkip in
-            guard let keySkip else { return }
-            showSkip(keySkip.seconds < 0 ? .backward : .forward, seconds: abs(keySkip.seconds))
+        .onChange(of: keySkipRun) { _, run in
+            if run != nil { lastTouch += 1 }
         }
         .accessibilityActions {
             if hasControls {
@@ -124,6 +125,7 @@ struct EpisodeWatchStage: View {
         }
         .animation(.easeInOut(duration: 0.25), value: areControlsShown)
         .animation(.easeInOut(duration: 0.2), value: skipFeedback?.id)
+        .animation(.easeInOut(duration: 0.2), value: keySkipRun == nil)
         .animation(.easeInOut(duration: 0.2), value: autoPlayFeedback?.id)
         .environment(\.colorScheme, .dark)
         // VoiceOver can't find hidden controls, and the page has no bar to leave from, so they show while it runs.
@@ -250,19 +252,15 @@ struct EpisodeWatchStage: View {
             }
     }
 
+    /// The seconds the skips in a row to one side add up to.
     private func skip(_ side: SkipSide) {
-        showSkip(side, seconds: Self.skipSeconds)
+        let previous = skipFeedback.flatMap { $0.side == side ? $0.seconds : nil } ?? 0
+        lastTouch += 1
+        skipFeedback = SkipFeedback(side: side, seconds: previous + Self.skipSeconds, id: (skipFeedback?.id ?? 0) + 1)
         switch side {
         case .backward: onEvent(EpisodePlayerUiEventOnSkipBackwardClick.shared)
         case .forward: onEvent(EpisodePlayerUiEventOnSkipForwardClick.shared)
         }
-    }
-
-    /// The seconds the skips in a row to one side add up to, by taps or by keys.
-    private func showSkip(_ side: SkipSide, seconds: Int) {
-        lastTouch += 1
-        let previous = skipFeedback.flatMap { $0.side == side ? $0.seconds : nil } ?? 0
-        skipFeedback = SkipFeedback(side: side, seconds: previous + seconds, id: (skipFeedback?.id ?? 0) + 1)
     }
 
     private func touching(_ action: @escaping () -> Void) -> () -> Void {
@@ -419,11 +417,13 @@ private struct StageControls: View {
 
 /// The bar on the stage's bottom edge, thin while the controls hide and with a thumb while they show; it seeks only
 /// then, so a tap near the edge of the picture shows the controls instead. It follows a drag until the person lets go,
-/// so the playback ticks don't pull it back. VoiceOver adjusts it as a slider in steps of 10 seconds.
+/// so the playback ticks don't pull it back. A key's skip shows its seconds in the thumb's place. VoiceOver adjusts it as a slider in steps of 10 seconds.
 private struct StageProgressBar: View {
     let state: EpisodePlayerUiStateLoaded
     let strings: EpisodePlayerText
     let isExpanded: Bool
+    /// Whether the bar is lifted off the stage's edge, which clips what goes past it.
+    let hasRoomBelow: Bool
     let onScrub: (Double?) -> Void
     let onEvent: (any EpisodePlayerUiEvent) -> Void
 
@@ -431,6 +431,7 @@ private struct StageProgressBar: View {
     /// False again when the drag ends or another gesture (a back swipe, the home indicator) takes it over, which
     /// doesn't end it.
     @GestureState private var isDragging = false
+    @Environment(\.keySkipRun) private var keySkipRun
 
     var body: some View {
         let duration = max(state.durationSeconds, 1)
@@ -476,6 +477,16 @@ private struct StageProgressBar: View {
             )
         }
         .frame(height: 24)
+        .overlay {
+            if let keySkipRun {
+                KeySkipBubble(
+                    run: keySkipRun,
+                    fraction: fraction,
+                    lineY: isExpanded ? 17 : 22,
+                    isCutBelow: !hasRoomBelow
+                )
+            }
+        }
         .onChange(of: isDragging) { _, isDragging in
             if !isDragging, draggedFraction != nil {
                 draggedFraction = nil

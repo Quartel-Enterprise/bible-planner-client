@@ -11,7 +11,7 @@ import {
   SkipBack,
   SkipForward,
 } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { LoadingState } from '@/components/LoadingState'
 import { SeekSlider } from '@/components/SeekSlider'
@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { useLocale, useMessages } from '@/i18n/I18nProvider'
 import type { BookNames } from '@/lib/format'
 import { useOnce } from '@/lib/useOnce'
+import type { SkipRun } from '@/lib/useSkipRun'
 import { chapterKey, chapterTitle } from '@/lib/chapter'
 import { displayFont, loadReaderFont, readerFontFamily } from '@/lib/readerFonts'
 import {
@@ -34,6 +35,7 @@ import {
 } from '@/components/listening/format'
 import type { ListeningPlayer } from '@/components/listening/model'
 import type { ListeningPlayerEvents, ListeningPlayerState } from './model'
+import { useSkipKeys } from './useSkipKeys'
 
 /** The steps of the position slider, fine enough to land on any verse of the longest chapter. */
 const SLIDER_STEPS = 1000
@@ -122,7 +124,15 @@ function NowReading({
 }
 
 /** The position in the chapter, in steps of the slider; the drag and its seek are SeekSlider's. */
-function PositionSlider({ player, events }: { player: ListeningPlayer; events: ListeningPlayerEvents }) {
+function PositionSlider({
+  player,
+  skipRun,
+  events,
+}: {
+  player: ListeningPlayer
+  skipRun: SkipRun | null
+  events: ListeningPlayerEvents
+}) {
   const { listening: strings } = useMessages()
   const isSeekable = player.verseCount > 0 && unavailableKey(player.status) === null
   return (
@@ -132,6 +142,7 @@ function PositionSlider({ player, events }: { player: ListeningPlayer; events: L
       max={SLIDER_STEPS}
       isDisabled={!isSeekable}
       resetKey={chapterKey(player.chapter)}
+      skipRun={skipRun}
       valueText={() => strings.timeRemaining(player.elapsedText, player.remainingText)}
       onSeek={(value) => {
         events.handleSeek(value / SLIDER_STEPS)
@@ -332,6 +343,8 @@ interface Props {
 export function ListeningPlayerContent({ state, bookNames, events }: Props) {
   const { listening: strings, read } = useMessages()
   const once = useOnce()
+  const contentRef = useRef<HTMLDivElement>(null)
+  const skipRun = useSkipKeys(contentRef, state, events)
   // Why: the sheet keeps the last chapter while listening stops and the ViewModel pops it.
   // Why: kept per chapter rather than per tick, so the playback's ticks render the sheet once each.
   const [lastPlayer, setLastPlayer] = useState<ListeningPlayer | null>(null)
@@ -352,14 +365,14 @@ export function ListeningPlayerContent({ state, bookNames, events }: Props) {
       }}
     >
       {state && player ? (
-        <div className="flex flex-col gap-5">
+        <div ref={contentRef} className="flex flex-col gap-5">
           {player.verseCount > 0 && (
             <p className="-mt-4 text-sm text-muted-foreground">
               {strings.sheetSubtitle(player.versionAbbreviation, player.verseCount, player.totalText)}
             </p>
           )}
           <NowReading state={state} player={player} bookNames={bookNames} events={events} />
-          <PositionSlider player={player} events={events} />
+          <PositionSlider player={player} skipRun={skipRun} events={events} />
           <PlaybackControls state={state} player={player} events={events} />
           <PlayerSettings state={state} bookNames={bookNames} events={events} />
           <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">

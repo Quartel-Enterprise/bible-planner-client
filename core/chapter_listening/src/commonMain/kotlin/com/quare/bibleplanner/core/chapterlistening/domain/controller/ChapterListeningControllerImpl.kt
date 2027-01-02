@@ -195,6 +195,10 @@ internal class ChapterListeningControllerImpl(
         moveToVerse(verseIndex)
     }
 
+    override fun skipBy(offset: Duration) {
+        playback.skipBy(offset)
+    }
+
     override fun nextChapter() {
         moveChapter(ChapterDirectionModel.NEXT)
     }
@@ -440,13 +444,6 @@ internal class ChapterListeningControllerImpl(
         }
     }
 
-    private fun seekTo(target: Duration) {
-        val current = session ?: return
-        val first = current.verses.firstOrNull() ?: return
-        val start = target.coerceIn(first.start, current.verses.last().end)
-        if (current.isPlaying) playback.playFrom(start = start) else playback.seekPaused(start)
-    }
-
     private fun moveChapter(direction: ChapterDirectionModel) {
         val current = session ?: return
         launchMove {
@@ -565,7 +562,7 @@ internal class ChapterListeningControllerImpl(
             ListeningRemoteCommand.Stop -> stop()
             ListeningRemoteCommand.NextVerse, ListeningRemoteCommand.SkipForward -> nextVerse()
             ListeningRemoteCommand.PreviousVerse, ListeningRemoteCommand.SkipBackward -> previousVerse()
-            is ListeningRemoteCommand.SeekTo -> seekTo(command.position)
+            is ListeningRemoteCommand.SeekTo -> playback.seekTo(command.position)
             ListeningRemoteCommand.NextChapter -> nextChapter()
             ListeningRemoteCommand.PreviousChapter -> previousChapter()
         }

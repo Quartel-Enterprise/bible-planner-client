@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 // Plays at once what it is asked to start, as the shared player does with a chapter already on the watch.
@@ -113,6 +114,8 @@ internal class FakeWatchListeningController(
     override fun continueLockedChapter(): Unit = error("unused")
 
     override fun skipToVerse(verseIndex: Int): Unit = error("unused")
+
+    override fun skipBy(offset: Duration): Unit = error("unused")
 
     override fun nextChapter(): Unit = error("unused")
 

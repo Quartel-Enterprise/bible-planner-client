@@ -38,6 +38,18 @@ sealed interface ChapterListeningPlayerUiEvent : UiEvent {
         override val analytics: EventAnalytics = createControlAnalytics(ListeningControl.SEEK)
     }
 
+    // Why: a key's skip, back when negative; a held key repeats it many times, so only its first press counts.
+    data class OnSkipBy(
+        val seconds: Int,
+        val isRepeat: Boolean,
+    ) : ChapterListeningPlayerUiEvent {
+        override val analytics: EventAnalytics = when {
+            isRepeat -> EventAnalytics.NotTracked
+            seconds < 0 -> createControlAnalytics(ListeningControl.SKIP_BACKWARD)
+            else -> createControlAnalytics(ListeningControl.SKIP_FORWARD)
+        }
+    }
+
     data class OnSpeedClick(
         val speed: Float,
     ) : ChapterListeningPlayerUiEvent {

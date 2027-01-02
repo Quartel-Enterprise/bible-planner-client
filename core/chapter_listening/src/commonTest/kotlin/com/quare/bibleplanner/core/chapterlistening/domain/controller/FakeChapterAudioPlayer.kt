@@ -46,6 +46,7 @@ internal class FakeChapterAudioPlayer : ChapterAudioPlayer {
 
     override fun seekTo(position: Duration) {
         seeks += position
+        this.position = position
     }
 
     override fun setSpeed(speed: Float) {

@@ -27,7 +27,7 @@ struct EpisodePlayerView: View {
     /// The episodes and the transcript beside the video in full screen.
     @State private var isFullScreenPanelOpen = false
     /// The last skip a key made, which the stage shows.
-    @State private var keySkip: EpisodeKeySkip?
+    @State private var keySkipRun: KeySkipRun?
     /// Whether a download's removal question is up, which the series' celebration waits for: no alert shows over it.
     @State private var isRowDialogShown = false
     /// The speed panel waits for the settings sheet it was opened from to finish going away, since a popover can't
@@ -144,7 +144,7 @@ struct EpisodePlayerView: View {
             #endif
             .onGeometryChange(for: Bool?.self) { Self.isWideForTwoPanes($0.size) } action: { isTwoPaneWide = $0 }
             .readsReaderFold($fold)
-            .environment(\.episodeKeySkip, keySkip)
+            .showsKeySkips($keySkipRun)
             .episodePlayerKeys(
                 shortcuts: hasTheKeys ? shortcuts : [],
                 onPress: press,
@@ -318,7 +318,7 @@ struct EpisodePlayerView: View {
             return
         }
         if let seconds = shortcut.skippedSeconds?.intValue, loaded.canSkip {
-            keySkip = EpisodeKeySkip(seconds: seconds, id: (keySkip?.id ?? 0) + 1)
+            keySkipRun = .adding(seconds, to: keySkipRun)
         }
         model.send(EpisodePlayerUiEventOnShortcutPress(shortcut: shortcut, isRepeat: isRepeat))
         switch shortcut {

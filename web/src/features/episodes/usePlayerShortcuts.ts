@@ -2,11 +2,11 @@ import { useEffect, useRef } from 'react'
 
 import type { EpisodePlayerShortcutKey } from '@/i18n/messages'
 import { isInDialog } from '@/lib/isInDialog'
+import { elementOf, isKeyOwned, pressedKey } from '@/lib/playerKeys'
 import { getEpisodeVolume, saveEpisodeVolume, toggleEpisodeMute, VOLUME_STEP, volumeAt } from './episodeVolume'
 import { exitFullScreen } from './fullScreen'
 import type { EpisodePlayer, EpisodePlayerEvents, EpisodePlayerShortcut } from './model'
 import { canSkip } from './playerFormat'
-import { isKeyOwned, pressedKey } from './playerShortcuts'
 import type { StageActions } from './stageActions'
 
 /** The keys that move the episode, which wait for a position as the skip buttons do. */
@@ -42,11 +42,8 @@ interface Shortcuts {
   readonly events: EpisodePlayerEvents
   /** null in the Picture-in-Picture window, which is all stage and has none of the page's. */
   readonly actions: StageActions | null
-}
-
-// Why: not instanceof, which is false for the elements of a Picture-in-Picture window, made by its own Element.
-function elementOf(target: EventTarget | null): Element | null {
-  return target && 'closest' in target ? (target as Element) : null
+  /** Shows the seconds a key skipped over the position bar. */
+  readonly onSkip: (seconds: number) => void
 }
 
 /*
@@ -66,19 +63,23 @@ export function usePlayerShortcuts(current: Shortcuts, source: Window = window) 
     let isVolumeChanged = false
     let volumeKey: string | null = null
     const onKeyDown = (event: KeyboardEvent) => {
-      const { player, shortcuts, events, actions } = currentRef.current
+      const { player, shortcuts, events, actions, onSkip } = currentRef.current
       if (player === null || event.defaultPrevented || (source === window && isInDialog(event.target))) return
       const key = pressedKey(event)
       const target = elementOf(event.target)
       const pressed = key === null ? undefined : shortcuts.find(({ keys }) => keys.includes(key))
       if (key === null || pressed === undefined || isKeyOwned(key, target)) return
       const { shortcut, skippedSeconds } = pressed
-      if (SEEKS.has(shortcut) && !canSkip(player.status)) return
+      if (SEEKS.has(shortcut) && !canSkip(player.status)) {
+        // Why: a skip with nowhere to go is taken all the same, or the position slider in focus would step instead.
+        if (skippedSeconds != null) event.preventDefault()
+        return
+      }
       const isVolume = shortcut === 'volume_up' || shortcut === 'volume_down'
       // Why: off the video, Up and Down scroll the page.
       if (isVolume && actions !== null && !actions.fullScreen.isFullScreen && target?.closest(STAGE) == null) return
       event.preventDefault()
-      if (skippedSeconds != null) actions?.skipFeedback.show(skippedSeconds)
+      if (skippedSeconds != null) onSkip(skippedSeconds)
       if (shortcut === 'seek_to_percent') {
         if (!event.repeat) events.handleShortcutPercentPress(Number(key) * 10)
         return

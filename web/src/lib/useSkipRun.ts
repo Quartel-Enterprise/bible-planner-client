@@ -1,18 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import type { SkipFeedback } from './stageActions'
+/** The seconds the last skips added up to, back when negative; id changes with each skip. */
+export interface SkipRun {
+  readonly seconds: number
+  readonly id: number
+}
 
-/** How long the "-10" or "+10" of a skip stays over the picture. */
-const SKIP_FEEDBACK_MS = 700
+/** The skips being shown, until they stop, and how to add one. */
+export interface SkipRunControl {
+  readonly run: SkipRun | null
+  readonly show: (seconds: number) => void
+}
+
+/** How long the "-10" or "+10" of a skip stays in view. */
+const SKIP_RUN_MS = 700
 
 /** The seconds a run of skips to one side added up to, by double clicks or by keys, until they stop. */
-export function useSkipFeedback(): SkipFeedback {
-  const [run, setRun] = useState<{ seconds: number; id: number } | null>(null)
+export function useSkipRun(): SkipRunControl {
+  const [run, setRun] = useState<SkipRun | null>(null)
   useEffect(() => {
     if (run === null) return
     const timer = window.setTimeout(() => {
       setRun(null)
-    }, SKIP_FEEDBACK_MS)
+    }, SKIP_RUN_MS)
     return () => {
       window.clearTimeout(timer)
     }

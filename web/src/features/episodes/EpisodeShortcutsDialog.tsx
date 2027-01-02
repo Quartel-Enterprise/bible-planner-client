@@ -4,10 +4,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Kbd } from '@/components/ui/kbd'
 import { useMessages } from '@/i18n/I18nProvider'
 import type { EpisodePlayerShortcutKey } from '@/i18n/messages'
+import { pressedKey } from '@/lib/playerKeys'
 import { cn } from '@/lib/utils'
 import { useIsTopScreen } from '@/navigation/screenVisibility'
 import type { EpisodePlayerEvents, EpisodePlayerShortcut, EpisodePlayerShortcutEdit } from './model'
-import { keyCaps, keyText, pressedKey, shortcutCaps, type KeyCaps } from './playerShortcuts'
+import { keyCaps, keyText, shortcutCaps, type KeyCaps } from './playerShortcuts'
 import { EDIT_ACTIONS, useNewShortcutKey } from './useNewShortcutKey'
 
 function KeyCapsText({ caps, spoken }: KeyCaps) {

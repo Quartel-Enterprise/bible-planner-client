@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { messages } from '@/i18n/messages'
-import { ariaKey, isKeyOwned, keyCaps, pressedKey, supportedShortcuts } from './playerShortcuts'
+import { isKeyOwned, pressedKey } from '@/lib/playerKeys'
+import { ariaKey, keyCaps, supportedShortcuts } from './playerShortcuts'
 import { aPlayer } from './testData'
 
 const strings = messages.en.episodePlayer
@@ -71,6 +72,15 @@ describe('isKeyOwned', () => {
     expect(isKeyOwned('left', slider)).toBe(true)
     expect(isKeyOwned('home', slider)).toBe(true)
     expect(isKeyOwned('5', slider)).toBe(false)
+  })
+
+  it("gives the left and right arrows of the position slider to the player, and leaves it Home and End", () => {
+    const slider = document.createElement('input')
+    slider.type = 'range'
+    slider.setAttribute('data-seek-slider', '')
+    expect(isKeyOwned('left', slider)).toBe(false)
+    expect(isKeyOwned('right', slider)).toBe(false)
+    expect(isKeyOwned('home', slider)).toBe(true)
   })
 
   it('leaves every key to a text field', () => {

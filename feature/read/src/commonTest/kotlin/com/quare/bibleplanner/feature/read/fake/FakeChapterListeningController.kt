@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.time.Duration
 
 internal class FakeChapterListeningController(
     private val readingOrder: List<ChapterLocationModel> = emptyList(),
@@ -83,6 +84,10 @@ internal class FakeChapterListeningController(
 
     override fun skipToVerse(verseIndex: Int) {
         calls += "skipToVerse:$verseIndex"
+    }
+
+    override fun skipBy(offset: Duration) {
+        calls += "skipBy:$offset"
     }
 
     override fun nextChapter() {

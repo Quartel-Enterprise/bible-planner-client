@@ -787,6 +787,12 @@ with the SwiftUI screens, without Compose:
   turns it into the event of its button, so progress, the paywall and the analytics follow the button's rules; the full
   screen, minimizing and the web's volume belong to the UI, which does them and sends the event to be counted. Volume
   and mute exist only on the web, and elsewhere are the device's (`isEpisodeVolumeInPlayer`), so the state leaves them out.
+- A key's skip shows its seconds over the position bar, in the thumb's place, adding up while the skips go on one way
+  ("-20"), as YouTube does: `SkipBubble` on Android and the web, `KeySkipBubble` on Apple. A full screen or a stage whose
+  controls are hidden shows the bar for it. A double tap's or click's seconds stay on the side of the picture that took it.
+  The chapter listening player shows the same over its slider. Its keys are the shared `ListeningSkipKey` (the arrows for 5
+  seconds, J and L for 10), which never change, and a key sends `OnSkipBy`, in seconds of the clock the player shows,
+  whatever the speed.
 - The person can change those keys, in the same list, which the gear's settings open too where there is a keyboard. The
   rules are shared: `EpisodePlayerShortcutKeysResolver` lays the keys saved on the device over the defaults, and
   `EpisodePlayerShortcutEditor` takes the next key pressed, or says why it can't (`EpisodePlayerShortcutRefusal`: one the
