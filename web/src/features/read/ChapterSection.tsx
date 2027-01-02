@@ -96,13 +96,12 @@ interface VerseProps {
   events: ReadEvents
 }
 
-// Why: a finger never marks the verse, so its lift must not unmark the one a mouse or a pen is still over.
-function markHovered(event: PointerEvent<HTMLElement>) {
-  if (event.pointerType !== 'touch') event.currentTarget.dataset.hovered = ''
-}
-
-function unmarkHovered(event: PointerEvent<HTMLElement>) {
-  if (event.pointerType !== 'touch') delete event.currentTarget.dataset.hovered
+/*
+ * Why: a finger's tap sets :hover too, and leaves it set, so the hover is drawn only while the last pointer over a verse
+ * was no finger. It is noted on the page, not on the verse: text that moves under the pointer hovers another one.
+ */
+function notePointer(event: PointerEvent<HTMLElement>) {
+  document.documentElement.toggleAttribute('data-finger', event.pointerType === 'touch')
 }
 
 /*
@@ -150,13 +149,12 @@ const VerseRow = memo(function VerseRow({
           'any-pointer-coarse:select-none any-pointer-coarse:[-webkit-touch-callout:none]',
           '-mx-2 rounded-lg px-2 py-1.5 transition-colors duration-700',
           // Why: a shadow, so it comes and goes at once, unlike the fading tints, and lies over them.
-          'data-hovered:shadow-[inset_0_0_0_100vmax_color-mix(in_oklab,var(--foreground)_5%,transparent)]',
+          '[html:not([data-finger])_&:hover]:shadow-[inset_0_0_0_100vmax_color-mix(in_oklab,var(--foreground)_5%,transparent)]',
           listening && 'bg-primary/[0.08] duration-300',
           isFlashing && 'bg-primary/20 duration-300',
         )}
-        // Why: not :hover, which a finger's tap also sets where the primary pointer is a mouse, and leaves set.
-        onPointerEnter={markHovered}
-        onPointerLeave={unmarkHovered}
+        onPointerEnter={notePointer}
+        onPointerMove={notePointer}
       >
         <span
           role="button"

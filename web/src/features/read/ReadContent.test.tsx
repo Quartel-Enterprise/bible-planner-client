@@ -87,9 +87,9 @@ describe('ReadContent', () => {
   })
 
   describe('verse under the pointer', () => {
-    // Why: jsdom's events have no pointerType.
-    function pointer(type: 'pointerOver' | 'pointerOut', at: Element, pointerType: 'mouse' | 'pen' | 'touch') {
-      const event = createEvent[type](at)
+    // Why: jsdom's events have no pointerType, and it draws no :hover, so the tests read what turns the hover off.
+    function enter(at: Element, pointerType: 'mouse' | 'pen' | 'touch') {
+      const event = createEvent.pointerOver(at)
       Object.defineProperty(event, 'pointerType', { value: pointerType })
       fireEvent(at, event)
     }
@@ -101,31 +101,21 @@ describe('ReadContent', () => {
       return line
     }
 
-    it.each(['mouse', 'pen'] as const)('is marked while a %s is over it', (pointerType) => {
-      const line = firstVerseLine()
+    const isHoverOff = () => document.documentElement.hasAttribute('data-finger')
 
-      pointer('pointerOver', line, pointerType)
-      expect(line.hasAttribute('data-hovered')).toBe(true)
+    it('has no hover under a finger', () => {
+      enter(firstVerseLine(), 'touch')
 
-      pointer('pointerOut', line, pointerType)
-      expect(line.hasAttribute('data-hovered')).toBe(false)
+      expect(isHoverOff()).toBe(true)
     })
 
-    it('is not marked by a finger', () => {
+    it.each(['mouse', 'pen'] as const)('has it back under a %s', (pointerType) => {
       const line = firstVerseLine()
+      enter(line, 'touch')
 
-      pointer('pointerOver', line, 'touch')
+      enter(line, pointerType)
 
-      expect(line.hasAttribute('data-hovered')).toBe(false)
-    })
-
-    it('stays marked under a mouse when a finger lifts from it', () => {
-      const line = firstVerseLine()
-      pointer('pointerOver', line, 'mouse')
-
-      pointer('pointerOut', line, 'touch')
-
-      expect(line.hasAttribute('data-hovered')).toBe(true)
+      expect(isHoverOff()).toBe(false)
     })
   })
 

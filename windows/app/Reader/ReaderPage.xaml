@@ -19,26 +19,25 @@
                     Text="{x:Bind Heading}"
                     TextWrapping="Wrap"
                     Visibility="{x:Bind app:Visible.WithText(Heading)}" />
-                <!-- Transparent so the mouse is over the row between its words too. -->
                 <Grid
                     Margin="-8,0"
                     Padding="8,4"
-                    Background="Transparent"
-                    PointerCanceled="OnVerseRowPointerLost"
-                    PointerCaptureLost="OnVerseRowPointerLost"
+                    PointerCanceled="OnVerseRowPointerCanceled"
+                    PointerCaptureLost="OnVerseRowPointerCaptureLost"
                     PointerEntered="OnVerseRowPointerEntered"
                     PointerExited="OnVerseRowPointerExited">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <!-- The first child, which the code shows under the mouse. -->
+                    <!-- Shown by the code under the mouse. Clear, it still takes the pointer between the words. -->
                     <Border
                         Grid.ColumnSpan="2"
                         Margin="-8,-4"
                         Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                         CornerRadius="8"
-                        Opacity="0" />
+                        Opacity="0"
+                        Tag="Hover" />
                     <Border
                         Grid.ColumnSpan="2"
                         Margin="-8,-4"
