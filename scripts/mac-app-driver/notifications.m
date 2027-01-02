@@ -88,7 +88,10 @@ static void copyRemoveShown(id self, SEL _cmd, NSArray<NSString *> *ids) {
     change(shownKey, ^(NSMutableDictionary *requests) { [requests removeObjectsForKeys:ids]; });
 }
 
-static void copySetCategories(id self, SEL _cmd, NSSet *newCategories) { categories = newCategories; }
+// The app sets them from a thread of its own, and `notifications` reads them on the main one.
+static void copySetCategories(id self, SEL _cmd, NSSet *newCategories) {
+    @synchronized(shownKey) { categories = newCategories; }
+}
 
 static void replace(Class class, SEL selector, IMP replacement) {
     method_setImplementation(class_getInstanceMethod(class, selector), replacement);
@@ -127,7 +130,9 @@ static void list(NSString *title, NSString *key, void (^say)(NSString *)) {
 
 void listNotifications(void (^say)(NSString *)) {
     say([NSString stringWithFormat:@"permission %@", @[@"not asked", @"denied", @"granted"][MIN(permission(), 2)]]);
-    for (UNNotificationCategory *category in categories) {
+    NSSet<UNNotificationCategory *> *current;
+    @synchronized(shownKey) { current = categories; }
+    for (UNNotificationCategory *category in current) {
         NSMutableArray *actions = [NSMutableArray array];
         for (UNNotificationAction *action in category.actions) [actions addObject:[NSString stringWithFormat:@"%@ \"%@\"", action.identifier, action.title]];
         say([NSString stringWithFormat:@"%@: %@", category.identifier, [actions componentsJoinedByString:@", "]]);
@@ -137,9 +142,14 @@ void listNotifications(void (^say)(NSString *)) {
 }
 
 void setNotificationPermission(NSString *answer) {
-    NSInteger status = [answer isEqualToString:@"granted"] ? UNAuthorizationStatusAuthorized
-        : [answer isEqualToString:@"denied"] ? UNAuthorizationStatusDenied : UNAuthorizationStatusNotDetermined;
-    [NSUserDefaults.standardUserDefaults setInteger:status forKey:permissionKey];
+    NSDictionary<NSString *, NSNumber *> *statuses = @{
+        @"granted": @(UNAuthorizationStatusAuthorized),
+        @"denied": @(UNAuthorizationStatusDenied),
+        @"ask": @(UNAuthorizationStatusNotDetermined),
+    };
+    // A mistyped word leaves the permission as it was, which `notifications` prints next.
+    NSNumber *status = statuses[answer];
+    if (status) [NSUserDefaults.standardUserDefaults setInteger:status.integerValue forKey:permissionKey];
 }
 
 void notify(NSString *identifier, NSString *action, void (^say)(NSString *)) {

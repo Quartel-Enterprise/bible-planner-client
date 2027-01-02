@@ -32,6 +32,9 @@ class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
             completionHandler()
             return
         }
+        #else
+        // A download's notification opens the Bible versions, which need the window back if it was closed.
+        MacAppDelegate.showMainWindow()
         #endif
         NotificationTapRouter.shared.routeToBibleVersions(notificationId: response.notification.request.identifier)
         completionHandler()
