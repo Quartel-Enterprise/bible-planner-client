@@ -19,6 +19,8 @@ internal class CompletionEventTest {
             listOf(
                 CompletionEvent.OpenStudy,
                 CompletionEvent.NeverShowAgain,
+                CompletionEvent.AcceptReminder,
+                CompletionEvent.DeclineReminder,
                 CompletionEvent.Close,
             ),
             events,

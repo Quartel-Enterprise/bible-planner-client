@@ -13,6 +13,7 @@ import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayR
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiState
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.ReadingReminderOfferUiState
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import software.quare.loadable.Loadable
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,6 +28,8 @@ internal class CompletionMapperTest {
     private val events = listOf(
         CompletionEvent.OpenStudy,
         CompletionEvent.NeverShowAgain,
+        CompletionEvent.AcceptReminder,
+        CompletionEvent.DeclineReminder,
         CompletionEvent.Close,
     )
 
@@ -59,6 +62,7 @@ internal class CompletionMapperTest {
                     reading = "GEN, EXO",
                     chapterCount = 3,
                     study = null,
+                    reminderOffer = null,
                 ),
             ),
             mapped,
@@ -136,6 +140,40 @@ internal class CompletionMapperTest {
     }
 
     @Test
+    fun `GIVEN each offer of the reminder WHEN mapping the state THEN has the time only when one comes`() {
+        // Given
+        val states = listOf(
+            ReadingReminderOfferUiState.Hidden,
+            ReadingReminderOfferUiState.Offered(LocalTime.parse("08:30")),
+            ReadingReminderOfferUiState.TurnedOn(LocalTime.parse("21:05")),
+            ReadingReminderOfferUiState.NotAllowed,
+        ).map { offer -> loaded(reminderOffer = offer) }
+
+        // When
+        val days = states.map { state -> mapper.mapState(state).day }
+
+        // Then
+        assertEquals(
+            listOf(
+                null,
+                ReminderOfferState(
+                    kind = ReminderOfferKind.Offered,
+                    time = LocalTime.parse("08:30"),
+                ),
+                ReminderOfferState(
+                    kind = ReminderOfferKind.TurnedOn,
+                    time = LocalTime.parse("21:05"),
+                ),
+                ReminderOfferState(
+                    kind = ReminderOfferKind.NotAllowed,
+                    time = null,
+                ),
+            ),
+            days.map { day -> assertNotNull(day).reminderOffer },
+        )
+    }
+
+    @Test
     fun `GIVEN a loaded day WHEN mapping the dialog events THEN each has its own and the study has the reading`() {
         // Given
         val state = loaded()
@@ -153,6 +191,8 @@ internal class CompletionMapperTest {
             listOf(
                 DayReadingCompleteUiEvent.OnCtaClick("GEN, EXO"),
                 DayReadingCompleteUiEvent.OnNeverShowAgainClick,
+                DayReadingCompleteUiEvent.OnReminderAcceptClick,
+                DayReadingCompleteUiEvent.OnReminderDeclineClick,
                 DayReadingCompleteUiEvent.OnDismiss,
             ),
             mapped,
@@ -160,7 +200,7 @@ internal class CompletionMapperTest {
     }
 
     @Test
-    fun `GIVEN a loaded day WHEN mapping the banner events THEN there is none to never show it again`() {
+    fun `GIVEN a loaded day WHEN mapping the banner events THEN there is none for what only the dialog offers`() {
         // Given
         val state = loaded()
 
@@ -176,6 +216,8 @@ internal class CompletionMapperTest {
         assertEquals(
             listOf(
                 DayReadingCompleteBannerUiEvent.OnCtaClick("GEN, EXO"),
+                null,
+                null,
                 null,
                 DayReadingCompleteBannerUiEvent.OnDismissClick,
             ),
@@ -256,6 +298,7 @@ internal class CompletionMapperTest {
         timing: DayTimingState = DayTimingState.OVERDUE,
         plannedReadDate: LocalDate? = this.plannedReadDate,
         ctaState: Loadable<StudyCtaState> = Loadable.Loaded(StudyCtaState.Pro),
+        reminderOffer: ReadingReminderOfferUiState = ReadingReminderOfferUiState.Hidden,
     ): DayReadingCompleteUiState = DayReadingCompleteUiState.Loaded(
         timing = timing,
         plannedReadDate = plannedReadDate,
@@ -270,6 +313,6 @@ internal class CompletionMapperTest {
         chapterCount = 3,
         ctaState = ctaState,
         language = Language.ENGLISH,
-        reminderOffer = ReadingReminderOfferUiState.Hidden,
+        reminderOffer = reminderOffer,
     )
 }

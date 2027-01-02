@@ -518,6 +518,17 @@ Windows shows a planned notification with the app closed, so the shared `Planned
 `strings.xml`; the shared code says which title fits the person that day (`ReminderMessageKind`). A click opens the app by an address of its own (`bibleplanner-windows://reminder/...`, see `ReminderLink`), closed
 or not. A day read on another device keeps its notification until the app opens, as on the iPhone.
 
+Its buttons are addresses too. "Read now" is the click's. "Mark as read" and "Remind me later" need no window: `Program` reads
+the address before it makes one (`Launches`), runs the shared code only for the answer (`WindowlessAnswers`), plans the
+notifications again and ends. With the app open, the press goes to it and leaves its window where it is. The `answered` action
+says the work is done and its state sent. A button the process ended without answering is told to the next one
+(`PressedReminders`). Any page can open an address of the app, so those two carry a key only this computer knows
+(`ReminderKey`), and without it they do nothing. The one put off has the name of its date, so it takes the place of the one
+that was shown, at an hour of its own (`snoozed`).
+
+A day read to its end offers the reminder in the dialog that suggests the study, until the offer is answered
+(`reminderOffer`). The reader's banner never does.
+
 A run without the package names itself to Windows in the registry, every time it starts (`AppUserModelId` and the address). The
 package's manifest says both for the installed app, whose `CreateToastNotifier` takes no name (`PackageIdentity`).
 

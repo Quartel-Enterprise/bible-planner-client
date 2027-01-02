@@ -7,12 +7,14 @@ namespace BiblePlanner.Client.Completion;
 public sealed record CompletionState(CompletedDayState? Day);
 
 /// <param name="Study">What its study's button offers, null while that loads.</param>
+/// <param name="ReminderOffer">The reading reminder, for who doesn't have it on yet; null for nothing to say about it.</param>
 public sealed record CompletedDayState(
     DayTiming Timing,
     DateOnly? PlannedReadDate,
     string Reading,
     int ChapterCount,
-    CompletedStudyState? Study);
+    CompletedStudyState? Study,
+    ReminderOfferState? ReminderOffer);
 
 public enum DayTiming
 {
@@ -31,10 +33,22 @@ public enum CompletedStudyKind
     Pro,
 }
 
+/// <param name="Time">When it comes, null when it was not allowed.</param>
+public sealed record ReminderOfferState(ReminderOfferKind Kind, TimeOnly? Time);
+
+public enum ReminderOfferKind
+{
+    Offered,
+    TurnedOn,
+    NotAllowed,
+}
+
 public static class CompletionEvents
 {
     public static readonly object OpenStudy = new { type = "openStudy" };
     public static readonly object NeverShowAgain = new { type = "neverShowAgain" };
+    public static readonly object AcceptReminder = new { type = "acceptReminder" };
+    public static readonly object DeclineReminder = new { type = "declineReminder" };
     public static readonly object Close = new { type = "close" };
 }
 

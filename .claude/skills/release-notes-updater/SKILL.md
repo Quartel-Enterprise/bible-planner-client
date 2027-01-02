@@ -48,7 +48,7 @@ Ask the user only when there is nothing to read or it is too ambiguous to tell w
 
 ### 3. Pick the platforms of each note
 
-`platforms` is `["all"]`, or some of `android`, `ios`, `mac`, `web`, in that order (never all four, which is
+`platforms` is `["all"]`, or some of `android`, `ios`, `mac`, `web`, `windows`, in that order (never all five, which is
 `["all"]`). The platforms whose UI the change reaches:
 
 - **`all`**, the default: shared ViewModels, use cases and repositories, backend and sync changes, anything every
@@ -58,6 +58,7 @@ Ask the user only when there is nothing to read or it is too ambiguous to tell w
 - **`ios`**: code only in `iosApp/iosApp/`, `iosMain`, or iOS-only UI (Dynamic Island, Live Activities, widgets).
 - **`mac`**: code only in `iosApp/macosApp/` or `macosMain` (windows, menus, mouse and keyboard behavior).
 - **`web`**: code only in `web/`, `webMain` or `jsMain`.
+- **`windows`**: code only in `windows/`.
 
 The changed paths are the strongest hint. A SwiftUI change both Apple apps draw is `["ios", "mac"]`. When two
 platforms need different words, write two notes, one per platform. If you can't tell which platforms a

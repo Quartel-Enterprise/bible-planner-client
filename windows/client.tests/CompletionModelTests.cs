@@ -11,7 +11,8 @@ public sealed class CompletionModelTests
         new DateOnly(2026, 12, 26),
         "Genesis 1-3",
         ChapterCount: 3,
-        new CompletedStudyState(CompletedStudyKind.Free, 2, 3));
+        new CompletedStudyState(CompletedStudyKind.Free, 2, 3),
+        ReminderOffer: null);
 
     private readonly Recorder _shared = new();
     private readonly CompletionModel _model;
@@ -78,6 +79,40 @@ public sealed class CompletionModelTests
         Assert.Equal(
             ["""{"type":"openStudy"}""", """{"type":"neverShowAgain"}""", """{"type":"close"}"""],
             _shared.Sent);
+    }
+
+    [Theory]
+    [InlineData("en", "only if the day\u2019s reading isn\u2019t marked yet")]
+    [InlineData("pt-BR", "07:00")]
+    public async Task Offers_the_reminder_at_its_hour(string locale, string text)
+    {
+        _model.UpdateTexts(Recorder.Texts(locale));
+        _model.Update(new CompletionState(Today));
+        Assert.Equal((false, "", ""), (_model.IsReminderOffered, _model.ReminderTitle, _model.ReminderText));
+
+        _model.Update(new CompletionState(Today with { ReminderOffer = new ReminderOfferState(ReminderOfferKind.Offered, new TimeOnly(7, 0)) }));
+        await _model.AcceptReminderAsync();
+        await _model.DeclineReminderAsync();
+
+        Assert.True(_model.IsReminderOffered);
+        Assert.NotEqual("", _model.ReminderTitle);
+        Assert.Contains(text, _model.ReminderText, StringComparison.Ordinal);
+        Assert.Contains("7:00", _model.ReminderText, StringComparison.Ordinal);
+        Assert.Equal(["""{"type":"acceptReminder"}""", """{"type":"declineReminder"}"""], _shared.Sent);
+    }
+
+    [Fact]
+    public void Says_what_came_of_the_reminder_with_nothing_left_to_answer()
+    {
+        _model.Update(new CompletionState(Today with { ReminderOffer = new ReminderOfferState(ReminderOfferKind.TurnedOn, new TimeOnly(19, 30)) }));
+        Assert.False(_model.IsReminderOffered);
+        Assert.StartsWith("Reminder on, every day at 7:30", _model.ReminderTitle, StringComparison.Ordinal);
+
+        _model.Update(new CompletionState(Today with { ReminderOffer = new ReminderOfferState(ReminderOfferKind.NotAllowed, null) }));
+        Assert.Equal((false, "The reminder wasn\u2019t turned on"), (_model.IsReminderOffered, _model.ReminderTitle));
+
+        _model.Update(new CompletionState(Today));
+        Assert.Equal(("", ""), (_model.ReminderTitle, _model.ReminderText));
     }
 
     [Fact]

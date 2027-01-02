@@ -67,7 +67,7 @@ internal class ShouldOfferReadingReminderUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a Windows computer WHEN a day is finished THEN does not offer the reminder`() = runTest {
+    fun `GIVEN a Windows computer WHEN a day is finished THEN offers the reminder`() = runTest {
         // Given
         prepareScenario(platform = Platform.Desktop.Windows)
 
@@ -75,7 +75,7 @@ internal class ShouldOfferReadingReminderUseCaseTest {
         val isOffered = shouldOffer()
 
         // Then
-        assertFalse(isOffered)
+        assertTrue(isOffered)
     }
 
     @Test

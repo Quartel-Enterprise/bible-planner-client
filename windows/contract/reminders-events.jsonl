@@ -1,2 +1,4 @@
 {"type":"setAllowed","isAllowed":true}
 {"type":"openDay","plan":"BOOKS","weekNumber":1,"dayNumber":3}
+{"type":"markRead","plan":"BOOKS","weekNumber":1,"dayNumber":3}
+{"type":"snooze","plan":"BOOKS","weekNumber":1,"dayNumber":3}

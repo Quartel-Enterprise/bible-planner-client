@@ -64,11 +64,13 @@ describe("the submission's changes", () => {
 });
 
 describe("What's new", () => {
-  test("tells the notes for every platform and no other", () => {
-    assert.equal(whatsNew({ "2.19.0": { common: ["One.", "Two."], web: ["Web."] } }, "2.19.0", "en"), "One.\nTwo.");
+  test("tells the notes for every platform, then Windows' own, and no other", () => {
+    const entry = { common: ["One.", "Two."], web: ["Web."], windows: ["Windows."] };
+    assert.equal(whatsNew({ "2.19.0": entry }, "2.19.0", "en"), "One.\nTwo.\nWindows.");
+    assert.equal(whatsNew({ "2.19.0": { windows: ["Windows."] } }, "2.19.0", "en"), "Windows.");
   });
 
-  test("is general when no note is for every platform", () => {
+  test("is general when no note is for Windows", () => {
     assert.equal(whatsNew({ "2.19.0": { web: ["Web."] } }, "2.19.0", "pt"), "Correções de problemas e melhorias de desempenho.");
   });
 

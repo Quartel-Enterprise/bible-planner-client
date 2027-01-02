@@ -17,6 +17,9 @@ public sealed class CompletionModel(Func<object, Task> send) : Observable
     private string _button = "";
     private string _hint = "";
     private string _bannerTitle = "";
+    private string _reminderTitle = "";
+    private string _reminderText = "";
+    private bool _isReminderOffered;
 
     public bool IsLoaded { get => _isLoaded; private set => Set(ref _isLoaded, value); }
     public string Kicker { get => _kicker; private set => Set(ref _kicker, value); }
@@ -33,6 +36,13 @@ public sealed class CompletionModel(Func<object, Task> send) : Observable
 
     public string BannerTitle { get => _bannerTitle; private set => Set(ref _bannerTitle, value); }
 
+    /// <summary>The offer of the reading reminder, or what came of accepting it; empty for neither.</summary>
+    public string ReminderTitle { get => _reminderTitle; private set => Set(ref _reminderTitle, value); }
+    public string ReminderText { get => _reminderText; private set => Set(ref _reminderText, value); }
+
+    /// <summary>Whether the offer waits for an answer.</summary>
+    public bool IsReminderOffered { get => _isReminderOffered; private set => Set(ref _isReminderOffered, value); }
+
     public void UpdateTexts(AppTexts texts)
     {
         _texts = texts;
@@ -48,6 +58,10 @@ public sealed class CompletionModel(Func<object, Task> send) : Observable
     public Task OpenStudyAsync() => Button == "" ? Task.CompletedTask : send(CompletionEvents.OpenStudy);
 
     public Task NeverShowAgainAsync() => send(CompletionEvents.NeverShowAgain);
+
+    public Task AcceptReminderAsync() => send(CompletionEvents.AcceptReminder);
+
+    public Task DeclineReminderAsync() => send(CompletionEvents.DeclineReminder);
 
     public Task CloseAsync() => send(CompletionEvents.Close);
 
@@ -81,7 +95,27 @@ public sealed class CompletionModel(Func<object, Task> send) : Observable
             ? strings.Get("day_reading_complete_banner_title_today", day.Reading)
             : strings.Get("day_reading_complete_banner_title_other_day", other);
         DrawStudy(day.Study, isToday: other is null, strings);
+        DrawReminder(day.ReminderOffer, strings);
         IsLoaded = true;
+    }
+
+    private void DrawReminder(ReminderOfferState? offer, AppStrings strings)
+    {
+        var time = offer?.Time?.ToString("t", strings.Culture) ?? "";
+        (ReminderTitle, ReminderText) = offer?.Kind switch
+        {
+            ReminderOfferKind.Offered => (
+                strings.Get("day_reading_complete_reminder_title"),
+                strings.Get("day_reading_complete_reminder_description", time)),
+            ReminderOfferKind.TurnedOn => (
+                strings.Get("day_reading_complete_reminder_on_title", time),
+                strings.Get("day_reading_complete_reminder_on_description")),
+            ReminderOfferKind.NotAllowed => (
+                strings.Get("day_reading_complete_reminder_not_allowed_title"),
+                strings.Get("day_reading_complete_reminder_not_allowed_description")),
+            _ => ("", ""),
+        };
+        IsReminderOffered = offer?.Kind == ReminderOfferKind.Offered;
     }
 
     private void DrawStudy(CompletedStudyState? study, bool isToday, AppStrings strings)

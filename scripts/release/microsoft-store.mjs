@@ -71,9 +71,8 @@ export const hasVersion = (submission, version) =>
 
 /** The notes of `version`, one per line, in `lang`, cut at a whole note when they don't fit. */
 export function whatsNew(bundled, version, lang) {
-  // The Windows app shows the notes for every platform alone (docs/release-notes.md). The fold writes no entry for a
-  // version with no note.
-  const notes = bundled[version]?.[BUCKETS.all] ?? [];
+  // What the Windows app shows (docs/release-notes.md). The fold writes no entry for a version with no note.
+  const notes = [BUCKETS.all, BUCKETS.windows].flatMap((bucket) => bundled[version]?.[bucket] ?? []);
   // A listing in a new language may come before its words here: no text at all would leave the last version's in the Store.
   const generic = GENERIC_NOTES[lang] ?? GENERIC_NOTES.en;
   const andMore = AND_MORE[lang] ?? AND_MORE.en;

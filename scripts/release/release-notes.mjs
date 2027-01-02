@@ -30,7 +30,7 @@ import { parseArgs } from "node:util";
 /** The languages of the notes, English first: the ones the bundled files have. */
 export const LANGS = ["en", "pt", "es"];
 /** The platforms a note names, in the order it lists them; "all" stands alone, for every one of them. */
-export const PLATFORMS = ["android", "ios", "mac", "web"];
+export const PLATFORMS = ["android", "ios", "mac", "web", "windows"];
 /** What a note is, in the order a version lists its notes. Only "fixed" leaves the version a patch. */
 export const KINDS = ["new", "improved", "fixed"];
 export const FRAGMENTS_DIR = "release-notes/unreleased";
@@ -42,7 +42,7 @@ export const VERSION_FILE = "version.xcconfig";
  * The bucket of the bundled files each platform reads next to "common", in the order an entry lists them
  * (PlatformReleaseNotesMapper). The Mac app's is "desktop", its name from before the notes had fragments.
  */
-export const BUCKETS = { all: "common", android: "android", ios: "ios", mac: "desktop", web: "web" };
+export const BUCKETS = { all: "common", android: "android", ios: "ios", mac: "desktop", web: "web", windows: "windows" };
 /** The folder of the site's repository with its release notes, one folder per language and one file per version. */
 export const SITE_DIR = "release-notes";
 

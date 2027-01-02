@@ -323,7 +323,7 @@ feature/release_notes/src/commonMain/bundledFiles/release_notes/{en,pt,es}.json
 }
 ```
 
-The buckets are `common`, `android`, `ios`, `desktop` (the Mac app) and `web`, all optional. Every
+The buckets are `common`, `android`, `ios`, `desktop` (the Mac app), `web` and `windows`, all optional. Every
 platform shows `common` followed by its own bucket, so a platform-specific note never reaches users
 who can't see the change. In the app's release notes screen, a version with nothing for the current
 platform is hidden.

@@ -6,11 +6,11 @@ Captures the user putting the daily reading reminder off. Tells how often the ch
 
 ## When it fires
 
-The user presses "Remind me later" on the reading reminder's notification, on Android, iOS or macOS.
+The user presses "Remind me later" on the reading reminder's notification, on Android, iOS, macOS or Windows.
 
 ## Trigger source
 
-`core/reading_reminder/src/commonMain/kotlin/com/quare/bibleplanner/core/readingreminder/domain/usecase/impl/SnoozeReadingReminderUseCase.kt`, called on Android by `ReadingReminderSnoozeReceiver` and on iOS and macOS by `shared/src/appleMain/kotlin/com/quare/bibleplanner/notification/ReadingReminderResponses.kt`.
+`core/reading_reminder/src/commonMain/kotlin/com/quare/bibleplanner/core/readingreminder/domain/usecase/impl/SnoozeReadingReminderUseCase.kt`, called on Android by `ReadingReminderSnoozeReceiver` and on iOS and macOS by `shared/src/appleMain/kotlin/com/quare/bibleplanner/notification/ReadingReminderResponses.kt`, and on Windows by its bridge's `HandleRemindersEvent`.
 
 ## Parameters
 
@@ -21,4 +21,3 @@ None beyond the standard context.
 - The reminder comes back an hour later, or at 23:45 when that hour goes past it, and only if the day is still unread. It has the same button, so one day can have several of these.
 - It fires also when nothing comes back: pressed on the notification of a day that is over, or that was read meanwhile, or from 23:45 on.
 - The app may not have been open.
-- The Windows app's notification has no buttons, so it never fires there.

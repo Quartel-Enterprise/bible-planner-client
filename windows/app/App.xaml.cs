@@ -1,14 +1,16 @@
+using BiblePlanner.Client.Reminders;
 using Microsoft.UI.Xaml;
-using Microsoft.Windows.AppLifecycle;
 
 namespace BiblePlanner.App;
 
 public partial class App : Application
 {
+    private readonly Launches _launches;
     private MainWindow? _window;
 
-    public App()
+    internal App(Launches launches)
     {
+        _launches = launches;
         InitializeComponent();
         UnhandledException += (_, args) =>
         {
@@ -23,17 +25,19 @@ public partial class App : Application
     }
 
     /// <summary>The app was opened again while this one runs.</summary>
-    /// <param name="address">What it was opened with, null when by itself.</param>
-    public void ShowAgain(Uri? address)
+    /// <param name="link">What was pressed in a notification, null when it was opened by anything else.</param>
+    public void ShowAgain(ReminderLink? link)
     {
-        _window?.ShowAgain();
-        _window?.Open(address);
+        // A button that needs no window leaves it where it is.
+        if (link is not { IsWindowless: true }) _window?.ShowAgain();
+        if (link is not null) _window?.Press(link);
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _window = new MainWindow();
         _window.Present();
-        _window.Open(Program.AddressOf(AppInstance.GetCurrent().GetActivatedEventArgs()));
+        if (_launches.Link is { } link) _window.Press(link);
+        foreach (var answer in _launches.TakeAnswers()) _window.Press(answer);
     }
 }

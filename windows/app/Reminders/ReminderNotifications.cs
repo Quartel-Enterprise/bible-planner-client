@@ -1,7 +1,9 @@
 using System.Runtime.InteropServices;
+using BiblePlanner.Client.App;
 using BiblePlanner.Client.Reminders;
 using Microsoft.Win32;
 using Microsoft.Windows.AppLifecycle;
+using Windows.ApplicationModel.Activation;
 using Windows.Data.Xml.Dom;
 using Windows.UI.Notifications;
 
@@ -22,8 +24,31 @@ internal sealed class ReminderNotifications
     // shared code, which only adds the unread dates, has nothing new to plan.
     private IReadOnlyList<ReminderNotification>? _planned;
 
+    // One for the window and for what is answered without it, which plan one after the other.
+    private static readonly Lazy<ReminderNotifications?> LazyCurrent = new(() =>
+        MainWindow.TestArea is null && HasOwnData ? new ReminderNotifications() : null);
+    private static readonly Lazy<string> Key = new(() => ReminderKey.In(Environment.GetEnvironmentVariable("APPDATA")));
+
     // Registering the app takes a while, so it starts before anyone asks, away from the window's thread.
-    public ReminderNotifications() => Task.Run(() => _notifier.Value);
+    private ReminderNotifications() => Task.Run(() => _notifier.Value);
+
+    // Whether the data is the person's: a development run sets the variable to another folder.
+    private static bool HasOwnData => string.Equals(
+        Environment.GetEnvironmentVariable("APPDATA"),
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// None in an automated run, whose reminders would come up on the person's desktop, nor in one on another data folder,
+    /// which would take the place of the person's own: Windows keeps one list for the app.
+    /// </summary>
+    public static ReminderNotifications? Current => LazyCurrent.Value;
+
+    /// <summary>What was pressed in the notification that opened the app, or null when something else did.</summary>
+    public static ReminderLink? Read(AppActivationArguments launch) =>
+        launch.Kind == ExtendedActivationKind.Protocol && launch.Data is IProtocolActivatedEventArgs { Uri: { } address }
+            ? ReminderLink.From(address, Key.Value)
+            : null;
 
     /// <summary>Whether Windows shows this app's notifications.</summary>
     public bool IsAllowed
@@ -51,8 +76,10 @@ internal sealed class ReminderNotifications
         }
     }
 
-    /// <param name="unreadDates">Of the ones already shown, the only ones that stay; null leaves them all.</param>
-    public async Task PlanAsync(IReadOnlyList<ReminderNotification> reminders, IReadOnlyList<DateOnly>? unreadDates)
+    public void Plan(RemindersState reminders, AppTexts texts) =>
+        _ = PlanAsync(ReminderNotification.From(reminders, texts, Key.Value, DateTimeOffset.Now), reminders.UnreadDates);
+
+    private async Task PlanAsync(IReadOnlyList<ReminderNotification> reminders, IReadOnlyList<DateOnly>? unreadDates)
     {
         await _planning.WaitAsync();
         try

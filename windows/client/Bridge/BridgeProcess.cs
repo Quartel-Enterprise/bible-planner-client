@@ -17,9 +17,10 @@ public sealed class BridgeProcess : IBridgeTransport
     private volatile bool _hasSpoken;
 
     /// <summary>
-    /// Whether another version takes this one's place once it ends, which has no use for what would make this one start faster.
+    /// Whether its end leaves out making what the next runs start faster with: another version takes its place, or it opened no
+    /// window, and so loaded few of the classes.
     /// </summary>
-    public bool IsBeingReplaced { get; set; }
+    public bool SkipsClassArchive { get; set; }
 
     private BridgeProcess(Process process, ClassArchive? classArchive)
     {
@@ -128,7 +129,7 @@ public sealed class BridgeProcess : IBridgeTransport
             // It saves what the screens showed before it goes; only one that hangs is ended by force.
             using var timeout = new CancellationTokenSource(ExitTimeout);
             await _process.WaitForExitAsync(timeout.Token);
-            if (_hasSpoken && !IsBeingReplaced && _process.ExitCode == 0 && _classArchive is not null) await Task.Run(_classArchive.MakeInBackground);
+            if (_hasSpoken && !SkipsClassArchive && _process.ExitCode == 0 && _classArchive is not null) await Task.Run(_classArchive.MakeInBackground);
         }
         // The last one is a write that never ended, to a process that reads no more.
         catch (Exception exception) when (exception is OperationCanceledException or IOException or InvalidOperationException)

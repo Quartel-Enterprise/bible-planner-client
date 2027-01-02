@@ -29,7 +29,7 @@ from pathlib import Path
 RELEASE_NOTES_DIR = Path('feature/release_notes/src/commonMain/bundledFiles/release_notes')
 LANGUAGES = ('en', 'pt', 'es')
 REFERENCE_LANGUAGE = 'en'
-BUCKETS = ('common', 'android', 'ios', 'desktop', 'web')
+BUCKETS = ('common', 'android', 'ios', 'desktop', 'web', 'windows')
 VERSION_PATTERN = re.compile(r'^\d+\.\d+\.\d+$')
 
 
