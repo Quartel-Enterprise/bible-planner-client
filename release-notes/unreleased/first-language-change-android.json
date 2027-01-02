@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["android"],
+      "text": {
+        "en": "Fixed a problem that kept the app in the old language the first time you changed it, until you opened the app again.",
+        "pt": "Corrigimos um problema que mantinha o app no idioma antigo na primeira vez que você o trocava, até abrir o app de novo.",
+        "es": "Corregimos un problema que mantenía la app en el idioma anterior la primera vez que lo cambiabas, hasta volver a abrirla."
+      }
+    }
+  ]
+}

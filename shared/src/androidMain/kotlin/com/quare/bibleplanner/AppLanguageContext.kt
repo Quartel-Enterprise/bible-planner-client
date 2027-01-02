@@ -2,18 +2,18 @@ package com.quare.bibleplanner
 
 import android.content.Context
 import android.content.res.Configuration
+import com.quare.bibleplanner.feature.applanguage.presentation.utils.APP_LANGUAGE_KEY
+import com.quare.bibleplanner.feature.applanguage.presentation.utils.APP_LANGUAGE_PREFERENCES
 import java.util.Locale
-
-private const val PREFS_NAME = "app_prefs"
-private const val KEY_APP_LANGUAGE = "app_language"
 
 /*
  * Why: the language chosen in the app, which the system doesn't know; a process a broadcast started has the
  * system's until this is asked. The default locale changes with it, since the names of the books are looked up by it.
  */
 fun Context.withAppLanguage(): Context {
-    val localeTag = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_APP_LANGUAGE, null)
-        ?: return this
+    val localeTag =
+        getSharedPreferences(APP_LANGUAGE_PREFERENCES, Context.MODE_PRIVATE).getString(APP_LANGUAGE_KEY, null)
+            ?: return this
     val locale = Locale.forLanguageTag(localeTag)
     // Why: a download asks for this at each text, from its own thread, and other threads read the default meanwhile.
     if (Locale.getDefault() != locale) Locale.setDefault(locale)

@@ -20,6 +20,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.quare.bibleplanner.MainActivity
 import com.quare.bibleplanner.core.provider.room.db.AppDatabase
 import com.quare.bibleplanner.di.androidPlatformModules
+import com.quare.bibleplanner.feature.applanguage.presentation.utils.APP_LANGUAGE_KEY
+import com.quare.bibleplanner.feature.applanguage.presentation.utils.APP_LANGUAGE_PREFERENCES
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.KoinApplication
 import org.koin.core.module.Module
@@ -67,7 +69,7 @@ class AndroidE2ePlatform(
         window: E2eWindow,
         viewModelStoreOwner: ViewModelStoreOwner,
     ): AutoCloseable {
-        val appPreferences = context.getSharedPreferences(APP_PREFERENCES, Context.MODE_PRIVATE)
+        val appPreferences = context.getSharedPreferences(APP_LANGUAGE_PREFERENCES, Context.MODE_PRIVATE)
         appPreferences.edit(commit = true) { putString(APP_LANGUAGE_KEY, ENGLISH_LANGUAGE_TAG) }
         allowNotifications()
         turnTheDevice(window)
@@ -132,8 +134,6 @@ class AndroidE2ePlatform(
         const val E2E_DIRECTORY_PREFIX = "e2e"
         const val TABLET_WIDTH_DP = 1_280
         const val ROTATION_TIMEOUT_MILLIS = 10_000L
-        const val APP_PREFERENCES = "app_prefs"
-        const val APP_LANGUAGE_KEY = "app_language"
         const val ENGLISH_LANGUAGE_TAG = "en"
     }
 }
