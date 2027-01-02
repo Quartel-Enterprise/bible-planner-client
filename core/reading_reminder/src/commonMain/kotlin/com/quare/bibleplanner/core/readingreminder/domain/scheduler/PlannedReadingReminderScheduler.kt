@@ -16,6 +16,7 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
@@ -50,6 +51,7 @@ class PlannedReadingReminderScheduler(
 ) : ReadingReminderScheduler {
     private val mutex = Mutex()
     private val changesMutex = Mutex()
+    private val fetchCount = MutableStateFlow(0)
     private var appliedSchedule: Schedule? = null
     private var appliedSettings: ReadingReminderSettingsModel? = null
 
@@ -73,16 +75,22 @@ class PlannedReadingReminderScheduler(
         combine(
             observePlans(),
             appForegroundStateHolder.isForeground,
-        ) { plan, _ -> plan }
+        ) { plan, _ -> plan to fetchCount.value }
             .conflate()
-            .collect { plan -> plan.schedule() }
+            .collect { (plan, fetchCountThen) ->
+                mutex.withLock {
+                    // Why: one planned again while this waited was made from a newer reading, which this would undo.
+                    val isStale = fetchCount.value != fetchCountThen
+                    (if (isStale) observePlans().first() else plan).scheduleLocked()
+                }
+            }
     }
 
     override suspend fun snooze(location: PlanDayLocationModel) {
         changesMutex.withLock {
             // Why: read and planned in one go, or a day read in between would be planned from before it was.
             mutex.withLock {
-                val plan = observePlans().first()
+                val plan = fetchNewestPlan()
                 val now = getLocalNow()
                 if (plan.findReminder(now.date)?.location == location) {
                     // Why: today's was shown, whatever the hour says after a trip west.
@@ -98,7 +106,7 @@ class PlannedReadingReminderScheduler(
 
     suspend fun planAgain() {
         // Why: read and planned in one go, or a plan made meanwhile from a newer reading would be undone by this one.
-        mutex.withLock { observePlans().first().scheduleLocked() }
+        mutex.withLock { fetchNewestPlan().scheduleLocked() }
     }
 
     /*
@@ -129,6 +137,8 @@ class PlannedReadingReminderScheduler(
         }
     }
 
+    private suspend fun fetchNewestPlan(): Plan = observePlans().first().also { fetchCount.value++ }
+
     private fun Plan.findReminder(date: LocalDate): ReadingReminderModel? =
         unreadReminders.find { planned -> planned.date == date }?.reminder
 
@@ -146,13 +156,8 @@ class PlannedReadingReminderScheduler(
      * Why: what is already planned isn't planned again: one more passage marked in a day still unread changes nothing
      * any notification says, and a setting changed with the app open gets here twice. The first reading of a date and a
      * whole day read do change what the days after them say. A plan that failed isn't kept, so the next return to the
-     * app tries it again.
+     * app tries it again. Only with the mutex held.
      */
-    private suspend fun Plan.schedule() {
-        mutex.withLock { scheduleLocked() }
-    }
-
-    // Why: only with the mutex held.
     private suspend fun Plan.scheduleLocked() {
         val snoozedUntil = repository.getSnoozedUntil()
         val now = getLocalNow()

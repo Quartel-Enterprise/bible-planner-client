@@ -71,10 +71,11 @@ public sealed class PressedReminderTests
         Assert.Equal([Day, MarkRead, Snooze], _pressed.Send());
         Assert.Empty(_pressed.Send());
 
-        _pressed.Answer();
+        // The last one told ends first.
+        _pressed.Answer(Snooze);
         _pressed.TakeBack();
 
-        Assert.Equal([Snooze], _pressed.Send());
+        Assert.Equal([MarkRead], _pressed.Send());
     }
 
     [Fact]
@@ -87,7 +88,6 @@ public sealed class PressedReminderTests
 
         Assert.Empty(_pressed.TakeWindowless());
         Assert.Equal([Day], _pressed.Send());
-        _pressed.Answer();
     }
 
     private Task AnswerAsync(IReadOnlyList<ReminderLink> links)

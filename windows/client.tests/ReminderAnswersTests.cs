@@ -29,12 +29,12 @@ public sealed class ReminderAnswersTests
             ],
             _process.Sent.Skip(2));
         _process.Receive("""{"type":"state","id":2,"state":{"time":"08:30","planned":[],"snoozed":null,"unreadDates":null}}""");
-        _process.Receive("""{"type":"action","id":2,"action":{"type":"answered"}}""");
+        _process.Receive("""{"type":"action","id":2,"action":{"type":"answered","press":{"type":"markRead","plan":"BOOKS","weekNumber":1,"dayNumber":3}}}""");
         await WaitForAsync(() => _plans.Count == 1);
         Assert.False(answer.IsCompleted);
 
         _process.Receive("""{"type":"state","id":2,"state":{"time":"08:30","planned":[],"snoozed":null,"unreadDates":[]}}""");
-        _process.Receive("""{"type":"action","id":2,"action":{"type":"answered"}}""");
+        _process.Receive("""{"type":"action","id":2,"action":{"type":"answered","press":{"type":"markRead","plan":"BOOKS","weekNumber":1,"dayNumber":3}}}""");
         await answer.WaitAsync(Patience, Token);
 
         Assert.Equal(2, _plans.Count);

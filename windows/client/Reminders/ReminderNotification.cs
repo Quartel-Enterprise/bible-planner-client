@@ -61,10 +61,11 @@ public sealed record ReminderNotification(string Tag, DateTimeOffset At, string 
                         texts.Reading(planned.Passages),
                         planned.DayIndex,
                         planned.DayCount)))),
+            // Without the key, which couldn't be kept, the two that change something would do nothing.
             new XElement(
                 "actions",
-                Button("notification_reading_reminder_mark_read", ReminderButton.MarkRead),
+                key == "" ? null : Button("notification_reading_reminder_mark_read", ReminderButton.MarkRead),
                 Button("notification_reading_reminder_read_now", ReminderButton.Open),
-                Button("notification_reading_reminder_snooze", ReminderButton.Snooze))).ToString(SaveOptions.DisableFormatting);
+                key == "" ? null : Button("notification_reading_reminder_snooze", ReminderButton.Snooze))).ToString(SaveOptions.DisableFormatting);
     }
 }

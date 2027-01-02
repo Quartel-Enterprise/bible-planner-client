@@ -18,11 +18,14 @@ internal sealed class ReminderNotifications
     // shared code, which only adds the unread dates, has nothing new to plan.
     private IReadOnlyList<ReminderNotification>? _planned;
 
+    // One for the window and for what is answered without it, which plan one after the other.
+    private static readonly Lazy<ReminderNotifications?> LazyCurrent = new(() => Toasts.AreAvailable ? new ReminderNotifications() : null);
+
     // Registering the app takes a while, so it starts before anyone asks, away from the window's thread.
     private ReminderNotifications() => Task.Run(() => Toasts.Notifier);
 
     /// <summary>None in a run that must leave the person's own alone.</summary>
-    public static ReminderNotifications? CreateOrNull() => Toasts.AreAvailable ? new ReminderNotifications() : null;
+    public static ReminderNotifications? Current => LazyCurrent.Value;
 
     /// <summary>Whether Windows shows this app's notifications.</summary>
     public bool IsAllowed

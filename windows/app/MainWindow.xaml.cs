@@ -29,6 +29,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.Windows.AppLifecycle;
 using Windows.Graphics;
 using Windows.System;
 using WinRT.Interop;
@@ -40,6 +41,7 @@ public sealed partial class MainWindow : Window
     // Far longer than a cold start takes, so only a process that hangs meets it.
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan LastLaunchTime = TimeSpan.FromMilliseconds(200);
     private const double NoticeMargin = 24;
     private readonly DispatcherTimer _noticeTimer = new() { Interval = NoticeTime };
     private readonly WindowPlace _place;
@@ -76,6 +78,7 @@ public sealed partial class MainWindow : Window
     private AppTexts? _texts;
     // What was pressed in the notifications, until there is a process to tell it to.
     private readonly PressedNotifications _pressed = new();
+    private Task _answering = Task.CompletedTask;
     private bool _wasAllowed;
     private Control? _focusedBeforePage;
     private bool _isClosing;
@@ -126,7 +129,7 @@ public sealed partial class MainWindow : Window
             audioEvent => RouteHost.SendAsync(_audioScreen, audioEvent),
             DispatcherQueue,
             isSilent: TestArea is not null);
-        _notifications = ReminderNotifications.CreateOrNull();
+        _notifications = ReminderNotifications.Current;
         _taskbar = new TaskbarProgress(WindowNative.GetWindowHandle(this));
         Activated += OnActivated;
         AppWindow.Changed += OnWindowChanged;
@@ -329,6 +332,8 @@ public sealed partial class MainWindow : Window
         _lastSaves = bridge?.DisposeAsync().AsTask() ?? Task.CompletedTask;
         await _lastSaves;
         if (_notifications is { } notifications) await notifications.WhenPlannedAsync();
+        // Only now: the process went on answering until its end.
+        _pressed.TakeBack();
         await AnswerWithoutWindowAsync(() => !_isClosing && _bridge is null);
         // The window was closed meanwhile, so the app is ending, or was opened again since and has a process of its own.
         if (_isClosing || _bridge is not null) return;
@@ -374,8 +379,7 @@ public sealed partial class MainWindow : Window
             PlanReminders();
         }, action =>
         {
-            var isAnswer = action.Deserialize<RemindersAction>(BridgeJson.Options)?.Type == RemindersAction.Answered;
-            if (isAnswer) _pressed.Answer();
+            if (RemindersAction.AnsweredBy(action) is { } answered) _pressed.Answer(answered);
         }, message => AppLog.Write($"The reminders didn't open: {message}"));
         _wasAllowed = _notifications?.IsAllowed ?? true;
         _ = RouteHost.SendAsync(_remindersScreen, ReminderEvents.SetAllowed(_wasAllowed));
@@ -398,8 +402,12 @@ public sealed partial class MainWindow : Window
     }
 
     // The buttons still to be answered when the window has no process to tell and is going away.
-    private async Task AnswerWithoutWindowAsync(Func<bool> goesOn)
+    private Task AnswerWithoutWindowAsync(Func<bool> goesOn) => _answering = AnswerAfterAsync(_answering, goesOn);
+
+    // One after the other, since two processes would write to the same data.
+    private async Task AnswerAfterAsync(Task last, Func<bool> goesOn)
     {
+        await last;
         while (goesOn() && _pressed.TakeWindowless() is { Count: > 0 } answers) await WindowlessAnswers.SendAsync(answers);
     }
 
@@ -740,6 +748,8 @@ public sealed partial class MainWindow : Window
         Navigation.Visibility = Visibility.Collapsed;
         StoppedPanel.Visibility = Visibility.Visible;
         if (bridge is not null) await bridge.DisposeAsync();
+        // What it didn't answer until its end is told to the next one.
+        _pressed.TakeBack();
         RetryButton.IsEnabled = true;
     }
 
@@ -778,7 +788,16 @@ public sealed partial class MainWindow : Window
         // A reminder's button pressed since, or with the process stopped, which needs no window.
         _pressed.TakeBack();
         await AnswerWithoutWindowAsync(() => !_isWantedAgain);
+        // From here on another launch opens a copy of its own. One handed over right before is still on its way to this thread.
+        var instance = AppInstance.GetCurrent();
+        var key = instance.Key;
         if (!_isWantedAgain)
+        {
+            instance.UnregisterKey();
+            await Task.Delay(LastLaunchTime);
+            await AnswerWithoutWindowAsync(() => !_isWantedAgain);
+        }
+        if (!_isWantedAgain || !AppInstance.FindOrRegisterForKey(key).IsCurrent)
         {
             Close();
             return;
@@ -797,7 +816,6 @@ public sealed partial class MainWindow : Window
         (_booksScreen, _episodesScreen, _profileScreen) = (null, null, null);
         (_studiesScreen, _miniPlayerScreen, _episodeBarScreen) = (null, null, null);
         (_remindersScreen, _reminders, _audioScreen, _storeScreen) = (null, null, null, null);
-        _pressed.TakeBack();
         // Nothing downloads without the process.
         _taskbar.Show(null);
         (_connectionScreen, _downloadsScreen) = (null, null);

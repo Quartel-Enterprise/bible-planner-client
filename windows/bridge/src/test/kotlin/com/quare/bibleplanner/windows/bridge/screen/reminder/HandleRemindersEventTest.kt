@@ -56,6 +56,32 @@ internal class HandleRemindersEventTest {
         Logger.setLogWriters(originalLogWriters)
     }
 
+    private val answeredPresses = mutableListOf<RemindersEvent>()
+
+    @Test
+    fun `GIVEN two buttons pressed WHEN handling each THEN the answers say which one they are of`() = runTest {
+        // Given
+        prepareScenario()
+        val presses = listOf(
+            RemindersEvent.Snooze(
+                plan = ReadingPlanType.BOOKS,
+                weekNumber = 1,
+                dayNumber = 3,
+            ),
+            RemindersEvent.MarkRead(
+                plan = ReadingPlanType.BOOKS,
+                weekNumber = 1,
+                dayNumber = 4,
+            ),
+        )
+
+        // When
+        presses.forEach { press -> handleEvent(press) }
+
+        // Then
+        assertEquals<List<RemindersEvent>>(presses, answeredPresses)
+    }
+
     @Test
     fun `GIVEN a clicked notification WHEN handling it THEN only opens its day of its plan`() = runTest {
         // Given
@@ -245,7 +271,10 @@ internal class HandleRemindersEventTest {
                 planAgain()
                 steps += Step.PlannedAgain
             },
-            onAnswered = { steps += Step.Answered },
+            onAnswered = { press ->
+                steps += Step.Answered
+                answeredPresses += press
+            },
         )
     }
 }

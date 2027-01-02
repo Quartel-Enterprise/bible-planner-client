@@ -100,6 +100,14 @@ public sealed class ReminderTests
     }
 
     [Fact]
+    public void Has_only_the_button_that_works_without_a_key()
+    {
+        var content = ReminderNotification.From(State, Recorder.Texts(), "", DateTimeOffset.MinValue)[0].Content;
+
+        Assert.Equal("Read now", Assert.Single(XElement.Parse(content).Descendants("action")).Attribute("content")!.Value);
+    }
+
+    [Fact]
     public void Answers_no_button_without_a_key()
     {
         var address = new ReminderLink(ReadingPlanType.BOOKS, 1, 3, ReminderButton.MarkRead).ToUri("");

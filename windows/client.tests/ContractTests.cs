@@ -1255,7 +1255,12 @@ public sealed class ContractTests
             ReminderEvents.Press(new ReminderLink(ReadingPlanType.BOOKS, 1, 3)),
             ReminderEvents.Press(new ReminderLink(ReadingPlanType.BOOKS, 1, 3, ReminderButton.MarkRead)),
             ReminderEvents.Press(new ReminderLink(ReadingPlanType.BOOKS, 1, 3, ReminderButton.Snooze)));
-        Assert.Equal([new RemindersAction(RemindersAction.Answered)], ReadLines<RemindersAction>("reminders-actions.jsonl"));
+        Assert.Equal(
+            [
+                new ReminderLink(ReadingPlanType.BOOKS, 1, 3, ReminderButton.MarkRead),
+                new ReminderLink(ReadingPlanType.BOOKS, 1, 3, ReminderButton.Snooze),
+            ],
+            ReadLines<JsonElement>("reminders-actions.jsonl").Select(RemindersAction.AnsweredBy));
         Assert.Equal(new DateTime(2026, 12, 26, 9, 30, 15), reminders.Snoozed!.Until);
         Assert.Equal(
             (new DateOnly(2026, 12, 26), 2, ReminderMessageKind.TODAY),

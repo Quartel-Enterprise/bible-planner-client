@@ -1,4 +1,3 @@
-using System.Text.Json;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Localization;
@@ -48,8 +47,7 @@ public static class ReminderAnswers
             state => plan(state, written),
             action =>
             {
-                var isAnswer = action.Deserialize<RemindersAction>(BridgeJson.Options)?.Type == RemindersAction.Answered;
-                if (isAnswer && --unanswered == 0) answers.TrySetResult();
+                if (RemindersAction.AnsweredBy(action) is not null && --unanswered == 0) answers.TrySetResult();
             },
             message => Fail(new InvalidOperationException(message)));
         await screen.SendAsync(ReminderEvents.SetAllowed(areNotificationsAllowed));

@@ -18,11 +18,8 @@ public sealed class PressedNotifications
         return sent;
     }
 
-    /// <summary>The process did the oldest button it was told.</summary>
-    public void Answer()
-    {
-        if (_unanswered.Count > 0) _unanswered.RemoveAt(0);
-    }
+    /// <summary>The process did it. They may end in another order than they were told.</summary>
+    public void Answer(ReminderLink link) => _unanswered.Remove(link);
 
     /// <summary>
     /// The process is gone, so what it didn't answer waits for the next one. Marking a day twice changes nothing, and putting

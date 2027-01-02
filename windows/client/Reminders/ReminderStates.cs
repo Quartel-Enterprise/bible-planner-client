@@ -1,3 +1,5 @@
+using System.Text.Json;
+using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.ReadingPlan;
 
 namespace BiblePlanner.Client.Reminders;
@@ -37,10 +39,20 @@ public sealed record RemindersState(
     SnoozedReminderState? Snoozed,
     IReadOnlyList<DateOnly>? UnreadDates);
 
-public sealed record RemindersAction(string Type)
+/// <summary>A button that needs no window did its work, and the state already has what it changed.</summary>
+public sealed record RemindersAction(string Type, PressedButtonState? Press)
 {
-    /// <summary>A button that needs no window did its work, and the state already has what it changed.</summary>
-    public const string Answered = "answered";
+    private const string Answered = "answered";
+
+    /// <summary>The button it was, null for any other action.</summary>
+    public static ReminderLink? AnsweredBy(JsonElement action) =>
+        action.Deserialize<RemindersAction>(BridgeJson.Options) is { Type: Answered, Press: { } press } ? press.ToLink() : null;
+}
+
+/// <summary>A button as it was told (<see cref="ReminderEvents.Press"/>).</summary>
+public sealed record PressedButtonState(string Type, ReadingPlanType Plan, int WeekNumber, int DayNumber)
+{
+    public ReminderLink ToLink() => new(Plan, WeekNumber, DayNumber, ReminderEvents.ButtonOf(Type));
 }
 
 /// <param name="IsBlocked">Whether Windows doesn't show this app's notifications.</param>
@@ -66,15 +78,20 @@ public static class ReminderEvents
     /// <summary>A notification was clicked, or one of its buttons.</summary>
     public static object Press(ReminderLink link) => new
     {
-        type = link.Button switch
-        {
-            ReminderButton.MarkRead => "markRead",
-            ReminderButton.Snooze => "snooze",
-            _ => "openDay",
-        },
+        type = NameOf(link.Button),
         plan = link.Plan,
         weekNumber = link.WeekNumber,
         dayNumber = link.DayNumber,
+    };
+
+    internal static ReminderButton ButtonOf(string name) =>
+        Enum.GetValues<ReminderButton>().First(button => NameOf(button) == name);
+
+    private static string NameOf(ReminderButton button) => button switch
+    {
+        ReminderButton.MarkRead => "markRead",
+        ReminderButton.Snooze => "snooze",
+        _ => "openDay",
     };
 
     public static object SetOn(bool isOn) => new { type = "setOn", isOn };
