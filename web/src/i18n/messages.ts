@@ -718,6 +718,7 @@ export interface Messages {
   chat: ChatMessages
   login: LoginMessages
   loginWarning: LoginWarningMessages
+  connection: ConnectionMessages
   loginSyncNudge: LoginSyncNudgeMessages
   paywall: PaywallMessages
   paywallTeaser: PaywallTeaserMessages
@@ -1290,8 +1291,7 @@ export const messages: Record<Locale, Messages> = {
       statusWithSize: (status, size) => `${status} · ${size}`,
       sizeProgress: (done, total) => `${done} of ${total}`,
       megabytes: (whole, tenth) => `${String(whole)}.${String(tenth)} MB`,
-      loadError:
-        'We were unable to download the Bible versions to your device. Please check your internet connection and try again.',
+      loadError: "Couldn't load the Bible versions. Try again.",
       tryAgain: 'Try Again',
       back: 'Back',
       close: 'Close',
@@ -1363,7 +1363,10 @@ export const messages: Record<Locale, Messages> = {
       testAccount: { free: 'Test account: Free', pro: 'Test account: Pro' },
       notNow: 'Not now',
       errors: {
-        connection: 'Connection timed out. Check your internet and try again.',
+        connection: "You're offline. Connect and try again.",
+        server: "Our server is having trouble. It isn't your internet. Try again in a few minutes.",
+        unconfirmed: "We couldn't reach the server. It may be your connection or a problem on our side.",
+        slow_network: 'Your internet is slow. Use another network, if you can, and try again.',
         email_required: 'You need to share your email to sign in. Try again and choose to share it.',
         generic: 'Something went wrong. Please try again later.',
       },
@@ -1388,6 +1391,50 @@ export const messages: Record<Locale, Messages> = {
       },
       login: 'Log in',
       dismiss: 'Not now',
+    },
+    connection: {
+      causes: {
+        server: {
+          title: 'Our server is having trouble',
+          message: "It isn't your internet. Try again in a few minutes. You can keep reading.",
+        },
+        offline: {
+          title: "You're offline",
+          message: 'Connect to go on.',
+        },
+        unconfirmed: {
+          title: "We couldn't reach the server",
+          message: 'It may be your connection or a problem on our side.',
+        },
+        slow_network: {
+          title: 'Your internet is slow',
+          message: 'Move closer to the Wi-Fi or use another network, and try again.',
+        },
+      },
+      retry: 'Try again',
+      retrying: 'Trying…',
+      autoRetry: 'The app tries again when the internet is back.',
+      understand: "What's going on",
+      worksTitle: 'Still working',
+      works: 'Reading the versions you downloaded, marking readings and writing notes.',
+      savedTitle: 'Saved on this browser',
+      saved: 'What you mark and write goes to your account when the connection is back.',
+      savedSignedOut: 'What you mark and write stays here. When you sign in, it goes to your account.',
+      waitsTitle: 'Needs the connection',
+      waits: 'Signing in, downloading versions, studies, chat and audio you have not downloaded.',
+      tipsTitle: 'What you can try',
+      tips: 'Switch between Wi-Fi and mobile data, pause your VPN or ad blocker and update the app.',
+      resolvedTitle: 'Everything is working again',
+      close: 'Close',
+      noticeUnderstand: 'Learn more',
+      lastAttempt: (time) => `Last try: ${time}`,
+      noticeSaved: 'What you marked is saved on this browser.',
+      noticeSlow: 'Some screens may take a while.',
+      subjects: {
+        study: "The study didn't load.",
+        episodes: "The episodes didn't load.",
+        versions: "The Bible versions didn't load.",
+      },
     },
     loginSyncNudge: {
       title: 'Save your progress',
@@ -1770,7 +1817,7 @@ export const messages: Record<Locale, Messages> = {
       emptySearch: 'No series found',
       searchEpisodes: 'Episodes',
       voiceHint: 'Say a book or a chapter, like “Genesis 3”.',
-      failed: "Couldn't load the episodes. Check your connection.",
+      failed: "Couldn't load the episodes. Try again.",
       appCheckFailed: "Couldn't verify this copy of the app, so the episodes can't load. Update the app and try again.",
       partialFailed: "Some series couldn't load.",
       retry: 'Retry',
@@ -2175,7 +2222,6 @@ export const messages: Record<Locale, Messages> = {
       ],
       errorTitle: 'Generation failed',
       errorGeneric: 'Could not load the study. Try again.',
-      errorOffline: 'The connection was lost while generating the study. Check your internet and try again.',
       retry: 'Try again',
       sections: {
         summary: 'SUMMARY',
@@ -2230,8 +2276,8 @@ export const messages: Record<Locale, Messages> = {
       inputPlaceholderWithContext: (label) => `Ask about ${label}…`,
       inputPlaceholderGeneric: 'Ask about your readings…',
       send: 'Send',
-      offlineTitle: 'No connection',
-      offlineMessage: 'The answer could not be obtained. Check your internet and try again.',
+      failedTitle: "The answer didn't come",
+      failedMessage: 'Something went wrong. Try again.',
       retry: 'Try again',
       rateLimitTitle: 'Hold on a moment',
       rateLimitMessage:
@@ -2962,8 +3008,7 @@ export const messages: Record<Locale, Messages> = {
       statusWithSize: (status, size) => `${status} · ${size}`,
       sizeProgress: (done, total) => `${done} de ${total}`,
       megabytes: (whole, tenth) => `${String(whole)},${String(tenth)} MB`,
-      loadError:
-        'Não foi possível baixar as versões da Bíblia para o seu dispositivo. Verifique sua conexão com a internet e tente novamente.',
+      loadError: 'Não foi possível carregar as versões da Bíblia. Tente novamente.',
       tryAgain: 'Tentar novamente',
       back: 'Voltar',
       close: 'Fechar',
@@ -3035,7 +3080,10 @@ export const messages: Record<Locale, Messages> = {
       testAccount: { free: 'Conta de teste: Free', pro: 'Conta de teste: Pro' },
       notNow: 'Agora não',
       errors: {
-        connection: 'Tempo de conexão esgotado. Verifique sua internet e tente novamente.',
+        connection: 'Você está sem internet. Conecte-se e tente de novo.',
+        server: 'Nosso servidor está com problema. Não é a sua internet. Tente de novo em alguns minutos.',
+        unconfirmed: 'Não conseguimos falar com o servidor. Pode ser a sua conexão ou um problema nosso.',
+        slow_network: 'Sua internet está lenta. Se puder, use outra rede e tente de novo.',
         email_required: 'Você precisa compartilhar seu e-mail para entrar. Tente novamente e escolha compartilhá-lo.',
         generic: 'Algo deu errado. Por favor, tente novamente mais tarde.',
       },
@@ -3065,6 +3113,50 @@ export const messages: Record<Locale, Messages> = {
       },
       login: 'Fazer login',
       dismiss: 'Agora não',
+    },
+    connection: {
+      causes: {
+        server: {
+          title: 'Nosso servidor está com problema',
+          message: 'Não é a sua internet. Tente de novo em alguns minutos. Você pode continuar lendo.',
+        },
+        offline: {
+          title: 'Você está sem internet',
+          message: 'Conecte-se para continuar.',
+        },
+        unconfirmed: {
+          title: 'Não conseguimos falar com o servidor',
+          message: 'Pode ser a sua conexão ou um problema nosso.',
+        },
+        slow_network: {
+          title: 'Sua internet está lenta',
+          message: 'Aproxime-se do Wi-Fi ou use outra rede e tente de novo.',
+        },
+      },
+      retry: 'Tentar novamente',
+      retrying: 'Tentando…',
+      autoRetry: 'O app tenta de novo quando a internet voltar.',
+      understand: 'Entenda o que está acontecendo',
+      worksTitle: 'Continua funcionando',
+      works: 'Ler as versões baixadas, marcar leituras e escrever notas.',
+      savedTitle: 'Salvo neste navegador',
+      saved: 'O que você marca e escreve vai para a sua conta quando a conexão voltar.',
+      savedSignedOut: 'O que você marca e escreve fica aqui. Quando você entrar na conta, vai para ela.',
+      waitsTitle: 'Precisa da conexão',
+      waits: 'Entrar na conta, baixar versões, estudos, chat e áudio não baixado.',
+      tipsTitle: 'Você pode tentar',
+      tips: 'Trocar entre Wi-Fi e dados móveis, pausar a VPN ou o bloqueador de anúncios e atualizar o app.',
+      resolvedTitle: 'Tudo voltou a funcionar',
+      close: 'Fechar',
+      noticeUnderstand: 'Entenda',
+      lastAttempt: (time) => `Última tentativa: ${time}`,
+      noticeSaved: 'O que você marcou está salvo neste navegador.',
+      noticeSlow: 'Algumas telas podem demorar.',
+      subjects: {
+        study: 'O estudo não abriu.',
+        episodes: 'Os episódios não carregaram.',
+        versions: 'As versões da Bíblia não carregaram.',
+      },
     },
     loginSyncNudge: {
       title: 'Salve seu progresso',
@@ -3455,7 +3547,7 @@ export const messages: Record<Locale, Messages> = {
       emptySearch: 'Nenhuma série encontrada',
       searchEpisodes: 'Episódios',
       voiceHint: 'Diga um livro ou um capítulo, como “Gênesis 3”.',
-      failed: 'Não foi possível carregar os episódios. Verifique sua conexão.',
+      failed: 'Não foi possível carregar os episódios. Tente novamente.',
       appCheckFailed:
         'Não foi possível verificar esta cópia do app, então os episódios não podem carregar. Atualize o app e tente novamente.',
       partialFailed: 'Algumas séries não puderam ser carregadas.',
@@ -3866,7 +3958,6 @@ export const messages: Record<Locale, Messages> = {
       ],
       errorTitle: 'A geração falhou',
       errorGeneric: 'Não foi possível carregar o estudo. Tente novamente.',
-      errorOffline: 'A conexão caiu durante a geração do estudo. Verifique sua internet e tente novamente.',
       retry: 'Tentar novamente',
       sections: {
         summary: 'RESUMO',
@@ -3921,8 +4012,8 @@ export const messages: Record<Locale, Messages> = {
       inputPlaceholderWithContext: (label) => `Pergunte sobre ${label}…`,
       inputPlaceholderGeneric: 'Pergunte sobre suas leituras…',
       send: 'Enviar',
-      offlineTitle: 'Sem conexão',
-      offlineMessage: 'Não foi possível obter a resposta. Verifique sua internet e tente novamente.',
+      failedTitle: 'A resposta não chegou',
+      failedMessage: 'Algo deu errado. Tente novamente.',
       retry: 'Tentar novamente',
       rateLimitTitle: 'Aguarde um momento',
       rateLimitMessage:
@@ -4655,8 +4746,7 @@ export const messages: Record<Locale, Messages> = {
       statusWithSize: (status, size) => `${status} · ${size}`,
       sizeProgress: (done, total) => `${done} de ${total}`,
       megabytes: (whole, tenth) => `${String(whole)},${String(tenth)} MB`,
-      loadError:
-        'No pudimos descargar las versiones de la Biblia a su dispositivo. Verifique su conexión a Internet e intente nuevamente.',
+      loadError: 'No se pudieron cargar las versiones de la Biblia. Inténtalo de nuevo.',
       tryAgain: 'Intentar Nuevamente',
       back: 'Volver',
       close: 'Cerrar',
@@ -4728,7 +4818,10 @@ export const messages: Record<Locale, Messages> = {
       testAccount: { free: 'Cuenta de prueba: Free', pro: 'Cuenta de prueba: Pro' },
       notNow: 'Ahora no',
       errors: {
-        connection: 'Se agotó el tiempo de conexión. Verifica tu internet e inténtalo de nuevo.',
+        connection: 'No tienes internet. Conéctate e inténtalo de nuevo.',
+        server: 'Nuestro servidor tiene un problema. No es tu internet. Inténtalo de nuevo en unos minutos.',
+        unconfirmed: 'No pudimos comunicarnos con el servidor. Puede ser tu conexión o un problema nuestro.',
+        slow_network: 'Tu internet está lento. Si puedes, usa otra red e inténtalo de nuevo.',
         email_required:
           'Necesitas compartir tu correo electrónico para iniciar sesión. Inténtalo de nuevo y elige compartirlo.',
         generic: 'Algo salió mal. Por favor, inténtalo de nuevo más tarde.',
@@ -4759,6 +4852,50 @@ export const messages: Record<Locale, Messages> = {
       },
       login: 'Iniciar sesión',
       dismiss: 'Ahora no',
+    },
+    connection: {
+      causes: {
+        server: {
+          title: 'Nuestro servidor tiene un problema',
+          message: 'No es tu internet. Inténtalo de nuevo en unos minutos. Puedes seguir leyendo.',
+        },
+        offline: {
+          title: 'No tienes internet',
+          message: 'Conéctate para continuar.',
+        },
+        unconfirmed: {
+          title: 'No pudimos comunicarnos con el servidor',
+          message: 'Puede ser tu conexión o un problema nuestro.',
+        },
+        slow_network: {
+          title: 'Tu internet está lento',
+          message: 'Acércate al Wi-Fi o usa otra red e inténtalo de nuevo.',
+        },
+      },
+      retry: 'Intentar de nuevo',
+      retrying: 'Intentando…',
+      autoRetry: 'La app lo intenta de nuevo cuando vuelva el internet.',
+      understand: 'Qué está pasando',
+      worksTitle: 'Sigue funcionando',
+      works: 'Leer las versiones descargadas, marcar lecturas y escribir notas.',
+      savedTitle: 'Guardado en este navegador',
+      saved: 'Lo que marcas y escribes irá a tu cuenta cuando vuelva la conexión.',
+      savedSignedOut: 'Lo que marcas y escribes se queda aquí. Cuando inicies sesión, irá a tu cuenta.',
+      waitsTitle: 'Necesita la conexión',
+      waits: 'Iniciar sesión, descargar versiones, estudios, chat y audio sin descargar.',
+      tipsTitle: 'Puedes probar',
+      tips: 'Cambiar entre Wi-Fi y datos móviles, pausar la VPN o el bloqueador de anuncios y actualizar la app.',
+      resolvedTitle: 'Todo volvió a funcionar',
+      close: 'Cerrar',
+      noticeUnderstand: 'Saber más',
+      lastAttempt: (time) => `Último intento: ${time}`,
+      noticeSaved: 'Lo que marcaste está guardado en este navegador.',
+      noticeSlow: 'Algunas pantallas pueden tardar.',
+      subjects: {
+        study: 'El estudio no se cargó.',
+        episodes: 'Los episodios no se cargaron.',
+        versions: 'Las versiones de la Biblia no se cargaron.',
+      },
     },
     loginSyncNudge: {
       title: 'Guarda tu progreso',
@@ -5150,7 +5287,7 @@ export const messages: Record<Locale, Messages> = {
       emptySearch: 'No se encontró ninguna serie',
       searchEpisodes: 'Episodios',
       voiceHint: 'Di un libro o un capítulo, como “Génesis 3”.',
-      failed: 'No se pudieron cargar los episodios. Revisa tu conexión.',
+      failed: 'No se pudieron cargar los episodios. Inténtalo de nuevo.',
       appCheckFailed:
         'No se pudo verificar esta copia de la app, así que los episodios no pueden cargarse. Actualiza la app e inténtalo de nuevo.',
       partialFailed: 'Algunas series no se pudieron cargar.',
@@ -5561,7 +5698,6 @@ export const messages: Record<Locale, Messages> = {
       ],
       errorTitle: 'La generación falló',
       errorGeneric: 'No se pudo cargar el estudio. Inténtalo de nuevo.',
-      errorOffline: 'Se perdió la conexión mientras se generaba el estudio. Verifica tu internet e inténtalo de nuevo.',
       retry: 'Intentar de nuevo',
       sections: {
         summary: 'RESUMEN',
@@ -5616,8 +5752,8 @@ export const messages: Record<Locale, Messages> = {
       inputPlaceholderWithContext: (label) => `Pregunta sobre ${label}…`,
       inputPlaceholderGeneric: 'Pregunta sobre tus lecturas…',
       send: 'Enviar',
-      offlineTitle: 'Sin conexión',
-      offlineMessage: 'No fue posible obtener la respuesta. Revisa tu internet e inténtalo de nuevo.',
+      failedTitle: 'La respuesta no llegó',
+      failedMessage: 'Algo salió mal. Inténtalo de nuevo.',
       retry: 'Intentar de nuevo',
       rateLimitTitle: 'Espera un momento',
       rateLimitMessage:
@@ -6330,7 +6466,6 @@ export interface StudyMessages {
   dayPhases: readonly string[]
   errorTitle: string
   errorGeneric: string
-  errorOffline: string
   retry: string
   sections: {
     summary: string
@@ -6387,8 +6522,8 @@ export interface ChatMessages {
   inputPlaceholderWithContext: (label: string) => string
   inputPlaceholderGeneric: string
   send: string
-  offlineTitle: string
-  offlineMessage: string
+  failedTitle: string
+  failedMessage: string
   retry: string
   rateLimitTitle: string
   rateLimitMessage: string
@@ -6424,7 +6559,43 @@ export type LoginProviderKey = 'google' | 'apple'
 export type TestAccountKey = 'free' | 'pro'
 
 /** A LoginError key, as LoginPresenter gives it. */
-export type LoginErrorKey = 'connection' | 'email_required' | 'generic'
+/** The connection's problems a browser can tell, as the shared library names them. */
+export type ConnectionCauseKey = 'server' | 'offline' | 'unconfirmed' | 'slow_network'
+
+/** What the connection kept from loading. */
+export type ConnectionSubjectKey = 'study' | 'episodes' | 'versions'
+
+export interface ConnectionCauseText {
+  title: string
+  message: string
+}
+
+export interface ConnectionMessages {
+  causes: Record<ConnectionCauseKey, ConnectionCauseText>
+  retry: string
+  retrying: string
+  autoRetry: string
+  understand: string
+  worksTitle: string
+  works: string
+  savedTitle: string
+  saved: string
+  savedSignedOut: string
+  waitsTitle: string
+  waits: string
+  tipsTitle: string
+  tips: string
+  resolvedTitle: string
+  close: string
+  noticeUnderstand: string
+  lastAttempt: (time: string) => string
+  /** After the cause's title, in the notice of an outage. */
+  noticeSaved: string
+  noticeSlow: string
+  subjects: Record<ConnectionSubjectKey, string>
+}
+
+export type LoginErrorKey = 'connection' | 'email_required' | 'generic' | 'server' | 'unconfirmed' | 'slow_network'
 
 /**
  * The login sheet, from android/feature/login's strings.xml; its title is login_warning's login button, and the terms

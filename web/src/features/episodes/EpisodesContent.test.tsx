@@ -49,7 +49,7 @@ describe('EpisodesContent', () => {
   it('offers to try again when the episodes fail to load', () => {
     const events = renderContent(anEpisodesState({ status: 'failed', continueListening: null, groups: [] }))
 
-    expect(screen.getByRole('status').textContent).toContain("Couldn't load the episodes. Check your connection.")
+    expect(screen.getByRole('status').textContent).toContain("Couldn't load the episodes. Try again.")
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(events.handleRetryClick).toHaveBeenCalledOnce()
   })

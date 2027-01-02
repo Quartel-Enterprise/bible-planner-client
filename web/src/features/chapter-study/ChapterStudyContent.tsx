@@ -164,7 +164,7 @@ function ChapterStudyBody({
   if (state.content === 'failed') {
     return (
       <StudyErrorState
-        isOffline={state.isOffline}
+        cause={state.failureCause}
         onRetry={() => {
           events.handleRetryClick()
         }}

@@ -8,7 +8,6 @@ import { AppSplash } from '@/app/AppSplash'
 import { MainScreen } from '@/app/MainScreen'
 import { RootMiniPlayerSlot } from '@/app/RootMiniPlayerSlot'
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
-import { RootSnackbarProvider } from '@/components/RootSnackbar'
 import { AccountDetailsDialog } from '@/features/account-details/AccountDetailsDialog'
 import { RenameDeviceDialog } from '@/features/account-details/RenameDeviceDialog'
 import { AddNotesFreeWarningDialog } from '@/features/add-notes-free-warning/AddNotesFreeWarningDialog'
@@ -22,6 +21,8 @@ import { ChatScreen } from '@/features/chat/ChatScreen'
 import { CongratsDialog } from '@/features/congrats/CongratsDialog'
 import { CropPhotoScreen } from '@/features/crop-photo/CropPhotoScreen'
 import { ConnectWatchDialog } from '@/features/connect-watch/ConnectWatchDialog'
+import { ConnectionProvider } from '@/features/connection-trouble/ConnectionProvider'
+import { ConnectionTroubleDialog } from '@/features/connection-trouble/ConnectionTroubleDialog'
 import { ContactSupportDialog } from '@/features/contact-support/ContactSupportDialog'
 import { DayReadingCompleteDialog } from '@/features/day-reading-complete/DayReadingCompleteDialog'
 import { DayScreen } from '@/features/day/DayScreen'
@@ -136,6 +137,9 @@ function renderDialog(route: JsRoute) {
   if (route.kind === 'mobile_app') return <MobileAppDialog />
   if (route.kind === 'login' && route.login) return <LoginDialog route={route.login} />
   if (route.kind === 'login_warning' && route.loginWarning) return <LoginWarningDialog route={route.loginWarning} />
+  if (route.kind === 'connection_trouble' && route.connectionTrouble) {
+    return <ConnectionTroubleDialog route={route.connectionTrouble} />
+  }
   if (route.kind === 'login_sync_nudge') return <LoginSyncNudgeDialog />
   if (route.kind === 'paywall_teaser' && route.paywallTeaser) return <PaywallTeaserDialog route={route.paywallTeaser} />
   if (route.kind === 'congrats') return <CongratsDialog />
@@ -306,5 +310,5 @@ export function App({ addressLink = null }: { addressLink?: AddressLink }) {
  */
 function SyncStatusSnackbarProvider({ children }: { children: ReactNode }) {
   const syncStatus = useRootSyncStatus()
-  return <RootSnackbarProvider syncStatus={syncStatus}>{children}</RootSnackbarProvider>
+  return <ConnectionProvider syncStatus={syncStatus}>{children}</ConnectionProvider>
 }

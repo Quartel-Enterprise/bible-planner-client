@@ -44,7 +44,8 @@ export interface ChapterStudyState {
   readonly content: string
   readonly hero: StudyHero | null | undefined
   readonly currentPhaseIndex: number
-  readonly isOffline: boolean
+  /** The connection's problem behind a failed study, null for another reason. */
+  readonly failureCause: string | null | undefined
   readonly study: ChapterStudy | null | undefined
 }
 

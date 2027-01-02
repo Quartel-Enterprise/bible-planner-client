@@ -92,7 +92,7 @@ describe('LoginContent', () => {
   it('announces the error of the last try', () => {
     render(<LoginContent state={aState({ error: 'connection' })} links={links} events={fakeEvents()} />)
 
-    expect(screen.getByRole('alert').textContent).toBe('Connection timed out. Check your internet and try again.')
+    expect(screen.getByRole('alert').textContent).toBe("You're offline. Connect and try again.")
   })
 
   it('shows a loading status until the state comes', () => {

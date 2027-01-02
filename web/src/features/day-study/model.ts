@@ -27,7 +27,8 @@ export interface DayStudyState {
   readonly content: string
   readonly hero: StudyHero | null | undefined
   readonly currentPhaseIndex: number
-  readonly isOffline: boolean
+  /** The connection's problem behind a failed study, null for another reason. */
+  readonly failureCause: string | null | undefined
   readonly study: DayStudy | null | undefined
   /** True while a study generated earlier waits to be opened, which the screen does with the card's click. */
   readonly shouldAutoOpen: boolean

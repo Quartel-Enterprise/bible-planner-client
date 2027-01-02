@@ -63,17 +63,17 @@ describe('StudyGeneratingState', () => {
 })
 
 describe('StudyErrorState', () => {
-  it('says the connection was lost and retries', () => {
+  it('says what happened to the connection and retries', () => {
     const onRetry = vi.fn<() => void>()
-    render(<StudyErrorState isOffline onRetry={onRetry} />)
+    render(<StudyErrorState cause="server" onRetry={onRetry} />)
 
-    expect(screen.getByText(/The connection was lost/)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Our server is having trouble' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(onRetry).toHaveBeenCalledOnce()
   })
 
   it('says the study could not load for another reason', () => {
-    render(<StudyErrorState isOffline={false} onRetry={vi.fn()} />)
+    render(<StudyErrorState cause={null} onRetry={vi.fn()} />)
 
     expect(screen.getByText('Could not load the study. Try again.')).toBeTruthy()
   })

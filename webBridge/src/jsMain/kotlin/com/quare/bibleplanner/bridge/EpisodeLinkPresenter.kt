@@ -16,10 +16,12 @@ import org.koin.mp.KoinPlatform
  * series couldn't load: handleRetryClick asks again), "app_check_failed" (the same, App Check refused the app),
  * "locked" or "opened",
  * and the locked episode's names are only filled while it is "locked" (introEpisodeNumber null when the book has no
- * free introduction).
+ * free introduction). failureCause is the connection's problem behind a
+ * failure ("server", "offline", "unconfirmed", "slow_network"), null when it was something else.
  */
 class JsEpisodeLinkState internal constructor(
     val status: String,
+    val failureCause: String?,
     val bookName: String?,
     val episodeNumber: Int?,
     val title: String?,
@@ -80,12 +82,14 @@ private fun EpisodeLinkUiState.toJs(): JsEpisodeLinkState = when (this) {
 
     is EpisodeLinkUiState.Failed -> createEmptyLinkState(
         status = if (isAppCheckRejected) "app_check_failed" else "failed",
+        failureCause = cause?.toJsKey(),
     )
 
     EpisodeLinkUiState.Opened -> createEmptyLinkState(status = "opened")
 
     is EpisodeLinkUiState.Locked -> JsEpisodeLinkState(
         status = "locked",
+        failureCause = null,
         bookName = bookName,
         episodeNumber = episodeNumber,
         title = title,
@@ -93,8 +97,12 @@ private fun EpisodeLinkUiState.toJs(): JsEpisodeLinkState = when (this) {
     )
 }
 
-private fun createEmptyLinkState(status: String): JsEpisodeLinkState = JsEpisodeLinkState(
+private fun createEmptyLinkState(
+    status: String,
+    failureCause: String? = null,
+): JsEpisodeLinkState = JsEpisodeLinkState(
     status = status,
+    failureCause = failureCause,
     bookName = null,
     episodeNumber = null,
     title = null,

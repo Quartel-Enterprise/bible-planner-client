@@ -86,6 +86,8 @@ export interface EpisodeSearchEpisode {
  */
 export interface EpisodesState extends VoiceSearchState {
   readonly status: string
+  /** The connection's problem behind a failure, null for another reason. */
+  readonly failureCause?: string | null
   readonly searchQuery: string
   /** null while searching, and when there is nothing to continue. */
   readonly continueListening: EpisodesContinue | null | undefined
@@ -191,6 +193,8 @@ export interface EpisodeSeries {
  */
 export interface EpisodeSeriesState {
   readonly status: string
+  /** The connection's problem behind a failure, null for another reason. */
+  readonly failureCause?: string | null
   readonly series: EpisodeSeries | null | undefined
 }
 

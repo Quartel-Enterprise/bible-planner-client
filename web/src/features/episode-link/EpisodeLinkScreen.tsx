@@ -60,7 +60,7 @@ function SharedEpisodeLink({ link, onOpened, onSeeEpisodes, onUnavailable }: Pro
 
 function toView(state: JsEpisodeLinkState | null): EpisodeLinkView {
   if (state?.status === 'unavailable') return { status: 'unavailable' }
-  if (state?.status === 'failed') return { status: 'failed', isAppCheckRejected: false }
+  if (state?.status === 'failed') return { status: 'failed', isAppCheckRejected: false, cause: state.failureCause }
   if (state?.status === 'app_check_failed') return { status: 'failed', isAppCheckRejected: true }
   if (state?.status === 'locked' && state.episodeNumber != null) {
     return {

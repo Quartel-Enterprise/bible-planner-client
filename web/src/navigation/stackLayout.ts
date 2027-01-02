@@ -28,6 +28,7 @@ const dialogKinds: ReadonlySet<string> = new Set([
   'login',
   'login_warning',
   'login_sync_nudge',
+  'connection_trouble',
   'paywall_teaser',
   'congrats',
   'subscription_details',

@@ -11,3 +11,6 @@ internal fun ConnectionFailureCause.toJsKey(): String = when (this) {
     ConnectionFailureCause.CAPTIVE_PORTAL -> "captive_portal"
     ConnectionFailureCause.WRONG_CLOCK -> "wrong_clock"
 }
+
+internal fun String.toConnectionFailureCause(): ConnectionFailureCause =
+    ConnectionFailureCause.entries.firstOrNull { it.toJsKey() == this } ?: ConnectionFailureCause.UNCONFIRMED

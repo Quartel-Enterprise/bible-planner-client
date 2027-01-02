@@ -1,6 +1,7 @@
 import { Download, Languages, Pause, Play, RefreshCw, SearchX, Trash2, X, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { ConnectionFailure } from '@/components/connection/ConnectionFailure'
 import { FrameHeader } from '@/components/FrameHeader'
 import { LoadingState } from '@/components/LoadingState'
 import { RouteDialog } from '@/components/RouteDialog'
@@ -265,6 +266,17 @@ function BibleVersionBody({
 }) {
   const { bibleVersion: strings } = useMessages()
   const { replacement: searchField, replace: resetSearchField } = useSearchFieldReplacement(state)
+  if (state?.status === 'error' && state.failureCause != null) {
+    return (
+      <ConnectionFailure
+        cause={state.failureCause}
+        subject="versions"
+        onRetry={() => {
+          events.handleRetry()
+        }}
+      />
+    )
+  }
   if (state?.status === 'error') {
     return (
       <div className="flex flex-col items-center gap-4 py-4 text-center">

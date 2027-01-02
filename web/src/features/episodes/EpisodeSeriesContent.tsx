@@ -107,6 +107,7 @@ function SeriesBody({ state, events, renderCover }: SeriesBodyProps) {
     return (
       <EpisodesFailed
         isAppCheckRejected={isAppCheckFailedStatus(state?.status)}
+        cause={state?.failureCause}
         onRetry={() => {
           events.handleRetry()
         }}

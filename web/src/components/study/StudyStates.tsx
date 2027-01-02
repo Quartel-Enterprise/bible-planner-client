@@ -1,6 +1,7 @@
 import { Check, CloudOff, LoaderCircle, Lock, LockOpen, RefreshCw, Sparkles, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { ConnectionFailure } from '@/components/connection/ConnectionFailure'
 import { SkeletonBlock } from '@/components/SkeletonBlock'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
@@ -136,13 +137,14 @@ export function StudyGeneratingState({
   )
 }
 
-/** A generation that failed, offline or for another reason, with a retry. */
-export function StudyErrorState({ isOffline, onRetry }: { isOffline: boolean; onRetry: () => void }) {
+/** A generation that failed, for the connection's cause or for another reason (null), with a retry. */
+export function StudyErrorState({ cause, onRetry }: { cause: string | null | undefined; onRetry: () => void }) {
   const { study: strings } = useMessages()
+  if (cause != null) return <ConnectionFailure cause={cause} subject="study" onRetry={onRetry} />
   return (
     <StudyState icon={<StudyIcon icon={CloudOff} />}>
       <h2 className="mt-2 text-xl font-semibold">{strings.errorTitle}</h2>
-      <p className="text-sm text-muted-foreground">{isOffline ? strings.errorOffline : strings.errorGeneric}</p>
+      <p className="text-sm text-muted-foreground">{strings.errorGeneric}</p>
       <Button size="lg" className="mt-3" onClick={onRetry}>
         <RefreshCw aria-hidden />
         {strings.retry}

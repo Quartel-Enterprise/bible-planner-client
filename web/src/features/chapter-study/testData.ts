@@ -36,7 +36,7 @@ export function aChapterStudyState(overrides: Partial<ChapterStudyState> = {}): 
     content: 'loaded',
     hero: null,
     currentPhaseIndex: 0,
-    isOffline: false,
+    failureCause: null,
     study: aChapterStudy(),
     ...overrides,
   }

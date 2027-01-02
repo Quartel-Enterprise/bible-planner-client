@@ -33,7 +33,7 @@ function aState(overrides: Partial<DayStudyState> = {}): DayStudyState {
     content: 'loaded',
     hero: null,
     currentPhaseIndex: 0,
-    isOffline: false,
+    failureCause: null,
     study,
     shouldAutoOpen: false,
     ...overrides,

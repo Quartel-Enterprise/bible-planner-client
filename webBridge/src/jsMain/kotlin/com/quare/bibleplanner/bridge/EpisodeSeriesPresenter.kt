@@ -19,10 +19,12 @@ class JsEpisodeSeriesRoute internal constructor(
 
 /*
  * Why: TypeScript can't use the sealed EpisodeSeriesUiState, so status is "loading", "loaded", "not_published",
- * "failed" or "app_check_failed" (App Check refused the app), and series holds the loaded series, null otherwise.
+ * "failed" or "app_check_failed" (App Check refused the app), and series holds the loaded series, null otherwise. failureCause is the connection's problem behind a
+ * failure ("server", "offline", "unconfirmed", "slow_network"), null when it was something else.
  */
 class JsEpisodeSeriesState internal constructor(
     val status: String,
+    val failureCause: String?,
     val series: JsEpisodeSeries?,
 )
 

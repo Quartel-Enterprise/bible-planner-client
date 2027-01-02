@@ -80,7 +80,7 @@ function ChatThread({ state, events, scrollRequests }: { state: ChatState; event
         />
         {state.messages.map((message) =>
           message.isFailed ? (
-            <ChatFailureCard key={message.id} kind="offline" cooldownSeconds={state.cooldownSeconds} onRetry={retry} />
+            <ChatFailureCard key={message.id} kind="generic" cooldownSeconds={state.cooldownSeconds} onRetry={retry} />
           ) : (
             <ChatBubble
               key={message.id}
