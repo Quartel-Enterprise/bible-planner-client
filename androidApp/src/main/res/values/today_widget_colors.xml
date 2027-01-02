@@ -3,6 +3,7 @@
 <resources>
     <color name="today_widget_preview_surface">#B1BEFE</color>
     <color name="today_widget_preview_content">#3F4B84</color>
+    <color name="today_widget_preview_track">#FBF8FF</color>
     <color name="today_widget_preview_button">#264DD9</color>
     <color name="today_widget_preview_on_button">#FFFFFF</color>
 </resources>

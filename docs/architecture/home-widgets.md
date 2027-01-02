@@ -34,5 +34,5 @@ a new one collect it, so they can't disagree.
   other day. It works with the app closed, and `WidgetSyncWorker` sends the mark once there is a network, since the
   app syncs only while open.
 - **Sizes**: `TodayWidgetSize` has four, from one row of the grid to a card with the plan's progress.
-- **The picker** shows `res/layout/today_widget_preview.xml`, a copy of the wide size in plain views, and a picture of it
+- **The picker** shows `res/layout/today_widget_preview.xml`, a copy of the large size in plain views, and a picture of it
   before Android 12.

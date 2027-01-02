@@ -6,7 +6,7 @@
     android:minResizeHeight="40dp"
     android:minResizeWidth="110dp"
     android:minWidth="230dp"
-    android:previewImage="@drawable/today_widget_preview_background"
+    android:previewImage="@drawable/today_widget_preview"
     android:previewLayout="@layout/today_widget_preview"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="2"
