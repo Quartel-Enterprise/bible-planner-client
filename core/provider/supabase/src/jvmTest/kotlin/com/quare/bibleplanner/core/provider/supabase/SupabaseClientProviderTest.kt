@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertIs
@@ -116,6 +117,7 @@ internal class SupabaseClientProviderTest {
 
             // Then
             assertIs<HttpRequestException>(failure)
+            assertContains(failure.message.orEmpty(), "could not renew the session for now (status code 429)")
         }
 
     private companion object {

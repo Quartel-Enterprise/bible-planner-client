@@ -49,7 +49,7 @@ class EndSessionUseCase(
     private suspend fun signOut() {
         suspendRunCatching { auth.signOut() }.onFailure { error ->
             if (auth.sessionStatus.value !is SessionStatus.NotAuthenticated) throw error
-            logger.w(error) { "Signed out on this device only: the server answered with an error" }
+            logger.w(error) { "Signed out on this device, but the server did not confirm it" }
         }
     }
 

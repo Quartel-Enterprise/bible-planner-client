@@ -1,5 +1,9 @@
 package com.quare.bibleplanner.core.provider.supabase.session
 
+import co.touchlab.kermit.LogWriter
+import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
+import co.touchlab.kermit.platformLogWriter
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.Auth
@@ -21,9 +25,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.time.Clock
@@ -46,9 +53,17 @@ internal class TemporaryRefreshFailurePluginTest {
         200 to """{"access_token":"new-token","refresh_token":"new-refresh","expires_in":3600,"token_type":"bearer"}"""
     private lateinit var sessionManager: MemorySessionManager
     private lateinit var client: SupabaseClient
+    private lateinit var logWriter: RefreshFailureLogWriter
+
+    @BeforeTest
+    fun setUp() {
+        logWriter = RefreshFailureLogWriter()
+        Logger.setLogWriters(logWriter)
+    }
 
     @AfterTest
     fun tearDown() {
+        Logger.setLogWriters(platformLogWriter())
         runTest {
             client.close()
         }
@@ -116,6 +131,22 @@ internal class TemporaryRefreshFailurePluginTest {
         // Then
         assertIs<SessionStatus.Authenticated>(status)
         assertEquals("new-refresh", sessionManager.loadSession().refreshToken)
+    }
+
+    @Test
+    fun `GIVEN two outages WHEN renewals keep failing in each THEN reports an error once per outage`() = runTest {
+        // Given
+        prepareScenario(
+            answers = listOf(rateLimited, databaseTimeout, renewed, databaseTimeout),
+            retryDelay = soon,
+        )
+        awaitStatus { it is SessionStatus.Authenticated }
+
+        // When
+        assertFails { client.auth.refreshSession("new-refresh") }
+
+        // Then
+        assertEquals(listOf(Severity.Error, Severity.Warn, Severity.Error), logWriter.severities)
     }
 
     @Test
@@ -205,5 +236,18 @@ internal class TemporaryRefreshFailurePluginTest {
 
     private companion object {
         const val STORED_REFRESH_TOKEN = "refresh-token"
+    }
+}
+
+private class RefreshFailureLogWriter : LogWriter() {
+    val severities = CopyOnWriteArrayList<Severity>()
+
+    override fun log(
+        severity: Severity,
+        message: String,
+        tag: String,
+        throwable: Throwable?,
+    ) {
+        if (throwable is TemporaryRefreshFailureException) severities += severity
     }
 }
