@@ -25,7 +25,7 @@ internal fun ProfileEditButton(
 ) {
     val label = stringResource(R.string.profile_edit_profile_action)
     // Why: in two columns the card's column can be 280dp wide, where the labelled button leaves no room for the name.
-    val isExpanded = isLabelAllowed && isWindowExpanded()
+    val isExpanded = isLabelAllowed && isProfileCardWide()
     if (isExpanded) {
         OutlinedButton(
             onClick = onClick,

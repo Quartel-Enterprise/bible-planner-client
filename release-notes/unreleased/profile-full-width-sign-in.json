@@ -4,9 +4,9 @@
       "kind": "improved",
       "platforms": ["android", "web"],
       "text": {
-        "en": "The Sign in button in your profile is now wider and easier to tap on phones.",
-        "pt": "O botão Entrar do perfil agora é mais largo e fácil de tocar no celular.",
-        "es": "El botón Iniciar sesión del perfil ahora es más ancho y fácil de tocar en el teléfono."
+        "en": "The Sign in button in your profile is now wider on phones.",
+        "pt": "O botão Entrar do perfil agora é mais largo no celular.",
+        "es": "El botón Iniciar sesión del perfil ahora es más ancho en el teléfono."
       }
     }
   ]
