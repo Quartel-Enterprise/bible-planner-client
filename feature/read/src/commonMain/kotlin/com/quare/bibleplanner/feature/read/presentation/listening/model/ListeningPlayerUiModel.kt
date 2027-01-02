@@ -34,6 +34,26 @@ data class ListeningPlayerUiModel(
     val totalClockText: String
         get() = total.toClockText()
 
+    // Why: a chapter still loading, locked or without audio has no position to skip from.
+    val canSkip: Boolean
+        get() = verseCount > 0 && when (status) {
+            ListeningStatusModel.PLAYING,
+            ListeningStatusModel.PAUSED,
+            ListeningStatusModel.INTERRUPTED,
+            ListeningStatusModel.FINISHED,
+            -> true
+
+            ListeningStatusModel.PREPARING,
+            ListeningStatusModel.NEEDS_CONNECTION,
+            ListeningStatusModel.NEEDS_SIGN_IN,
+            ListeningStatusModel.VERSION_UNAVAILABLE,
+            ListeningStatusModel.AUDIO_UNAVAILABLE,
+            ListeningStatusModel.NARRATION_PAUSED,
+            ListeningStatusModel.LIMIT_REACHED,
+            ListeningStatusModel.NEXT_LOCKED,
+            -> false
+        }
+
     val spokenWordSpan: ListeningWordSpanUiModel?
         get() = spokenWord?.toSpan()
 }

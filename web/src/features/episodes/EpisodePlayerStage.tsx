@@ -6,7 +6,7 @@ import { useMessages } from '@/i18n/I18nProvider'
 import { onPointerRelease } from '@/lib/onPointerRelease'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
-import { StageBar, TouchStageControls, TouchStageProgress } from './EpisodeStageControls'
+import { StageBar, StageSkipProgress, TouchStageControls, TouchStageProgress } from './EpisodeStageControls'
 import { EpisodeStageElements } from './EpisodeStageElements'
 import { EpisodeStageMenu } from './EpisodeStageMenu'
 import { EpisodeStagePanel } from './EpisodeStagePanel'
@@ -83,7 +83,7 @@ function isOnControl(target: EventTarget): boolean {
  * The 16:9 stage of the watch page: the episode's scenes and the elements the timeline shows over them, who speaks, the
  * subtitle, the controls over them all and the position along the bottom edge. A card covers it while it loads, after a
  * failure and at the end; "Audio only" shows the cover instead of the scenes. A double click on either side skips 10
- * seconds, with "-10" or "+10" on that side; the right click opens the stage's menu. The browser's full screen shows it
+ * seconds, with "-10" or "+10" on that side, and a key's skip shows its seconds over the position; the right click opens the stage's menu. The browser's full screen shows it
  * alone. A phone gets large buttons in the middle and shows or hides them with a tap; a wider window gets a video
  * site's bar, where the mouse's click plays or pauses, a double click in the middle goes full screen, and the settings
  * open over the picture.
@@ -107,8 +107,8 @@ export function EpisodePlayerStage({
 }) {
   const { episodePlayer: strings } = useMessages()
   const isMotionReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const { fullScreen, theater, skipFeedback } = actions
-  const skippedSeconds = skipFeedback.run?.seconds ?? 0
+  const { fullScreen, theater, clickSkips, keySkips } = actions
+  const skippedSeconds = clickSkips.run?.seconds ?? 0
   const isTheater = theater?.isOn === true
   const isCovered = isShowingStatusOverlay(player)
   // Why: the menu opens outside the stage, so neither the pointer leaving for it nor the countdown hides the controls.
@@ -118,6 +118,9 @@ export function EpisodePlayerStage({
   // Why: a slider held still, or dragged past the stage's edge, keeps the controls it belongs to.
   const [isDragging, setIsDragging] = useState(false)
   const controls = useStageControls(player.status === 'playing', isMenuOpen || openPanel !== null || isDragging)
+  // Why: a key's skip shows the position, and its seconds over it, without bringing the controls up.
+  const shownSkipRun =
+    !isCovered && !controls.isShown && (!isTouch || fullScreen.isFullScreen) ? keySkips.run : null
   const settingsRef = useRef<HTMLButtonElement>(null)
   const isPanelFromKeyboard = useRef(false)
   // Why: read at the press, since the press that closes the open settings must not play or pause too.
@@ -238,7 +241,7 @@ export function EpisodePlayerStage({
             if (side === null || !isSkippable) return
             if (side === 'back') events.handleSkipBackwardClick()
             else events.handleSkipForwardClick()
-            skipFeedback.show(side === 'back' ? -SKIP_SECONDS : SKIP_SECONDS)
+            clickSkips.show(side === 'back' ? -SKIP_SECONDS : SKIP_SECONDS)
           }}
           onFocus={(event) => {
             const isFromPress = isPressing.current
@@ -311,7 +314,13 @@ export function EpisodePlayerStage({
             <div
               className={cn(
                 'pointer-events-none absolute inset-x-[2cqw] transition-[bottom] duration-200',
-                !controls.isShown || isCovered ? 'bottom-[3cqw]' : isTouch ? 'bottom-14' : 'bottom-20 @max-[34rem]:bottom-18',
+                shownSkipRun !== null
+                  ? 'bottom-8'
+                  : !controls.isShown || isCovered
+                    ? 'bottom-[3cqw]'
+                    : isTouch
+                      ? 'bottom-14'
+                      : 'bottom-20 @max-[34rem]:bottom-18',
               )}
             >
               <StageSubtitle subtitle={player.subtitle} />
@@ -361,9 +370,9 @@ export function EpisodePlayerStage({
               isFocusReturned={() => isPanelFromKeyboard.current}
             />
           )}
-          {skipFeedback.run !== null && (
+          {clickSkips.run !== null && (
             <p
-              key={skipFeedback.run.id}
+              key={clickSkips.run.id}
               aria-hidden
               className={cn(
                 'pointer-events-none absolute inset-y-0 flex w-1/3 items-center justify-center gap-1 text-xl font-bold text-white tabular-nums drop-shadow-md animate-in fade-in duration-150',
@@ -385,6 +394,7 @@ export function EpisodePlayerStage({
           >
             {autoPlayFeedback === null ? '' : autoPlayFeedback.isOn ? strings.autoplayOn : strings.autoplayOff}
           </p>
+          {shownSkipRun !== null && <StageSkipProgress player={player} run={shownSkipRun} />}
           {/* Why: full screen shows the position only with the controls, lifted off the screen's edge. */}
           {isTouch && (!fullScreen.isFullScreen || controls.isShown || isCovered) && (
             <TouchStageProgress
@@ -392,6 +402,7 @@ export function EpisodePlayerStage({
               events={events}
               isTimeShown={controls.isShown && !isCovered}
               isLifted={fullScreen.isFullScreen}
+              skipRun={keySkips.run}
             />
           )}
         </div>

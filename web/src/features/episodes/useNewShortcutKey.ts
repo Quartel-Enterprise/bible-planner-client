@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
+import { pressedKey } from '@/lib/playerKeys'
 import type { EpisodePlayerEvents, EpisodePlayerShortcutEdit } from './model'
-import { pressedKey } from './playerShortcuts'
 
 /** The keys that only change others, which come before the one being chosen. */
 const MODIFIERS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Fn'])

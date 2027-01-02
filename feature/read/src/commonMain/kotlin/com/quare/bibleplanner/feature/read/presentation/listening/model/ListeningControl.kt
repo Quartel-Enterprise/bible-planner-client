@@ -9,6 +9,8 @@ enum class ListeningControl {
     NEXT_CHAPTER,
     PREVIOUS_CHAPTER,
     SEEK,
+    SKIP_FORWARD,
+    SKIP_BACKWARD,
     RETRY,
     ;
 

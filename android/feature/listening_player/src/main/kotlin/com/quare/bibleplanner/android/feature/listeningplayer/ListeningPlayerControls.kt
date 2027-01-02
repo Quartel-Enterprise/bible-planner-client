@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,6 +49,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.date.toClockText
+import com.quare.bibleplanner.android.designsystem.player.LocalKeySkipRun
+import com.quare.bibleplanner.android.designsystem.player.LocalSkipKeyHandler
+import com.quare.bibleplanner.android.designsystem.player.SkipBubble
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.core.books.util.getChapterTitle
 import com.quare.bibleplanner.core.books.util.getVerseReference
@@ -187,17 +191,28 @@ internal fun ProgressSection(
     var draggedValue by remember { mutableStateOf<Float?>(null) }
     val animatedValue by animateFloatAsState(targetValue = player.progress)
     Column(modifier = Modifier.fillMaxWidth()) {
-        Slider(
-            value = draggedValue ?: animatedValue,
-            enabled = player.verseCount > 0,
-            onValueChange = { value -> draggedValue = value },
-            onValueChangeFinished = {
-                draggedValue?.let { value ->
-                    onEvent(ChapterListeningPlayerUiEvent.OnSeek(value))
-                }
-                draggedValue = null
-            },
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Slider(
+                modifier = Modifier.onPreviewKeyEvent(LocalSkipKeyHandler.current),
+                value = draggedValue ?: animatedValue,
+                enabled = player.verseCount > 0,
+                onValueChange = { value -> draggedValue = value },
+                onValueChangeFinished = {
+                    draggedValue?.let { value ->
+                        onEvent(ChapterListeningPlayerUiEvent.OnSeek(value))
+                    }
+                    draggedValue = null
+                },
+            )
+            LocalKeySkipRun.current?.let { run ->
+                SkipBubble(
+                    run = run,
+                    fraction = animatedValue,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+        }
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(
                 modifier = Modifier.weight(1f),

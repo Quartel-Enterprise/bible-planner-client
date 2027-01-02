@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import { useRangeCommit } from '@/lib/useRangeCommit'
+import type { SkipRun } from '@/lib/useSkipRun'
 import { cn } from '@/lib/utils'
+import { SkipBubble } from './SkipBubble'
 
 /** How long after the pointer lets go of the slider a drag that committed no change lets go of its value. */
 const RELEASE_DELAY_MS = 300
@@ -19,6 +21,10 @@ interface Props {
   valueText: (shown: number) => string
   onSeek: (value: number) => void
   className?: string
+  /** The seconds the keys are skipping, shown in the thumb's place until they stop. */
+  skipRun?: SkipRun | null
+  /** Classes for what shows them, such as the color of a bar that isn't the primary's. */
+  skipRunClassName?: string
   /** Classes for the range input itself, such as a thinner bar along a video's edge. */
   inputClassName?: string
   /** What shows under the slider (the times), for the value shown. */
@@ -28,7 +34,7 @@ interface Props {
 /*
  * Why: a player's position follows the playback, except while the person drags it: the drag keeps its value, and the
  * seek is sent once it is let go (the input's change event), so playback doesn't pull the thumb back mid-drag nor seek
- * on every step. The arrow keys commit each step, so they seek right away.
+ * on every step. Home and End commit right away; the left and right arrows are the player's own skip (see isKeyOwned).
  */
 export function SeekSlider({
   label,
@@ -39,6 +45,8 @@ export function SeekSlider({
   valueText,
   onSeek,
   className,
+  skipRun = null,
+  skipRunClassName,
   inputClassName,
   children,
 }: Props) {
@@ -78,24 +86,30 @@ export function SeekSlider({
       <label htmlFor={inputId} className="sr-only">
         {label}
       </label>
-      <input
-        ref={inputRef}
-        id={inputId}
-        type="range"
-        min={0}
-        max={max}
-        value={shown}
-        disabled={isDisabled}
-        aria-valuetext={valueText(shown)}
-        className={cn('h-2 w-full cursor-pointer accent-primary disabled:cursor-default', inputClassName)}
-        onChange={(event) => {
-          cancelRelease()
-          setDragged(Number(event.target.value))
-        }}
-        onPointerUp={release}
-        onPointerCancel={release}
-        onBlur={release}
-      />
+      <div className="relative flex">
+        <input
+          ref={inputRef}
+          id={inputId}
+          type="range"
+          data-seek-slider
+          min={0}
+          max={max}
+          value={shown}
+          disabled={isDisabled}
+          aria-valuetext={valueText(shown)}
+          className={cn('h-2 w-full cursor-pointer accent-primary disabled:cursor-default', inputClassName)}
+          onChange={(event) => {
+            cancelRelease()
+            setDragged(Number(event.target.value))
+          }}
+          onPointerUp={release}
+          onPointerCancel={release}
+          onBlur={release}
+        />
+        {skipRun !== null && (
+          <SkipBubble run={skipRun} fraction={max > 0 ? shown / max : 0} className={skipRunClassName} />
+        )}
+      </div>
       {children(shown)}
     </div>
   )

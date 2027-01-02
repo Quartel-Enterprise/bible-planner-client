@@ -1,3 +1,5 @@
+import type { SkipRunControl } from '@/lib/useSkipRun'
+
 /** The browser's full screen of the stage, where the browser allows it. */
 export interface FullScreen {
   readonly isFullScreen: boolean
@@ -11,17 +13,14 @@ export interface TheaterMode {
   readonly toggle: () => void
 }
 
-/** The seconds the last skips added up to, back when negative, shown on their side of the picture until they stop. */
-export interface SkipFeedback {
-  readonly run: { readonly seconds: number; readonly id: number } | null
-  readonly show: (seconds: number) => void
-}
-
 /** What the stage offers beyond the player's own events: leaving it for the mini player and the full screen. */
 export interface StageActions {
   readonly fullScreen: FullScreen
   /** null where there is nothing to widen: one column, or the full screen. */
   readonly theater: TheaterMode | null
   readonly onMinimize: () => void
-  readonly skipFeedback: SkipFeedback
+  /** The double clicks' skips, shown on their side of the picture. */
+  readonly clickSkips: SkipRunControl
+  /** The keys' skips, shown over the position bar. */
+  readonly keySkips: SkipRunControl
 }

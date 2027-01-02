@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
@@ -50,11 +51,15 @@ internal class AndroidReadingReminderNotifier(
             .addAction(
                 NO_ICON,
                 localizedContext.getString(R.string.notification_reading_reminder_mark_read),
-                createMarkReadIntent(reminder.location),
+                createButtonIntent<ReadingReminderMarkReadReceiver>(reminder.location),
             ).addAction(
                 NO_ICON,
                 localizedContext.getString(R.string.notification_reading_reminder_read_now),
                 readNowIntent,
+            ).addAction(
+                NO_ICON,
+                localizedContext.getString(R.string.notification_reading_reminder_snooze),
+                createButtonIntent<ReadingReminderSnoozeReceiver>(reminder.location),
             ).build()
         notificationManager.notify(READING_REMINDER_NOTIFICATION_ID, notification)
     }
@@ -97,10 +102,12 @@ internal class AndroidReadingReminderNotifier(
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    private fun createMarkReadIntent(location: PlanDayLocationModel): PendingIntent = PendingIntent.getBroadcast(
+    private inline fun <reified Receiver : BroadcastReceiver> createButtonIntent(
+        location: PlanDayLocationModel,
+    ): PendingIntent = PendingIntent.getBroadcast(
         context,
         REQUEST_CODE,
-        Intent(context, ReadingReminderMarkReadReceiver::class.java).withReminderDay(location),
+        Intent(context, Receiver::class.java).withReminderDay(location),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 

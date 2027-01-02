@@ -201,9 +201,7 @@ internal class ChapterListeningPlayerViewModelTest {
                         "surface" to "player",
                     ),
                 ),
-                trackedEvents
-                    .filter { (name, _) -> name == "chapter_listening_control_clicked" }
-                    .map { (_, params) -> params },
+                trackedControlClicks(),
             )
         }
 
@@ -524,6 +522,132 @@ internal class ChapterListeningPlayerViewModelTest {
         // Then
         assertTrue(commands.isEmpty())
     }
+
+    @Test
+    fun `GIVEN a chapter playing WHEN skipping forward by a key THEN skips by its seconds and tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(session = listeningSession(chapter = genesisOne))
+
+            // When
+            viewModel.onEvent(
+                ChapterListeningPlayerUiEvent.OnSkipBy(
+                    seconds = 5,
+                    isRepeat = false,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf("skipBy:5s"), controller.calls)
+            assertEquals(
+                listOf(
+                    mapOf<String, Any>(
+                        "control" to "skip_forward",
+                        "surface" to "player",
+                    ),
+                ),
+                trackedControlClicks(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a chapter playing WHEN skipping back by a key THEN skips back by its seconds and tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(session = listeningSession(chapter = genesisOne))
+
+            // When
+            viewModel.onEvent(
+                ChapterListeningPlayerUiEvent.OnSkipBy(
+                    seconds = -10,
+                    isRepeat = false,
+                ),
+            )
+
+            // Then
+            assertEquals(listOf("skipBy:-10s"), controller.calls)
+            assertEquals(
+                listOf(
+                    mapOf<String, Any>(
+                        "control" to "skip_backward",
+                        "surface" to "player",
+                    ),
+                ),
+                trackedControlClicks(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a chapter playing WHEN holding a skip key THEN keeps skipping and tracks it once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(session = listeningSession(chapter = genesisOne))
+
+            // When
+            listOf(false, true, true).forEach { isRepeat ->
+                viewModel.onEvent(
+                    ChapterListeningPlayerUiEvent.OnSkipBy(
+                        seconds = 10,
+                        isRepeat = isRepeat,
+                    ),
+                )
+            }
+
+            // Then
+            assertEquals(listOf("skipBy:10s", "skipBy:10s", "skipBy:10s"), controller.calls)
+            assertEquals(
+                listOf(
+                    mapOf<String, Any>(
+                        "control" to "skip_forward",
+                        "surface" to "player",
+                    ),
+                ),
+                trackedControlClicks(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a chapter still preparing WHEN skipping by a key THEN skips nowhere`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(
+            session = listeningSession(
+                chapter = genesisOne,
+                status = ListeningStatusModel.PREPARING,
+            ),
+        )
+
+        // When
+        viewModel.onEvent(
+            ChapterListeningPlayerUiEvent.OnSkipBy(
+                seconds = 5,
+                isRepeat = false,
+            ),
+        )
+
+        // Then
+        assertTrue(controller.calls.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN nothing playing WHEN skipping by a key THEN skips nowhere`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(session = null)
+
+        // When
+        viewModel.onEvent(
+            ChapterListeningPlayerUiEvent.OnSkipBy(
+                seconds = 5,
+                isRepeat = false,
+            ),
+        )
+
+        // Then
+        assertTrue(controller.calls.isEmpty())
+    }
+
+    private fun trackedControlClicks(): List<Map<String, Any>> = trackedEvents
+        .filter { (name, _) -> name == "chapter_listening_control_clicked" }
+        .map { (_, params) -> params }
 
     private fun TestScope.prepareScenario(
         session: ListeningSessionModel?,

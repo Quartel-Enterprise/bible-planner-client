@@ -123,4 +123,51 @@ describe('ListeningPlayerContent', () => {
 
     expect(events.handleDismiss).toHaveBeenCalledOnce()
   })
+
+  it('skips with the keys a video site uses, and shows the seconds a run adds up to', () => {
+    const events = renderPlayer(aPlayerState())
+    const sheet = screen.getByRole('dialog')
+
+    fireEvent.keyDown(sheet, { key: 'ArrowLeft' })
+    fireEvent.keyDown(sheet, { key: 'ArrowLeft', repeat: true })
+    fireEvent.keyDown(sheet, { key: 'j' })
+    expect(screen.getByText('-20')).toBeTruthy()
+
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Position in the Chapter' }), { key: 'ArrowRight' })
+    expect(screen.getByText('+5')).toBeTruthy()
+    expect(events.handleSkipBy.mock.calls).toEqual([
+      [-5, false],
+      [-5, true],
+      [-10, false],
+      [5, false],
+    ])
+  })
+
+  it('leaves the arrows to a choice in focus', () => {
+    const events = renderPlayer(aPlayerState())
+
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Off' }), { key: 'ArrowRight' })
+
+    expect(events.handleSkipBy).not.toHaveBeenCalled()
+  })
+
+  it('skips nowhere while the chapter has no position', () => {
+    const events = renderPlayer(aPlayerState({ player: aPlayer({ status: 'preparing', canSkip: false }) }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' })
+    const isLeftToTheSlider = fireEvent.keyDown(screen.getByRole('slider', { name: 'Position in the Chapter' }), {
+      key: 'ArrowRight',
+    })
+
+    expect(isLeftToTheSlider).toBe(false)
+    expect(events.handleSkipBy).not.toHaveBeenCalled()
+    expect(screen.queryByText('+5')).toBeNull()
+  })
+
+  it('leaves the keys pressed outside the sheet to whoever is there', () => {
+    const events = renderPlayer(aPlayerState())
+
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+
+    expect(events.handleSkipBy).not.toHaveBeenCalled()
+  })
 })

@@ -10,6 +10,8 @@ import com.quare.bibleplanner.core.readingreminder.data.repository.ReadingRemind
 import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderMessage
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
+import com.quare.bibleplanner.core.readingreminder.domain.model.SnoozedReadingReminderModel
+import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.SetReadingReminderEnabledUseCase
 import com.quare.bibleplanner.core.readingreminder.fake.passage
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -68,6 +70,7 @@ internal class PlannedReadingReminderSchedulerTest {
     private lateinit var now: Instant
     private lateinit var repository: ReadingReminderRepositoryImpl
     private lateinit var scheduler: PlannedReadingReminderScheduler
+    private lateinit var setEnabled: SetReadingReminderEnabledUseCase
 
     @Test
     fun `GIVEN the hour of today still ahead WHEN the app opens THEN plans today and the days after`() = runTest {
@@ -707,6 +710,449 @@ internal class PlannedReadingReminderSchedulerTest {
         assertEquals(planOf(today, tomorrow), notifications.plans.last())
     }
 
+    @Test
+    fun `GIVEN the app open WHEN putting the reminder off THEN it comes back in an hour and the other days stay`() =
+        runTest {
+            // Given
+            prepareScenario(unreadDates = listOf(today, tomorrow, dayAfterTomorrow))
+            openApp()
+            moveClockTo(
+                hour = 7,
+                minute = 10,
+            )
+
+            // When
+            scheduler.snooze(plannedReminder(today).reminder.location)
+
+            // Then
+            assertEquals(
+                planOf(
+                    tomorrow,
+                    dayAfterTomorrow,
+                    snoozed = snoozedToday(
+                        hour = 8,
+                        minute = 10,
+                    ),
+                ),
+                notifications.plans.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN no app open WHEN putting the reminder of today off THEN plans once with it and returns`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow, dayAfterTomorrow))
+        moveClockTo(
+            hour = 7,
+            minute = 10,
+        )
+
+        // When
+        scheduler.snooze(plannedReminder(today).reminder.location)
+
+        // Then
+        assertEquals(
+            listOf(
+                planOf(
+                    tomorrow,
+                    dayAfterTomorrow,
+                    snoozed = snoozedToday(
+                        hour = 8,
+                        minute = 10,
+                    ),
+                ),
+            ),
+            notifications.plans,
+        )
+        assertEquals(0, unreadReminders.subscriptionCount.value)
+    }
+
+    @Test
+    fun `GIVEN a trip west back before the hour WHEN putting the reminder of today off THEN today has only that one`() =
+        runTest {
+            // Given
+            prepareScenario(unreadDates = listOf(today, tomorrow))
+            openApp()
+            moveClockTo(
+                hour = 5,
+                minute = 10,
+            )
+
+            // When
+            scheduler.snooze(plannedReminder(today).reminder.location)
+
+            // Then
+            assertEquals(
+                planOf(
+                    tomorrow,
+                    snoozed = snoozedToday(
+                        hour = 6,
+                        minute = 10,
+                    ),
+                ),
+                notifications.plans.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN another day is read THEN it is still there`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow, dayAfterTomorrow))
+        openApp()
+        moveClockTo(
+            hour = 7,
+            minute = 10,
+        )
+        scheduler.snooze(plannedReminder(today).reminder.location)
+
+        // When
+        changeUnreadDates(today, dayAfterTomorrow)
+
+        // Then
+        assertEquals(
+            planOf(
+                dayAfterTomorrow,
+                snoozed = snoozedToday(
+                    hour = 8,
+                    minute = 10,
+                ),
+            ),
+            notifications.plans.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a reminder put off with the app closed WHEN the app opens THEN it is still there`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow, dayAfterTomorrow))
+        moveClockTo(
+            hour = 7,
+            minute = 10,
+        )
+        scheduler.snooze(plannedReminder(today).reminder.location)
+        scheduler = createScheduler(saoPaulo)
+        moveClockTo(
+            hour = 7,
+            minute = 30,
+        )
+
+        // When
+        openApp()
+
+        // Then
+        assertEquals(
+            planOf(
+                tomorrow,
+                dayAfterTomorrow,
+                snoozed = snoozedToday(
+                    hour = 8,
+                    minute = 10,
+                ),
+            ),
+            notifications.plans.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN its day is read THEN drops it`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow, dayAfterTomorrow))
+        openApp()
+        moveClockTo(
+            hour = 7,
+            minute = 10,
+        )
+        scheduler.snooze(plannedReminder(today).reminder.location)
+
+        // When
+        changeUnreadDates(tomorrow, dayAfterTomorrow)
+
+        // Then
+        assertEquals(
+            planOf(
+                tomorrow,
+                dayAfterTomorrow,
+            ),
+            notifications.plans.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a reminder put off whose hour passed WHEN planning again THEN drops it`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow, dayAfterTomorrow))
+        openApp()
+        moveClockTo(
+            hour = 7,
+            minute = 10,
+        )
+        scheduler.snooze(plannedReminder(today).reminder.location)
+        moveClockTo(
+            hour = 8,
+            minute = 10,
+        )
+
+        // When
+        changeUnreadDates(today, dayAfterTomorrow)
+
+        // Then
+        assertEquals(
+            planOf(dayAfterTomorrow),
+            notifications.plans.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN coming back to the app the next day THEN drops it and plans that day`() =
+        runTest {
+            // Given
+            prepareScenario(unreadDates = listOf(today, tomorrow, dayAfterTomorrow))
+            openApp()
+            moveClockTo(
+                hour = 7,
+                minute = 10,
+            )
+            scheduler.snooze(plannedReminder(today).reminder.location)
+            moveClockTo(
+                date = tomorrow,
+                hour = 6,
+                minute = 0,
+            )
+
+            // When
+            returnToApp()
+
+            // Then
+            assertEquals(
+                planOf(
+                    tomorrow,
+                    dayAfterTomorrow,
+                ),
+                notifications.plans.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a reminder that came back WHEN putting it off again THEN waits another hour`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow, dayAfterTomorrow))
+        openApp()
+        moveClockTo(
+            hour = 7,
+            minute = 10,
+        )
+        scheduler.snooze(plannedReminder(today).reminder.location)
+        moveClockTo(
+            hour = 8,
+            minute = 15,
+        )
+
+        // When
+        scheduler.snooze(plannedReminder(today).reminder.location)
+
+        // Then
+        assertEquals(
+            planOf(
+                tomorrow,
+                dayAfterTomorrow,
+                snoozed = snoozedToday(
+                    hour = 9,
+                    minute = 15,
+                ),
+            ),
+            notifications.plans.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN less than an hour left today WHEN putting the reminder off THEN it comes back before midnight`() =
+        runTest {
+            // Given
+            prepareScenario(unreadDates = listOf(today, tomorrow, dayAfterTomorrow))
+            moveClockTo(
+                hour = 23,
+                minute = 10,
+            )
+
+            // When
+            scheduler.snooze(plannedReminder(today).reminder.location)
+
+            // Then
+            assertEquals(
+                planOf(
+                    tomorrow,
+                    dayAfterTomorrow,
+                    snoozed = snoozedToday(
+                        hour = 23,
+                        minute = 45,
+                    ),
+                ),
+                notifications.plans.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN the last minutes of the day WHEN putting the reminder off THEN nothing comes back`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow, dayAfterTomorrow))
+        moveClockTo(
+            hour = 23,
+            minute = 45,
+        )
+
+        // When
+        scheduler.snooze(plannedReminder(today).reminder.location)
+
+        // Then
+        assertEquals(
+            planOf(
+                tomorrow,
+                dayAfterTomorrow,
+            ),
+            notifications.plans.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN the day already read WHEN putting its reminder off THEN nothing comes back`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(tomorrow, dayAfterTomorrow))
+        moveClockTo(
+            hour = 7,
+            minute = 10,
+        )
+
+        // When
+        scheduler.snooze(plannedReminder(today).reminder.location)
+
+        // Then
+        assertEquals(
+            planOf(
+                tomorrow,
+                dayAfterTomorrow,
+            ),
+            notifications.plans.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN the notification of yesterday WHEN putting it off THEN nothing comes back`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(yesterday, today, tomorrow, dayAfterTomorrow))
+        moveClockTo(
+            hour = 7,
+            minute = 10,
+        )
+
+        // When
+        scheduler.snooze(plannedReminder(yesterday).reminder.location)
+
+        // Then
+        assertEquals(
+            planOf(
+                tomorrow,
+                dayAfterTomorrow,
+            ),
+            notifications.plans.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN the notification of another plan WHEN putting it off THEN nothing comes back`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow, dayAfterTomorrow))
+        moveClockTo(
+            hour = 7,
+            minute = 10,
+        )
+        val booksPlanReminder = plannedReminder(
+            date = today,
+            readingPlanType = ReadingPlanType.BOOKS,
+        )
+
+        // When
+        scheduler.snooze(booksPlanReminder.reminder.location)
+
+        // Then
+        assertEquals(
+            planOf(
+                tomorrow,
+                dayAfterTomorrow,
+            ),
+            notifications.plans.last(),
+        )
+    }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN turning the reminder off THEN nothing is planned`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today, tomorrow, dayAfterTomorrow))
+        openApp()
+        moveClockTo(
+            hour = 7,
+            minute = 10,
+        )
+        scheduler.snooze(plannedReminder(today).reminder.location)
+
+        // When
+        setEnabled(false)
+        runCurrent()
+
+        // Then
+        assertEquals(planOf(), notifications.plans.last())
+    }
+
+    @Test
+    fun `GIVEN a reminder put off and turned off WHEN turning it on within the hour THEN it does not come back`() =
+        runTest {
+            // Given
+            prepareScenario(unreadDates = listOf(today, tomorrow, dayAfterTomorrow))
+            openApp()
+            moveClockTo(
+                hour = 7,
+                minute = 10,
+            )
+            scheduler.snooze(plannedReminder(today).reminder.location)
+            setEnabled(false)
+            runCurrent()
+            moveClockTo(
+                hour = 7,
+                minute = 20,
+            )
+
+            // When
+            setEnabled(true)
+            runCurrent()
+
+            // Then
+            assertEquals(
+                planOf(
+                    tomorrow,
+                    dayAfterTomorrow,
+                ),
+                notifications.plans.last(),
+            )
+        }
+
+    @Test
+    fun `GIVEN the reminder off WHEN putting off the notification still there THEN nothing is planned`() = runTest {
+        // Given
+        prepareScenario(
+            unreadDates = listOf(today, tomorrow),
+            isEnabled = false,
+        )
+        moveClockTo(
+            hour = 7,
+            minute = 10,
+        )
+
+        // When
+        scheduler.snooze(plannedReminder(today).reminder.location)
+
+        // Then
+        assertEquals(planOf(), notifications.plans.last())
+    }
+
     private fun TestScope.openApp() {
         backgroundScope.launch { scheduler.onAppOpen() }
         runCurrent()
@@ -728,12 +1174,45 @@ internal class PlannedReadingReminderSchedulerTest {
         day = day,
     )
 
+    private fun moveClockTo(
+        hour: Int,
+        minute: Int,
+        date: LocalDate = today,
+    ) {
+        now = LocalDateTime(
+            date = date,
+            time = LocalTime(
+                hour = hour,
+                minute = minute,
+            ),
+        ).toInstant(
+            timeZone = saoPaulo,
+            onTransition = TransitionHandler.USE_OFFSET_BEFORE,
+        )
+    }
+
+    private fun snoozedToday(
+        hour: Int,
+        minute: Int,
+    ): SnoozedReadingReminderModel = SnoozedReadingReminderModel(
+        until = LocalDateTime(
+            date = today,
+            time = LocalTime(
+                hour = hour,
+                minute = minute,
+            ),
+        ),
+        reminder = plannedReminder(today).reminder,
+    )
+
     private fun planOf(
         vararg dates: LocalDate,
         time: LocalTime = morning,
         language: Language = Language.ENGLISH,
+        snoozed: SnoozedReadingReminderModel? = null,
     ): FakePlannedReadingNotifications.Plan = FakePlannedReadingNotifications.Plan(
         reminders = dates.map(::plannedReminder),
+        snoozed = snoozed,
         time = time,
         language = language,
     )
@@ -748,7 +1227,7 @@ internal class PlannedReadingReminderSchedulerTest {
         reminder = ReadingReminderModel(
             location = PlanDayLocationModel(
                 weekNumber = 1,
-                dayNumber = 1,
+                dayNumber = date.day,
                 readingPlanType = readingPlanType,
             ),
             passages = listOf(
@@ -766,6 +1245,23 @@ internal class PlannedReadingReminderSchedulerTest {
             totalDays = 364,
             message = message,
         ),
+    )
+
+    private fun createScheduler(timeZone: TimeZone): PlannedReadingReminderScheduler = PlannedReadingReminderScheduler(
+        repository = repository,
+        observeActiveReadingReminder = {
+            combine(repository.observeSettings(), isNotificationAllowed) { settings, isAllowed ->
+                settings.copy(isEnabled = settings.isEnabled && isAllowed)
+            }
+        },
+        observeUnreadReadingReminders = { unreadReminders },
+        getAppLanguageFlow = { language },
+        notifications = notifications,
+        appForegroundStateHolder = appForeground,
+        timeZoneProvider = { timeZone },
+        clock = object : Clock {
+            override fun now(): Instant = this@PlannedReadingReminderSchedulerTest.now
+        },
     )
 
     private suspend fun prepareScenario(
@@ -787,21 +1283,10 @@ internal class PlannedReadingReminderSchedulerTest {
         repository = ReadingReminderRepositoryImpl(FakePreferencesDataStore(emptyPreferences()))
         repository.setEnabled(isEnabled)
         unreadReminders.emit(unreadDates.map(::plannedReminder))
-        scheduler = PlannedReadingReminderScheduler(
+        scheduler = createScheduler(timeZone)
+        setEnabled = SetReadingReminderEnabledUseCase(
             repository = repository,
-            observeActiveReadingReminder = {
-                combine(repository.observeSettings(), isNotificationAllowed) { settings, isAllowed ->
-                    settings.copy(isEnabled = settings.isEnabled && isAllowed)
-                }
-            },
-            observeUnreadReadingReminders = { unreadReminders },
-            getAppLanguageFlow = { language },
-            notifications = notifications,
-            appForegroundStateHolder = appForeground,
-            timeZoneProvider = { timeZone },
-            clock = object : Clock {
-                override fun now(): Instant = this@PlannedReadingReminderSchedulerTest.now
-            },
+            scheduler = scheduler,
         )
     }
 }
@@ -814,12 +1299,14 @@ private class FakePlannedReadingNotifications : PlannedReadingNotifications {
 
     override suspend fun replacePlanned(
         reminders: List<PlannedReadingReminderModel>,
+        snoozed: SnoozedReadingReminderModel?,
         time: LocalTime,
         language: Language,
     ) {
         planningError?.let { error -> throw error }
         plans += Plan(
             reminders = reminders,
+            snoozed = snoozed,
             time = time,
             language = language,
         )
@@ -831,6 +1318,7 @@ private class FakePlannedReadingNotifications : PlannedReadingNotifications {
 
     data class Plan(
         val reminders: List<PlannedReadingReminderModel>,
+        val snoozed: SnoozedReadingReminderModel?,
         val time: LocalTime,
         val language: Language,
     ) {

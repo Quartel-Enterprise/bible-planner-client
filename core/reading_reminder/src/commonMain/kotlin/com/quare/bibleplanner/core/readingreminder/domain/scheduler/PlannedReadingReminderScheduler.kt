@@ -3,9 +3,12 @@ package com.quare.bibleplanner.core.readingreminder.domain.scheduler
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.date.TimeZoneProvider
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
 import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
+import com.quare.bibleplanner.core.readingreminder.domain.model.SnoozedReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.repository.ReadingReminderRepository
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.ObserveActiveReadingReminder
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.ObserveUnreadReadingReminders
@@ -75,6 +78,24 @@ class PlannedReadingReminderScheduler(
             .collect { plan -> plan.schedule() }
     }
 
+    override suspend fun snooze(location: PlanDayLocationModel) {
+        changesMutex.withLock {
+            // Why: read and planned in one go, or a day read in between would be planned from before it was.
+            mutex.withLock {
+                val plan = observePlans().first()
+                val now = getLocalNow()
+                if (plan.findReminder(now.date)?.location == location) {
+                    // Why: today's was shown, whatever the hour says after a trip west.
+                    repository.setSettledDate(now.date)
+                    now.getSnoozeEndOrNull()?.let { end -> repository.setSnoozedUntil(end) }
+                    // Why: the settled date isn't part of what is compared, and it may be all that changed.
+                    appliedSchedule = null
+                }
+                plan.scheduleLocked()
+            }
+        }
+    }
+
     suspend fun planAgain() {
         observePlans().first().schedule()
     }
@@ -107,6 +128,9 @@ class PlannedReadingReminderScheduler(
         }
     }
 
+    private fun Plan.findReminder(date: LocalDate): ReadingReminderModel? =
+        unreadReminders.find { planned -> planned.date == date }?.reminder
+
     private fun Plan.withReadMarksCleared(): Plan = copy(
         unreadReminders = unreadReminders.map { planned ->
             planned.copy(
@@ -124,29 +148,45 @@ class PlannedReadingReminderScheduler(
      * app tries it again.
      */
     private suspend fun Plan.schedule() {
-        mutex.withLock {
-            val schedule = Schedule(
-                plan = withReadMarksCleared(),
-                today = getLocalNow().date,
-            )
-            if (schedule == appliedSchedule) return
-            appliedSchedule = null
-            suspendRunCatching {
-                settleToday(settings)
-                val settledDate = repository.getSettledDate()
-                notifications.replacePlanned(
-                    reminders = unreadReminders.filter { reminder ->
-                        reminder.date != settledDate && isUpcoming(reminder, settings)
+        mutex.withLock { scheduleLocked() }
+    }
+
+    // Why: only with the mutex held.
+    private suspend fun Plan.scheduleLocked() {
+        val snoozedUntil = repository.getSnoozedUntil()
+        val now = getLocalNow()
+        val schedule = Schedule(
+            plan = withReadMarksCleared(),
+            today = now.date,
+            snoozedUntil = snoozedUntil,
+        )
+        if (schedule == appliedSchedule) return
+        appliedSchedule = null
+        suspendRunCatching {
+            settleToday(settings)
+            val settledDate = repository.getSettledDate()
+            notifications.replacePlanned(
+                reminders = unreadReminders.filter { reminder ->
+                    reminder.date != settledDate && isUpcoming(reminder, settings)
+                },
+                snoozed = snoozedUntil
+                    ?.takeIf { end -> end > now && end.date == now.date }
+                    ?.let { end ->
+                        findReminder(end.date)?.let { reminder ->
+                            SnoozedReadingReminderModel(
+                                until = end,
+                                reminder = reminder,
+                            )
+                        }
                     },
-                    time = settings.time,
-                    language = language,
-                )
-                if (settings.isEnabled) {
-                    notifications.dismissShownExcept(unreadReminders.map { reminder -> reminder.date }.toSet())
-                }
-                appliedSchedule = schedule
-            }.onFailure { error -> Logger.e(error) { "Failed to plan the reading reminders" } }
-        }
+                time = settings.time,
+                language = language,
+            )
+            if (settings.isEnabled) {
+                notifications.dismissShownExcept(unreadReminders.map { reminder -> reminder.date }.toSet())
+            }
+            appliedSchedule = schedule
+        }.onFailure { error -> Logger.e(error) { "Failed to plan the reading reminders" } }
     }
 
     /*
@@ -184,6 +224,7 @@ class PlannedReadingReminderScheduler(
     private data class Schedule(
         val plan: Plan,
         val today: LocalDate,
+        val snoozedUntil: LocalDateTime?,
     )
 
     private companion object {

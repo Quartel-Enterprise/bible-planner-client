@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.readingreminder.domain.scheduler
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.date.TimeZoneProvider
 import com.quare.bibleplanner.core.date.toTimestampIn
+import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderSettingsModel
 import com.quare.bibleplanner.core.readingreminder.domain.repository.ReadingReminderRepository
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.GetTodayReadingReminder
@@ -55,15 +56,26 @@ class AlarmReadingReminderScheduler(
         mutex.withLock {
             val settings = getSettings()
             val today = getToday()
-            if (settings.isEnabled && isDue(
-                    date = today,
-                    time = settings.time,
-                )
-            ) {
-                // Why: settled before it is shown, so one that fails isn't tried over and over by an alarm in the past.
-                repository.setSettledDate(today)
+            val isDayDue = settings.isEnabled && isDue(
+                date = today,
+                time = settings.time,
+            )
+            val isSnoozeDue = settings.isEnabled && isSnoozeDue()
+            // Why: settled before it is shown, so one that fails isn't tried over and over by an alarm in the past.
+            if (isDayDue) repository.setSettledDate(today)
+            if (isSnoozeDue) repository.setSnoozedUntil(null)
+            if (isDayDue || isSnoozeDue) {
                 suspendRunCatching { getTodayReadingReminder()?.let(notifier::show) }
                     .onFailure { error -> Logger.e(error) { "Failed to show the reading reminder" } }
+            }
+            setNextAlarm()
+        }
+    }
+
+    override suspend fun snooze(location: PlanDayLocationModel) {
+        mutex.withLock {
+            if (getSettings().isEnabled && getTodayReadingReminder()?.location == location) {
+                getLocalNow().getSnoozeEndOrNull()?.let { end -> repository.setSnoozedUntil(end) }
             }
             setNextAlarm()
         }
@@ -83,11 +95,26 @@ class AlarmReadingReminderScheduler(
                 date = nextDate,
                 time = settings.time,
             )
-            alarm.set(triggerAt.toEpochMilliseconds())
+            // Why: there is one alarm, so the next day's is set again once the one put off went off.
+            alarm.set(minOf(triggerAt, getSnoozeTriggerAt() ?: triggerAt).toEpochMilliseconds())
         } else {
             alarm.cancel()
         }
     }
+
+    private suspend fun isSnoozeDue(): Boolean =
+        getSnoozeTriggerAt()?.let { triggerAt -> triggerAt <= clock.now() } == true
+
+    // Why: one put off on a day that ended is over, and the date alone says so: it never goes past midnight.
+    private suspend fun getSnoozeTriggerAt(): Instant? = repository
+        .getSnoozedUntil()
+        ?.takeIf { end -> end.date == getToday() }
+        ?.let { end ->
+            getTriggerAt(
+                date = end.date,
+                time = end.time,
+            )
+        }
 
     private suspend fun getSettings(): ReadingReminderSettingsModel = repository.observeSettings().first()
 

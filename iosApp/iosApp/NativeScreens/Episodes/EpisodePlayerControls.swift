@@ -10,6 +10,7 @@ struct EpisodeProgressSlider: View {
 
     @State private var draggedSeconds: Double?
     @State private var isDragging = false
+    @Environment(\.keySkipRun) private var keySkipRun
 
     var body: some View {
         let duration = max(state.durationSeconds, 1)
@@ -32,6 +33,11 @@ struct EpisodeProgressSlider: View {
                 }
             }
             .disabled(state.statusKind == .failed)
+            .overlay {
+                if let keySkipRun {
+                    KeySkipBubble(run: keySkipRun, fraction: shown / duration)
+                }
+            }
             .accessibilityLabel(strings.text("position"))
             .accessibilityValue(strings.clock(shown))
             HStack {

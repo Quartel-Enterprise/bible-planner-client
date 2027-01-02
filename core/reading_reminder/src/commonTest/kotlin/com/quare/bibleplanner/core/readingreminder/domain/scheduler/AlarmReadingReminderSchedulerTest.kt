@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.readingreminder.data.repository.ReadingRemind
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderMessage
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.GetTodayReadingReminder
+import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.SetReadingReminderEnabledUseCase
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -56,6 +57,7 @@ internal class AlarmReadingReminderSchedulerTest {
     private lateinit var alarm: FakeReadingReminderAlarm
     private lateinit var repository: ReadingReminderRepositoryImpl
     private lateinit var scheduler: AlarmReadingReminderScheduler
+    private lateinit var setEnabled: SetReadingReminderEnabledUseCase
 
     @Test
     fun `GIVEN an hour still ahead today WHEN turning the reminder on THEN sets the alarm for today`() = runTest {
@@ -1000,12 +1002,593 @@ internal class AlarmReadingReminderSchedulerTest {
             )
         }
 
+    @Test
+    fun `GIVEN the reminder of today shown WHEN putting it off THEN sets the alarm for one hour later`() = runTest {
+        // Given
+        showReminderOfToday()
+        clock.dateTime = december(
+            day = 10,
+            hour = 7,
+            minute = 10,
+        )
+
+        // When
+        scheduler.snooze(todayReminder.location)
+
+        // Then
+        assertEquals(
+            december(
+                day = 10,
+                hour = 8,
+                minute = 10,
+            ),
+            alarm.dateTime,
+        )
+        assertEquals(listOf(todayReminder), shownReminders)
+    }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN its hour comes THEN shows it again and sets the alarm for tomorrow`() = runTest {
+        // Given
+        showReminderOfToday()
+        putOffAtTenPastSeven()
+        clock.dateTime = december(
+            day = 10,
+            hour = 8,
+            minute = 10,
+        )
+
+        // When
+        scheduler.onWakeUp()
+
+        // Then
+        assertEquals(listOf(todayReminder, todayReminder), shownReminders)
+        assertEquals(
+            december(
+                day = 11,
+                hour = 7,
+            ),
+            alarm.dateTime,
+        )
+    }
+
+    @Test
+    fun `GIVEN a reminder put off and shown again WHEN the phone wakes up later THEN does not repeat it`() = runTest {
+        // Given
+        showReminderOfToday()
+        putOffAtTenPastSeven()
+        clock.dateTime = december(
+            day = 10,
+            hour = 8,
+            minute = 10,
+        )
+        scheduler.onWakeUp()
+        clock.dateTime = december(
+            day = 10,
+            hour = 12,
+        )
+
+        // When
+        scheduler.onWakeUp()
+
+        // Then
+        assertEquals(listOf(todayReminder, todayReminder), shownReminders)
+    }
+
+    @Test
+    fun `GIVEN a reminder put off and shown again WHEN tomorrow comes THEN reminds at the usual hour`() = runTest {
+        // Given
+        showReminderOfToday()
+        putOffAtTenPastSeven()
+        clock.dateTime = december(
+            day = 10,
+            hour = 8,
+            minute = 10,
+        )
+        scheduler.onWakeUp()
+        clock.dateTime = december(
+            day = 11,
+            hour = 7,
+        )
+
+        // When
+        scheduler.onWakeUp()
+
+        // Then
+        assertEquals(3, shownReminders.size)
+        assertEquals(
+            december(
+                day = 12,
+                hour = 7,
+            ),
+            alarm.dateTime,
+        )
+    }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN its day is read before the hour comes THEN shows nothing more`() = runTest {
+        // Given
+        var unreadReminder: ReadingReminderModel? = todayReminder
+        showReminderOfToday(getTodayReadingReminder = { unreadReminder })
+        putOffAtTenPastSeven()
+        unreadReminder = null
+        clock.dateTime = december(
+            day = 10,
+            hour = 8,
+            minute = 10,
+        )
+
+        // When
+        scheduler.onWakeUp()
+
+        // Then
+        assertEquals(listOf(todayReminder), shownReminders)
+        assertEquals(
+            december(
+                day = 11,
+                hour = 7,
+            ),
+            alarm.dateTime,
+        )
+    }
+
+    @Test
+    fun `GIVEN the day already read WHEN putting its reminder off THEN keeps the alarm for tomorrow`() = runTest {
+        // Given
+        var unreadReminder: ReadingReminderModel? = todayReminder
+        showReminderOfToday(getTodayReadingReminder = { unreadReminder })
+        unreadReminder = null
+
+        // When
+        scheduler.snooze(todayReminder.location)
+
+        // Then
+        assertEquals(
+            december(
+                day = 11,
+                hour = 7,
+            ),
+            alarm.dateTime,
+        )
+    }
+
+    @Test
+    fun `GIVEN the notification of another day WHEN putting it off THEN keeps the alarm for tomorrow`() = runTest {
+        // Given
+        showReminderOfToday()
+        val yesterdayLocation = todayReminder.location.copy(dayNumber = 2)
+
+        // When
+        scheduler.snooze(yesterdayLocation)
+
+        // Then
+        assertEquals(
+            december(
+                day = 11,
+                hour = 7,
+            ),
+            alarm.dateTime,
+        )
+    }
+
+    @Test
+    fun `GIVEN the notification of another plan WHEN putting it off THEN keeps the alarm for tomorrow`() = runTest {
+        // Given
+        showReminderOfToday()
+        val otherPlanLocation = todayReminder.location.copy(readingPlanType = ReadingPlanType.BOOKS)
+
+        // When
+        scheduler.snooze(otherPlanLocation)
+
+        // Then
+        assertEquals(
+            december(
+                day = 11,
+                hour = 7,
+            ),
+            alarm.dateTime,
+        )
+    }
+
+    @Test
+    fun `GIVEN an hour that still fits in the day WHEN putting the reminder off THEN waits the whole hour`() = runTest {
+        // Given
+        showReminderOfToday()
+        clock.dateTime = december(
+            day = 10,
+            hour = 22,
+            minute = 40,
+        )
+
+        // When
+        scheduler.snooze(todayReminder.location)
+
+        // Then
+        assertEquals(
+            december(
+                day = 10,
+                hour = 23,
+                minute = 40,
+            ),
+            alarm.dateTime,
+        )
+    }
+
+    @Test
+    fun `GIVEN less than an hour left today WHEN putting the reminder off THEN it comes back before midnight`() =
+        runTest {
+            // Given
+            showReminderOfToday()
+            clock.dateTime = december(
+                day = 10,
+                hour = 23,
+                minute = 10,
+            )
+
+            // When
+            scheduler.snooze(todayReminder.location)
+
+            // Then
+            assertEquals(
+                december(
+                    day = 10,
+                    hour = 23,
+                    minute = 45,
+                ),
+                alarm.dateTime,
+            )
+        }
+
+    @Test
+    fun `GIVEN a reminder put off late at night WHEN its alarm goes off ten minutes late THEN still shows it`() =
+        runTest {
+            // Given
+            showReminderOfToday()
+            clock.dateTime = december(
+                day = 10,
+                hour = 23,
+                minute = 10,
+            )
+            scheduler.snooze(todayReminder.location)
+            clock.dateTime = december(
+                day = 10,
+                hour = 23,
+                minute = 55,
+            )
+
+            // When
+            scheduler.onWakeUp()
+
+            // Then
+            assertEquals(listOf(todayReminder, todayReminder), shownReminders)
+        }
+
+    @Test
+    fun `GIVEN the last minutes of the day WHEN putting the reminder off THEN keeps the alarm for tomorrow`() =
+        runTest {
+            // Given
+            showReminderOfToday()
+            clock.dateTime = december(
+                day = 10,
+                hour = 23,
+                minute = 45,
+            )
+
+            // When
+            scheduler.snooze(todayReminder.location)
+
+            // Then
+            assertEquals(
+                december(
+                    day = 11,
+                    hour = 7,
+                ),
+                alarm.dateTime,
+            )
+        }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN the phone restarts before its hour THEN sets its alarm again`() = runTest {
+        // Given
+        showReminderOfToday()
+        putOffAtTenPastSeven()
+        alarm.cancel()
+        clock.dateTime = december(
+            day = 10,
+            hour = 7,
+            minute = 40,
+        )
+
+        // When
+        scheduler.onWakeUp()
+
+        // Then
+        assertEquals(listOf(todayReminder), shownReminders)
+        assertEquals(
+            december(
+                day = 10,
+                hour = 8,
+                minute = 10,
+            ),
+            alarm.dateTime,
+        )
+    }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN the phone restarts after its hour that day THEN shows it`() = runTest {
+        // Given
+        showReminderOfToday()
+        putOffAtTenPastSeven()
+        clock.dateTime = december(
+            day = 10,
+            hour = 10,
+        )
+
+        // When
+        scheduler.onWakeUp()
+
+        // Then
+        assertEquals(listOf(todayReminder, todayReminder), shownReminders)
+        assertEquals(
+            december(
+                day = 11,
+                hour = 7,
+            ),
+            alarm.dateTime,
+        )
+    }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN the phone restarts the next day before the hour THEN drops it`() = runTest {
+        // Given
+        showReminderOfToday()
+        putOffAtTenPastSeven()
+        clock.dateTime = december(
+            day = 11,
+            hour = 6,
+        )
+
+        // When
+        scheduler.onWakeUp()
+
+        // Then
+        assertEquals(listOf(todayReminder), shownReminders)
+        assertEquals(
+            december(
+                day = 11,
+                hour = 7,
+            ),
+            alarm.dateTime,
+        )
+    }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN the phone restarts the next day after the hour THEN reminds only once`() =
+        runTest {
+            // Given
+            showReminderOfToday()
+            putOffAtTenPastSeven()
+            clock.dateTime = december(
+                day = 11,
+                hour = 9,
+            )
+
+            // When
+            scheduler.onWakeUp()
+
+            // Then
+            assertEquals(listOf(todayReminder, todayReminder), shownReminders)
+            assertEquals(
+                december(
+                    day = 12,
+                    hour = 7,
+                ),
+                alarm.dateTime,
+            )
+        }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN the app opens before its hour THEN keeps its alarm`() = runTest {
+        // Given
+        showReminderOfToday()
+        putOffAtTenPastSeven()
+        clock.dateTime = december(
+            day = 10,
+            hour = 7,
+            minute = 30,
+        )
+
+        // When
+        scheduler.onAppOpen()
+
+        // Then
+        assertEquals(
+            december(
+                day = 10,
+                hour = 8,
+                minute = 10,
+            ),
+            alarm.dateTime,
+        )
+    }
+
+    @Test
+    fun `GIVEN a reminder put off and shown again WHEN putting it off again THEN waits another hour`() = runTest {
+        // Given
+        showReminderOfToday()
+        putOffAtTenPastSeven()
+        clock.dateTime = december(
+            day = 10,
+            hour = 8,
+            minute = 10,
+        )
+        scheduler.onWakeUp()
+        clock.dateTime = december(
+            day = 10,
+            hour = 8,
+            minute = 15,
+        )
+
+        // When
+        scheduler.snooze(todayReminder.location)
+
+        // Then
+        assertEquals(
+            december(
+                day = 10,
+                hour = 9,
+                minute = 15,
+            ),
+            alarm.dateTime,
+        )
+    }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN turning the reminder off THEN cancels the alarm`() = runTest {
+        // Given
+        showReminderOfToday()
+        putOffAtTenPastSeven()
+
+        // When
+        turnOff()
+
+        // Then
+        assertNull(alarm.dateTime)
+    }
+
+    @Test
+    fun `GIVEN a reminder put off and turned off WHEN turning it on within the hour THEN waits for tomorrow`() =
+        runTest {
+            // Given
+            showReminderOfToday()
+            putOffAtTenPastSeven()
+            turnOff()
+            clock.dateTime = december(
+                day = 10,
+                hour = 7,
+                minute = 20,
+            )
+
+            // When
+            turnOn()
+
+            // Then
+            assertEquals(
+                december(
+                    day = 11,
+                    hour = 7,
+                ),
+                alarm.dateTime,
+            )
+        }
+
+    @Test
+    fun `GIVEN the reminder turned off WHEN putting off the notification still there THEN nothing comes back`() =
+        runTest {
+            // Given
+            showReminderOfToday()
+            turnOff()
+            putOffAtTenPastSeven()
+            clock.dateTime = december(
+                day = 10,
+                hour = 8,
+                minute = 10,
+            )
+
+            // When
+            scheduler.onWakeUp()
+
+            // Then
+            assertEquals(listOf(todayReminder), shownReminders)
+            assertNull(alarm.dateTime)
+        }
+
+    @Test
+    fun `GIVEN a notification put off with the reminder off WHEN turning it on THEN waits for tomorrow`() = runTest {
+        // Given
+        showReminderOfToday()
+        turnOff()
+        putOffAtTenPastSeven()
+
+        // When
+        turnOn()
+
+        // Then
+        assertEquals(
+            december(
+                day = 11,
+                hour = 7,
+            ),
+            alarm.dateTime,
+        )
+    }
+
+    @Test
+    fun `GIVEN a reminder put off that can not be decided WHEN its hour comes THEN sets the alarm for tomorrow`() =
+        runTest {
+            // Given
+            var isDatabaseBroken = false
+            showReminderOfToday(
+                getTodayReadingReminder = {
+                    if (isDatabaseBroken) error("no database")
+                    todayReminder
+                },
+            )
+            putOffAtTenPastSeven()
+            isDatabaseBroken = true
+            clock.dateTime = december(
+                day = 10,
+                hour = 8,
+                minute = 10,
+            )
+
+            // When
+            scheduler.onWakeUp()
+
+            // Then
+            assertEquals(
+                december(
+                    day = 11,
+                    hour = 7,
+                ),
+                alarm.dateTime,
+            )
+        }
+
+    // Turns the reminder on at 06:00 of today and lets its alarm go off at 07:00.
+    private suspend fun showReminderOfToday(
+        getTodayReadingReminder: GetTodayReadingReminder = GetTodayReadingReminder { todayReminder },
+    ) {
+        prepareScenario(
+            now = december(
+                day = 10,
+                hour = 6,
+            ),
+            getTodayReadingReminder = getTodayReadingReminder,
+        )
+        turnOn()
+        clock.dateTime = december(
+            day = 10,
+            hour = 7,
+        )
+        scheduler.onWakeUp()
+    }
+
+    private suspend fun putOffAtTenPastSeven() {
+        clock.dateTime = december(
+            day = 10,
+            hour = 7,
+            minute = 10,
+        )
+        scheduler.snooze(todayReminder.location)
+    }
+
     private suspend fun turnOn() {
-        scheduler.changeSettings { repository.setEnabled(true) }
+        setEnabled(true)
     }
 
     private suspend fun turnOff() {
-        scheduler.changeSettings { repository.setEnabled(false) }
+        setEnabled(false)
     }
 
     private suspend fun moveReminderTo(
@@ -1054,6 +1637,10 @@ internal class AlarmReadingReminderSchedulerTest {
             notifier = notifier,
             timeZoneProvider = clock::timeZone,
             clock = clock,
+        )
+        setEnabled = SetReadingReminderEnabledUseCase(
+            repository = repository,
+            scheduler = scheduler,
         )
     }
 }

@@ -2,8 +2,10 @@ import { Captions, CaptionsOff, ChevronDown, Maximize, Minimize, Settings, SkipB
 import type { MouseEvent, ReactNode, Ref } from 'react'
 
 import { SeekSlider } from '@/components/SeekSlider'
+import { SkipBubble } from '@/components/SkipBubble'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useMediaQuery } from '@/lib/useMediaQuery'
+import type { SkipRun } from '@/lib/useSkipRun'
 import { cn } from '@/lib/utils'
 import {
   AutoPlaySwitch,
@@ -90,17 +92,24 @@ export function StageTime({ shown, duration }: { shown: number; duration: number
   )
 }
 
+/** The seconds skipped, in the color of the stage's bar. */
+const STAGE_SKIP_BUBBLE = 'bg-episode-stage-accent text-episode-stage'
+
 /** The position, which seeks where it is let go; under it what a layout draws with the time, the dragged one while dragging. */
 export function StageProgress({
   player,
   events,
   className,
+  skipRun,
+  skipRunClassName,
   inputClassName,
   children,
 }: {
   player: EpisodePlayer
   events: EpisodePlayerEvents
   className: string
+  skipRun: SkipRun | null
+  skipRunClassName?: string
   inputClassName?: string
   children: (shown: number) => ReactNode
 }) {
@@ -118,10 +127,26 @@ export function StageProgress({
         events.handleSeek(seconds)
       }}
       className={cn('absolute gap-0', className)}
+      skipRun={skipRun}
+      skipRunClassName={cn(STAGE_SKIP_BUBBLE, skipRunClassName)}
       inputClassName={cn('block h-1.5 accent-episode-stage-accent hover:h-2', inputClassName)}
     >
       {children}
     </SeekSlider>
+  )
+}
+
+/** The position alone, to look at, while a key skips and the controls are hidden. */
+export function StageSkipProgress({ player, run }: { player: EpisodePlayer; run: SkipRun }) {
+  const fraction = player.durationSeconds > 0 ? Math.min(player.positionSeconds / player.durationSeconds, 1) : 0
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-x-3 bottom-4 h-1 rounded-full bg-white/30">
+      <div
+        className="h-full rounded-full bg-episode-stage-accent"
+        style={{ width: `${String(fraction * 100)}%` }}
+      />
+      <SkipBubble run={run} fraction={fraction} className={STAGE_SKIP_BUBBLE} />
+    </div>
   )
 }
 
@@ -131,15 +156,24 @@ export function TouchStageProgress({
   events,
   isTimeShown,
   isLifted,
+  skipRun,
 }: {
   player: EpisodePlayer
   events: EpisodePlayerEvents
   isTimeShown: boolean
   /** Full screen, where the bar sits off the screen's edge rather than on it. */
   isLifted: boolean
+  skipRun: SkipRun | null
 }) {
   return (
-    <StageProgress player={player} events={events} className={isLifted ? 'inset-x-6 bottom-5' : 'inset-x-0 bottom-0'}>
+    <StageProgress
+      player={player}
+      events={events}
+      className={isLifted ? 'inset-x-6 bottom-5' : 'inset-x-0 bottom-0'}
+      skipRun={skipRun}
+      // Why: on the stage's edge, which cuts what goes past it, the bubble stands on the bar.
+      skipRunClassName={isLifted ? undefined : 'top-auto bottom-0 translate-y-0'}
+    >
       {(shown) => (
         <p
           aria-hidden
@@ -255,7 +289,7 @@ export function StageBar({
       <div className="pointer-events-none absolute top-2 left-2">
         <MinimizeButton actions={actions} />
       </div>
-      <StageProgress player={player} events={events} className="inset-x-3 bottom-2">
+      <StageProgress player={player} events={events} className="inset-x-3 bottom-2" skipRun={actions.keySkips.run}>
         {(shown) => (
           <div className="pointer-events-none flex items-center gap-2 pt-2 @max-[34rem]:gap-1 @max-[34rem]:pt-1">
             {!isCovered && (

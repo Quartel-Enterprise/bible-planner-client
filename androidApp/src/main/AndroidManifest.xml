@@ -152,6 +152,11 @@
             android:name=".reminder.ReadingReminderMarkReadReceiver"
             android:exported="false" />
 
+        <!-- The "Remind me later" button of the reminder's notification. -->
+        <receiver
+            android:name=".reminder.ReadingReminderSnoozeReceiver"
+            android:exported="false" />
+
         <!-- The home screen widget with the day's reading. -->
         <receiver
             android:name=".widget.TodayWidgetReceiver"
