@@ -25,6 +25,7 @@
 #   appearance light|dark|system | menu | domenu <Title > Item> | closewindow <win> | open <url>
 #   popup (the items of a menu that is open, e.g. after a press on a menu button) | pick <Item> | closepopup
 #   audio (each player's rate, muted, position) | defaults (the copy's own preferences' keys)
+#   notifications [granted|denied|ask] (the planned and the shown ones) | notify <id> [open|<action id>]
 #   reopen (as a click on the Dock icon) | terminate (as Quit)
 # An open menu doesn't hang the driver, but close it (pick or closepopup) before anything else.
 #
@@ -144,7 +145,7 @@ case "${1:-}" in
     done
     mkdir -p "$WORK"
     clang -fobjc-arc -dynamiclib -framework AppKit -framework AVFoundation -framework CoreMedia \
-      -o "$DRIVER" "$SOURCES/driver.m"
+      -framework UserNotifications -o "$DRIVER" "$SOURCES/driver.m" "$SOURCES/notifications.m"
     identity=${IDENTITY:-$(build_identity)}
     signing=("--sign" "$identity")
     if [ "$identity" = "-" ]; then

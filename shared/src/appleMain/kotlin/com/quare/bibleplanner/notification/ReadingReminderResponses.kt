@@ -12,12 +12,19 @@ import org.koin.mp.KoinPlatform
 import platform.UserNotifications.UNNotificationDefaultActionIdentifier
 import platform.UserNotifications.UNNotificationResponse
 
-// Why: what was pressed in a reading reminder; iOS may have launched the app only for this, with no screen.
+// Why: what was pressed in a reading reminder; the system may have launched the app only for this, with no screen.
 object ReadingReminderResponses {
     private val scope = CoroutineScope(Dispatchers.Main)
+    private val openingActionIds = setOf(
+        AppleReadingReminderNotifications.ACTION_READ_NOW,
+        UNNotificationDefaultActionIdentifier,
+    )
 
     fun isReadingReminder(response: UNNotificationResponse): Boolean =
-        IosReadingReminderNotifications.isReadingReminder(response.notification.request.identifier)
+        AppleReadingReminderNotifications.isReadingReminder(response.notification.request.identifier)
+
+    // Why: a Mac app can be running with its window in the Dock, which whoever goes on to read needs back.
+    fun isOpeningApp(response: UNNotificationResponse): Boolean = response.actionIdentifier in openingActionIds
 
     // Why: iOS suspends the app again as soon as onComplete is called, so it waits for the mark to be saved.
     fun handle(
@@ -34,14 +41,12 @@ object ReadingReminderResponses {
         scope.launch {
             suspendRunCatching {
                 when (response.actionIdentifier) {
-                    IosReadingReminderNotifications.ACTION_MARK_READ -> {
+                    AppleReadingReminderNotifications.ACTION_MARK_READ -> {
                         koin.get<MarkReminderDayRead>().invoke(location)
                         koin.get<PlannedReadingReminderScheduler>().planAgain()
                     }
 
-                    IosReadingReminderNotifications.ACTION_READ_NOW,
-                    UNNotificationDefaultActionIdentifier,
-                    -> koin.get<OpenReminderDay>().invoke(location)
+                    in openingActionIds -> koin.get<OpenReminderDay>().invoke(location)
                 }
             }.onFailure { error -> Logger.e(error) { "The reading reminder failed" } }
             onComplete()
