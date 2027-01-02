@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.provider.billing.domain.model.PurchasedSubscription
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetSubscriptionStatusFlowUseCase
 import com.quare.bibleplanner.feature.deleteaccount.domain.usecase.DeleteAccount
@@ -88,13 +89,11 @@ class DeleteAccountViewModel internal constructor(
         }
     }
 
-    private fun DeleteAccountUiState.withSubscription(status: SubscriptionStatus?): DeleteAccountUiState {
-        val pro = status as? SubscriptionStatus.Pro
-        return copy(
-            isProUser = pro != null,
-            subscriptionStore = pro?.store,
-        )
-    }
+    private fun DeleteAccountUiState.withSubscription(status: SubscriptionStatus?): DeleteAccountUiState = copy(
+        isProUser = status is SubscriptionStatus.Pro,
+        // Why: a store may still charge, and renew, a subscription that a failed payment ended.
+        subscriptionStore = (status as? PurchasedSubscription)?.store,
+    )
 
     private val isIdle: Boolean
         get() = uiState.value.status == DeleteAccountUiStatus.Idle

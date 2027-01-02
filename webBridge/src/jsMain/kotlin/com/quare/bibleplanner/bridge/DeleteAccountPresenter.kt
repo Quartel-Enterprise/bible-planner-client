@@ -10,8 +10,8 @@ import org.koin.mp.KoinPlatform
 /*
  * Why: TypeScript can't use the sealed status or the PurchaseStore enum, so the dialog crosses as plain values: status
  * is "idle", "deleting" or "deleted", phase, while deleting only, "deleting_data" or "closing_account", and
- * subscriptionStore, for a Pro subscriber only, "app_store", "play_store" or "web". confirmationKeyword is the word the
- * ViewModel checks, null while it loads, so the hint can never drift from the check.
+ * subscriptionStore, for a Pro subscriber or one whose failed payment ended Pro, "app_store", "play_store" or "web".
+ * confirmationKeyword is the word the ViewModel checks, null while it loads, so the hint can never drift from the check.
  */
 class JsDeleteAccountState internal constructor(
     val status: String,

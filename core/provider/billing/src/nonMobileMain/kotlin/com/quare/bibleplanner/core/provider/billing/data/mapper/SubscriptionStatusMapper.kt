@@ -26,8 +26,11 @@ internal class SubscriptionStatusMapper(
             customerUrl = response.subscriber.managementUrl,
         )
         val expirationTimestamp = entitlement.expiresDate?.let(epochMillisMapper::map)
+        val billingIssueTimestamp = subscription?.billingIssuesDetectedAt?.let(epochMillisMapper::map)
+        val unsubscribeTimestamp = subscription?.unsubscribeDetectedAt?.let(epochMillisMapper::map)
         val failedPayment = failedPaymentMapper.mapOrNull(
-            billingIssueTimestamp = subscription?.billingIssuesDetectedAt?.let(epochMillisMapper::map),
+            billingIssueTimestamp = billingIssueTimestamp,
+            unsubscribeTimestamp = unsubscribeTimestamp,
             expirationTimestamp = expirationTimestamp,
             gracePeriodEndTimestamp = entitlement.gracePeriodExpiresDate?.let(epochMillisMapper::map),
         )
@@ -49,9 +52,13 @@ internal class SubscriptionStatusMapper(
             productIdentifier = entitlement.productIdentifier,
             purchaseTimestamp = entitlement.purchaseDate?.let(epochMillisMapper::map),
             expirationTimestamp = expirationTimestamp,
-            willRenew = proEntitlementMapper.mapWillRenew(
-                response = response,
-                productIdentifier = entitlement.productIdentifier,
+            willRenew = failedPaymentMapper.mapWillRenew(
+                willRenew = proEntitlementMapper.mapWillRenew(
+                    response = response,
+                    productIdentifier = entitlement.productIdentifier,
+                ),
+                billingIssueTimestamp = billingIssueTimestamp,
+                unsubscribeTimestamp = unsubscribeTimestamp,
             ),
             store = store,
             managementUrl = managementUrl,

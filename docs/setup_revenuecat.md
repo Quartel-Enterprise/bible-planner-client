@@ -75,8 +75,8 @@ to RevenueCat over its public REST API and delegates the checkout to a Web Purch
 **A renewal that couldn't be charged.** Every source (the stores' SDKs, the Mac's bridge and this REST API) maps
 RevenueCat's billing issue to `SubscriptionStatus.failedPayment` (`FailedPaymentMapper`), with the last day of Pro, extra
 days to pay included. Once those end, the status is `EndedByFailedPayment` for 60 days, as long as the stores may still
-charge it, and `Free` after. While a payment is failed, the apps ask RevenueCat again on every return to them and every
-5 minutes, so the warning goes away by itself.
+charge it, and `Free` after. A subscriber who also canceled has no failed payment: the store stopped charging it. While a payment is failed, the apps ask RevenueCat again on every return to them and every
+5 minutes (15 on the web once Pro ended), so the warning goes away by itself.
 
 Where the values come from:
 

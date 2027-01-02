@@ -889,7 +889,7 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a subscription ended by a failed payment WHEN time passes THEN asks every five minutes`() = runTest {
+    fun `GIVEN a subscription ended by a failed payment WHEN time passes THEN asks every fifteen minutes`() = runTest {
         // Given
         prepareScenario(
             status = ended,
@@ -897,10 +897,13 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
         )
 
         // When
-        advance(failedPaymentInterval * 3)
+        advance(45.minutes)
 
         // Then
-        assertAskedEveryFailedPaymentInterval()
+        assertEquals(
+            expected = List(3) { index -> startTimestamp + (15.minutes * (index + 1)).inWholeMilliseconds },
+            actual = repository.refreshTimestamps,
+        )
     }
 
     @Test

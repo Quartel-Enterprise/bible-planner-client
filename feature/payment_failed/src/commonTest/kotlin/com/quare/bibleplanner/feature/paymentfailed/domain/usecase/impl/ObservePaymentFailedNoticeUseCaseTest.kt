@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
@@ -28,10 +30,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ObservePaymentFailedNoticeUseCaseTest {
+    private val currentAnswerWait = 5.seconds
     private val deviceTimeZone = UtcOffset(hours = -3).asTimeZone()
 
     // Already the 16th in UTC, still the 15th on the device
@@ -71,6 +76,21 @@ internal class ObservePaymentFailedNoticeUseCaseTest {
                 actual = commands,
             )
         }
+
+    @Test
+    fun `GIVEN a failure only in the cache WHEN the store answers that it was paid THEN nothing opens`() = runTest {
+        // Given
+        prepareScenario(initialStatus = createPro(failedPayment))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { useCase() }
+        advanceTimeBy(currentAnswerWait - 1.milliseconds)
+
+        // When
+        status.value = createPro(failedPayment = null)
+        waitForCurrentAnswer()
+
+        // Then
+        assertNothingHappened()
+    }
 
     @Test
     fun `GIVEN a Pro ended by the failed payment WHEN observing THEN the notice tells that Pro ended`() = runTest {
@@ -171,6 +191,7 @@ internal class ObservePaymentFailedNoticeUseCaseTest {
 
         // When
         status.value = createPro(failedPayment)
+        waitForCurrentAnswer()
 
         // Then
         assertNothingHappened()
@@ -187,6 +208,7 @@ internal class ObservePaymentFailedNoticeUseCaseTest {
 
         // When
         foregroundStateHolder.onForegrounded()
+        waitForCurrentAnswer()
 
         // Then
         assertOpenedTimes(1)
@@ -202,9 +224,11 @@ internal class ObservePaymentFailedNoticeUseCaseTest {
             )
             startObserving()
             status.value = createPro(failedPayment = null)
+            waitForCurrentAnswer()
 
             // When
             foregroundStateHolder.onForegrounded()
+            waitForCurrentAnswer()
 
             // Then
             assertNothingHappened()
@@ -219,6 +243,7 @@ internal class ObservePaymentFailedNoticeUseCaseTest {
         // When
         foregroundStateHolder.onBackgrounded()
         foregroundStateHolder.onForegrounded()
+        waitForCurrentAnswer()
 
         // Then
         assertOpenedTimes(1)
@@ -233,6 +258,7 @@ internal class ObservePaymentFailedNoticeUseCaseTest {
 
             // When
             status.value = createPro(failedPayment.copy(proEndTimestamp = null))
+            waitForCurrentAnswer()
 
             // Then
             assertOpenedTimes(1)
@@ -246,6 +272,7 @@ internal class ObservePaymentFailedNoticeUseCaseTest {
 
         // When
         status.value = createEnded(failedPayment)
+        waitForCurrentAnswer()
 
         // Then
         assertOpenedTimes(1)
@@ -285,9 +312,11 @@ internal class ObservePaymentFailedNoticeUseCaseTest {
         prepareScenario(initialStatus = createPro(failedPayment))
         startObserving()
         status.value = createPro(failedPayment = null)
+        waitForCurrentAnswer()
 
         // When
         status.value = createPro(laterFailedPayment)
+        waitForCurrentAnswer()
 
         // Then
         assertOpenedTimes(2)
@@ -356,6 +385,7 @@ internal class ObservePaymentFailedNoticeUseCaseTest {
 
         // When
         status.value = createPro(failedPayment)
+        waitForCurrentAnswer()
 
         // Then
         assertOpenedTimes(1)
@@ -387,10 +417,17 @@ internal class ObservePaymentFailedNoticeUseCaseTest {
 
     private fun TestScope.startObserving() {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { useCase() }
+        waitForCurrentAnswer()
     }
 
     private fun getOpenedRoutes(): List<PaymentFailedNavRoute> = commands.map { command ->
         (command as NavigationCommand.Navigate).route as PaymentFailedNavRoute
+    }
+
+    // Why: the notice waits for the store's own answer, after the cached one.
+    private fun TestScope.waitForCurrentAnswer() {
+        advanceTimeBy(currentAnswerWait)
+        runCurrent()
     }
 
     // Each opening is tracked once, and nothing is tracked without one

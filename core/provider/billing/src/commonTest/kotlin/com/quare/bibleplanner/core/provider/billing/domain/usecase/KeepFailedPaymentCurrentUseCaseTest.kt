@@ -26,7 +26,7 @@ internal class KeepFailedPaymentCurrentUseCaseTest {
     private lateinit var appForegroundStateHolder: AppForegroundStateHolder
 
     @Test
-    fun `GIVEN an app in the foreground WHEN the payment fails THEN asks at once`() = runTest {
+    fun `GIVEN an app in the foreground WHEN the payment fails THEN waits for the interval`() = runTest {
         // Given
         prepareScenario(
             isFailed = false,
@@ -37,7 +37,7 @@ internal class KeepFailedPaymentCurrentUseCaseTest {
         emitFailedPayment(true)
 
         // Then
-        assertEquals(listOf(Duration.ZERO), refreshTimes)
+        assertEquals(emptyList(), refreshTimes)
     }
 
     @Test
@@ -52,11 +52,11 @@ internal class KeepFailedPaymentCurrentUseCaseTest {
         advance(refreshInterval * 2)
 
         // Then
-        assertEquals(listOf(Duration.ZERO, refreshInterval, refreshInterval * 2), refreshTimes)
+        assertEquals(listOf(refreshInterval, refreshInterval * 2), refreshTimes)
     }
 
     @Test
-    fun `GIVEN a failed payment WHEN less than five minutes pass THEN asks nothing more`() = runTest {
+    fun `GIVEN a failed payment WHEN less than five minutes pass THEN asks nothing`() = runTest {
         // Given
         prepareScenario(
             isFailed = true,
@@ -67,7 +67,7 @@ internal class KeepFailedPaymentCurrentUseCaseTest {
         advance(refreshInterval - 1.milliseconds)
 
         // Then
-        assertEquals(listOf(Duration.ZERO), refreshTimes)
+        assertEquals(emptyList(), refreshTimes)
     }
 
     @Test
@@ -79,7 +79,8 @@ internal class KeepFailedPaymentCurrentUseCaseTest {
         )
 
         // When
-        appForegroundStateHolder.onReturned()
+        appForegroundStateHolder.onBackgrounded()
+        appForegroundStateHolder.onForegrounded()
         advance(1.days)
 
         // Then
@@ -114,7 +115,7 @@ internal class KeepFailedPaymentCurrentUseCaseTest {
         advance(1.days)
 
         // Then
-        assertEquals(listOf(Duration.ZERO), refreshTimes)
+        assertEquals(emptyList(), refreshTimes)
     }
 
     @Test
@@ -135,23 +136,6 @@ internal class KeepFailedPaymentCurrentUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a failed payment WHEN the person comes back to the window THEN asks at once`() = runTest {
-        // Given
-        prepareScenario(
-            isFailed = true,
-            isForeground = true,
-        )
-        advance(2.minutes)
-
-        // When
-        appForegroundStateHolder.onReturned()
-        runCurrent()
-
-        // Then
-        assertEquals(listOf(Duration.ZERO, 2.minutes), refreshTimes)
-    }
-
-    @Test
     fun `GIVEN a failed payment WHEN it goes through THEN stops asking`() = runTest {
         // Given
         prepareScenario(
@@ -164,7 +148,7 @@ internal class KeepFailedPaymentCurrentUseCaseTest {
         advance(1.days)
 
         // Then
-        assertEquals(listOf(Duration.ZERO), refreshTimes)
+        assertEquals(emptyList(), refreshTimes)
     }
 
     @Test
@@ -180,7 +164,7 @@ internal class KeepFailedPaymentCurrentUseCaseTest {
             emitFailedPayment(true)
 
             // Then
-            assertEquals(listOf(Duration.ZERO), refreshTimes)
+            assertEquals(emptyList(), refreshTimes)
         }
 
     private suspend fun TestScope.emitFailedPayment(isFailed: Boolean) {

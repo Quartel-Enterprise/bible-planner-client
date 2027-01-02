@@ -15,7 +15,12 @@ import com.quare.bibleplanner.core.provider.billing.mapper.toPaymentFailedParams
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.feature.paymentfailed.domain.PaymentFailedPreferences
 import com.quare.bibleplanner.feature.paymentfailed.domain.usecase.ObservePaymentFailedNotice
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 internal class ObservePaymentFailedNoticeUseCase(
     private val getSubscriptionStatusFlow: GetSubscriptionStatusFlowUseCase,
@@ -27,6 +32,9 @@ internal class ObservePaymentFailedNoticeUseCase(
     private val navigator: Navigator,
     private val trackEvent: TrackEvent,
 ) : ObservePaymentFailedNotice {
+    // Why: the stores' SDKs answer from their cache first, which may tell of a payment fixed since, and then the store.
+    private val currentAnswerWait: Duration = 5.seconds
+
     override suspend fun invoke() {
         // Why: the Windows app doesn't draw this route yet.
         if (platform == Platform.Desktop.Windows) return
@@ -35,8 +43,10 @@ internal class ObservePaymentFailedNoticeUseCase(
             getSubscriptionStatusFlow(),
             appForegroundStateHolder.isForeground,
         ) { status, isForeground -> status.takeIf { isForeground } }
-            .collect { status ->
-                val failedPayment = status?.failedPayment ?: return@collect
+            .distinctUntilChanged()
+            .collectLatest { status ->
+                val failedPayment = status?.failedPayment ?: return@collectLatest
+                delay(currentAnswerWait)
                 showOnce(
                     status = status,
                     failedPayment = failedPayment,
@@ -49,7 +59,6 @@ internal class ObservePaymentFailedNoticeUseCase(
         failedPayment: FailedPayment,
     ) {
         if (paymentFailedPreferences.getNoticedFailureTimestamp() == failedPayment.detectedTimestamp) return
-        paymentFailedPreferences.setNoticedFailureTimestamp(failedPayment.detectedTimestamp)
         trackEvent(
             name = AnalyticsEventNames.PAYMENT_FAILED_WARNING_SHOWN,
             params = status.toPaymentFailedParams(PaymentFailedSource.STARTUP),
@@ -64,5 +73,7 @@ internal class ObservePaymentFailedNoticeUseCase(
                 hasPaymentPage = getPaymentPageUrl(status) != null,
             ),
         )
+        // Why: last, so a status that changes meanwhile can't save as seen a notice that never opened.
+        paymentFailedPreferences.setNoticedFailureTimestamp(failedPayment.detectedTimestamp)
     }
 }

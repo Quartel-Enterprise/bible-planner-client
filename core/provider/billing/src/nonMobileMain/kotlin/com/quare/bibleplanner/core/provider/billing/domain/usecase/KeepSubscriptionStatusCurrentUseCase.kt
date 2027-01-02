@@ -85,8 +85,13 @@ internal class KeepSubscriptionStatusCurrentUseCase(
                 val isReturnRefresh = isReturnRefreshDue && !isRenewalAwaited
                 val isLateRenewal = status !is SubscriptionStatus.Pro && isBeforeLateRenewalDeadline(now)
                 val isUnsettled = status !is SubscriptionStatus.Pro && unsettledFreeStatusHolder.isUnsettled()
+                // Why: with Pro gone there may be weeks until the payment, so one that ended is asked about less often.
                 val isFailedPaymentRefreshDue = status.failedPayment != null &&
-                    now - lastRefreshTimestamp >= failedPaymentRefreshInterval.inWholeMilliseconds
+                    if (status is SubscriptionStatus.Pro) {
+                        now - lastRefreshTimestamp >= failedPaymentRefreshInterval.inWholeMilliseconds
+                    } else {
+                        isRetryDue(now, lastRefreshTimestamp)
+                    }
                 val isRefreshDue = when {
                     isUnsettled -> {
                         val lastAskedTimestamp =

@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -108,7 +109,7 @@ class SubscriptionDetailsViewModel(
     private val statusInCurrentTimeZone: Flow<SubscriptionStatus?> = combine(
         getSubscriptionStatusFlow?.invoke() ?: flowOf(SubscriptionStatus.Free),
         observeSystemTimeZone(),
-    ) { status, _ -> status }
+    ) { status, _ -> status }.onEach(::onStatus)
 
     val uiState: StateFlow<SubscriptionDetailsUiState> = combine(
         statusInCurrentTimeZone,
@@ -266,22 +267,24 @@ class SubscriptionDetailsViewModel(
         )
     }
 
-    private fun toFailedPayment(status: SubscriptionStatus): FailedPaymentUiModel? {
-        val failedPayment = status.failedPayment
-        failedPaymentStatus = status.takeIf { failedPayment != null }
-        if (failedPayment == null) return null
-        // Why: the Windows app doesn't draw the warning yet.
-        val isShown = platform != Platform.Desktop.Windows
-        if (isShown && shownFailedPayment?.detectedTimestamp != failedPayment.detectedTimestamp) {
-            shownFailedPayment = failedPayment
-            trackEvent(
-                name = AnalyticsEventNames.PAYMENT_FAILED_WARNING_SHOWN,
-                params = status.toPaymentFailedParams(PaymentFailedSource.SUBSCRIPTION_DETAILS),
+    private fun toFailedPayment(status: SubscriptionStatus): FailedPaymentUiModel? =
+        status.failedPayment?.let { failedPayment ->
+            FailedPaymentUiModel(
+                proEndDate = failedPayment.proEndTimestamp?.let(localDateTimeProvider::getLocalDateTime),
+                hasPaymentPage = getPaymentPageUrl(status) != null,
             )
         }
-        return FailedPaymentUiModel(
-            proEndDate = failedPayment.proEndTimestamp?.let(localDateTimeProvider::getLocalDateTime),
-            hasPaymentPage = getPaymentPageUrl(status) != null,
+
+    private fun onStatus(status: SubscriptionStatus?) {
+        val failedPayment = status?.failedPayment
+        failedPaymentStatus = status.takeIf { failedPayment != null }
+        // Why: the Windows app doesn't draw the warning yet.
+        if (failedPayment == null || platform == Platform.Desktop.Windows) return
+        if (shownFailedPayment?.detectedTimestamp == failedPayment.detectedTimestamp) return
+        shownFailedPayment = failedPayment
+        trackEvent(
+            name = AnalyticsEventNames.PAYMENT_FAILED_WARNING_SHOWN,
+            params = status.toPaymentFailedParams(PaymentFailedSource.SUBSCRIPTION_DETAILS),
         )
     }
 

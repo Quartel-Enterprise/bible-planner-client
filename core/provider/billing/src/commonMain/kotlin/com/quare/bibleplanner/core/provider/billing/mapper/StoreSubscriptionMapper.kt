@@ -13,6 +13,7 @@ internal class StoreSubscriptionMapper(
     fun map(subscription: StoreSubscription): SubscriptionStatus {
         val failedPayment = failedPaymentMapper.mapOrNull(
             billingIssueTimestamp = subscription.billingIssueTimestamp,
+            unsubscribeTimestamp = subscription.unsubscribeTimestamp,
             expirationTimestamp = subscription.expirationTimestamp,
             gracePeriodEndTimestamp = subscription.gracePeriodEndTimestamp,
         )

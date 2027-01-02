@@ -10,6 +10,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 internal class FailedPaymentMapperTest {
     private val recoveryWindow = 60.days
@@ -23,6 +24,7 @@ internal class FailedPaymentMapperTest {
         // When
         val failedPayment = mapper.mapOrNull(
             billingIssueTimestamp = billingIssueTimestamp,
+            unsubscribeTimestamp = null,
             expirationTimestamp = EARLIER_TIMESTAMP,
             gracePeriodEndTimestamp = LATER_TIMESTAMP,
         )
@@ -39,6 +41,7 @@ internal class FailedPaymentMapperTest {
         // When
         val failedPayment = mapper.mapOrNull(
             billingIssueTimestamp = DETECTED_TIMESTAMP,
+            unsubscribeTimestamp = null,
             expirationTimestamp = EARLIER_TIMESTAMP,
             gracePeriodEndTimestamp = gracePeriodEndTimestamp,
         )
@@ -58,6 +61,7 @@ internal class FailedPaymentMapperTest {
         // When
         val failedPayment = mapper.mapOrNull(
             billingIssueTimestamp = DETECTED_TIMESTAMP,
+            unsubscribeTimestamp = null,
             expirationTimestamp = expirationTimestamp,
             gracePeriodEndTimestamp = EARLIER_TIMESTAMP,
         )
@@ -77,6 +81,7 @@ internal class FailedPaymentMapperTest {
         // When
         val failedPayment = mapper.mapOrNull(
             billingIssueTimestamp = DETECTED_TIMESTAMP,
+            unsubscribeTimestamp = null,
             expirationTimestamp = expirationTimestamp,
             gracePeriodEndTimestamp = null,
         )
@@ -96,6 +101,7 @@ internal class FailedPaymentMapperTest {
         // When
         val failedPayment = mapper.mapOrNull(
             billingIssueTimestamp = billingIssueTimestamp,
+            unsubscribeTimestamp = null,
             expirationTimestamp = null,
             gracePeriodEndTimestamp = null,
         )
@@ -105,6 +111,42 @@ internal class FailedPaymentMapperTest {
             expected = createFailedPayment(proEndTimestamp = null),
             actual = failedPayment,
         )
+    }
+
+    @Test
+    fun `GIVEN a failure of who canceled too WHEN mapping it THEN is no failed payment`() {
+        // Given
+        val unsubscribeTimestamps = listOf(-1.days, 1.days).map { DETECTED_TIMESTAMP + it.inWholeMilliseconds }
+
+        // When
+        val failedPayments = unsubscribeTimestamps.map(::mapWithUnsubscribe)
+
+        // Then
+        assertEquals(
+            expected = listOf<FailedPayment?>(null, null),
+            actual = failedPayments,
+        )
+    }
+
+    @Test
+    fun `GIVEN an unsubscribe seen along with the failure WHEN mapping it THEN is still a failed payment`() {
+        // Given
+        val unsubscribeTimestamp = DETECTED_TIMESTAMP + 1.minutes.inWholeMilliseconds
+
+        // When
+        val failedPayment = mapWithUnsubscribe(unsubscribeTimestamp)
+        val willRenew = mapper.mapWillRenew(
+            willRenew = false,
+            billingIssueTimestamp = DETECTED_TIMESTAMP,
+            unsubscribeTimestamp = unsubscribeTimestamp,
+        )
+
+        // Then
+        assertEquals(
+            expected = DETECTED_TIMESTAMP,
+            actual = failedPayment?.detectedTimestamp,
+        )
+        assertTrue(willRenew)
     }
 
     @Test
@@ -132,7 +174,7 @@ internal class FailedPaymentMapperTest {
         val willRenew = mapper.mapWillRenew(
             willRenew = willRenewInSdk,
             billingIssueTimestamp = DETECTED_TIMESTAMP,
-            unsubscribeTimestamp = EARLIER_TIMESTAMP,
+            unsubscribeTimestamp = DETECTED_TIMESTAMP - 1.days.inWholeMilliseconds,
         )
 
         // Then
@@ -271,6 +313,13 @@ internal class FailedPaymentMapperTest {
     private fun createFailedPayment(proEndTimestamp: Long?): FailedPayment = FailedPayment(
         detectedTimestamp = DETECTED_TIMESTAMP,
         proEndTimestamp = proEndTimestamp,
+    )
+
+    private fun mapWithUnsubscribe(unsubscribeTimestamp: Long): FailedPayment? = mapper.mapOrNull(
+        billingIssueTimestamp = DETECTED_TIMESTAMP,
+        unsubscribeTimestamp = unsubscribeTimestamp,
+        expirationTimestamp = null,
+        gracePeriodEndTimestamp = null,
     )
 
     private companion object {
