@@ -583,7 +583,7 @@ describe("the release workflow", () => {
   const indexOfReader = (text, reader) => text.search(new RegExp(`${reader.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w)`));
 
   test("has the jobs the test knows", () => {
-    assert.deepEqual(Object.keys(jobs), ["plan", "android-build", "android-upload", "wear-build", "wear-upload", "android-screenshots", "ios-build", "ios-prepare-version", "ios-upload", "ios-submit", "macos-build", "macos-prepare-version", "macos-upload", "macos-submit", "windows-app", "windows-submit", "react", "finalize", "site-release-notes"]);
+    assert.deepEqual(Object.keys(jobs), ["plan", "android-build", "android-upload", "wear-build", "wear-upload", "android-screenshots", "ios-build", "ios-prepare-version", "ios-upload", "ios-submit", "macos-build", "macos-prepare-version", "macos-upload", "macos-submit", "windows-app", "windows-submit", "react", "finalize", "site-release-notes", "tell-telegram"]);
   });
 
   for (const reader of READERS) {

@@ -706,6 +706,8 @@ platform :ios do
       end
     end
 
+    report_unsubmitted if submit_requested && !submit
+
     version, version_code = app_version(repo_root)
     wait_for_app_store_build(version, version_code) if submit
 
@@ -1001,6 +1003,8 @@ platform :mac do
         end
       end
 
+      report_unsubmitted if submit_requested && !submit
+
       version, version_code = app_version(repo_root)
       wait_for_app_store_build(version, version_code, app_identifier: MAC_BUNDLE_ID, platform: connect_platform) if submit
 
@@ -1104,6 +1108,13 @@ def ensure_screenshots_staged(glob)
   staged = Dir.glob(glob)
   UI.user_error!("No staged screenshots matching #{glob}") if staged.empty?
   UI.message("Found #{staged.size} staged screenshot(s)")
+end
+
+# Tells the release's run that a review it asked for wasn't requested: the job ends well all the same, and the owner's
+# message (scripts/release/tell-telegram.mjs) would call the platform released.
+def report_unsubmitted
+  output = ENV["GITHUB_OUTPUT"].to_s
+  File.write(output, "unsubmitted=true\n", mode: "a") unless output.empty?
 end
 
 # Waits until App Store Connect has processed the uploaded build.

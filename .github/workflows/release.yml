@@ -44,6 +44,7 @@ name: release
 #   5. `site-release-notes` sends a stable version's notes to the site, whose
 #      feed the apps read. Nothing waits on it: the release is in the stores
 #      and tagged by then, and the job can be run again on its own.
+#   6. `tell-telegram` tells the owner how the run ended, whatever its result.
 #
 # Pre-release mode (`prerelease: true`) ships a beta build that never reaches
 # the public: Android goes to the Play internal track, iOS to TestFlight only
@@ -58,7 +59,8 @@ name: release
 # version.xcconfig stays at the last stable until the real release, and the
 # fragments stay for it).
 #
-# Secrets live exclusively in the `Production` environment.
+# The stores' secrets live exclusively in the `Production` environment. The website's RevenueCat ones and the
+# Telegram bot's are the repository's (docs/release-process.md, "Configuration reference").
 
 on:
   workflow_dispatch:
@@ -255,6 +257,9 @@ jobs:
     if: ${{ inputs.android }}
     runs-on: ubuntu-latest
     environment: Production
+    # Told apart from the job's result: the Data safety form can fail with the release already out (tell-telegram).
+    outputs:
+      released: ${{ steps.play.outcome == 'success' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -285,6 +290,7 @@ jobs:
           path: androidApp/build/outputs/bundle/release/
 
       - name: Upload to Google Play
+        id: play
         run: fastlane android upload track:"${{ inputs.prerelease && 'internal' || inputs.track }}"
         env:
           PLAY_STORE_JSON_KEY_PATH: ${{ runner.temp }}/play-service-account.json
@@ -627,6 +633,8 @@ jobs:
     if: ${{ !cancelled() && needs.ios-upload.result == 'success' }}
     runs-on: ubuntu-latest
     environment: Production
+    outputs:
+      unsubmitted: ${{ steps.submit.outputs.unsubmitted }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -646,6 +654,7 @@ jobs:
         uses: ./.github/actions/fastlane
 
       - name: Update the listing and submit for review
+        id: submit
         run: fastlane ios submit
         env:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
@@ -819,6 +828,8 @@ jobs:
     if: ${{ !cancelled() && needs.macos-upload.result == 'success' }}
     runs-on: ubuntu-latest
     environment: Production
+    outputs:
+      unsubmitted: ${{ steps.submit.outputs.unsubmitted }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -836,6 +847,7 @@ jobs:
         uses: ./.github/actions/fastlane
 
       - name: Update the listing and submit for review
+        id: submit
         run: fastlane mac submit
         env:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
@@ -906,6 +918,8 @@ jobs:
       && needs.finalize.result == 'success' }}
     runs-on: ubuntu-latest
     environment: Production
+    outputs:
+      unsubmitted: ${{ steps.submit.outputs.unsubmitted }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -929,6 +943,7 @@ jobs:
           path: build/windows-package
 
       - name: Submit to the Microsoft Store
+        id: submit
         run: node scripts/release/microsoft-store.mjs "${{ needs.plan.outputs.version }}" build/windows-package
         env:
           MICROSOFT_STORE_TENANT_ID: ${{ secrets.MICROSOFT_STORE_TENANT_ID }}
@@ -1169,3 +1184,55 @@ jobs:
     # As android-screenshots passes them: the called job reads its token from the Production environment, and
     # whether a called workflow's environment secrets arrive without this is not something a release should find out.
     secrets: inherit
+
+  # The owner's message on Telegram: the version and the platforms that went out, or what failed. A skipped job is no
+  # problem. It waits for every job, which scripts/release/tell-telegram.test.mjs checks, and always() brings it
+  # even after a cancelled or rejected run. "Re-run failed jobs" repeats it, so a retry tells its own result.
+  # Out of the Production environment, whose approval would hold it back: the bot's secrets are the repository's.
+  tell-telegram:
+    name: Tell the owner on Telegram
+    needs:
+      - plan
+      - android-build
+      - android-upload
+      - wear-build
+      - wear-upload
+      - android-screenshots
+      - ios-build
+      - ios-prepare-version
+      - ios-upload
+      - ios-submit
+      - macos-build
+      - macos-prepare-version
+      - macos-upload
+      - macos-submit
+      - windows-app
+      - windows-submit
+      - react
+      - finalize
+      - site-release-notes
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # A message that doesn't arrive is no failure of the release.
+    continue-on-error: true
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Send the message
+        run: node scripts/release/tell-telegram.mjs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          INPUTS: ${{ toJSON(inputs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

@@ -3,9 +3,9 @@ name: site release notes
 # Sends a released stable version's notes to the site (bibleplanner.app), whose feed the apps read: one file per
 # language in its repository, merged through a pull request (docs/release-notes.md#the-site).
 #
-# The release workflow calls it as its last job, after `finalize` tagged the version, so nothing of the release
-# waits on it: a failure here leaves the stores, the tag and the merge-back as they are. Run it on its own to send
-# a version again, or one whose job failed: it sends nothing the site already has.
+# The release workflow calls it after `finalize` tagged the version, and nothing that ships waits on it: a
+# failure here leaves the stores, the tag and the merge-back as they are. Run it on its own to send a version
+# again, or one whose job failed: it sends nothing the site already has.
 #
 # Without the SITE_RELEASE_NOTES_TOKEN secret of the Production environment the job says so and ends green
 # (docs/release-process.md#the-sites-token).
