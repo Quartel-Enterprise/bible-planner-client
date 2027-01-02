@@ -18,6 +18,7 @@ None beyond the standard context.
 
 ## Notes
 
+- It means the sheet has the offer, not that it was seen: with large text or on a small screen the card, the last one of the sheet, may need a scroll.
 - The reader's banner doesn't offer the reminder, so it never fires this event.
 - Closing the sheet without answering keeps the offer for the next completed day, so one person can see it more than once.
 - Funnel: `reading_reminder_offer_shown` → [reading_reminder_offer_accepted](reading_reminder_offer_accepted.md) or [reading_reminder_offer_declined](reading_reminder_offer_declined.md).

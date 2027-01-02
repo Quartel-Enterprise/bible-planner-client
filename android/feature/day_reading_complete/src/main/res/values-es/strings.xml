@@ -38,7 +38,7 @@
     <string name="day_reading_complete_reminder_accept">Activar recordatorio</string>
     <string name="day_reading_complete_reminder_decline">No, gracias</string>
     <string name="day_reading_complete_reminder_on_title">Recordatorio activado, todos los días a las %1$s</string>
-    <string name="day_reading_complete_reminder_on_description">Puedes cambiar la hora en Perfil › Recordatorio de lectura.</string>
+    <string name="day_reading_complete_reminder_on_description">Puedes cambiar la hora en Perfil › Preferencias › Recordatorio de lectura.</string>
     <string name="day_reading_complete_reminder_not_allowed_title">El recordatorio no se activó</string>
-    <string name="day_reading_complete_reminder_not_allowed_description">Necesita permiso para enviar notificaciones. Puedes activarlo en Perfil › Recordatorio de lectura.</string>
+    <string name="day_reading_complete_reminder_not_allowed_description">Necesita permiso para enviar notificaciones. Puedes activarlo en Perfil › Preferencias › Recordatorio de lectura.</string>
 </resources>

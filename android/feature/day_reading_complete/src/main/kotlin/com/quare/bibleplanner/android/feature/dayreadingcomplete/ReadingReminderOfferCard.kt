@@ -2,6 +2,7 @@ package com.quare.bibleplanner.android.feature.dayreadingcomplete
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -40,37 +41,41 @@ internal fun ReadingReminderOfferCard(
     onEvent: (DayReadingCompleteUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    when (offer) {
-        ReadingReminderOfferUiState.Hidden -> Unit
+    Box(
+        // Why: TalkBack reads what changes inside a live region, so it has to be there before the result is.
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        when (offer) {
+            ReadingReminderOfferUiState.Hidden -> Unit
 
-        is ReadingReminderOfferUiState.Offered -> DayReadingCard(
-            icon = Icons.Rounded.NotificationsNone,
-            title = stringResource(R.string.day_reading_complete_reminder_title),
-            description = stringResource(
-                R.string.day_reading_complete_reminder_description,
-                rememberTimeLabel(offer.time),
-            ),
-            modifier = modifier,
-        ) {
-            OfferButtonsRow(onEvent)
+            is ReadingReminderOfferUiState.Offered -> DayReadingCard(
+                icon = Icons.Rounded.NotificationsNone,
+                title = stringResource(R.string.day_reading_complete_reminder_title),
+                description = stringResource(
+                    R.string.day_reading_complete_reminder_description,
+                    rememberTimeLabel(offer.time),
+                ),
+            ) {
+                OfferButtonsRow(onEvent)
+            }
+
+            is ReadingReminderOfferUiState.TurnedOn -> DayReadingCard(
+                icon = Icons.Rounded.NotificationsActive,
+                title = stringResource(
+                    R.string.day_reading_complete_reminder_on_title,
+                    rememberTimeLabel(offer.time),
+                ),
+                description = stringResource(R.string.day_reading_complete_reminder_on_description),
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+            )
+
+            ReadingReminderOfferUiState.NotAllowed -> DayReadingCard(
+                icon = Icons.Rounded.NotificationsOff,
+                title = stringResource(R.string.day_reading_complete_reminder_not_allowed_title),
+                description = stringResource(R.string.day_reading_complete_reminder_not_allowed_description),
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+            )
         }
-
-        is ReadingReminderOfferUiState.TurnedOn -> DayReadingCard(
-            icon = Icons.Rounded.NotificationsActive,
-            title = stringResource(
-                R.string.day_reading_complete_reminder_on_title,
-                rememberTimeLabel(offer.time),
-            ),
-            description = stringResource(R.string.day_reading_complete_reminder_on_description),
-            modifier = modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        )
-
-        ReadingReminderOfferUiState.NotAllowed -> DayReadingCard(
-            icon = Icons.Rounded.NotificationsOff,
-            title = stringResource(R.string.day_reading_complete_reminder_not_allowed_title),
-            description = stringResource(R.string.day_reading_complete_reminder_not_allowed_description),
-            modifier = modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        )
     }
 }
 

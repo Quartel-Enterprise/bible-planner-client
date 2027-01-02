@@ -25,9 +25,9 @@
 "reminder_accept" = "Activar Recordatorio";
 "reminder_decline" = "No, Gracias";
 "reminder_on_title" = "Recordatorio activado, todos los días a las %@";
-"reminder_on_description" = "Puedes cambiar la hora en Perfil › Recordatorio de lectura.";
+"reminder_on_description" = "Puedes cambiar la hora en Perfil › Preferencias › Recordatorio de lectura.";
 "reminder_not_allowed_title" = "El recordatorio no se activó";
-"reminder_not_allowed_description" = "Necesita permiso para enviar notificaciones. Puedes activarlo en Perfil › Recordatorio de lectura.";
+"reminder_not_allowed_description" = "Necesita permiso para enviar notificaciones. Puedes activarlo en Perfil › Preferencias › Recordatorio de lectura.";
 
 /* The banner over the reader once a plan day's reading is complete. */
 "banner_title_today" = "Lectura de hoy completada · %@";

@@ -166,7 +166,7 @@ internal class ReadingReminderOfferTest {
     }
 
     @Test
-    fun `GIVEN an offer WHEN the system prompt is still unanswered THEN the offer is already settled`() = runTest {
+    fun `GIVEN an offer WHEN the system prompt is still unanswered THEN the offer is not settled yet`() = runTest {
         // Given
         prepareScenario(promptGate = CompletableDeferred())
         offer.load()
@@ -176,14 +176,14 @@ internal class ReadingReminderOfferTest {
 
         // Then
         assertEquals(1, reminder.promptCount)
-        assertEquals(1, reminder.settleCount)
+        assertEquals(0, reminder.settleCount)
         assertTrue(reviewSession.isInterrupted)
         assertEquals(turnedOffSettings, reminder.settings.value)
         assertEquals(listOf(shownEvent), trackedEvents)
     }
 
     @Test
-    fun `GIVEN the system prompt on the screen WHEN accepting again THEN asks and settles only once`() = runTest {
+    fun `GIVEN the system prompt on the screen WHEN accepting again THEN asks only once`() = runTest {
         // Given
         prepareScenario(promptGate = CompletableDeferred())
         offer.load()
@@ -194,7 +194,7 @@ internal class ReadingReminderOfferTest {
 
         // Then
         assertEquals(1, reminder.promptCount)
-        assertEquals(1, reminder.settleCount)
+        assertEquals(0, reminder.settleCount)
     }
 
     @Test
@@ -209,8 +209,59 @@ internal class ReadingReminderOfferTest {
 
         // Then
         assertEquals(ReadingReminderOfferUiState.Offered(storedTime), offer.state.value)
-        assertEquals(1, reminder.settleCount)
+        assertEquals(0, reminder.settleCount)
         assertEquals(listOf(shownEvent), trackedEvents)
+    }
+
+    @Test
+    fun `GIVEN the system prompt on the screen WHEN the sheet closes THEN the offer stays for the next day`() =
+        runTest {
+            // Given
+            val promptGate = CompletableDeferred<Unit>()
+            prepareScenario(promptGate = promptGate)
+            offer.load()
+            val accepting = launch { offer.accept() }
+            runCurrent()
+
+            // When
+            accepting.cancel()
+            promptGate.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertEquals(0, reminder.settleCount)
+            assertEquals(turnedOffSettings, reminder.settings.value)
+            assertEquals(listOf(shownEvent), trackedEvents)
+        }
+
+    @Test
+    fun `GIVEN an answer that failed to be stored WHEN accepting again THEN turns the reminder on`() = runTest {
+        // Given
+        prepareScenario(permissionStatus = NotificationPermissionStatus.GRANTED)
+        reminder.settleError = IllegalStateException("disk full")
+        offer.load()
+        offer.accept()
+        reminder.settleError = null
+
+        // When
+        offer.accept()
+
+        // Then
+        assertReminderTurnedOn()
+    }
+
+    @Test
+    fun `GIVEN an answer that fails to be stored WHEN declining THEN still hides the offer`() = runTest {
+        // Given
+        prepareScenario()
+        reminder.settleError = IllegalStateException("disk full")
+        offer.load()
+
+        // When
+        offer.decline()
+
+        // Then
+        assertEquals(ReadingReminderOfferUiState.Hidden, offer.state.value)
     }
 
     @Test

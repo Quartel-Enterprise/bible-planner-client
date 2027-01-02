@@ -18,7 +18,10 @@ internal class ShouldOfferReadingReminderUseCase(
     override suspend fun invoke(): Boolean {
         if (!platform.isMobile() || repository.isAnswered()) return false
         val permissionStatus = getNotificationPermissionStatus()
-        // Why: with notifications blocked, accepting could only lead to the system settings, away from the celebration.
+        /*
+         * Why: with notifications blocked, accepting could only lead to the system settings, away from the celebration.
+         * Android can't tell a permission refused for good from one never asked until the app asks once more.
+         */
         if (permissionStatus == NotificationPermissionStatus.BLOCKED) return false
         return !observeReadingReminderSettings().first().isReminding(permissionStatus)
     }

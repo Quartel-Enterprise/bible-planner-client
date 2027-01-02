@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.dayreadingcomplete.presentation.reminder
 
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -12,6 +13,7 @@ import com.quare.bibleplanner.core.readingreminder.domain.usecase.SetReadingRemi
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.SettleReadingReminderOffer
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.ShouldOfferReadingReminder
 import com.quare.bibleplanner.core.review.domain.ReviewSession
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.ReadingReminderOfferUiState
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,42 +49,11 @@ internal class ReadingReminderOffer(
 
     suspend fun accept() {
         val offered = takeOffered() ?: return
-        // Why: a sheet closed right after the tap would settle the offer with the reminder still off.
-        val permissionStatus = withContext(NonCancellable) {
-            settleReadingReminderOffer()
-            getNotificationPermissionStatus().also { status ->
-                if (status != NotificationPermissionStatus.CAN_ASK) {
-                    finishAccepting(
-                        offered = offered,
-                        isAllowed = status == NotificationPermissionStatus.GRANTED,
-                    )
-                }
-            }
+        suspendRunCatching { turnOn(offered) }.onFailure { error ->
+            Logger.e(error) { "Failed to turn on the offered reading reminder" }
+            // Why: the offer is still on the screen, so its buttons have to work again.
+            isAnswered = false
         }
-        if (permissionStatus != NotificationPermissionStatus.CAN_ASK) return
-        val promptResult = requestNotificationPermission()
-        withContext(NonCancellable) {
-            finishAccepting(
-                offered = offered,
-                isAllowed = promptResult == NotificationPermissionPromptResult.GRANTED,
-            )
-        }
-    }
-
-    private suspend fun finishAccepting(
-        offered: ReadingReminderOfferUiState.Offered,
-        isAllowed: Boolean,
-    ) {
-        if (isAllowed) setReadingReminderEnabled(true)
-        state.value = if (isAllowed) {
-            ReadingReminderOfferUiState.TurnedOn(offered.time)
-        } else {
-            ReadingReminderOfferUiState.NotAllowed
-        }
-        trackEvent(
-            name = AnalyticsEventNames.READING_REMINDER_OFFER_ACCEPTED,
-            params = mapOf(AnalyticsParams.IS_ENABLED to isAllowed),
-        )
     }
 
     suspend fun decline() {
@@ -92,7 +63,37 @@ internal class ReadingReminderOffer(
             name = AnalyticsEventNames.READING_REMINDER_OFFER_DECLINED,
             params = emptyMap(),
         )
-        settleReadingReminderOffer()
+        suspendRunCatching { settleReadingReminderOffer() }.onFailure { error ->
+            Logger.e(error) { "Failed to settle the declined reading reminder offer" }
+        }
+    }
+
+    private suspend fun turnOn(offered: ReadingReminderOfferUiState.Offered) {
+        // Why: a sheet gone while the system prompt shows leaves the offer unanswered, for the next completed day.
+        val isAllowed = isNotificationAllowed()
+        // Why: a sheet closed halfway would settle the offer with the reminder still off.
+        withContext(NonCancellable) {
+            if (isAllowed) setReadingReminderEnabled(true)
+            settleReadingReminderOffer()
+            state.value = if (isAllowed) {
+                ReadingReminderOfferUiState.TurnedOn(offered.time)
+            } else {
+                ReadingReminderOfferUiState.NotAllowed
+            }
+            trackEvent(
+                name = AnalyticsEventNames.READING_REMINDER_OFFER_ACCEPTED,
+                params = mapOf(AnalyticsParams.IS_ENABLED to isAllowed),
+            )
+        }
+    }
+
+    private suspend fun isNotificationAllowed(): Boolean = when (getNotificationPermissionStatus()) {
+        NotificationPermissionStatus.GRANTED -> true
+
+        NotificationPermissionStatus.CAN_ASK ->
+            requestNotificationPermission() == NotificationPermissionPromptResult.GRANTED
+
+        NotificationPermissionStatus.BLOCKED -> false
     }
 
     private fun takeOffered(): ReadingReminderOfferUiState.Offered? {

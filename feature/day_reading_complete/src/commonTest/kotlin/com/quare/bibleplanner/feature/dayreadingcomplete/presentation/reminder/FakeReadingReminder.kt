@@ -34,6 +34,9 @@ internal class FakeReadingReminder {
     /** While set and not completed, the answer is still being stored. */
     var settleGate: CompletableDeferred<Unit>? = null
 
+    /** While set, storing the answer fails with it. */
+    var settleError: Throwable? = null
+
     var settleCount = 0
         private set
     var promptCount = 0
@@ -49,6 +52,7 @@ internal class FakeReadingReminder {
         },
         settleReadingReminderOffer = {
             settleGate?.await()
+            settleError?.let { throw it }
             settleCount++
         },
         observeReadingReminderSettings = { settings },

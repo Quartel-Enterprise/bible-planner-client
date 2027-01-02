@@ -38,7 +38,7 @@
     <string name="day_reading_complete_reminder_accept">Turn on reminder</string>
     <string name="day_reading_complete_reminder_decline">No, thanks</string>
     <string name="day_reading_complete_reminder_on_title">Reminder on, every day at %1$s</string>
-    <string name="day_reading_complete_reminder_on_description">You can change the time in Profile › Reading reminder.</string>
+    <string name="day_reading_complete_reminder_on_description">You can change the time in Profile › Preferences › Reading reminder.</string>
     <string name="day_reading_complete_reminder_not_allowed_title">The reminder wasn\u2019t turned on</string>
-    <string name="day_reading_complete_reminder_not_allowed_description">It needs permission to send notifications. You can turn it on in Profile › Reading reminder.</string>
+    <string name="day_reading_complete_reminder_not_allowed_description">It needs permission to send notifications. You can turn it on in Profile › Preferences › Reading reminder.</string>
 </resources>

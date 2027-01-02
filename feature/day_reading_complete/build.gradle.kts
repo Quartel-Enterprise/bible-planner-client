@@ -33,6 +33,9 @@ kotlin {
             // Connectivity
             implementation(libs.quare.connectivity)
 
+            // Logging
+            implementation(libs.kermit)
+
             // DateTime
             implementation(libs.kotlinx.datetime)
 
