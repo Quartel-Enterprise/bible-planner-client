@@ -5,21 +5,32 @@ import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
 import androidx.core.content.edit
 import com.quare.bibleplanner.core.utils.locale.Language
+import com.quare.bibleplanner.core.utils.locale.toLanguage
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import java.util.Locale
 
 /*
- * Why: guarded against the stored value so re-applying the active locale (startup or a
- * sync echo) does not cause an activity recreate loop.
+ * Why: only a change recreates the activity, since applying the active language again (startup or a sync echo) would
+ * loop. With none stored yet, the screens are in the language of the phone, so what they show decides, not the store.
  */
 fun Context.applyAppLanguageLocale(language: Language) {
     val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    val currentTag = prefs.getString(KEY_APP_LANGUAGE, null)
     val newTag = language.toLocaleTag()
-    if (currentTag == newTag) return
+    if (prefs.getString(KEY_APP_LANGUAGE, null) == newTag) return
     prefs.edit { putString(KEY_APP_LANGUAGE, newTag) }
-    if (currentTag != null) {
-        findActivity()?.recreate()
-    }
+    findActivity()
+        ?.takeIf { activity -> !activity.isShowing(language) }
+        ?.recreate()
+}
+
+/*
+ * Why: the language code is compared too, since toLanguage reads every locale the app has no texts for as English, and
+ * Android shows some of them in another language: a phone in Portuguese of Portugal gets the Brazilian texts.
+ */
+private fun ComponentActivity.isShowing(language: Language): Boolean {
+    val shownLocale = resources.configuration.locales[0]
+    return shownLocale.toLanguage() == language &&
+        shownLocale.language == Locale.forLanguageTag(language.toLocaleTag()).language
 }
 
 private fun Context.findActivity(): ComponentActivity? {
