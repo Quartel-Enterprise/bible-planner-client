@@ -39,7 +39,6 @@ jobs:
         with:
           node-version: '22'
 
-      # The tests end by running the script on the app's own screens; the step after names what broke.
       - name: Test the layer check
         run: node --test scripts/check_swift_screen_layers.test.mjs
 

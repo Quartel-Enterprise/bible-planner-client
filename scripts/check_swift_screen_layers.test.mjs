@@ -16,6 +16,8 @@ const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "check_sw
 const broken = (files, exceptions = []) =>
   check(files, exceptions).violations.map(({ file, from, to, name }) => `${file}: ${from} -> ${to} ${name}`);
 
+const names = (members) => members.map((member) => member.name);
+
 const READ = "struct ReadHighlight {}\n";
 
 test("a screen folder never uses another one's type", () => {
@@ -67,12 +69,12 @@ test("an extension with an attribute or a header over two lines is read too", ()
   const code = codeOf(
     "@available(iOS 26.0, *) extension View {\n    func a() {}\n}\nextension Array\n    where Element == Int {\n    func b() {}\n}",
   );
-  assert.deepEqual(declaredMembers(code), ["a", "b"]);
+  assert.deepEqual(names(declaredMembers(code)), ["a", "b"]);
 });
 
 test("an extension of a nested Apple type is read by its qualified name", () => {
   const code = codeOf('extension Notification.Name {\n    static let a = Notification.Name("a")\n}');
-  assert.deepEqual(declaredMembers(code), ["a"]);
+  assert.deepEqual(names(declaredMembers(code)), ["a"]);
 });
 
 test("a nested block comment ends with its outer one", () => {
@@ -92,6 +94,44 @@ test("an exception holds for any of the screens that declare the member", () => 
   const member = "extension View {\n    func rowStyle() {}\n}";
   const files = { "Day/Style.swift": member, "Read/Style.swift": member, "Verse/Row.swift": "a.rowStyle()" };
   assert.deepEqual(broken(files, [{ from: "Verse", to: "Read", name: "rowStyle", reason: "why" }]), []);
+});
+
+test("inside another extension of the type, a member goes without its dot", () => {
+  const files = {
+    "Read/Style.swift": "extension View {\n    func rowStyle() -> some View { self }\n}",
+    "Books/Card.swift": "extension View {\n    func card() -> some View { rowStyle() }\n}",
+  };
+  assert.deepEqual(broken(files), ["Books/Card.swift: Books -> Read rowStyle"]);
+});
+
+test("an initializer added to an Apple type is a use by its first label", () => {
+  const files = {
+    "Read/Hex.swift": "extension Color {\n    init(hex: String) { self.init(.red) }\n}",
+    "Books/Row.swift": 'let a = Color(hex: "#fff"); let b = Color(white: 1)',
+    "Day/Row.swift": "let c = Color.red",
+  };
+  assert.deepEqual(broken(files), ["Books/Row.swift: Books -> Read Color(hex:)"]);
+});
+
+test("a member added to one of the app's own types is a use too", () => {
+  const files = {
+    "Shared/Report.swift": "struct Report {}",
+    "Read/Event.swift": "extension Report {\n    var readEvent: Int { 1 }\n}",
+    "Books/Row.swift": "let a = report.readEvent",
+  };
+  assert.deepEqual(broken(files), ["Books/Row.swift: Books -> Read readEvent"]);
+});
+
+test("the branches of an #if that share a closing brace leave what follows at the outer level", () => {
+  const code = codeOf(
+    "#if os(iOS)\nextension Reader: UIViewRepresentable {\n#else\nextension Reader: NSViewRepresentable {\n#endif\n}\nstruct After {}",
+  );
+  assert.deepEqual(declaredNames(code), ["After"]);
+});
+
+test("a lowercase name before a colon is a label, not a use", () => {
+  const files = { "Read/Format.swift": "func format() {}", "Books/Row.swift": "Text(value, format: .number)" };
+  assert.deepEqual(broken(files), []);
 });
 
 test("names in comments and strings are no use, and names in an interpolation are", () => {
@@ -141,7 +181,7 @@ test("the members are those of the Apple types' extensions", () => {
     "extension View {\n    func a() -> some View { let local = 1; return self }\n    private func b() {}\n}\n" +
       "extension EnvironmentValues {\n    @Entry var c = false\n}\nextension Model {\n    var d: Int { 1 }\n}",
   );
-  assert.deepEqual(declaredMembers(code), ["a", "c"]);
+  assert.deepEqual(names(declaredMembers(code)), ["a", "c"]);
 });
 
 test("a folder of NativeScreens is a screen, but for Shared", () => {
@@ -165,8 +205,4 @@ test("the command fails on a use that breaks the layers, and passes without it",
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Verse\/Picker\.swift: Verse uses 'ReadHighlight' of Read \(Read\/Highlight\.swift\)/);
-});
-
-test("the app's own screens keep their layers", () => {
-  execFileSync("node", [SCRIPT], { encoding: "utf8" });
 });

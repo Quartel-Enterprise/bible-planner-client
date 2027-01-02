@@ -4,7 +4,7 @@
 // what is shared never uses a screen's. See docs/architecture/native-ui-migration.md, "The screen folders are layered".
 //
 // The app is one Swift module, so no `import` says who uses whom: this reads the names instead. It takes what each file
-// declares at the top level, and the members it adds to Apple's own types (`extension View`), and looks for them in
+// declares at the top level, and what its extensions add to Apple's types (`extension View`) and to the shared ones, and looks for it in
 // the other folders' code, outside comments and string literals.
 //
 //   node scripts/check_swift_screen_layers.mjs [project root]
@@ -27,8 +27,9 @@ const COMPOSITION_ROOT = new Set(["ListeningMiniPlayerOverlay.swift", "SwiftUINa
 const EXCEPTIONS = [];
 
 /**
- * The Apple types whose extensions every screen of the module sees, so the members added to them are checked too. An
- * extension of any other type, such as a model of the framework's, is not: its members are too often plain words.
+ * The Apple types whose extensions every screen of the module sees, so the members added to them are checked, as those
+ * added to the shared types NativeScreens declares are. An extension of any other type, such as a model of the Kotlin
+ * framework's, is not: its members are too often plain words.
  */
 const APPLE_TYPES = new Set([
   "Animation",
@@ -157,29 +158,51 @@ export function codeOf(source) {
   return code;
 }
 
+/**
+ * Calls `visit` with each character and the depth of braces after it. Each branch of an `#if` starts at the depth the
+ * `#if` did, so branches that open a brace apiece and share the one that closes it still add up. `visit` returns false
+ * to stop.
+ */
+function walkBraces(code, start, depth, visit) {
+  const conditions = [];
+  for (let index = start; index < code.length; index += 1) {
+    const character = code[index];
+    if (character === "#") {
+      const directive = /^#(if|elseif|else|endif)\b/.exec(code.slice(index, index + 7))?.[1];
+      if (directive === "if") conditions.push(depth);
+      else if (directive === "endif") conditions.pop();
+      else if (directive && conditions.length > 0) depth = conditions.at(-1);
+    }
+    if (character === "{") depth += 1;
+    if (character === "}") depth -= 1;
+    if (visit(character, depth, index) === false) return;
+  }
+}
+
 /** The code with what sits inside braces blanked, keeping its line breaks: what stays is at the outer level. */
 function outerLevelOf(code) {
-  let depth = 0;
   let outer = "";
-  for (const character of code) {
-    if (character === "}") depth -= 1;
-    outer += depth > 0 && character !== "\n" ? " " : character;
-    if (character === "{") depth += 1;
-  }
+  walkBraces(code, 0, 0, (character, depth) => {
+    // The brace that opens a block stays, as the one that closes it does.
+    const level = character === "{" ? depth - 1 : depth;
+    outer += level > 0 && character !== "\n" ? " " : character;
+  });
   return outer;
 }
 
 /** The body of the block whose opening brace ends just before `start`. */
 function blockAt(code, start) {
-  let depth = 1;
-  let index = start;
-  while (index < code.length && depth > 0) {
-    if (code[index] === "{") depth += 1;
-    if (code[index] === "}") depth -= 1;
-    index += 1;
-  }
-  return code.slice(start, index - 1);
+  let end = code.length;
+  walkBraces(code, start, 1, (_, depth, index) => {
+    if (depth > 0) return true;
+    end = index;
+    return false;
+  });
+  return code.slice(start, end);
 }
+
+const INITIALIZER =
+  /^[ \t]*(?:@\w+(?:\([^)\n]*\))?\s+)*((?:(?:public|internal|fileprivate|private|nonisolated|convenience)\s+)*)init[?!]?\s*(?:<[^>\n]*>)?\(\s*(\w+)/gm;
 
 const isFilePrivate = (modifiers) => /\b(?:file)?private\b/.test(modifiers);
 
@@ -190,18 +213,34 @@ export function declaredNames(code) {
     .map(([, , name]) => name);
 }
 
-/** The members a file adds to Apple's own types for the rest of the module. */
-export function declaredMembers(code) {
-  const members = [];
-  for (const match of code.matchAll(EXTENSION)) {
-    const [header, modifiers, type] = match;
-    if (isFilePrivate(modifiers) || !APPLE_TYPES.has(type)) continue;
-    const body = outerLevelOf(blockAt(code, match.index + header.length));
-    for (const [, memberModifiers, name] of body.matchAll(MEMBER)) {
-      if (!isFilePrivate(memberModifiers)) members.push(name);
-    }
-  }
-  return members;
+/** The extensions a file shares with the rest of the module: the type each one extends and its body. */
+function extensionsOf(code) {
+  return [...code.matchAll(EXTENSION)]
+    .filter(([, modifiers]) => !isFilePrivate(modifiers))
+    .map((match) => ({ type: match[2], body: blockAt(code, match.index + match[0].length) }));
+}
+
+/** The members a file adds for the rest of the module to Apple's types, or to `types`, as `{ type, name }`. */
+export function declaredMembers(code, types = new Set()) {
+  return extensionsOf(code)
+    .filter(({ type }) => APPLE_TYPES.has(type) || types.has(type))
+    .flatMap(({ type, body }) =>
+      [...outerLevelOf(body).matchAll(MEMBER)]
+        .filter(([, modifiers]) => !isFilePrivate(modifiers))
+        .map(([, , name]) => ({ type, name })),
+    );
+}
+
+/** The initializers a file adds to Apple's types for the rest of the module, by the label of their first argument. */
+export function declaredInitializers(code) {
+  return extensionsOf(code)
+    .filter(({ type }) => APPLE_TYPES.has(type))
+    .flatMap(({ type, body }) =>
+      [...outerLevelOf(body).matchAll(INITIALIZER)]
+        // `init(_ value:)` has no label to tell it from the type's own.
+        .filter(([, modifiers, argument]) => !isFilePrivate(modifiers) && argument !== "_")
+        .map(([, , argument]) => ({ type, name: `${type}(${argument}:)`, argument })),
+    );
 }
 
 /** Where a file of the screens stands, from its path inside NativeScreens. */
@@ -224,39 +263,64 @@ export function check(files, exceptions = EXCEPTIONS) {
     const code = codeOf(source);
     // Every identifier of the code, so a name it never spells skips the regular expressions below.
     const tokens = new Set(code.match(/\w+/g) ?? []);
-    return { file, layer: layerOf(file), code, tokens, names: declaredNames(code), members: declaredMembers(code) };
+    return { file, layer: layerOf(file), code, tokens, names: declaredNames(code) };
   });
+  // The shared types a screen may extend. A screen's own type is already reported where another folder names it.
+  const types = new Set(sources.flatMap((source) => (source.layer.kind === "shared" ? source.names : [])));
+  for (const source of sources) {
+    source.extensions = extensionsOf(source.code);
+    source.members = declaredMembers(source.code, types);
+    source.initializers = declaredInitializers(source.code);
+  }
 
-  const declarations = (key) => {
-    const index = new Map();
-    for (const source of sources) {
-      for (const name of source[key]) index.set(name, [...(index.get(name) ?? []), source]);
-    }
-    return index;
+  /** What the other files are searched for: each declared name with who declares it and whether a file uses it. */
+  const uses = new Map();
+  const declare = (kind, owner, name, token, isUsedBy) => {
+    const key = `${kind} ${name}`;
+    const use = uses.get(key) ?? { name, token, owners: [], isUsedBy: [] };
+    use.owners.push(owner);
+    use.isUsedBy.push(isUsedBy);
+    uses.set(key, use);
   };
+  for (const owner of sources) {
+    for (const name of owner.names) {
+      // A lowercase name before a colon is an argument label or a parameter, not the function or value.
+      const label = /^[a-z_]/.test(name) ? "(?!\\s*:)" : "";
+      const regex = new RegExp(`(?<![\\w.])${name}\\b${label}`);
+      declare("name", owner, name, name, ({ code }) => regex.test(code));
+    }
+    for (const { type, name } of owner.members) {
+      const qualified = new RegExp(`\\.${name}\\b`);
+      // Inside another extension of the type, `self` goes without saying.
+      const bare = new RegExp(`(?<![\\w.])${name}\\b(?!\\s*:)`);
+      declare("member", owner, name, name, ({ code, extensions }) =>
+        qualified.test(code) || extensions.some((it) => it.type === type && bare.test(it.body)),
+      );
+    }
+    for (const { type, name, argument } of owner.initializers) {
+      const regex = new RegExp(`(?<![\\w.])${type.replace(".", "\\.")}(?:\\.init)?\\(\\s*${argument}\\s*:`);
+      declare("init", owner, name, argument, ({ code }) => regex.test(code));
+    }
+  }
 
   const violations = [];
   const used = new Set();
-  for (const [key, pattern] of [
-    ["names", (name) => new RegExp(`(?<![\\w.])${name}\\b`)],
-    ["members", (name) => new RegExp(`\\.${name}\\b`)],
-  ]) {
-    for (const [name, owners] of declarations(key)) {
-      const regex = pattern(name);
-      for (const { file, layer, code, tokens, names } of sources) {
-        // A name the file declares itself, nested or private, is what its own code means by it.
-        if (!tokens.has(name) || names.includes(name) || owners.some((owner) => mayUse(layer, owner.layer))) continue;
-        if (!regex.test(code) || new RegExp(`\\b(?:struct|class|enum|protocol|actor|typealias|func|let|var|case)\\s+${name}\\b`).test(code)) continue;
-        const [owner] = owners;
-        // Two screens may add a member of the same name, and the exception may be for either.
-        const exception = exceptions.find(
-          (it) => it.name === name && it.from === label(layer) && owners.some((one) => it.to === label(one.layer)),
-        );
-        if (exception) {
-          used.add(exception);
-        } else {
-          violations.push({ file, from: label(layer), to: label(owner.layer), name, declaredIn: owner.file });
-        }
+  for (const { name, token, owners, isUsedBy } of uses.values()) {
+    for (const source of sources) {
+      const { file, layer, code, tokens, names } = source;
+      // A name the file declares itself, nested or private, is what its own code means by it.
+      if (!tokens.has(token) || names.includes(name) || owners.some((owner) => mayUse(layer, owner.layer))) continue;
+      if (!isUsedBy.some((isUsed) => isUsed(source))) continue;
+      if (new RegExp(`\\b(?:struct|class|enum|protocol|actor|typealias|func|let|var|case)\\s+${token}\\b`).test(code)) continue;
+      const [owner] = owners;
+      // Two screens may add a member of the same name, and the exception may be for either.
+      const exception = exceptions.find(
+        (it) => it.name === name && it.from === label(layer) && owners.some((one) => it.to === label(one.layer)),
+      );
+      if (exception) {
+        used.add(exception);
+      } else {
+        violations.push({ file, from: label(layer), to: label(owner.layer), name, declaredIn: owner.file });
       }
     }
   }

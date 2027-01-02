@@ -469,10 +469,11 @@ Linux:
 node scripts/check_swift_screen_layers.mjs
 ```
 
-It reads names, there being no `import` between folders: what a file declares at the top level, and the members it adds
-to Apple's types that `APPLE_TYPES` lists (`extension View`), looked for outside comments and strings. A new folder is covered without touching
-it. It doesn't see a member a screen adds to any other type, such as a model of the framework's, so keep an extension
-that two screens call in `Shared/`. It has an `EXCEPTIONS` list, empty: move the shared piece down instead.
+It reads names, there being no `import` between folders: what a file declares at the top level, and what its
+extensions add to Apple's types that `APPLE_TYPES` lists (`extension View`, members and labeled initializers) and to
+the shared types `NativeScreens` declares, looked for outside comments and strings. A new folder is covered without touching
+it. It doesn't see a member a screen adds to any other type, such as a model of the Kotlin framework's, nor a
+`subscript`, so keep an extension that two screens call in `Shared/`. It has an `EXCEPTIONS` list, empty: move the shared piece down instead.
 
 ### Colors in SwiftUI
 
