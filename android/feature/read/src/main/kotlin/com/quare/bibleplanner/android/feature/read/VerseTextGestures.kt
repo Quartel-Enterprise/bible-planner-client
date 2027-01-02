@@ -12,7 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.stylusHoverIcon
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -37,7 +40,7 @@ internal fun Modifier.verseTextGestures(
     val hapticFeedback = LocalHapticFeedback.current
     val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
     val heldPointer = LocalHeldPointer.current
-    return onPlaced { coordinates.value = it }.pointerInput(chapter, placements) {
+    return textHoverIcon().onPlaced { coordinates.value = it }.pointerInput(chapter, placements) {
         awaitEachGesture {
             val down = awaitFirstDown()
             val downInRoot = coordinates.value.toRootOrNull(down.position) ?: return@awaitEachGesture
@@ -92,3 +95,6 @@ internal fun Modifier.verseTextGestures(
         }
     }
 }
+
+// Why: pointerHoverIcon only reaches a mouse, so a hovering stylus needs its own.
+private fun Modifier.textHoverIcon(): Modifier = pointerHoverIcon(PointerIcon.Text).stylusHoverIcon(PointerIcon.Text)
