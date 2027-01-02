@@ -4,8 +4,8 @@ import Foundation
 // MARK: - Live Activity Action Intents
 
 struct PauseDownloadIntent: AppIntent {
-    static var title: LocalizedStringResource = "Pause Download"
-    static var openAppWhenRun: Bool = false
+    static let title: LocalizedStringResource = "Pause Download"
+    static let openAppWhenRun: Bool = false
 
     @Parameter(title: "Version ID")
     var versionId: String
@@ -17,8 +17,8 @@ struct PauseDownloadIntent: AppIntent {
 }
 
 struct ResumeDownloadIntent: AppIntent {
-    static var title: LocalizedStringResource = "Resume Download"
-    static var openAppWhenRun: Bool = false
+    static let title: LocalizedStringResource = "Resume Download"
+    static let openAppWhenRun: Bool = false
 
     @Parameter(title: "Version ID")
     var versionId: String
@@ -30,8 +30,8 @@ struct ResumeDownloadIntent: AppIntent {
 }
 
 struct CancelDownloadIntent: AppIntent {
-    static var title: LocalizedStringResource = "Cancel Download"
-    static var openAppWhenRun: Bool = false
+    static let title: LocalizedStringResource = "Cancel Download"
+    static let openAppWhenRun: Bool = false
 
     @Parameter(title: "Version ID")
     var versionId: String
