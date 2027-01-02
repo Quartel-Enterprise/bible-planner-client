@@ -298,6 +298,9 @@ class DayStudyRouteViewModel internal constructor(
         ConnectionFailureCause.OFFLINE -> DayStudyGenerationError.OFFLINE
         ConnectionFailureCause.SERVER -> DayStudyGenerationError.SERVER
         ConnectionFailureCause.UNCONFIRMED -> DayStudyGenerationError.UNCONFIRMED
+        ConnectionFailureCause.SLOW_NETWORK -> DayStudyGenerationError.SLOW_NETWORK
+        ConnectionFailureCause.CAPTIVE_PORTAL -> DayStudyGenerationError.CAPTIVE_PORTAL
+        ConnectionFailureCause.WRONG_CLOCK -> DayStudyGenerationError.WRONG_CLOCK
     }
 
     private fun onCardClick() {

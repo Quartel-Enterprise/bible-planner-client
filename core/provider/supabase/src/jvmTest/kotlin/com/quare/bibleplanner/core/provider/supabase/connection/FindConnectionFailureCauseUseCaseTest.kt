@@ -34,7 +34,7 @@ internal class FindConnectionFailureCauseUseCaseTest {
     @Test
     fun `GIVEN a server in trouble WHEN it answers an error THEN the server is the cause`() = runTest {
         // Given
-        prepareScenario(isOnline = true)
+        prepareScenario()
 
         // When
         val causes = listOf(500, 504, 544, 429).map { status -> findCause(createRestException(status)) }
@@ -46,7 +46,7 @@ internal class FindConnectionFailureCauseUseCaseTest {
     @Test
     fun `GIVEN a failure the server caused WHEN asking THEN the server is the cause`() = runTest {
         // Given
-        prepareScenario(isOnline = true)
+        prepareScenario()
 
         // When
         val cause = findCause(SessionFailure())
@@ -58,7 +58,7 @@ internal class FindConnectionFailureCauseUseCaseTest {
     @Test
     fun `GIVEN a live session WHEN it is refused THEN the server is the cause`() = runTest {
         // Given
-        prepareScenario(isOnline = true, sessionExpiresIn = 1.hours)
+        prepareScenario(sessionExpiresIn = 1.hours)
 
         // When
         val cause = findCause(createRestException(UNAUTHORIZED))
@@ -70,7 +70,7 @@ internal class FindConnectionFailureCauseUseCaseTest {
     @Test
     fun `GIVEN an expired session WHEN it is refused THEN the connection is not the cause`() = runTest {
         // Given
-        prepareScenario(isOnline = true, sessionExpiresIn = -1.hours)
+        prepareScenario(sessionExpiresIn = -1.hours)
 
         // When
         val cause = findCause(createRestException(UNAUTHORIZED))
@@ -82,7 +82,7 @@ internal class FindConnectionFailureCauseUseCaseTest {
     @Test
     fun `GIVEN nobody signed in WHEN the request is refused THEN the connection is not the cause`() = runTest {
         // Given
-        prepareScenario(isOnline = true)
+        prepareScenario()
 
         // When
         val cause = findCause(createRestException(UNAUTHORIZED))
@@ -92,33 +92,21 @@ internal class FindConnectionFailureCauseUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a network WHEN nobody answers THEN no side is blamed`() = runTest {
+    fun `GIVEN requests nobody answered WHEN asking THEN the network's diagnosis is the cause`() = runTest {
         // Given
-        prepareScenario(isOnline = true)
+        prepareScenario(diagnosis = ConnectionFailureCause.CAPTIVE_PORTAL)
 
         // When
         val causes = createMissingAnswers().map { failure -> findCause(failure) }
 
         // Then
-        assertEquals(List(causes.size) { ConnectionFailureCause.UNCONFIRMED }, causes)
-    }
-
-    @Test
-    fun `GIVEN no network WHEN nobody answers THEN the internet is the cause`() = runTest {
-        // Given
-        prepareScenario(isOnline = false)
-
-        // When
-        val causes = createMissingAnswers().map { failure -> findCause(failure) }
-
-        // Then
-        assertEquals(List(causes.size) { ConnectionFailureCause.OFFLINE }, causes)
+        assertEquals(List(causes.size) { ConnectionFailureCause.CAPTIVE_PORTAL }, causes)
     }
 
     @Test
     fun `GIVEN a failure of another kind WHEN asking THEN the connection is not the cause`() = runTest {
         // Given
-        prepareScenario(isOnline = false)
+        prepareScenario()
 
         // When
         val causes = listOf(IllegalStateException("boom"), createRestException(404)).map { findCause(it) }
@@ -139,8 +127,8 @@ internal class FindConnectionFailureCauseUseCaseTest {
     )
 
     private fun prepareScenario(
-        isOnline: Boolean,
         sessionExpiresIn: Duration? = null,
+        diagnosis: ConnectionFailureCause = ConnectionFailureCause.UNCONFIRMED,
     ) {
         auth = createFakeSupabaseClient(
             supabaseUrl = URL,
@@ -163,7 +151,7 @@ internal class FindConnectionFailureCauseUseCaseTest {
             )
         }
         findCause = FindConnectionFailureCauseUseCase(
-            isConnected = { isOnline },
+            diagnoseMissingAnswer = { diagnosis },
             auth = auth,
             currentTimestampProvider = { now.toEpochMilliseconds() },
         )

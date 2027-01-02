@@ -116,4 +116,7 @@ private fun DayStudyGenerationError.toFailureCause(): String? = when (this) {
     DayStudyGenerationError.OFFLINE -> ConnectionFailureCause.OFFLINE.toJsKey()
     DayStudyGenerationError.SERVER -> ConnectionFailureCause.SERVER.toJsKey()
     DayStudyGenerationError.UNCONFIRMED -> ConnectionFailureCause.UNCONFIRMED.toJsKey()
+    DayStudyGenerationError.SLOW_NETWORK -> ConnectionFailureCause.SLOW_NETWORK.toJsKey()
+    DayStudyGenerationError.CAPTIVE_PORTAL -> ConnectionFailureCause.CAPTIVE_PORTAL.toJsKey()
+    DayStudyGenerationError.WRONG_CLOCK -> ConnectionFailureCause.WRONG_CLOCK.toJsKey()
 }

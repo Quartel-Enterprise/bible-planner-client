@@ -19,6 +19,9 @@ internal class ThrowableToLoginErrorMapper(
         ConnectionFailureCause.SERVER -> LoginError.SERVER
         ConnectionFailureCause.OFFLINE -> LoginError.CONNECTION
         ConnectionFailureCause.UNCONFIRMED -> LoginError.UNCONFIRMED
+        ConnectionFailureCause.SLOW_NETWORK -> LoginError.SLOW_NETWORK
+        ConnectionFailureCause.CAPTIVE_PORTAL -> LoginError.CAPTIVE_PORTAL
+        ConnectionFailureCause.WRONG_CLOCK -> LoginError.WRONG_CLOCK
     }
 
     /*

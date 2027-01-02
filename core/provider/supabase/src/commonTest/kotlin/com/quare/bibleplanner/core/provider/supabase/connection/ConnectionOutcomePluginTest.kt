@@ -11,16 +11,17 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.time.Duration
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 internal class ConnectionOutcomePluginTest {
     private val outcomes = mutableListOf<String>()
@@ -71,7 +72,7 @@ internal class ConnectionOutcomePluginTest {
 
         // When
         client.get(STORAGE_URL)
-        client.get(REST_URL)
+        client.get(FUNCTION_URL)
 
         // Then
         assertEquals(emptyList(), outcomes)
@@ -125,7 +126,7 @@ internal class ConnectionOutcomePluginTest {
     private class RecordingConnectionOutcomeRecorder(
         private val outcomes: MutableList<String>,
     ) : ConnectionOutcomeRecorder {
-        override fun recordAnswer() {
+        override fun recordAnswer(duration: Duration) {
             outcomes += ANSWER
         }
 
@@ -136,13 +137,19 @@ internal class ConnectionOutcomePluginTest {
         override fun recordNoAnswer() {
             outcomes += NO_ANSWER
         }
+
+        override fun recordWrongClock() {
+            outcomes += WRONG_CLOCK
+        }
     }
 
     private companion object {
         const val REST_URL = "https://project.example/rest/v1/chapter_reads"
         const val STORAGE_URL = "https://project.example/storage/v1/object/public/content/versions.json"
+        const val FUNCTION_URL = "https://project.example/functions/v1/get-day-study-status"
         const val ANSWER = "answer"
         const val SERVER_TROUBLE = "server_trouble"
         const val NO_ANSWER = "no_answer"
+        const val WRONG_CLOCK = "wrong_clock"
     }
 }

@@ -15,6 +15,11 @@ kotlin {
         commonMain.dependencies {
             // Core
             implementation(projects.core.date)
+            implementation(projects.core.network)
+            implementation(projects.core.utils)
+
+            // Network, to ask the site whether the network works
+            implementation(libs.ktor.client.core)
 
             // Connectivity
             implementation(libs.quare.connectivity)
@@ -27,8 +32,13 @@ kotlin {
             implementation(libs.koin.core)
         }
 
+        androidMain.dependencies {
+            implementation(libs.koin.android)
+        }
+
         commonTest.dependencies {
             implementation(kotlin("test"))
+            implementation(libs.ktor.client.mock)
             implementation(libs.kotlinx.coroutines.test)
         }
     }

@@ -6,4 +6,7 @@ enum class LoginError {
     GENERIC,
     SERVER,
     UNCONFIRMED,
+    SLOW_NETWORK,
+    CAPTIVE_PORTAL,
+    WRONG_CLOCK,
 }

@@ -50,7 +50,6 @@ kotlin {
 
             // Logging
             implementation(libs.kermit)
-            implementation(libs.quare.connectivity)
         }
 
         commonTest.dependencies {

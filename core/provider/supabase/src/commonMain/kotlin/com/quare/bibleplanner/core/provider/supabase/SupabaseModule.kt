@@ -67,7 +67,7 @@ val supabaseModule = module {
     }
     factory<FindConnectionFailureCause> {
         FindConnectionFailureCauseUseCase(
-            isConnected = get(),
+            diagnoseMissingAnswer = get(),
             auth = get(),
             currentTimestampProvider = get(),
         )

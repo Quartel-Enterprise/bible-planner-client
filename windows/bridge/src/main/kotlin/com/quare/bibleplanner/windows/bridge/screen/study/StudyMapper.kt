@@ -53,6 +53,9 @@ internal class StudyMapper {
             DayStudyGenerationError.GENERIC,
             DayStudyGenerationError.SERVER,
             DayStudyGenerationError.UNCONFIRMED,
+            DayStudyGenerationError.SLOW_NETWORK,
+            DayStudyGenerationError.CAPTIVE_PORTAL,
+            DayStudyGenerationError.WRONG_CLOCK,
             -> StudyError.Generic
 
             DayStudyGenerationError.OFFLINE -> StudyError.Offline

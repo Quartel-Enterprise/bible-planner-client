@@ -7,4 +7,7 @@ internal fun ConnectionFailureCause.toJsKey(): String = when (this) {
     ConnectionFailureCause.SERVER -> "server"
     ConnectionFailureCause.OFFLINE -> "offline"
     ConnectionFailureCause.UNCONFIRMED -> "unconfirmed"
+    ConnectionFailureCause.SLOW_NETWORK -> "slow_network"
+    ConnectionFailureCause.CAPTIVE_PORTAL -> "captive_portal"
+    ConnectionFailureCause.WRONG_CLOCK -> "wrong_clock"
 }

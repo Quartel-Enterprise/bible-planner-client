@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.provider.supabase.connection
 
 import com.quare.bibleplanner.core.connection.domain.ServerTroubleFailure
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+import com.quare.bibleplanner.core.connection.domain.usecase.DiagnoseMissingAnswer
 import com.quare.bibleplanner.core.connection.domain.usecase.FindConnectionFailureCause
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import io.github.jan.supabase.auth.Auth
@@ -12,10 +13,9 @@ import io.ktor.client.plugins.sse.SSEClientException
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.io.IOException
-import software.quare.connectivity.IsConnected
 
 internal class FindConnectionFailureCauseUseCase(
-    private val isConnected: IsConnected,
+    private val diagnoseMissingAnswer: DiagnoseMissingAnswer,
     private val auth: Auth,
     private val currentTimestampProvider: CurrentTimestampProvider,
 ) : FindConnectionFailureCause {
@@ -24,9 +24,8 @@ internal class FindConnectionFailureCauseUseCase(
         return when {
             throwable is ServerTroubleFailure -> ConnectionFailureCause.SERVER
             statusCode != null -> ConnectionFailureCause.SERVER.takeIf { isServerTrouble(statusCode) }
-            !throwable.isMissingAnswer() -> null
-            isConnected() -> ConnectionFailureCause.UNCONFIRMED
-            else -> ConnectionFailureCause.OFFLINE
+            throwable.isMissingAnswer() -> diagnoseMissingAnswer()
+            else -> null
         }
     }
 

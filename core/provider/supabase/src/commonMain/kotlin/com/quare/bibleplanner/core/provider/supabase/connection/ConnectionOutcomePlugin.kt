@@ -6,31 +6,36 @@ import io.ktor.client.plugins.api.ClientPlugin
 import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.http.Url
+import kotlin.time.TimeSource
 import kotlinx.io.IOException
 
 private const val PLUGIN_NAME = "ConnectionOutcome"
 private const val UNAUTHORIZED_STATUS = 401
-private const val STORAGE_PATH_PREFIX = "/storage/"
 private const val MAX_CAUSES = 5
+private val databasePathPrefixes = listOf("/rest/", "/auth/")
 
 /*
  * Why: every Supabase call goes through the one client, so this is where an outage shows whoever made the request.
  * Storage answers from its CDN and the edge functions answer 401 while the database and the login service are down, so
- * neither says the server is back.
+ * neither says the server is back. An AI function takes its time on a good day too, which says nothing of the network.
  */
 internal fun createConnectionOutcomePlugin(recorder: ConnectionOutcomeRecorder): ClientPlugin<Unit> =
     createClientPlugin(PLUGIN_NAME) {
         on(Send) { request ->
+            val start = TimeSource.Monotonic.markNow()
             try {
                 proceed(request).also { call ->
                     val status = call.response.status.value
                     when {
                         isServerTroubleStatus(status) -> recorder.recordServerTrouble()
-                        isProofOfHealth(url = call.request.url, status = status) -> recorder.recordAnswer()
+                        isProofOfHealth(url = call.request.url, status = status) -> recorder.recordAnswer(start.elapsedNow())
                     }
                 }
             } catch (error: Throwable) {
-                if (error.isMissingAnswer()) recorder.recordNoAnswer()
+                when {
+                    error.isWrongClockFailure() -> recorder.recordWrongClock()
+                    error.isMissingAnswer() -> recorder.recordNoAnswer()
+                }
                 throw error
             }
         }
@@ -39,7 +44,7 @@ internal fun createConnectionOutcomePlugin(recorder: ConnectionOutcomeRecorder):
 private fun isProofOfHealth(
     url: Url,
     status: Int,
-): Boolean = status != UNAUTHORIZED_STATUS && !url.encodedPath.startsWith(STORAGE_PATH_PREFIX)
+): Boolean = status != UNAUTHORIZED_STATUS && databasePathPrefixes.any(url.encodedPath::startsWith)
 
 // Why: the timeout cancels the request, so it may arrive inside a cancellation; a request the app gave up on does not.
 private fun Throwable.isMissingAnswer(): Boolean = generateSequence(this) { it.cause }

@@ -177,9 +177,7 @@ internal class ChapterStudyGenerationCoordinatorImpl(
             isRewarded = isRewarded,
             reason = when {
                 isLimitReached -> LIMIT_REACHED_REASON
-                cause == ConnectionFailureCause.OFFLINE -> OFFLINE_REASON
-                cause == ConnectionFailureCause.SERVER -> SERVER_REASON
-                cause == ConnectionFailureCause.UNCONFIRMED -> NO_ANSWER_REASON
+                cause != null -> cause.analyticsValue
                 else -> ERROR_REASON
             },
         )
@@ -222,8 +220,5 @@ internal class ChapterStudyGenerationCoordinatorImpl(
     private companion object {
         const val LIMIT_REACHED_REASON = "limit_reached"
         const val ERROR_REASON = "error"
-        const val OFFLINE_REASON = "offline"
-        const val SERVER_REASON = "server"
-        const val NO_ANSWER_REASON = "no_answer"
     }
 }

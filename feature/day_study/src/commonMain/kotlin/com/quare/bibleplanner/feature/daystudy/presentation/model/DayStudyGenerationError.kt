@@ -5,4 +5,7 @@ enum class DayStudyGenerationError {
     OFFLINE,
     SERVER,
     UNCONFIRMED,
+    SLOW_NETWORK,
+    CAPTIVE_PORTAL,
+    WRONG_CLOCK,
 }

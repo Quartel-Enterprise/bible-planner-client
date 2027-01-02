@@ -1,15 +1,15 @@
 package com.quare.bibleplanner.core.connection.data
 
-import com.quare.bibleplanner.core.connection.domain.ConnectionOutcomeRecorder
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionTrouble
+import com.quare.bibleplanner.core.connection.domain.usecase.DiagnoseMissingAnswer
 import com.quare.bibleplanner.core.connection.domain.usecase.ObserveConnectionTrouble
-import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import software.quare.connectivity.NetworkConnectivityObserver
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -20,76 +20,60 @@ import kotlin.time.Duration.Companion.seconds
  * over some time with no answer between them. The screen whose request failed still tells its own failure at once.
  */
 internal class ConnectionHealth(
+    private val outcomes: ConnectionOutcomes,
     private val networkConnectivityObserver: NetworkConnectivityObserver,
-    private val currentTimestampProvider: CurrentTimestampProvider,
-) : ConnectionOutcomeRecorder,
-    ObserveConnectionTrouble {
+    private val diagnoseMissingAnswer: DiagnoseMissingAnswer,
+) : ObserveConnectionTrouble {
     private val minTroubleDuration: Duration = 10.seconds
 
-    private val streak = MutableStateFlow(
-        RequestStreak(
-            failureCount = 0,
-            hasServerTrouble = false,
-            firstFailureAtMillis = null,
-            lastAttemptAtMillis = null,
-        ),
-    )
-
-    override fun recordAnswer() {
-        val now = currentTimestampProvider.getCurrentTimestamp()
-        streak.value = RequestStreak(
-            failureCount = 0,
-            hasServerTrouble = false,
-            firstFailureAtMillis = null,
-            lastAttemptAtMillis = now,
-        )
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun invoke(): Flow<ConnectionTrouble?> {
+        val cause = combine(
+            outcomes.streak.map { streak -> streak.toSuspicion() }.distinctUntilChanged(),
+            networkConnectivityObserver.observe().distinctUntilChanged(),
+            ::Pair,
+        ).mapLatest { (suspicion, isOnline) -> findCauseOrNull(suspicion, isOnline) }
+        return combine(cause, outcomes.streak) { currentCause, streak ->
+            currentCause?.let {
+                ConnectionTrouble(
+                    cause = it,
+                    lastAttemptAtMillis = streak.lastAttemptAtMillis,
+                )
+            }
+        }.distinctUntilChanged()
     }
 
-    override fun recordServerTrouble() {
-        recordFailure(isServerTrouble = true)
+    private suspend fun findCauseOrNull(
+        suspicion: ConnectionSuspicion,
+        isOnline: Boolean,
+    ): ConnectionFailureCause? = when {
+        !isOnline || suspicion == ConnectionSuspicion.NO_ANSWER -> diagnoseMissingAnswer()
+
+        suspicion == ConnectionSuspicion.SERVER -> ConnectionFailureCause.SERVER
+
+        // Why: an overloaded server answers slowly too, so the network is only blamed once it proves slow by itself.
+        suspicion == ConnectionSuspicion.SLOW_ANSWERS ->
+            diagnoseMissingAnswer().takeIf { it == ConnectionFailureCause.SLOW_NETWORK }
+
+        else -> null
     }
 
-    override fun recordNoAnswer() {
-        recordFailure(isServerTrouble = false)
+    private fun RequestStreak.toSuspicion(): ConnectionSuspicion = when {
+        hasWrongClock -> ConnectionSuspicion.NO_ANSWER
+        isLasting() && hasServerTrouble -> ConnectionSuspicion.SERVER
+        isLasting() -> ConnectionSuspicion.NO_ANSWER
+        slowAnswerCount >= MIN_SLOW_ANSWERS -> ConnectionSuspicion.SLOW_ANSWERS
+        else -> ConnectionSuspicion.NONE
     }
 
-    override fun invoke(): Flow<ConnectionTrouble?> = combine(
-        streak,
-        networkConnectivityObserver.observe(),
-    ) { current, isOnline ->
-        val cause = if (isOnline) current.findCauseOrNull() else ConnectionFailureCause.OFFLINE
-        cause?.let {
-            ConnectionTrouble(
-                cause = it,
-                lastAttemptAtMillis = current.lastAttemptAtMillis,
-            )
-        }
-    }.distinctUntilChanged()
-
-    private fun recordFailure(isServerTrouble: Boolean) {
-        val now = currentTimestampProvider.getCurrentTimestamp()
-        streak.update { current ->
-            RequestStreak(
-                failureCount = current.failureCount + 1,
-                hasServerTrouble = current.hasServerTrouble || isServerTrouble,
-                firstFailureAtMillis = current.firstFailureAtMillis ?: now,
-                lastAttemptAtMillis = now,
-            )
-        }
-    }
-
-    private fun RequestStreak.findCauseOrNull(): ConnectionFailureCause? {
-        val start = firstFailureAtMillis ?: return null
-        val end = lastAttemptAtMillis ?: return null
-        val isLasting = failureCount >= MIN_FAILURES && (end - start).milliseconds >= minTroubleDuration
-        return when {
-            !isLasting -> null
-            hasServerTrouble -> ConnectionFailureCause.SERVER
-            else -> ConnectionFailureCause.UNCONFIRMED
-        }
+    private fun RequestStreak.isLasting(): Boolean {
+        val start = firstFailureAtMillis ?: return false
+        val end = lastAttemptAtMillis ?: return false
+        return failureCount >= MIN_FAILURES && (end - start).milliseconds >= minTroubleDuration
     }
 
     private companion object {
         const val MIN_FAILURES = 3
+        const val MIN_SLOW_ANSWERS = 3
     }
 }

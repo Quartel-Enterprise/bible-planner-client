@@ -9,10 +9,12 @@ import software.quare.connectivity.NetworkConnectivityObserver
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
 
 internal class ConnectionHealthTest {
     private var now = 0L
     private val isOnline = MutableStateFlow(true)
+    private lateinit var outcomes: ConnectionOutcomes
     private lateinit var health: ConnectionHealth
 
     @Test
@@ -61,7 +63,7 @@ internal class ConnectionHealthTest {
         // When
         listOf(0L, 30_000L, 60_000L).forEach { time ->
             now = time
-            health.recordNoAnswer()
+            outcomes.recordNoAnswer()
         }
 
         // Then
@@ -74,11 +76,11 @@ internal class ConnectionHealthTest {
         prepareScenario(isConnected = true)
 
         // When
-        health.recordNoAnswer()
+        outcomes.recordNoAnswer()
         now = 30_000L
-        health.recordServerTrouble()
+        outcomes.recordServerTrouble()
         now = 60_000L
-        health.recordNoAnswer()
+        outcomes.recordNoAnswer()
 
         // Then
         assertEquals(ConnectionFailureCause.SERVER, health().first()?.cause)
@@ -91,7 +93,7 @@ internal class ConnectionHealthTest {
         failWithServerTrouble(atMillis = listOf(0L, 5_000L, 10_000L))
 
         // When
-        health.recordAnswer()
+        outcomes.recordAnswer(1.seconds)
 
         // Then
         assertNull(health().first())
@@ -104,7 +106,7 @@ internal class ConnectionHealthTest {
 
         // When
         failWithServerTrouble(atMillis = listOf(0L, 20_000L))
-        health.recordAnswer()
+        outcomes.recordAnswer(1.seconds)
         failWithServerTrouble(atMillis = listOf(40_000L, 60_000L))
 
         // Then
@@ -137,18 +139,87 @@ internal class ConnectionHealthTest {
         assertNull(trouble?.lastAttemptAtMillis)
     }
 
+    @Test
+    fun `GIVEN a slow network WHEN the answers keep coming late THEN the network is the cause`() = runTest {
+        // Given
+        prepareScenario(
+            isConnected = true,
+            diagnosis = ConnectionFailureCause.SLOW_NETWORK,
+        )
+
+        // When
+        repeat(3) { outcomes.recordAnswer(9.seconds) }
+
+        // Then
+        assertEquals(ConnectionFailureCause.SLOW_NETWORK, health().first()?.cause)
+    }
+
+    @Test
+    fun `GIVEN a good network WHEN our server answers late THEN the person's network is not blamed`() = runTest {
+        // Given
+        prepareScenario(
+            isConnected = true,
+            diagnosis = ConnectionFailureCause.UNCONFIRMED,
+        )
+
+        // When
+        repeat(3) { outcomes.recordAnswer(9.seconds) }
+
+        // Then
+        assertNull(health().first())
+    }
+
+    @Test
+    fun `GIVEN late answers WHEN a quick one comes THEN the count starts again`() = runTest {
+        // Given
+        prepareScenario(
+            isConnected = true,
+            diagnosis = ConnectionFailureCause.SLOW_NETWORK,
+        )
+
+        // When
+        repeat(2) { outcomes.recordAnswer(9.seconds) }
+        outcomes.recordAnswer(1.seconds)
+        outcomes.recordAnswer(9.seconds)
+
+        // Then
+        assertNull(health().first())
+    }
+
+    @Test
+    fun `GIVEN a wrong clock WHEN the first request is refused THEN it is told at once`() = runTest {
+        // Given
+        prepareScenario(
+            isConnected = true,
+            diagnosis = ConnectionFailureCause.WRONG_CLOCK,
+        )
+
+        // When
+        outcomes.recordWrongClock()
+
+        // Then
+        assertEquals(ConnectionFailureCause.WRONG_CLOCK, health().first()?.cause)
+    }
+
     private fun failWithServerTrouble(atMillis: List<Long>) {
         atMillis.forEach { time ->
             now = time
-            health.recordServerTrouble()
+            outcomes.recordServerTrouble()
         }
     }
 
-    private fun prepareScenario(isConnected: Boolean) {
+    private fun prepareScenario(
+        isConnected: Boolean,
+        diagnosis: ConnectionFailureCause = ConnectionFailureCause.UNCONFIRMED,
+    ) {
         isOnline.value = isConnected
+        outcomes = ConnectionOutcomes(currentTimestampProvider = CurrentTimestampProvider { now })
         health = ConnectionHealth(
+            outcomes = outcomes,
             networkConnectivityObserver = NetworkConnectivityObserver { isOnline },
-            currentTimestampProvider = CurrentTimestampProvider { now },
+            diagnoseMissingAnswer = {
+                if (isOnline.value) diagnosis else ConnectionFailureCause.OFFLINE
+            },
         )
     }
 }
