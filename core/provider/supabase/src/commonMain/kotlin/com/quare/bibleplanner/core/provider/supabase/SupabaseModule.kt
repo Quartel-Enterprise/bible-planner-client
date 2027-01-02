@@ -65,6 +65,7 @@ val supabaseModule = module {
                 applicationScope = get(),
             ),
             connectionOutcomeRecorder = get(),
+            engine = createPlatformHttpEngine(),
         )
     }
     factory<CheckConnection> { CheckConnectionUseCase(supabaseClient = get()) }

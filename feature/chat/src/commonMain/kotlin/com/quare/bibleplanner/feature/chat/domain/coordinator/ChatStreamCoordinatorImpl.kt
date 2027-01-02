@@ -103,13 +103,9 @@ class ChatStreamCoordinatorImpl(
 
     private fun ChatSendFailureModel.getReason(): String = when (this) {
         ChatSendFailureModel.Generic -> GENERIC_REASON
-
         is ChatSendFailureModel.Connection -> cause.analyticsValue
-
         ChatSendFailureModel.LimitReached -> LIMIT_REACHED_REASON
-
         ChatSendFailureModel.ConversationGone -> CONVERSATION_GONE_REASON
-
         is ChatSendFailureModel.RateLimited -> RATE_LIMITED_REASON
     }
 

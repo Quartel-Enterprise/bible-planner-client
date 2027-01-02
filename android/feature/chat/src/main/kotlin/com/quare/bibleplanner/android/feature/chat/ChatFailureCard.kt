@@ -25,11 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 import com.quare.bibleplanner.android.designsystem.connection.LocalConnectionActions
 import com.quare.bibleplanner.android.designsystem.connection.messageRes
 import com.quare.bibleplanner.android.designsystem.connection.titleRes
 import com.quare.bibleplanner.feature.chat.domain.model.ChatSendFailureModel
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 private val cardShape = RoundedCornerShape(16.dp)
 private val failureIconSize = 24.dp

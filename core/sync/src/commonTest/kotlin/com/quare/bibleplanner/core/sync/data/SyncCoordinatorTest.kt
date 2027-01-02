@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.sync.FakeBackgroundSession
 import com.quare.bibleplanner.core.sync.domain.FetchedSnapshot
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
 import com.quare.bibleplanner.core.sync.domain.model.InitialSyncStatus
@@ -34,6 +35,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -42,6 +44,7 @@ internal class SyncCoordinatorTest {
     private lateinit var sessions: MutableStateFlow<AuthenticatedSession?>
     private lateinit var realtime: StatusOnlyRealtime
     private lateinit var foregroundStateHolder: AppForegroundStateHolder
+    private lateinit var backgroundSession: FakeBackgroundSession
     private lateinit var first: RecordingSynchronizer
     private lateinit var second: RecordingSynchronizer
     private lateinit var trackedEvents: MutableList<String>
@@ -575,6 +578,161 @@ internal class SyncCoordinatorTest {
         )
     }
 
+    // The client drops its session in the background, and the session status the app observes still says signed in.
+    @Test
+    fun `GIVEN a signed in user and a client without the session WHEN syncing THEN no push loop starts`() = runTest {
+        // Given
+        prepareScenario(
+            initialSession = restoredSession(USER_ID),
+            isSessionHeld = false,
+        )
+
+        // When
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = listOf("seed:$NOW"),
+            actual = first.calls,
+        )
+    }
+
+    @Test
+    fun `GIVEN a push loop running WHEN the client drops the session THEN the loop stops`() = runTest {
+        // Given
+        prepareScenario(initialSession = restoredSession(USER_ID))
+        runCurrent()
+
+        // When
+        backgroundSession.isSessionHeld.value = false
+        runCurrent()
+
+        // Then
+        assertFalse(first.isPushLoopRunning)
+        assertFalse(second.isPushLoopRunning)
+    }
+
+    @Test
+    fun `GIVEN a dropped session WHEN the client loads it again THEN the push loops start again by themselves`() =
+        runTest {
+            // Given
+            prepareScenario(initialSession = restoredSession(USER_ID))
+            runCurrent()
+            backgroundSession.isSessionHeld.value = false
+            runCurrent()
+
+            // When
+            backgroundSession.isSessionHeld.value = true
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf("seed:$NOW", "runPushLoop", "runPushLoop"),
+                actual = first.calls,
+            )
+            assertTrue(first.isPushLoopRunning)
+        }
+
+    @Test
+    fun `GIVEN the app back before its session WHEN the session loads THEN observes realtime only then`() = runTest {
+        // Given
+        prepareScenario(
+            initialSession = restoredSession(USER_ID),
+            isSessionHeld = false,
+        )
+        foregroundStateHolder.onForegrounded()
+        runCurrent()
+        val callsWithoutSession = first.calls.toList()
+
+        // When
+        backgroundSession.isSessionHeld.value = true
+        runCurrent()
+
+        // Then
+        assertFalse("observeRealtime" in callsWithoutSession)
+        assertEquals(
+            expected = 1,
+            actual = first.calls.count { it == "observeRealtime" },
+        )
+    }
+
+    @Test
+    fun `GIVEN a client without the session WHEN realtime connects THEN pulls only once the session loads`() = runTest {
+        // Given
+        prepareScenario(
+            initialSession = restoredSession(USER_ID),
+            isSessionHeld = false,
+        )
+        realtime.status.value = Realtime.Status.CONNECTED
+        runPendingWork()
+        val callsWithoutSession = first.calls.toList()
+
+        // When
+        backgroundSession.isSessionHeld.value = true
+        runPendingWork()
+
+        // Then
+        assertFalse("fetchSnapshot" in callsWithoutSession)
+        assertEquals(
+            expected = 1,
+            actual = first.calls.count { it == "applySnapshot" },
+        )
+    }
+
+    // A fetch without the session answers with empty lists, and applying them would delete the devices.
+    @Test
+    fun `GIVEN a first sync still fetching WHEN the session is dropped THEN applies nothing until it is back`() =
+        runTest {
+            // Given
+            prepareScenario(
+                initialSession = signInSession(USER_ID),
+                fetchDelayMillis = FETCH_DELAY_MILLIS,
+            )
+            runCurrent()
+            backgroundSession.isSessionHeld.value = false
+            runPendingWork()
+            val callsWithoutSession = first.calls.toList()
+
+            // When
+            backgroundSession.isSessionHeld.value = true
+            runPendingWork()
+
+            // Then
+            assertFalse("applySnapshot" in callsWithoutSession)
+            assertEquals(
+                expected = 1,
+                actual = first.calls.count { it == "applySnapshot" },
+            )
+            assertEquals(
+                expected = listOf(InitialSyncStatus.IDLE, InitialSyncStatus.BRINGING_DATA, InitialSyncStatus.COMPLETED),
+                actual = statuses,
+            )
+        }
+
+    @Test
+    fun `GIVEN a first sync WHEN the session drops and is back before it applies THEN pulls again with no failure`() =
+        runTest {
+            // Given
+            prepareScenario(
+                initialSession = signInSession(USER_ID),
+                fetchDelayMillis = FETCH_DELAY_MILLIS,
+            )
+            backgroundSession.hasUnobservedDrop = true
+
+            // When
+            runPendingWork()
+
+            // Then
+            assertEquals(
+                expected = listOf("fetchSnapshot", "fetchSnapshot", "applySnapshot"),
+                actual = first.calls.filter { it == "fetchSnapshot" || it == "applySnapshot" },
+            )
+            assertEquals(
+                expected = listOf(InitialSyncStatus.IDLE, InitialSyncStatus.BRINGING_DATA, InitialSyncStatus.COMPLETED),
+                actual = statuses,
+            )
+        }
+
     // advanceUntilIdle ignores backgroundScope, where the coordinator runs.
     private fun TestScope.runPendingWork() {
         advanceTimeBy(FETCH_DELAY_MILLIS * 10)
@@ -594,10 +752,13 @@ internal class SyncCoordinatorTest {
     private fun TestScope.prepareScenario(
         initialSession: AuthenticatedSession?,
         fetchDelayMillis: Long = 0L,
+        isSessionHeld: Boolean = true,
     ) {
         sessions = MutableStateFlow(initialSession)
         realtime = StatusOnlyRealtime()
         foregroundStateHolder = AppForegroundStateHolder()
+        backgroundSession = FakeBackgroundSession()
+        backgroundSession.isSessionHeld.value = isSessionHeld
         first = RecordingSynchronizer(fetchDelayMillis = fetchDelayMillis)
         second = RecordingSynchronizer(fetchDelayMillis = fetchDelayMillis)
         trackedEvents = mutableListOf()
@@ -611,6 +772,7 @@ internal class SyncCoordinatorTest {
         }
         val coordinator = SyncCoordinator(
             observeAuthenticatedSession = { sessions },
+            backgroundSession = backgroundSession,
             synchronizers = synchronizers,
             snapshotPuller = SnapshotPuller(
                 synchronizers = synchronizers,
@@ -642,6 +804,7 @@ private class RecordingSynchronizer(
     private val fetchDelayMillis: Long,
 ) : Synchronizer {
     val calls = mutableListOf<String>()
+    var isPushLoopRunning = false
     var shouldFailFetch = false
     var shouldFailApply = false
 
@@ -656,7 +819,12 @@ private class RecordingSynchronizer(
 
     override suspend fun runPushLoop() {
         calls += "runPushLoop"
-        awaitCancellation()
+        isPushLoopRunning = true
+        try {
+            awaitCancellation()
+        } finally {
+            isPushLoopRunning = false
+        }
     }
 
     override suspend fun pushPendingOnce() {

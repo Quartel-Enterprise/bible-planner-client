@@ -47,16 +47,17 @@ internal class ThrowableToLoginErrorMapperTest {
     }
 
     @Test
-    fun `GIVEN the provider returned no email WHEN mapping THEN asks for the email over the server's error`() = runTest {
-        // Given
-        prepareScenario(cause = ConnectionFailureCause.SERVER)
+    fun `GIVEN the provider returned no email WHEN mapping THEN asks for the email over the server's error`() =
+        runTest {
+            // Given
+            prepareScenario(cause = ConnectionFailureCause.SERVER)
 
-        // When
-        val error = mapper(IllegalStateException("error getting user email from external provider"))
+            // When
+            val error = mapper(IllegalStateException("error getting user email from external provider"))
 
-        // Then
-        assertEquals(LoginError.EMAIL_REQUIRED, error)
-    }
+            // Then
+            assertEquals(LoginError.EMAIL_REQUIRED, error)
+        }
 
     @Test
     fun `GIVEN a failure that is not the connection's WHEN mapping THEN returns a generic error`() = runTest {

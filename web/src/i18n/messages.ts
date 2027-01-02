@@ -1417,7 +1417,7 @@ export const messages: Record<Locale, Messages> = {
       understand: "What's going on",
       worksTitle: 'Still working',
       works: 'Reading the versions you downloaded, marking readings and writing notes.',
-      savedTitle: 'Saved on this browser',
+      savedTitle: 'Saved in this browser',
       saved: 'What you mark and write goes to your account when the connection is back.',
       savedSignedOut: 'What you mark and write stays here. When you sign in, it goes to your account.',
       waitsTitle: 'Needs the connection',
@@ -1428,7 +1428,7 @@ export const messages: Record<Locale, Messages> = {
       close: 'Close',
       noticeUnderstand: 'Learn more',
       lastAttempt: (time) => `Last try: ${time}`,
-      noticeSaved: 'What you marked is saved on this browser.',
+      noticeSaved: 'What you marked is saved in this browser.',
       noticeSlow: 'Some screens may take a while.',
       subjects: {
         study: "The study didn't load.",

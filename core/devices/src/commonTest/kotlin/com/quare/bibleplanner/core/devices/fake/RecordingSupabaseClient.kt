@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.devices.fake
 
+import com.quare.bibleplanner.core.provider.supabase.testing.jsonHeadersOf
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.functions.Functions
@@ -9,9 +10,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 
 internal class RecordingSupabaseClient(
@@ -40,10 +39,7 @@ internal class RecordingSupabaseClient(
                     respond(
                         content = responseBody,
                         status = responseStatus,
-                        headers = headersOf(
-                            name = HttpHeaders.ContentType,
-                            value = "application/json",
-                        ),
+                        headers = jsonHeadersOf(responseBody),
                     )
                 }
             },

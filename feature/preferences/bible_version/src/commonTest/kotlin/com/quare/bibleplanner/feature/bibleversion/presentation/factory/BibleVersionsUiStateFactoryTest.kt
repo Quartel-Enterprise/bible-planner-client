@@ -16,18 +16,18 @@ import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersi
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionFilters
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionGroupUiModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class BibleVersionsUiStateFactoryTest {
     private var failureCause: ConnectionFailureCause? = null

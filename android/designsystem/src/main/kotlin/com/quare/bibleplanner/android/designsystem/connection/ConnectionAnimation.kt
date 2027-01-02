@@ -43,7 +43,13 @@ fun ConnectionAnimation(
     LottieAnimation(
         composition = composition,
         progress = {
-            if (isStill) composition?.getProgressForFrame(ConnectionAnimations.STILL_FRAME.toFloat()) ?: 0f else progress
+            if (isStill) {
+                composition?.getProgressForFrame(
+                    ConnectionAnimations.STILL_FRAME.toFloat(),
+                ) ?: 0f
+            } else {
+                progress
+            }
         },
         modifier = modifier
             .aspectRatio(PICTURE_RATIO)

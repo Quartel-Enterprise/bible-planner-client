@@ -49,6 +49,7 @@ internal class StudyMapper {
         phase = state.generation?.currentPhaseIndex,
         error = when (state.generationError) {
             null -> null
+
             // Why: the Windows texts for the server's side come with its own connection messages.
             DayStudyGenerationError.GENERIC,
             DayStudyGenerationError.SERVER,

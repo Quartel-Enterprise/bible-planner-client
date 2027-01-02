@@ -1,13 +1,14 @@
 package com.quare.bibleplanner.core.provider.supabase.connection
 
 import com.quare.bibleplanner.core.connection.domain.ConnectionOutcomeRecorder
+import com.quare.bibleplanner.core.utils.isTemporaryHttpFailure
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.api.ClientPlugin
 import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.http.Url
-import kotlin.time.TimeSource
 import kotlinx.io.IOException
+import kotlin.time.TimeSource
 
 private const val PLUGIN_NAME = "ConnectionOutcome"
 private const val UNAUTHORIZED_STATUS = 401
@@ -27,8 +28,12 @@ internal fun createConnectionOutcomePlugin(recorder: ConnectionOutcomeRecorder):
                 proceed(request).also { call ->
                     val status = call.response.status.value
                     when {
-                        isServerTroubleStatus(status) -> recorder.recordServerTrouble()
-                        isProofOfHealth(url = call.request.url, status = status) -> recorder.recordAnswer(start.elapsedNow())
+                        isTemporaryHttpFailure(status) -> recorder.recordServerTrouble()
+
+                        isProofOfHealth(
+                            url = call.request.url,
+                            status = status,
+                        ) -> recorder.recordAnswer(start.elapsedNow())
                     }
                 }
             } catch (error: Throwable) {

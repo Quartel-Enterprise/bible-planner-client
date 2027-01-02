@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.network.data.utils.FetchFailurePlugin
 import com.quare.bibleplanner.core.provider.supabase.connection.createConnectionOutcomePlugin
 import com.quare.bibleplanner.core.provider.supabase.functions.EdgeFunctionHeaders
 import com.quare.bibleplanner.core.provider.supabase.functions.createEdgeFunctionHeadersPlugin
+import com.quare.bibleplanner.core.provider.supabase.session.TemporaryRefreshFailurePlugin
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.Auth
@@ -14,6 +15,7 @@ import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.storage.Storage
+import io.ktor.client.engine.HttpClientEngine
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -30,15 +32,21 @@ internal fun getSupabaseClient(
     monitoredSessionManager: SessionManager,
     edgeFunctionHeaders: EdgeFunctionHeaders,
     connectionOutcomeRecorder: ConnectionOutcomeRecorder,
+    engine: HttpClientEngine,
 ): SupabaseClient = createSupabaseClient(
     supabaseUrl = supabaseUrl,
     supabaseKey = supabaseKey,
 ) {
-    httpEngine = createPlatformHttpEngine()
+    httpEngine = engine
     requestTimeout = supabaseRequestTimeout
     defaultLoggingFactory = ::KermitSupabaseLoggingProcessor
     httpConfig {
-        // Why: first, so it wraps the others and sees the web's failed fetch as the IOException they turn it into.
+        /*
+         * Why: the first one wraps the others. It turns a renewal's server error into a failed request, so the observer
+         * goes inside it and still sees the server's answer.
+         */
+        install(TemporaryRefreshFailurePlugin)
+        // Why: outside the next one, so it sees the web's failed fetch as the IOException that one turns it into.
         install(createConnectionOutcomePlugin(connectionOutcomeRecorder))
         install(FetchFailurePlugin)
         install(createEdgeFunctionHeadersPlugin(edgeFunctionHeaders))

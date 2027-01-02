@@ -49,7 +49,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesU
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.getBookName
-import kotlin.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -62,6 +61,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EpisodeSeriesViewModel internal constructor(

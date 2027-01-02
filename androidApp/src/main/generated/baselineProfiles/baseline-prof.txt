@@ -45970,9 +45970,6 @@ SPLcom/quare/bibleplanner/core/user/domain/usecase/ObserveSettledUserIdUseCase$i
 Lcom/quare/bibleplanner/core/user/domain/usecase/impl/CheckRemoteSessionStateUseCase;
 SPLcom/quare/bibleplanner/core/user/domain/usecase/impl/CheckRemoteSessionStateUseCase;-><clinit>()V
 SPLcom/quare/bibleplanner/core/user/domain/usecase/impl/CheckRemoteSessionStateUseCase;-><init>(Lio/github/jan/supabase/auth/Auth;)V
-Lcom/quare/bibleplanner/core/user/domain/usecase/impl/CheckRemoteSessionStateUseCase$Companion;
-SPLcom/quare/bibleplanner/core/user/domain/usecase/impl/CheckRemoteSessionStateUseCase$Companion;-><init>()V
-SPLcom/quare/bibleplanner/core/user/domain/usecase/impl/CheckRemoteSessionStateUseCase$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 Lcom/quare/bibleplanner/core/utils/BooleanUtilsKt;
 SPLcom/quare/bibleplanner/core/utils/BooleanUtilsKt;->orFalse(Ljava/lang/Boolean;)Z
 Lcom/quare/bibleplanner/core/utils/DebugBuild_androidKt;

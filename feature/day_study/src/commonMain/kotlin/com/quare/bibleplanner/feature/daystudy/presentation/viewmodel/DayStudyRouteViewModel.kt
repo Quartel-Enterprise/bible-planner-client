@@ -52,7 +52,6 @@ import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteU
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiState
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyTab
 import com.quare.bibleplanner.feature.daystudy.presentation.model.toPhaseIndex
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,6 +72,7 @@ import software.quare.loadable.Loadable
 import software.quare.loadable.isLoading
 import software.quare.loadable.toLoaded
 import software.quare.loadable.valueOrNull
+import kotlin.time.Duration.Companion.milliseconds
 
 class DayStudyRouteViewModel internal constructor(
     private val getDayPassages: GetDayPassagesForDayStudyUseCase,

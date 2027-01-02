@@ -11,13 +11,13 @@ import com.quare.bibleplanner.core.connection.domain.usecase.ObserveConnectionFi
 import com.quare.bibleplanner.core.connection.domain.usecase.ObserveConnectionFixedUseCase
 import com.quare.bibleplanner.core.connection.domain.usecase.ObserveConnectionTrouble
 import com.quare.bibleplanner.core.connection.domain.usecase.ProbeNetwork
-import kotlin.time.TimeSource
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.binds
 import org.koin.dsl.module
+import kotlin.time.TimeSource
 
 internal expect val platformConnectionModule: Module
 

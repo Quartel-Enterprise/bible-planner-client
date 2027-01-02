@@ -26,7 +26,9 @@ internal class ChatMapper {
         isAnswering = state.isAnswering,
         failure = when (state.failure) {
             null, ChatSendFailureModel.LimitReached -> null
+
             is ChatSendFailureModel.RateLimited -> ChatFailure.RateLimited
+
             is ChatSendFailureModel.Connection,
             ChatSendFailureModel.ConversationGone,
             ChatSendFailureModel.Generic,

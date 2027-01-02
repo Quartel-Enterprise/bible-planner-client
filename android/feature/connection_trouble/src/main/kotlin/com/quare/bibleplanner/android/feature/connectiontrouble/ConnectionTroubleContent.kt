@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 import com.quare.bibleplanner.android.designsystem.connection.ConnectionAnimation
 import com.quare.bibleplanner.android.designsystem.connection.ConnectionAutoRetryRow
 import com.quare.bibleplanner.android.designsystem.connection.fixLabelResOrNull
@@ -31,6 +30,7 @@ import com.quare.bibleplanner.core.connection.domain.model.toIllustration
 import com.quare.bibleplanner.feature.connectiontrouble.presentation.model.ConnectionTroubleUiEvent
 import com.quare.bibleplanner.feature.connectiontrouble.presentation.model.ConnectionTroubleUiState
 import java.util.Date
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 private val pictureMaxWidth = 200.dp
 private val buttonMaxWidth = 360.dp

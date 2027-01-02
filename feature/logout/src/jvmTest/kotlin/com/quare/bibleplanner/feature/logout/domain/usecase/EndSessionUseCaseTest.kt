@@ -14,12 +14,15 @@ import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.realtime.realtime
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
+import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,7 +48,10 @@ internal class EndSessionUseCaseTest {
     fun `GIVEN a signed-in device WHEN ending the session THEN unregisters it signs out and clears local data`() =
         runTest {
             // Given
-            prepareScenario(clearLocalData = {})
+            prepareScenario(
+                clearLocalData = {},
+                isSignedIn = true,
+            )
 
             // When
             val result = useCase()
@@ -100,12 +106,13 @@ internal class EndSessionUseCaseTest {
     }
 
     @Test
-    fun `GIVEN the sign-out request fails WHEN ending the session THEN returns the failure and keeps local data`() =
+    fun `GIVEN the server cannot be reached WHEN ending the session THEN keeps the session and the local data`() =
         runTest {
             // Given
             prepareScenario(
                 clearLocalData = {},
-                signOutFails = true,
+                isSignedIn = true,
+                answerSignOut = { throw IOException("offline") },
             )
 
             // When
@@ -115,12 +122,43 @@ internal class EndSessionUseCaseTest {
             assertTrue(result.isFailure)
             assertEquals(0, clearLocalDataCalls)
             assertFalse(logoutMarker.isMarked)
+            assertIs<SessionStatus.Authenticated>(supabaseClient.auth.sessionStatus.value)
         }
+
+    @Test
+    fun `GIVEN the server answers with an error WHEN ending the session THEN signs out and clears local data`() =
+        runTest {
+            // Given
+            prepareScenario(
+                clearLocalData = {},
+                isSignedIn = true,
+                answerSignOut = { respondServerError() },
+            )
+
+            // When
+            val result = useCase()
+
+            // Then
+            assertTrue(result.isSuccess)
+            assertEquals(1, clearLocalDataCalls)
+            assertIs<SessionStatus.NotAuthenticated>(supabaseClient.auth.sessionStatus.value)
+            assertTrue(logoutMarker.isMarked)
+        }
+
+    private fun MockRequestHandleScope.respondServerError(): HttpResponseData = respond(
+        content = SERVER_ERROR,
+        status = HttpStatusCode.ServiceUnavailable,
+        headers = headersOf(
+            name = HttpHeaders.ContentType,
+            value = "application/json",
+        ),
+    )
 
     private suspend fun prepareScenario(
         clearLocalData: () -> Unit,
         unregisterResult: Result<Unit> = Result.success(Unit),
-        signOutFails: Boolean = false,
+        isSignedIn: Boolean = false,
+        answerSignOut: MockRequestHandleScope.() -> HttpResponseData = { respond("", HttpStatusCode.NoContent) },
     ) {
         logoutMarker = RecordingLogoutMarker()
         unregisterCalls = 0
@@ -132,16 +170,7 @@ internal class EndSessionUseCaseTest {
             httpEngine = MockEngine(
                 MockEngineConfig().apply {
                     dispatcher = Dispatchers.Unconfined
-                    addHandler {
-                        respond(
-                            content = SERVER_ERROR,
-                            status = HttpStatusCode.InternalServerError,
-                            headers = headersOf(
-                                name = HttpHeaders.ContentType,
-                                value = "application/json",
-                            ),
-                        )
-                    }
+                    addHandler { answerSignOut() }
                 },
             )
             install(Auth) {
@@ -154,7 +183,7 @@ internal class EndSessionUseCaseTest {
         }
         // Auth's background setupPlatform() moves Initializing to NotAuthenticated and can overwrite an imported session.
         supabaseClient.auth.awaitInitialization()
-        if (signOutFails) {
+        if (isSignedIn) {
             supabaseClient.auth.importSession(
                 session = UserSession(
                     accessToken = "access-token",
@@ -187,7 +216,7 @@ internal class EndSessionUseCaseTest {
     private companion object {
         const val SUPABASE_URL = "https://project.supabase.co"
         const val SUPABASE_KEY = "anon-key"
-        const val SERVER_ERROR = """{"code":500,"msg":"Internal error"}"""
+        const val SERVER_ERROR = """{"code":503,"msg":"Service unavailable"}"""
     }
 }
 

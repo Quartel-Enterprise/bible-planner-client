@@ -59,15 +59,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesContin
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,6 +73,15 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class EpisodesViewModelTest {
@@ -206,7 +206,13 @@ internal class EpisodesViewModelTest {
         val state = viewModel.uiState.value
 
         // Then
-        assertEquals(EpisodesUiState.Failed(isAppCheckRejected = false, cause = ConnectionFailureCause.SERVER), state)
+        assertEquals(
+            EpisodesUiState.Failed(
+                isAppCheckRejected = false,
+                cause = ConnectionFailureCause.SERVER,
+            ),
+            state,
+        )
     }
 
     @Test
@@ -220,7 +226,13 @@ internal class EpisodesViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodesUiState.Failed(isAppCheckRejected = true, cause = null), state)
+            assertEquals(
+                EpisodesUiState.Failed(
+                    isAppCheckRejected = true,
+                    cause = null,
+                ),
+                state,
+            )
         }
 
     @Test

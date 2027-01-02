@@ -18,8 +18,12 @@ class SendChatMessageUseCase(
 
     suspend fun mapFailure(throwable: Throwable): ChatSendFailureModel = when (throwable) {
         is ChatLimitReachedException -> ChatSendFailureModel.LimitReached
+
         is ChatRateLimitedException -> ChatSendFailureModel.RateLimited(throwable.retryAfterSeconds)
+
         is ChatConversationGoneException -> ChatSendFailureModel.ConversationGone
-        else -> findConnectionFailureCause(throwable)?.let(ChatSendFailureModel::Connection) ?: ChatSendFailureModel.Generic
+
+        else -> findConnectionFailureCause(throwable)?.let(ChatSendFailureModel::Connection)
+            ?: ChatSendFailureModel.Generic
     }
 }

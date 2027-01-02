@@ -95,6 +95,24 @@ class CheckRemoteSessionStateUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a refresh the server gave up on WHEN checking THEN the state is unknown`() = runTest {
+        // Given
+        prepareScenario(
+            refreshStatus = HttpStatusCode.RequestTimeout,
+            refreshBody = REQUEST_TIMED_OUT,
+        )
+
+        // When
+        val state = useCase()
+
+        // Then
+        assertEquals(
+            expected = RemoteSessionState.UNKNOWN,
+            actual = state,
+        )
+    }
+
+    @Test
     fun `GIVEN no local session WHEN checking THEN the state is unknown`() = runTest {
         // Given
         prepareScenario(
@@ -173,5 +191,6 @@ class CheckRemoteSessionStateUseCaseTest {
         const val SESSION_NOT_FOUND =
             """{"code":400,"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token"}"""
         const val SERVER_ERROR = """{"code":500,"msg":"Internal error"}"""
+        const val REQUEST_TIMED_OUT = """{"code":408,"msg":"Request timed out"}"""
     }
 }

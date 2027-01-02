@@ -157,7 +157,10 @@ internal class EpisodesTabMapperTest {
     @Test
     fun `GIVEN a tab that failed WHEN mapping it THEN it is Failed with nothing loaded`() {
         // Given
-        val state = EpisodesUiState.Failed(isAppCheckRejected = false, cause = null)
+        val state = EpisodesUiState.Failed(
+            isAppCheckRejected = false,
+            cause = null,
+        )
 
         // When
         val mapped = mapper.mapState(state)
@@ -175,7 +178,10 @@ internal class EpisodesTabMapperTest {
     @Test
     fun `GIVEN a tab App Check rejected WHEN mapping it THEN it is Refused with nothing loaded`() {
         // Given
-        val state = EpisodesUiState.Failed(isAppCheckRejected = true, cause = null)
+        val state = EpisodesUiState.Failed(
+            isAppCheckRejected = true,
+            cause = null,
+        )
 
         // When
         val mapped = mapper.mapState(state)
@@ -396,7 +402,10 @@ internal class EpisodesTabMapperTest {
         // Given
         val states = listOf(
             EpisodesUiState.Loading,
-            EpisodesUiState.Failed(isAppCheckRejected = false, cause = null),
+            EpisodesUiState.Failed(
+                isAppCheckRejected = false,
+                cause = null,
+            ),
             loadedTab,
             loadedTab.copy(searchCorrection = correction),
         )

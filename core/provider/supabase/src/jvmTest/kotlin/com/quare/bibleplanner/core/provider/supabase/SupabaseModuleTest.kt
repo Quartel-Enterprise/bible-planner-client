@@ -56,7 +56,8 @@ internal class SupabaseModuleTest {
                 appCheckTokenProvider = { null },
                 applicationScope = ApplicationScope(),
             ),
-            connectionOutcomeRecorder = NoOpConnectionOutcomeRecorder(),
+            connectionOutcomeRecorder = FakeConnectionOutcomeRecorder(),
+            engine = createPlatformHttpEngine(),
         )
         koin = koinApplication {
             modules(

@@ -5,11 +5,11 @@ import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepositor
 import com.quare.bibleplanner.core.books.fake.RecordingBibleVersionDao
 import com.quare.bibleplanner.core.books.fake.ThrowingVerseDao
 import com.quare.bibleplanner.core.utils.locale.Language
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 internal class ObserveBibleVersionsUseCaseImplTest {
     private lateinit var useCase: ObserveBibleVersionsUseCaseImpl

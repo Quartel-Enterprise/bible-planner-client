@@ -1,6 +1,6 @@
 package com.quare.bibleplanner.core.verseannotations.data.sync
 
-import com.quare.bibleplanner.core.provider.supabase.USER_ID_COLUMN
+import com.quare.bibleplanner.core.provider.supabase.fetchAllUserRows
 import com.quare.bibleplanner.core.provider.supabase.observeUserUpserts
 import com.quare.bibleplanner.core.sync.domain.SyncRemoteStore
 import com.quare.bibleplanner.core.verseannotations.data.dto.VerseHighlightRangeDto
@@ -15,15 +15,15 @@ internal class VerseHighlightRangeRemoteStore(
 ) : SyncRemoteStore<VerseHighlightRangeDto> {
     override suspend fun upsert(dtos: List<VerseHighlightRangeDto>) {
         supabaseClient.from(TABLE).upsert(dtos) {
-            onConflict = "user_id,bible_version_id,book_id,chapter_number,verse_number,start_offset"
+            onConflict = PRIMARY_KEY
         }
     }
 
-    override suspend fun fetch(userId: String): List<VerseHighlightRangeDto> = supabaseClient
-        .from(TABLE)
-        .select {
-            filter { eq(USER_ID_COLUMN, userId) }
-        }.decodeList()
+    override suspend fun fetch(userId: String): List<VerseHighlightRangeDto> = supabaseClient.fetchAllUserRows(
+        table = TABLE,
+        userId = userId,
+        primaryKey = PRIMARY_KEY,
+    )
 
     override fun observeRemote(userId: String): Flow<VerseHighlightRangeDto> = realtime.observeUserUpserts(
         table = TABLE,
@@ -32,5 +32,6 @@ internal class VerseHighlightRangeRemoteStore(
 
     private companion object {
         const val TABLE = "verse_highlight_ranges"
+        const val PRIMARY_KEY = "user_id,bible_version_id,book_id,chapter_number,verse_number,start_offset"
     }
 }

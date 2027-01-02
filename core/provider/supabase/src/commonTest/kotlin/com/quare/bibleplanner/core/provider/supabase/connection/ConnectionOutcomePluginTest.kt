@@ -11,17 +11,17 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.time.Duration
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.time.Duration
 
 internal class ConnectionOutcomePluginTest {
     private val outcomes = mutableListOf<String>()
@@ -37,7 +37,12 @@ internal class ConnectionOutcomePluginTest {
         listOf(500, 503, 504, 544, 429).forEach { status ->
             // Given
             outcomes.clear()
-            prepareScenario { respond(content = "", status = HttpStatusCode.fromValue(status)) }
+            prepareScenario {
+                respond(
+                    content = "",
+                    status = HttpStatusCode.fromValue(status),
+                )
+            }
 
             // When
             client.get(REST_URL)
@@ -52,7 +57,12 @@ internal class ConnectionOutcomePluginTest {
         listOf(200, 400, 404).forEach { status ->
             // Given
             outcomes.clear()
-            prepareScenario { respond(content = "", status = HttpStatusCode.fromValue(status)) }
+            prepareScenario {
+                respond(
+                    content = "",
+                    status = HttpStatusCode.fromValue(status),
+                )
+            }
 
             // When
             client.get(REST_URL)
@@ -67,7 +77,10 @@ internal class ConnectionOutcomePluginTest {
         // Given
         prepareScenario { request ->
             val isStorage = request.url.encodedPath.startsWith("/storage/")
-            respond(content = "", status = if (isStorage) HttpStatusCode.OK else HttpStatusCode.Unauthorized)
+            respond(
+                content = "",
+                status = if (isStorage) HttpStatusCode.OK else HttpStatusCode.Unauthorized,
+            )
         }
 
         // When

@@ -27,12 +27,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocale
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkUiState
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +37,12 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class EpisodeLinkViewModelTest {
@@ -178,7 +178,13 @@ internal class EpisodeLinkViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodeLinkUiState.Failed(isAppCheckRejected = false, cause = ConnectionFailureCause.SERVER), state)
+            assertEquals(
+                EpisodeLinkUiState.Failed(
+                    isAppCheckRejected = false,
+                    cause = ConnectionFailureCause.SERVER,
+                ),
+                state,
+            )
             assertTrue(commands.isEmpty())
         }
 
@@ -192,7 +198,13 @@ internal class EpisodeLinkViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodeLinkUiState.Failed(isAppCheckRejected = true, cause = null), state)
+            assertEquals(
+                EpisodeLinkUiState.Failed(
+                    isAppCheckRejected = true,
+                    cause = null,
+                ),
+                state,
+            )
         }
 
     @Test
@@ -390,7 +402,13 @@ internal class EpisodeLinkViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodeLinkUiState.Failed(isAppCheckRejected = false, cause = ConnectionFailureCause.SERVER), state)
+            assertEquals(
+                EpisodeLinkUiState.Failed(
+                    isAppCheckRejected = false,
+                    cause = ConnectionFailureCause.SERVER,
+                ),
+                state,
+            )
         }
 
     @Test

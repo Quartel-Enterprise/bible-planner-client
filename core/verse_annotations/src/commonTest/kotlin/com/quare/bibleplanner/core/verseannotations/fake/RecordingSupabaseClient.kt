@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.verseannotations.fake
 
+import com.quare.bibleplanner.core.provider.supabase.testing.jsonHeadersOf
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
@@ -11,7 +12,6 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -63,10 +63,7 @@ internal class RecordingSupabaseClient(
                     respond(
                         content = answered.body,
                         status = answered.status,
-                        headers = headersOf(
-                            name = HttpHeaders.ContentType,
-                            value = "application/json",
-                        ),
+                        headers = jsonHeadersOf(answered.body),
                     )
                 }
             },

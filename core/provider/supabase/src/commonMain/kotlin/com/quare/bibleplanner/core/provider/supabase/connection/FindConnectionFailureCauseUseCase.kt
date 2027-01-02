@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCaus
 import com.quare.bibleplanner.core.connection.domain.usecase.DiagnoseMissingAnswer
 import com.quare.bibleplanner.core.connection.domain.usecase.FindConnectionFailureCause
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.utils.isTemporaryHttpFailure
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
@@ -34,7 +35,7 @@ internal class FindConnectionFailureCauseUseCase(
      * expired here is that case, while an expired or a missing one is a refusal the person can act on.
      */
     private fun isServerTrouble(statusCode: Int): Boolean =
-        isServerTroubleStatus(statusCode) || (statusCode == HttpStatusCode.Unauthorized.value && hasLiveSession())
+        isTemporaryHttpFailure(statusCode) || (statusCode == HttpStatusCode.Unauthorized.value && hasLiveSession())
 
     private fun hasLiveSession(): Boolean {
         val expiresAt = auth.currentSessionOrNull()?.expiresAt ?: return false

@@ -117,13 +117,23 @@ internal class FindConnectionFailureCauseUseCaseTest {
 
     private fun createMissingAnswers(): List<Throwable> = listOf(
         IOException("reset"),
-        HttpRequestTimeoutException(url = URL, timeoutMillis = 1_000),
+        HttpRequestTimeoutException(
+            url = URL,
+            timeoutMillis = 1_000,
+        ),
         IllegalStateException("The stream stalled", IOException("closed")),
     )
 
     private suspend fun createRestException(status: Int): UnknownRestException = UnknownRestException(
         error = "error",
-        response = HttpClient(MockEngine { respond(content = "", status = HttpStatusCode.fromValue(status)) }).get(URL),
+        response = HttpClient(
+            MockEngine {
+                respond(
+                    content = "",
+                    status = HttpStatusCode.fromValue(status),
+                )
+            },
+        ).get(URL),
     )
 
     private fun prepareScenario(
