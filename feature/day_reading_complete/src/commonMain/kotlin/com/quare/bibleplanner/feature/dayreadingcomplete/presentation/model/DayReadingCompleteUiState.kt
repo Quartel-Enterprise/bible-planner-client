@@ -17,5 +17,6 @@ sealed interface DayReadingCompleteUiState {
         val chapterCount: Int,
         val ctaState: Loadable<StudyCtaState>,
         val language: Language,
+        val reminderOffer: ReadingReminderOfferUiState,
     ) : DayReadingCompleteUiState
 }

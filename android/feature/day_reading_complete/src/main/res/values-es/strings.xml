@@ -33,4 +33,12 @@
         <item quantity="other">Ya usaste tus %1$d análisis gratis</item>
     </plurals>
     <string name="day_reading_complete_never_show">No mostrar de nuevo</string>
+    <string name="day_reading_complete_reminder_title">¿Quieres un recordatorio diario?</string>
+    <string name="day_reading_complete_reminder_description">A las %1$s, solo si la lectura del día aún no está marcada.</string>
+    <string name="day_reading_complete_reminder_accept">Activar recordatorio</string>
+    <string name="day_reading_complete_reminder_decline">No, gracias</string>
+    <string name="day_reading_complete_reminder_on_title">Recordatorio activado, todos los días a las %1$s</string>
+    <string name="day_reading_complete_reminder_on_description">Puedes cambiar la hora en Perfil › Preferencias › Recordatorio de lectura.</string>
+    <string name="day_reading_complete_reminder_not_allowed_title">El recordatorio no se activó</string>
+    <string name="day_reading_complete_reminder_not_allowed_description">Necesita permiso para enviar notificaciones. Puedes activarlo en Perfil › Preferencias › Recordatorio de lectura.</string>
 </resources>

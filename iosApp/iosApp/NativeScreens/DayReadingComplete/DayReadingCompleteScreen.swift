@@ -52,8 +52,15 @@ final class DayReadingCompleteScreenModel {
 enum DayReadingCompleteScreens {
     static func dayReadingComplete(route: DayReadingCompleteNavRoute) -> any NativeSheetScreen {
         let model = DayReadingCompleteScreenModel(route: route)
+        // A Mac sheet of content height can't scroll.
+        #if os(iOS)
+        let style = NativePresentationStyle.contentSheet
+        #else
+        let style = NativePresentationStyle.resizableSheet
+        #endif
         return SwiftUISheetScreen(
             rootView: DayReadingCompleteView(model: model),
+            style: style,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel) {
                 model.send(DayReadingCompleteUiEventOnDismiss.shared)
             },

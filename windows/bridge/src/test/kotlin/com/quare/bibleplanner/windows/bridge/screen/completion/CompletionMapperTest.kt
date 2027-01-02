@@ -11,6 +11,7 @@ import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayR
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiAction
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiEvent
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiState
+import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.ReadingReminderOfferUiState
 import kotlinx.datetime.LocalDate
 import software.quare.loadable.Loadable
 import kotlin.test.Test
@@ -269,5 +270,6 @@ internal class CompletionMapperTest {
         chapterCount = 3,
         ctaState = ctaState,
         language = Language.ENGLISH,
+        reminderOffer = ReadingReminderOfferUiState.Hidden,
     )
 }
