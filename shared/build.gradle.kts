@@ -129,9 +129,6 @@ kotlin {
 
     sourceSets {
         androidMain.dependencies {
-            // Core
-            implementation(projects.core.todayReading)
-
             implementation(projects.core.notification)
             implementation(libs.androidx.activity.compose)
             implementation(project.dependencies.platform(libs.androidx.compose.bom))
