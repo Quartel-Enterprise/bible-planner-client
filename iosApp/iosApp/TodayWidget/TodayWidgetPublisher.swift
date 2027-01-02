@@ -6,6 +6,8 @@ import WidgetKit
 @MainActor
 enum TodayWidgetPublisher {
     private static var watch: (any Watch)?
+    /// Two taps can mark at once: following starts over only once the last of them is done.
+    private static var marksUnderWay = 0
 
     static func start() {
         MarkTodayReadIntent.markAsRead = markAsRead
@@ -13,6 +15,7 @@ enum TodayWidgetPublisher {
     }
 
     private static func follow() {
+        watch?.cancel()
         watch = try? TodayWidgets.shared.createWatcher().observe { widget in
             MainActor.assumeIsolated { publish(widget) }
         }
@@ -36,14 +39,17 @@ enum TodayWidgetPublisher {
     /// The system draws the widget again as soon as this returns, so what it draws has to be written by then. Following the
     /// reading starts over, since a value read before the mark could otherwise arrive after it and draw the day as unread.
     private static func markAsRead(_ reading: TodayGlance.Reading) async {
+        marksUnderWay += 1
         watch?.cancel()
+        watch = nil
         let widget = try? await TodayWidgets.shared.loadAfterMarking(
             weekNumber: Int32(reading.weekNumber),
             dayNumber: Int32(reading.dayNumber),
             planTypeName: reading.planType
         )
         if let widget { publish(widget) }
-        follow()
+        marksUnderWay -= 1
+        if marksUnderWay == 0 { follow() }
     }
 
     private static func publish(_ widget: TodayWidgetModel) {
