@@ -35,17 +35,6 @@ enum StudyScreens {
     }
 }
 
-/// Whether the chapter study sits beside the reader, where it drops its bar for a header of its own. The shared state
-/// doesn't carry it, so the screen keeps it here.
-@Observable
-final class StudyPaneWidth {
-    var isWide: Bool
-
-    init(isWide: Bool) {
-        self.isWide = isWide
-    }
-}
-
 /// Hosts a SwiftUI study in place of its shared entry; Compose disposes it when the entry leaves the back stack.
 final class SwiftUIStudyScreen: NativeWideLayoutScreen {
     let viewController: PlatformViewController

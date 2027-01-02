@@ -308,7 +308,7 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   "genesis 7" lists the episodes whose chapter range, 6 to 9, includes it) and voice search (`BookVoiceSearch`). Each
   platform draws the voice sheet, the correction card, the reference notice and the sort and filter buttons from one
   shared piece (Android `designsystem/search`: `ListSortButton`, `ListFilterButton`, `SearchCorrectionSection`; SwiftUI
-  `NativeScreens/Search`: `ListSortMenu`, `NameSortSection`, `ListFilterSection`, the generic `SearchCorrectionView`;
+  `NativeScreens/Shared/Search`: `ListSortMenu`, `NameSortSection`, `ListFilterSection`, the generic `SearchCorrectionView`;
   web `components/search`: `ListMenus.tsx`, `SearchCorrectionCard.tsx`) that reports through
   the tab's own events. Books keeps its order in its view options menu on iOS and the web, beside the layout.
 - The voice search's "Microphone" picker shows only where the app can listen on a chosen input: the web, in
@@ -450,6 +450,30 @@ The SwiftUI root (see [The SwiftUI root](#the-swiftui-root)) draws every screen:
   is a system alert with a text field and delete a confirmation alert, opened from a row's swipe actions or context
   menu, so the row actions toggle (`OnConversationActionsToggle`), which only expands the Compose row, never comes
   from iOS. History section months come from the system calendar (`RelativeDateText.monthName`).
+
+### The screen folders are layered
+
+`iosApp/iosApp/NativeScreens` is layered as the Gradle modules are (see
+[Dependency rules](module-structure.md#dependency-rules)), though the app is one Swift module that would compile any
+use. A folder holds one screen or flow, and never uses what another one declares. What two of them show or read goes
+down, never sideways, to `Shared/`, in a folder of its own kit (`Covers`, `Search`, `NoteDrawing`, `Listening`,
+`Study`…). `Shared/` and the files loose in `NativeScreens` never use a screen. Only the composition root,
+`SwiftUINativeScreenFactory.swift` and `ListeningMiniPlayerOverlay.swift`, uses the screens, and nothing there uses it:
+it is where two screens are put together. A screen that drives another one's model takes a protocol instead, as the
+pane beside the reader does with `ReaderPaneReader`.
+
+`scripts/check_swift_screen_layers.mjs` (tested beside it) checks this, and the `swift-layers` workflow runs it on
+Linux:
+
+```bash
+node scripts/check_swift_screen_layers.mjs
+```
+
+It reads names, there being no `import` between folders: what a file declares at the top level, and what its
+extensions add to Apple's types that `APPLE_TYPES` lists (`extension View`, members and labeled initializers) and to
+the shared types `NativeScreens` declares, looked for outside comments and strings. A new folder is covered without touching
+it. It doesn't see a member a screen adds to any other type, such as a model of the Kotlin framework's, nor a
+`subscript`, so keep an extension that two screens call in `Shared/`. It has an `EXCEPTIONS` list, empty: move the shared piece down instead.
 
 ### Colors in SwiftUI
 
@@ -769,7 +793,7 @@ with the SwiftUI screens, without Compose:
     sheet do (`onPreviewKeyEvent`, `onKeyPress`, and `WindowKeyMonitor` on the Mac), so Escape ends the change first. On
     the iPhone and the iPad Escape still arrives through the sheet's `onEscapeKey`.
 - The pane beside a wide reader shows the chapter's study or the listening player, behind a segmented selector
-  (`Read/ReaderSidePanel.swift`). The reader's `ReadListeningViewModel` owns the choice
+  (`Shared/Reader/ReaderSidePanel.swift`). The reader's `ReadListeningViewModel` owns the choice
   (`ReadListeningUiState.sidePanel`, null until the remembered one is read: the pane then draws neither side), and
   the pane is a separate screen (the chapter study's), so the `ReaderPaneCoordinator` singleton links the two: the reader
   mirrors the state into it and sends `OnSidePanelSelect` for a tap on the selector, and reports whether a pane
@@ -1573,7 +1597,7 @@ only what they type, as `VerseNoteViewModel` does for a note that loads late. A 
 like the shared sheet's close button, and the delete confirmation is a system alert. The free notes limit stays where
 it is: the screen that opens the editor sends the Compose warning route instead when the limit is reached.
 
-Book covers (`NativeScreens/Covers`): `CoverView` draws the cover of a `CoverKey` (the book and its shape: upright, wide or its
+Book covers (`NativeScreens/Shared/Covers`): `CoverView` draws the cover of a `CoverKey` (the book and its shape: upright, wide or its
 series'), cut anchored to the bottom, and gets the share read, a `CoverPlayback` and the app's switch; it follows Reduce Motion
 itself. `CoverAvailability` says whether a cover has art, and `CoverAwaiter` waits for it beside what stands in its place. `.finale` lets the color reach the top, runs the loop to its end, plays
 the finale once, calls `onFinaleEnd` and repeats `finished`; with nothing moving it goes straight to that still. Under it,
@@ -1616,7 +1640,7 @@ are no drawing (`CoverRead.unreadable`) send `OnCoverFail` instead (`tellsFinale
 closing it would count as seen. `replaysFinale` makes the cover a
 button once the finale was seen; before that nothing says there is one, VoiceOver included.
 
-Handwriting (`NativeScreens/NoteDrawing`): `NoteDrawingView` draws the shared strokes read-only on every Apple platform,
+Handwriting (`NativeScreens/Shared/NoteDrawing`): `NoteDrawingView` draws the shared strokes read-only on every Apple platform,
 with no PencilKit, and `NoteDrawingPreview` adds what to show while a drawing is on its way or comes from a newer app.
 A Mac has no pen, so its verse note sheet shows the drawing over the text and offers only to clear it
 (`VerseNoteHandwritingSection`). Its reader also has a margin (`ReadNoteMargin*`): with the study pane closed and room for

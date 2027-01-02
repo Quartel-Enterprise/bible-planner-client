@@ -39,15 +39,15 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
     }
 
     func createThemeSelectionScreen() -> any NativeSheetScreen {
-        ProfileScreens.themeSelection()
+        PreferencesScreens.themeSelection()
     }
 
     func createAppLanguageScreen() -> any NativeSheetScreen {
-        ProfileScreens.appLanguage()
+        PreferencesScreens.appLanguage()
     }
 
     func createContactSupportScreen() -> any NativeScreen {
-        ProfileScreens.contactSupport()
+        ContactSupportScreens.contactSupport()
     }
 
     func createLoginScreen(route: LoginNavRoute) -> any NativeSheetScreen {

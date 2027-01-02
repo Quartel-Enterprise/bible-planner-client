@@ -94,9 +94,9 @@ struct DayCompletionBannerView: View {
         .floatingBarBackground(cornerRadius: cornerRadius)
         .accessibilityElement(children: .contain)
         // Keyed by the language too, so the book names in the label follow an in-app language change.
-        .task(id: loaded.map { DayReadingCompleteView.passageKeys($0) + [localization.languageTag] }) {
+        .task(id: loaded.map { DayReadingLabel.passageKeys($0) + [localization.languageTag] }) {
             guard let loaded else { return }
-            readingLabel = await DayReadingCompleteView.loadReadingLabel(loaded, logTag: "DAY_COMPLETION_BANNER")
+            readingLabel = await DayReadingLabel.loadReadingLabel(loaded, logTag: "DAY_COMPLETION_BANNER")
         }
     }
 

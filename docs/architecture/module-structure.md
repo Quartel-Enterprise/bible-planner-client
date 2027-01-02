@@ -68,6 +68,9 @@ build-logic/         # The convention plugins the modules apply: bibleplanner.ko
 - The React web app keeps the same rule between the folders of `web/src/features`, which only `web/src/app` and
   `main.tsx` import, tests included: its `local/layers` ESLint rule fails `npm run lint` on a feature that imports
   another one. See [The React web app](native-ui-migration.md#the-react-web-app).
+- The Apple app keeps it too between the folders of `iosApp/iosApp/NativeScreens`, where the compiler can't:
+  `scripts/check_swift_screen_layers.mjs` fails on a screen folder that uses another one's types. See
+  [The screen folders are layered](native-ui-migration.md#the-screen-folders-are-layered).
 - A contract several domains implement for one caller lives in a module with no dependencies
   (`:core:clear`, `:core:background_work`), never in the caller's: a domain that implemented it there would sit
   above everything the caller needs. `:core:clear:impl`, which runs the wipe, is the only `impl` module, and

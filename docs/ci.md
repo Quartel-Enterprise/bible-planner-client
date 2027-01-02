@@ -583,7 +583,8 @@ bypass, so this applies to admins too.
 
 The slow tests stay out of every pull request's checks, as in Blitz Split: a pull request runs the
 unit tests, the ViewModel tests, the coverage rules, lint and the builds (`build-and-test`,
-`static-analysis`, `duplication`, `module-graph`, `translations`, `web` and `windows`). The Apple
+`static-analysis`, `duplication`, `module-graph`, `translations`, `web` and `windows`, and `swift-layers` on a change to
+the Swift screens). The Apple
 apps' builds are off it too, since 2026-12-30, for the runners they wait for: see
 [iOS app build](#ios-app-build). The
 [UI tests](#ui-tests) (with the end-to-end flows) and the screenshot tests (since removed)
@@ -907,6 +908,14 @@ them until someone adds it to the list. The filter's last matching pattern decid
 Gradle configures every module whatever it builds, so a script that fails to configure breaks those two builds too.
 `build-and-test` configures them all on Linux and finds that. One that fails on Windows alone first shows up in the
 next `windows` run.
+
+## Screen folder layers
+
+The `swift-layers` workflow checks that the screen folders of the Apple app don't use each other (see
+[The screen folders are layered](architecture/native-ui-migration.md#the-screen-folders-are-layered)). It reads the
+Swift sources on Linux, on a change to them, to the script or to itself, so a break shows on the pull request, which
+builds nothing for Apple unless asked to. It isn't a required check, and `merge-when-green` waits for it as for the
+others.
 
 ## Screenshot tests
 
