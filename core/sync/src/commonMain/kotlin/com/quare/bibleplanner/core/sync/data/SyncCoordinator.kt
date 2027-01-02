@@ -124,14 +124,14 @@ internal class SyncCoordinator(
                     backgroundSession.observeIsHeld().first { isHeld -> isHeld }
                     val isSessionKept = backgroundSession
                         .observeIsHeld()
-                        .mapLatest { isHeld -> isHeld && pullWithSession() }
+                        .mapLatest { isHeld -> isHeld && isPulledWithSession() }
                         .first()
                 } while (!isSessionKept)
             }
         }
 
         // Why: false when the session was gone once everything was fetched, which is no failure: the pull starts over.
-        private suspend fun pullWithSession(): Boolean {
+        private suspend fun isPulledWithSession(): Boolean {
             var isSessionKept = true
             val isFetchTrusted = { backgroundSession.isHeld().also { isHeld -> isSessionKept = isHeld } }
             if (!isInitialSyncPending) {
