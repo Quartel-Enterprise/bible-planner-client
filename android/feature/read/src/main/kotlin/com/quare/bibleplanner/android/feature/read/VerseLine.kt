@@ -19,6 +19,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.stylusHoverIcon
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -116,6 +119,8 @@ internal fun VerseLine(
             modifier = Modifier
                 .weight(1f)
                 .alignByBaseline()
+                .pointerHoverIcon(PointerIcon.Text)
+                .stylusHoverIcon(PointerIcon.Text)
                 .verseTextGestures(
                     chapter = chapter,
                     placements = placements,

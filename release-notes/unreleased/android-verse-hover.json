@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["android"],
+      "text": {
+        "en": "In the reader, the cursor of a mouse or a stylus now shows that a verse's words can be selected.",
+        "pt": "No leitor, o cursor do mouse ou da caneta agora mostra que as palavras do versículo podem ser selecionadas.",
+        "es": "En el lector, el cursor del ratón o del lápiz ahora indica que las palabras del versículo se pueden seleccionar."
+      }
+    }
+  ]
+}
