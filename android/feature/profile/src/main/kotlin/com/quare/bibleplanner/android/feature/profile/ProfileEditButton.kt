@@ -12,13 +12,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
-// Why: the same window breakpoint as the shared screen, where the edit action gains its label.
-private val expandedBreakpoint = 600.dp
 private val editIconSize = 22.dp
 
 @Composable
@@ -28,9 +24,8 @@ internal fun ProfileEditButton(
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(R.string.profile_edit_profile_action)
-    val windowWidth = LocalWindowInfo.current.containerSize.width
     // Why: in two columns the card's column can be 280dp wide, where the labelled button leaves no room for the name.
-    val isExpanded = isLabelAllowed && with(LocalDensity.current) { windowWidth.toDp() } >= expandedBreakpoint
+    val isExpanded = isLabelAllowed && isProfileCardWide()
     if (isExpanded) {
         OutlinedButton(
             onClick = onClick,
