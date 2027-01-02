@@ -13,11 +13,13 @@ import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayPassageReadStatu
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
-import com.quare.bibleplanner.core.watch.fake.chaptersPassage
+import com.quare.bibleplanner.core.plan.testing.chaptersPassage
+import com.quare.bibleplanner.core.plan.testing.planDay
+import com.quare.bibleplanner.core.plan.testing.week
+import com.quare.bibleplanner.core.todayreading.domain.usecase.ObserveSelectedPlan
+import com.quare.bibleplanner.core.todayreading.domain.usecase.impl.ObserveSelectedPlanUseCase
 import com.quare.bibleplanner.core.watch.fake.dayLocation
 import com.quare.bibleplanner.core.watch.fake.genesisVerses
-import com.quare.bibleplanner.core.watch.fake.planDay
-import com.quare.bibleplanner.core.watch.fake.week
 import com.quare.bibleplanner.core.watch.fake.wholeBookPassage
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
@@ -56,7 +58,7 @@ internal class MarkDayPassageUseCaseTest {
     private val obadiah = wholeBookPassage(BookId.OBA)
 
     private lateinit var database: InMemoryBibleDatabase
-    private lateinit var observeWatchPlan: ObserveWatchPlan
+    private lateinit var observeSelectedPlan: ObserveSelectedPlan
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private var scheduledSyncs = 0
     private lateinit var markDayPassage: MarkDayPassageUseCase
@@ -290,7 +292,7 @@ internal class MarkDayPassageUseCaseTest {
     )
 
     private suspend fun rows(): List<WatchDayPassageModel> = WatchDayPassagesMapper(ChaptersRangeMapper()).map(
-        planDay = checkNotNull(observeWatchPlan().first().findDay(day)),
+        planDay = checkNotNull(observeSelectedPlan().first().findDay(day)),
         books = database.booksRepository.getBooks(),
     )
 
@@ -342,14 +344,14 @@ internal class MarkDayPassageUseCaseTest {
             observeToday = { flowOf(LocalDate.parse("2026-01-01")) },
             scoringDispatcher = testDispatcher,
         )
-        observeWatchPlan = ObserveWatchPlanUseCase(
+        observeSelectedPlan = ObserveSelectedPlanUseCase(
             planRepository = planRepository,
             getPlansByWeek = getPlansByWeek,
             resolvePlanStatus = ResolvePlanStatusUseCase(),
         )
         trackedEvents = mutableListOf()
         markDayPassage = MarkDayPassageUseCase(
-            observeWatchPlan = observeWatchPlan,
+            observeSelectedPlan = observeSelectedPlan,
             booksRepository = database.booksRepository,
             watchDayPassagesMapper = WatchDayPassagesMapper(ChaptersRangeMapper()),
             updateDayPassageReadStatus = UpdateDayPassageReadStatusUseCase(

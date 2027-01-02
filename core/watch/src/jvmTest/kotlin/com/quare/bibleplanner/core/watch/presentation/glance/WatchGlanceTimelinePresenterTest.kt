@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.core.watch.presentation.glance
 
+import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.date.GetTodayUseCase
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
 import com.quare.bibleplanner.core.date.toTimestampIn
 import com.quare.bibleplanner.core.model.book.BookId
@@ -17,10 +19,12 @@ import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCas
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
-import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlanUseCase
-import com.quare.bibleplanner.core.watch.fake.chaptersPassage
-import com.quare.bibleplanner.core.watch.fake.planDay
-import com.quare.bibleplanner.core.watch.fake.week
+import com.quare.bibleplanner.core.plan.testing.chaptersPassage
+import com.quare.bibleplanner.core.plan.testing.planDay
+import com.quare.bibleplanner.core.plan.testing.week
+import com.quare.bibleplanner.core.todayreading.domain.mapper.TodayReadingDaysMapper
+import com.quare.bibleplanner.core.todayreading.domain.usecase.impl.MarkDueDayReadUseCase
+import com.quare.bibleplanner.core.todayreading.domain.usecase.impl.ObserveSelectedPlanUseCase
 import com.quare.bibleplanner.core.watch.presentation.today.WatchTodayUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -712,7 +716,7 @@ internal class WatchGlanceTimelinePresenterTest {
             observeToday = { flowOf(this@WatchGlanceTimelinePresenterTest.today) },
             scoringDispatcher = testDispatcher,
         )
-        val observeWatchPlan = ObserveWatchPlanUseCase(
+        val observeSelectedPlan = ObserveSelectedPlanUseCase(
             planRepository = planRepository,
             getPlansByWeek = getPlansByWeek,
             resolvePlanStatus = ResolvePlanStatusUseCase(),
@@ -721,31 +725,41 @@ internal class WatchGlanceTimelinePresenterTest {
             isSignedOut = { this@WatchGlanceTimelinePresenterTest.isSignedOut },
             observeAuthenticatedUserId = { userId },
             observeSettledUserId = { MutableSharedFlow() },
-            observeWatchPlan = observeWatchPlan,
-            updateDayReadStatus = UpdateDayReadStatusUseCase(
-                dayRepository = dayRepository,
-                updatePassageReadStatus = database.updatePassageReadStatus(
-                    // Its first step, so a failure here saves nothing of the day.
-                    currentTimestampProvider = {
-                        check(!isSaveFailing) { "The database is full" }
-                        currentTimestampProvider.getCurrentTimestamp()
-                    },
-                    trackEvent = { _, _ -> },
+            observeSelectedPlan = observeSelectedPlan,
+            markDueDayRead = MarkDueDayReadUseCase(
+                observeSelectedPlan = observeSelectedPlan,
+                updateDayReadStatus = UpdateDayReadStatusUseCase(
+                    dayRepository = dayRepository,
+                    updatePassageReadStatus = database.updatePassageReadStatus(
+                        // Its first step, so a failure here saves nothing of the day.
+                        currentTimestampProvider = {
+                            check(!isSaveFailing) { "The database is full" }
+                            currentTimestampProvider.getCurrentTimestamp()
+                        },
+                        trackEvent = { _, _ -> },
+                    ),
+                    getPlansByWeekUseCase = getPlansByWeek,
+                    currentTimestampProvider = currentTimestampProvider,
+                    trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase { _, _ -> },
+                    updateLock = ReadStatusUpdateLock(),
                 ),
-                getPlansByWeekUseCase = getPlansByWeek,
-                currentTimestampProvider = currentTimestampProvider,
-                trackReadingCompletionEvents = TrackReadingCompletionEventsUseCase { _, _ -> },
-                updateLock = ReadStatusUpdateLock(),
+                ownReadingMarks = FakeOwnReadingMarks(),
+                trackEvent = { _, _ -> },
             ),
             scheduleWatchSync = { },
             syncStaleWatchData = { },
-            trackEvent = { _, _ -> },
+        )
+        val getToday = GetTodayUseCase(
+            currentTimestampProvider = currentTimestampProvider,
+            localDateTimeProvider = localDateTimeProvider,
         )
         presenter = WatchGlanceTimelinePresenter(
             glancePresenter = glancePresenter,
-            resolvePlanStatus = ResolvePlanStatusUseCase(),
-            currentTimestampProvider = currentTimestampProvider,
-            localDateTimeProvider = localDateTimeProvider,
+            todayReadingDaysMapper = TodayReadingDaysMapper(
+                resolvePlanStatus = ResolvePlanStatusUseCase(),
+                getToday = getToday,
+            ),
+            getToday = getToday,
         )
         changes = mutableListOf<Unit>().also { collected ->
             backgroundScope.launch { presenter.observeChanges().collect(collected::add) }

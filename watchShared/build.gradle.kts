@@ -55,6 +55,7 @@ kotlin {
             implementation(projects.core.remoteConfig)
             implementation(projects.core.search)
             implementation(projects.core.sync)
+            implementation(projects.core.todayReading)
             implementation(projects.core.user)
             implementation(projects.core.utils)
             implementation(projects.core.utils.jsonReader)
