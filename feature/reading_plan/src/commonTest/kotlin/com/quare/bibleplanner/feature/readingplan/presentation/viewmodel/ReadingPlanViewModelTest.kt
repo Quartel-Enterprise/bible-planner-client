@@ -49,7 +49,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -60,6 +62,7 @@ import kotlin.test.assertTrue
 
 internal class ReadingPlanViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
+    private val today = LocalDate.parse("2026-01-01")
     private val daysPerWeek = 7
     private val versesPerBook = 100
     private lateinit var viewModel: ReadingPlanViewModel
@@ -1361,6 +1364,9 @@ internal class ReadingPlanViewModelTest {
                     number = dayNumber,
                     isRead = globalIndex <= readDays,
                     isToday = globalIndex == todayGlobalIndex,
+                    plannedReadDate = todayGlobalIndex?.let { index ->
+                        today.plus(DatePeriod(days = globalIndex - index))
+                    },
                 )
             },
         )
@@ -1469,7 +1475,7 @@ internal class ReadingPlanViewModelTest {
             },
             resolvePlanStatus = ResolvePlanStatusUseCase(),
             resolveResumeReadTarget = resolveResumeReadTarget ?: ResolveResumeReadTargetUseCase(booksRepository),
-            weeksPlanPresentationMapper = WeeksPlanPresentationMapper(getToday = { LocalDate.parse("2026-01-01") }),
+            weeksPlanPresentationMapper = WeeksPlanPresentationMapper(),
             deleteProgressMapper = DeleteProgressMapper(),
             updateDayReadStatus = { weekNumber, dayNumber, isRead, readingPlanType ->
                 collectedUpdates += listOf<Any>(weekNumber, dayNumber, isRead, readingPlanType)
@@ -1478,7 +1484,7 @@ internal class ReadingPlanViewModelTest {
             bookFinales = bookFinales,
             navigator = navigator,
             currentTimestampProvider = { 0L },
-            getToday = { LocalDate.parse("2026-01-01") },
+            getToday = { today },
             factory = ReadingPlanStateFactory(),
             observePlansByWeek = { plans },
             getSelectedReadingPlanFlow = { selectedPlanFlow ?: selectedPlan },

@@ -5,8 +5,8 @@ import com.quare.bibleplanner.core.model.plan.PlanDayRef
 import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.PlanStatus
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
+import com.quare.bibleplanner.core.plan.domain.findTodayGlobalDayIndexOrNull
 import com.quare.bibleplanner.core.plan.domain.getGlobalDayIndex
-import com.quare.bibleplanner.core.plan.domain.getTodayGlobalDayIndex
 import com.quare.bibleplanner.core.plan.domain.readingStreak
 import kotlinx.datetime.LocalDate
 
@@ -28,13 +28,12 @@ class ResolvePlanStatusUseCase : ResolvePlanStatus {
             }
         }
         val nextDay = indexedDays.firstOrNull { !it.day.isRead }
-        val todayDay = indexedDays.firstOrNull { it.day.isToday }
+        val todayGlobalIndex = weeks.findTodayGlobalDayIndexOrNull(today)
+        val todayDay = indexedDays.firstOrNull { it.globalIndex == todayGlobalIndex }
         val readDays = indexedDays.count { it.day.isRead }
         val lastReadGlobalIndex = indexedDays
             .filter { it.day.isRead }
             .maxOfOrNull { it.globalIndex }
-            ?: 0
-        val todayGlobalIndex = weeks.getTodayGlobalDayIndex(today)
         val mode = resolveMode(
             nextDay = nextDay,
             todayGlobalIndex = todayGlobalIndex,

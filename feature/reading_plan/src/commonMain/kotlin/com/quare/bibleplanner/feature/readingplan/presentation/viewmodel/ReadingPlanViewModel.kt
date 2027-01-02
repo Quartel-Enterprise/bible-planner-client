@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 
 class ReadingPlanViewModel internal constructor(
     private val setSelectedReadingPlan: SetSelectedReadingPlan,
@@ -314,7 +315,7 @@ class ReadingPlanViewModel internal constructor(
     private fun toggleWeekExpansion(weekNumber: Int) {
         weekExpansion.toggle(weekNumber)
         updateLoaded { state ->
-            state.copy(weekPlans = state.weekPlans.map { it.weekPlan }.mapToPresentation())
+            state.copy(weekPlans = state.weekPlans.map { it.weekPlan }.mapToPresentation(getToday()))
         }
         trackEvent(
             name = AnalyticsEventNames.PLAN_WEEK_TOGGLED,
@@ -346,7 +347,7 @@ class ReadingPlanViewModel internal constructor(
                 .find { it.weekPlan.number == dayRef.weekNumber }
                 ?.group
             state.copy(
-                weekPlans = state.weekPlans.map { it.weekPlan }.mapToPresentation(),
+                weekPlans = state.weekPlans.map { it.weekPlan }.mapToPresentation(getToday()),
                 upcomingExpanded = state.upcomingExpanded || targetGroup == WeekGroup.Upcoming,
                 completedExpanded = state.completedExpanded || targetGroup == WeekGroup.Completed,
                 scrollToWeekNumber = dayRef.weekNumber,
@@ -511,13 +512,14 @@ class ReadingPlanViewModel internal constructor(
         scrollToWeekIsAutomatic: Boolean = base.scrollToWeekIsAutomatic,
     ): ReadingPlanUiState.Loaded {
         val loadedBase = base as? ReadingPlanUiState.Loaded
+        val today = getToday()
         return ReadingPlanUiState.Loaded(
-            weekPlans = selectedWeeks.mapToPresentation(),
+            weekPlans = selectedWeeks.mapToPresentation(today),
             progress = currentBibleProgress,
             motivationMessage = getPlanMotivationMessage(selectedWeeks, currentBibleProgress),
             planStatus = resolvePlanStatus(
                 weeks = selectedWeeks,
-                today = getToday(),
+                today = today,
             ),
             upcomingExpanded = loadedBase?.upcomingExpanded ?: false,
             completedExpanded = loadedBase?.completedExpanded ?: false,
@@ -568,10 +570,11 @@ class ReadingPlanViewModel internal constructor(
         }
     }
 
-    private fun List<WeekPlanModel>.mapToPresentation(): List<WeekPlanPresentationModel> =
+    private fun List<WeekPlanModel>.mapToPresentation(today: LocalDate): List<WeekPlanPresentationModel> =
         weeksPlanPresentationMapper.map(
             weeks = this,
             expandedWeeks = weekExpansion.expandedWeeks,
+            today = today,
         )
 
     private fun emitUiAction(action: ReadingPlanUiAction) {

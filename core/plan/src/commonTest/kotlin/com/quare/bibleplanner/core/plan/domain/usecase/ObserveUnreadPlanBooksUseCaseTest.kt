@@ -330,8 +330,6 @@ internal class ObserveUnreadPlanBooksUseCaseTest {
                 observeToday = { flowOf(today) },
                 scoringDispatcher = testDispatcher,
             ),
-            resolvePlanStatus = ResolvePlanStatusUseCase(),
-            getToday = { today },
         )
     }
 }

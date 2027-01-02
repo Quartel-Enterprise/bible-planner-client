@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.core.plan.domain.usecase
 
-import com.quare.bibleplanner.core.date.GetToday
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.plan.domain.repository.PlanRepository
@@ -13,8 +12,6 @@ import kotlinx.coroutines.flow.map
 internal class ObserveUnreadPlanBooksUseCase(
     private val planRepository: PlanRepository,
     private val getPlansByWeek: GetPlansByWeekUseCase,
-    private val resolvePlanStatus: ResolvePlanStatus,
-    private val getToday: GetToday,
 ) : ObserveUnreadPlanBooks {
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun invoke(): Flow<List<BookId>> = planRepository
@@ -22,12 +19,10 @@ internal class ObserveUnreadPlanBooksUseCase(
         .distinctUntilChanged()
         .flatMapLatest { readingPlanType -> getPlansByWeek(readingPlanType) }
         .map { weeks ->
-            val status = resolvePlanStatus(
-                weeks = weeks,
-                today = getToday(),
-            )
-            status.nextDay
-                ?.takeIf { status.readDays > 0 }
+            val days = weeks.flatMap { it.days }
+            days
+                .firstOrNull { !it.isRead }
+                ?.takeIf { days.any { it.isRead } }
                 ?.passages
                 .orEmpty()
                 .filterNot(PassageModel::isRead)

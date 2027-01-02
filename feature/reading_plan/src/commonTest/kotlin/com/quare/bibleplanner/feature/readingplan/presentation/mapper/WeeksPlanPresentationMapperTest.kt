@@ -19,7 +19,7 @@ internal class WeeksPlanPresentationMapperTest {
     @BeforeTest
     fun setUp() {
         today = LocalDate.parse("2026-03-10")
-        mapper = WeeksPlanPresentationMapper(getToday = { today })
+        mapper = WeeksPlanPresentationMapper()
     }
 
     @Test
@@ -44,6 +44,7 @@ internal class WeeksPlanPresentationMapperTest {
         val result = mapper.map(
             weeks = weeks,
             expandedWeeks = setOf(2),
+            today = today,
         )
 
         // Then
@@ -79,6 +80,7 @@ internal class WeeksPlanPresentationMapperTest {
         val result = mapper.map(
             weeks = weeks,
             expandedWeeks = emptySet(),
+            today = today,
         )
 
         // Then
@@ -107,13 +109,21 @@ internal class WeeksPlanPresentationMapperTest {
                     day(
                         number = 1,
                         isRead = true,
+                        plannedReadDate = LocalDate.parse("2026-03-08"),
                     ),
-                    day(number = 2),
+                    day(
+                        number = 2,
+                        plannedReadDate = LocalDate.parse("2026-03-09"),
+                    ),
                     day(
                         number = 3,
                         isToday = true,
+                        plannedReadDate = LocalDate.parse("2026-03-10"),
                     ),
-                    day(number = 4),
+                    day(
+                        number = 4,
+                        plannedReadDate = LocalDate.parse("2026-03-11"),
+                    ),
                 ),
             ),
         )
@@ -122,6 +132,7 @@ internal class WeeksPlanPresentationMapperTest {
         val result = mapper.map(
             weeks = weeks,
             expandedWeeks = emptySet(),
+            today = today,
         )
 
         // Then
@@ -157,6 +168,7 @@ internal class WeeksPlanPresentationMapperTest {
         val result = mapper.map(
             weeks = weeks,
             expandedWeeks = emptySet(),
+            today = today,
         )
 
         // Then
@@ -186,6 +198,7 @@ internal class WeeksPlanPresentationMapperTest {
         val result = mapper.map(
             weeks = weeks,
             expandedWeeks = emptySet(),
+            today = today,
         )
 
         // Then
@@ -229,6 +242,7 @@ internal class WeeksPlanPresentationMapperTest {
         val result = mapper.map(
             weeks = weeks,
             expandedWeeks = emptySet(),
+            today = today,
         )
 
         // Then
@@ -258,6 +272,7 @@ internal class WeeksPlanPresentationMapperTest {
         val result = mapper.map(
             weeks = weeks,
             expandedWeeks = emptySet(),
+            today = today,
         )
 
         // Then

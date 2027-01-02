@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.fake.day
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -255,7 +256,7 @@ internal class ResolvePlanStatusUseCaseTest {
                     ),
                 ),
             ),
-        )
+        ).withDates()
 
         // When
         val status = useCase(
@@ -444,6 +445,7 @@ internal class ResolvePlanStatusUseCaseTest {
         // Then
         assertEquals(PlanMode.Behind, status.mode)
         assertEquals(14, status.daysBehind)
+        assertNull(status.daysSinceLastRead)
     }
 
     @Test
@@ -463,6 +465,48 @@ internal class ResolvePlanStatusUseCaseTest {
         // Then
         assertEquals(PlanMode.Done, status.mode)
         assertEquals(0, status.daysBehind)
+    }
+
+    @Test
+    fun `GIVEN days still marked with the today of an earlier date WHEN resolving THEN goes by the date`() {
+        // Given
+        val weeks = datedWeeks(
+            readDays = 13,
+            startDate = LocalDate.parse("2026-02-24"),
+        ).map { week ->
+            week.copy(days = week.days.map { day -> day.copy(isToday = week.number == 2 && day.number == 7) })
+        }
+
+        // When
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
+
+        // Then
+        assertEquals(PlanMode.Behind, status.mode)
+        assertEquals(1, status.daysBehind)
+        assertNull(status.todayDay)
+    }
+
+    @Test
+    fun `GIVEN nothing read and days late WHEN resolving THEN has a null lapse`() {
+        // Given
+        val weeks = datedWeeks(
+            readDays = 0,
+            startDate = LocalDate.parse("2026-03-07"),
+        )
+
+        // When
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
+
+        // Then
+        assertEquals(PlanMode.Behind, status.mode)
+        assertEquals(3, status.daysBehind)
+        assertNull(status.daysSinceLastRead)
     }
 
     @Test
@@ -533,5 +577,21 @@ internal class ResolvePlanStatusUseCaseTest {
             number = 1,
             days = days.toList(),
         ),
-    )
+    ).withDates()
+
+    /** Plans the days one after the other, so that the one marked as today falls on [today]; none when no day is. */
+    private fun List<WeekPlanModel>.withDates(): List<WeekPlanModel> {
+        val days = flatMap { it.days }
+        val todayIndex = days.indexOfFirst { it.isToday }
+        if (todayIndex < 0) return this
+        val startDate = today.minus(DatePeriod(days = todayIndex))
+        return map { week ->
+            val daysBefore = takeWhile { it.number < week.number }.sumOf { it.days.size }
+            week.copy(
+                days = week.days.mapIndexed { index, day ->
+                    day.copy(plannedReadDate = startDate.plus(DatePeriod(days = daysBefore + index)))
+                },
+            )
+        }
+    }
 }

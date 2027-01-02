@@ -1,28 +1,26 @@
 package com.quare.bibleplanner.feature.readingplan.presentation.mapper
 
-import com.quare.bibleplanner.core.date.GetToday
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
+import com.quare.bibleplanner.core.plan.domain.findTodayGlobalDayIndexOrNull
 import com.quare.bibleplanner.core.plan.domain.getGlobalDayIndex
-import com.quare.bibleplanner.core.plan.domain.getTodayGlobalDayIndex
 import com.quare.bibleplanner.feature.readingplan.presentation.model.DayPlanPresentationModel
 import com.quare.bibleplanner.feature.readingplan.presentation.model.WeekGroup
 import com.quare.bibleplanner.feature.readingplan.presentation.model.WeekPlanPresentationModel
+import kotlinx.datetime.LocalDate
 
-internal class WeeksPlanPresentationMapper(
-    private val getToday: GetToday,
-) {
+internal class WeeksPlanPresentationMapper {
     fun map(
         weeks: List<WeekPlanModel>,
         expandedWeeks: Set<Int>,
+        today: LocalDate,
     ): List<WeekPlanPresentationModel> {
-        val today = getToday()
         val nextToReadKey: Pair<Int, Int>? = weeks
             .asSequence()
             .flatMap { week -> week.days.asSequence().map { week.number to it } }
             .firstOrNull { (_, day) -> !day.isRead }
             ?.let { (weekNumber, day) -> weekNumber to day.number }
 
-        val todayGlobalIndex = weeks.getTodayGlobalDayIndex(today)
+        val todayGlobalIndex = weeks.findTodayGlobalDayIndexOrNull(today)
 
         var currentAssigned = false
         return weeks.map { week ->
