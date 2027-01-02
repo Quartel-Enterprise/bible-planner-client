@@ -81,10 +81,10 @@ private struct SmallTodayView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TodayKicker(glance: glance)
+            TodayKicker(glance: glance, maxLines: 2)
             Text(glance.headline)
                 .font(.title3.bold())
-                .lineLimit(3)
+                .lineLimit(2)
                 .minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             HStack(alignment: .bottom, spacing: 8) {
@@ -96,7 +96,7 @@ private struct SmallTodayView: View {
                             .font(.body.bold())
                             .foregroundStyle(.white)
                             .frame(width: 40, height: 40)
-                            .background(Color.accentColor, in: .circle)
+                            .background(Color.todayAccent, in: .circle)
                     }
                     .buttonStyle(.plain)
                     .widgetAccentable()
@@ -113,7 +113,7 @@ private struct MediumTodayView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TodayKicker(glance: glance)
+            TodayKicker(glance: glance, maxLines: 1)
             Text(glance.headline)
                 .font(.title2.bold())
                 .lineLimit(1)
@@ -121,7 +121,7 @@ private struct MediumTodayView: View {
             Spacer(minLength: 0)
             if !glance.progressText.isEmpty {
                 ProgressView(value: glance.progress)
-                    .tint(.accentColor)
+                    .tint(.todayAccent)
                     .widgetAccentable()
                     .accessibilityHidden(true)
                 Text(glance.progressText)
@@ -138,7 +138,7 @@ private struct MediumTodayView: View {
                             .foregroundStyle(.white)
                             .padding(.horizontal, 16)
                             .frame(height: 36)
-                            .background(Color.accentColor, in: .capsule)
+                            .background(Color.todayAccent, in: .capsule)
                     }
                     .buttonStyle(.plain)
                     .widgetAccentable()
@@ -151,9 +151,10 @@ private struct MediumTodayView: View {
 
 private struct TodayKicker: View {
     let glance: TodayGlance
+    let maxLines: Int
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
             if let symbol = glance.kickerSymbol {
                 Image(systemName: symbol)
                     .accessibilityHidden(true)
@@ -161,10 +162,10 @@ private struct TodayKicker: View {
             Text(glance.kicker)
         }
         .font(.footnote.weight(.semibold))
-        .foregroundStyle(Color.accentColor)
+        .foregroundStyle(Color.todayAccent)
         .widgetAccentable()
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .lineLimit(maxLines)
+        .minimumScaleFactor(0.8)
     }
 }
 
@@ -188,4 +189,9 @@ private struct TodayDetail: View {
         .lineLimit(isStacked ? 2 : 1)
         .minimumScaleFactor(0.8)
     }
+}
+
+private extension Color {
+    /// By name, since a widget's `accentColor` is the system's blue and not the one of the assets.
+    static let todayAccent = Color("AccentColor")
 }
