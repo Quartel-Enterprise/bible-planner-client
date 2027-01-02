@@ -17,6 +17,11 @@ public enum LoginError
     CONNECTION,
     EMAIL_REQUIRED,
     GENERIC,
+    SERVER,
+    UNCONFIRMED,
+    SLOW_NETWORK,
+    CAPTIVE_PORTAL,
+    WRONG_CLOCK,
 }
 
 /// <param name="LoadingProvider">The one whose page is open in the browser.</param>

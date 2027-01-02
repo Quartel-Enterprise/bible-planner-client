@@ -42,7 +42,7 @@ public sealed class DayStudyPageModel(Func<object, Task> send) : Observable
         _state = state;
         // One that exists opens by itself, once: if it fails, the offer to view it stays instead of trying forever.
         _isAboutToOpen = !_hasOpened
-                         && state is { Offer.Kind: StudyOfferKind.View, Phase: null, Error: null, Study: null, IsOpening: false };
+                         && state is { Offer.Kind: StudyOfferKind.View, Phase: null, Failure: null, Study: null, IsOpening: false };
         if (state.Offer is { Kind: not StudyOfferKind.View }) _hasOpened = false;
         else if (_isAboutToOpen) _hasOpened = true;
         Draw();
@@ -80,11 +80,11 @@ public sealed class DayStudyPageModel(Func<object, Task> send) : Observable
         if (_state is not { } state || _texts is not { } texts) return;
         Passages = state.PassageLabel ?? "";
         var study = state.Phase is null ? state.Study : null;
-        Pending.Update(study is null ? state.Offer : null, state.Phase, study is null ? state.Error : null, state.IsOpening, texts.Strings);
+        Pending.Update(study is null ? state.Offer : null, state.Phase, study is null ? state.Failure : null, state.IsOpening, texts.Strings);
         // The same one comes again with every state, and showing it anew would close what was opened in it.
         if (study?.Overview != Study?.Overview || study?.Context != Study?.Context) Study = study;
         IsLoading = study is null
-                    && state is { Phase: null, Error: null }
+                    && state is { Phase: null, Failure: null }
                     && (state.Offer is null || _isAboutToOpen || state is { Offer.Kind: StudyOfferKind.View, IsOpening: true });
     }
 }

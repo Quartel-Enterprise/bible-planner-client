@@ -3,6 +3,7 @@
     x:Class="BiblePlanner.App.Reader.ReaderPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:connection="using:BiblePlanner.App.Connection"
     xmlns:app="using:BiblePlanner.App"
     xmlns:local="using:BiblePlanner.App.Reader"
     xmlns:reader="using:BiblePlanner.Client.Reader">
@@ -292,6 +293,8 @@
                 Click="OnRetryClick"
                 Visibility="{x:Bind app:Visible.WhenNot(Model.IsMissing), Mode=OneWay}" />
         </StackPanel>
+
+        <connection:ConnectionFailureView x:Name="ConnectionView" Grid.Row="1" Failure="{x:Bind Model.Connection, Mode=OneWay}" />
 
         <ScrollViewer
             x:Name="Scroller"

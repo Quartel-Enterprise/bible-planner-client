@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using BiblePlanner.Client.Account;
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Help;
 using BiblePlanner.Client.Localization;
 
@@ -34,6 +35,7 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
     private bool _isAnswering;
     private string _failureTitle = "";
     private string _failure = "";
+    private ConnectionCause? _cause;
     private bool _canRetry;
     private IReadOnlyList<string> _firstSuggestions = [];
     private IReadOnlyList<string> _laterSuggestions = [];
@@ -70,6 +72,9 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
     public string FailureTitle { get => _failureTitle; private set => Set(ref _failureTitle, value); }
 
     public string Failure { get => _failure; private set => Set(ref _failure, value); }
+
+    /// <summary>Why the connection failed the answer; null when it isn't what did.</summary>
+    public ConnectionCause? Cause { get => _cause; private set => Set(ref _cause, value); }
 
     /// <summary>Not after too many questions, which only waiting solves.</summary>
     public bool CanRetry { get => _canRetry; private set => Set(ref _canRetry, value); }
@@ -209,17 +214,19 @@ public sealed class ChatPageModel(Func<object, Task> send, TimeProvider time) : 
     {
         // A question the server took fails with its answer, and not as a question that wasn't sent.
         var isUnanswered = !state.IsAnswering && state.Messages is [.., { IsFailed: true }];
-        var failure = state.Failure ?? (isUnanswered ? ChatFailure.Offline : null);
-        CanRetry = failure == ChatFailure.Offline;
+        var failure = state.Failure ?? (isUnanswered ? ChatFailure.Generic : null);
+        var cause = failure == ChatFailure.Generic ? state.FailureCause : null;
+        Cause = cause;
+        CanRetry = failure == ChatFailure.Generic;
         FailureTitle = failure switch
         {
-            ChatFailure.Offline => strings.Get("chat_failed_title"),
+            ChatFailure.Generic => cause is { } told ? ConnectionTexts.Title(told, strings) : strings.Get("chat_failed_title"),
             ChatFailure.RateLimited => strings.Get("chat_rate_limit_title"),
             _ => "",
         };
         Failure = failure switch
         {
-            ChatFailure.Offline => strings.Get("chat_failed_message"),
+            ChatFailure.Generic => cause is { } why ? ConnectionTexts.Message(why, strings) : strings.Get("chat_failed_message"),
             ChatFailure.RateLimited => strings.Get("chat_rate_limit_message"),
             _ => "",
         };

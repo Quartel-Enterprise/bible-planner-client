@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.study
 
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,7 +19,7 @@ internal class DayStudyStateTest {
                 freeLimit = 3,
             ),
             phase = null,
-            error = StudyError.Offline,
+            failure = StudyFailureState(ConnectionCause.Offline),
             study = DayStudyContentState(
                 overview = "An overview",
                 chapters = listOf(

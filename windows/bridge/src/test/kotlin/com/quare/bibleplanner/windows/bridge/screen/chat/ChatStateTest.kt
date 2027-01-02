@@ -4,6 +4,7 @@ import com.quare.bibleplanner.feature.chat.presentation.model.ChatInputMode
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
 import com.quare.bibleplanner.windows.bridge.screen.account.RelativeTimeKind
 import com.quare.bibleplanner.windows.bridge.screen.account.RelativeTimeState
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -88,6 +89,7 @@ internal class ChatStateTest {
                     ),
                 ),
             ),
+            failureCause = ConnectionCause.SlowNetwork,
         )
 
         // When

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Search;
 
 namespace BiblePlanner.Client.Versions;
@@ -17,6 +18,7 @@ public sealed class VersionsPageModel(Func<object, Task> send) : Observable
     private bool _isLoading = true;
     private bool _isLoaded;
     private bool _isFailed;
+    private ConnectionFailure? _connection;
     private string _search = "";
     private string _correction = "";
     private string _noResults = "";
@@ -29,6 +31,9 @@ public sealed class VersionsPageModel(Func<object, Task> send) : Observable
     public bool IsLoading { get => _isLoading; private set => Set(ref _isLoading, value); }
     public bool IsLoaded { get => _isLoaded; private set => Set(ref _isLoaded, value); }
     public bool IsFailed { get => _isFailed; private set => Set(ref _isFailed, value); }
+
+    /// <summary>What the connection kept from loading; null when it isn't what failed.</summary>
+    public ConnectionFailure? Connection { get => _connection; private set => Set(ref _connection, value); }
     public string Search { get => _search; private set => Set(ref _search, value); }
     public string Correction { get => _correction; private set => Set(ref _correction, value); }
     public IReadOnlyList<SearchSuggestionState> Suggestions { get => _suggestions; private set => Set(ref _suggestions, value); }
@@ -113,7 +118,10 @@ public sealed class VersionsPageModel(Func<object, Task> send) : Observable
         IsSyncOn = state.IsSyncOn;
         IsLoading = state.Status == VersionsStatus.Loading;
         IsLoaded = state.Status == VersionsStatus.Loaded;
-        IsFailed = state.Status == VersionsStatus.Failed;
+        Connection = state is { Status: VersionsStatus.Failed, FailureCause: { } cause }
+            ? ConnectionFailure.Of(cause, strings.Get("bible_version_connection_subject"), strings)
+            : null;
+        IsFailed = state.Status == VersionsStatus.Failed && Connection is null;
         NoResults = !IsLoaded || Groups.Count > 0 ? ""
             : string.IsNullOrWhiteSpace(state.SearchQuery) ? strings.Get("bible_version_no_results_filters")
             : strings.Get("bible_version_no_results_query", state.SearchQuery.Trim());

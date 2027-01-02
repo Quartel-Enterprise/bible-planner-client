@@ -25,4 +25,5 @@ internal enum class ProfileItem {
     CheckForUpdate,
     Privacy,
     Terms,
+    Connection,
 }

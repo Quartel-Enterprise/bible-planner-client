@@ -9,6 +9,7 @@ import com.quare.bibleplanner.feature.chat.presentation.model.ChatUiAction
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatUiEvent
 import com.quare.bibleplanner.feature.chat.presentation.model.ChatUiState
 import com.quare.bibleplanner.windows.bridge.screen.account.toState
+import com.quare.bibleplanner.windows.bridge.screen.connection.toState
 import kotlinx.datetime.number
 
 internal class ChatMapper {
@@ -32,8 +33,9 @@ internal class ChatMapper {
             is ChatSendFailureModel.Connection,
             ChatSendFailureModel.ConversationGone,
             ChatSendFailureModel.Generic,
-            -> ChatFailure.Offline
+            -> ChatFailure.Generic
         },
+        failureCause = (state.failure as? ChatSendFailureModel.Connection)?.cause?.toState(),
         query = state.history.query,
         hasConversations = state.history.hasConversations,
         conversationGroups = state.history.groups.map(::mapGroup),

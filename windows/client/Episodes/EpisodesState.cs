@@ -1,4 +1,5 @@
 using BiblePlanner.Client.Books;
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Search;
 
 namespace BiblePlanner.Client.Episodes;
@@ -14,7 +15,8 @@ public enum EpisodesContent
 }
 
 /// <summary>Loaded is only there with the Loaded content.</summary>
-public sealed record EpisodesState(EpisodesContent Content, LoadedEpisodesState? Loaded);
+/// <param name="FailureCause">Set with a Failed content that the connection explains.</param>
+public sealed record EpisodesState(EpisodesContent Content, LoadedEpisodesState? Loaded, ConnectionCause? FailureCause);
 
 /// <param name="Episodes">The ones a searched passage is in.</param>
 /// <param name="SortedSeries">With a SortOrder, the series by name, and Groups is empty.</param>
@@ -133,7 +135,7 @@ public enum EpisodeDownload
 }
 
 /// <summary>Loaded is only there with the Loaded content.</summary>
-public sealed record SeriesState(EpisodesContent Content, LoadedSeriesState? Loaded);
+public sealed record SeriesState(EpisodesContent Content, LoadedSeriesState? Loaded, ConnectionCause? FailureCause);
 
 /// <param name="CelebratedCount">How many episodes were heard, to say once that the series is finished.</param>
 /// <param name="AreCoverAnimationsEnabled">Whether the covers may move, the system's setting aside; false keeps ImageUrl.</param>

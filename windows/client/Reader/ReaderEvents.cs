@@ -34,6 +34,8 @@ public static class ReaderEvents
     public static readonly object OpenVersions = new { type = "openVersions" };
     public static readonly object OpenAnnotations = new { type = "openAnnotations" };
     public static readonly object Download = new { type = "download" };
+    public static readonly object ReadDownloaded = new { type = "readDownloaded" };
+    public static readonly object ConnectionFixed = new { type = "connectionFixed" };
     public static readonly object ReachStart = new { type = "reachStart" };
     public static readonly object ReachEnd = new { type = "reachEnd" };
     public static readonly object FinishFocus = new { type = "finishFocus" };

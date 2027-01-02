@@ -10,6 +10,7 @@ import com.quare.bibleplanner.feature.bibleversion.presentation.model.PendingBib
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.PendingBibleUpdatesUiEvent
 import com.quare.bibleplanner.feature.deleteversion.presentation.model.DeleteVersionUiEvent
 import com.quare.bibleplanner.feature.deleteversion.presentation.model.DeleteVersionUiState
+import com.quare.bibleplanner.windows.bridge.screen.connection.toState
 import com.quare.bibleplanner.windows.bridge.screen.dialog.ConfirmationEvent
 import com.quare.bibleplanner.windows.bridge.screen.search.toState
 
@@ -17,6 +18,7 @@ internal class VersionsMapper {
     fun mapState(state: BibleVersionsUiState): VersionsState {
         val success = state as? BibleVersionsUiState.Success
         return VersionsState(
+            failureCause = (state as? BibleVersionsUiState.Error)?.cause?.toState(),
             status = when (state) {
                 BibleVersionsUiState.Loading -> VersionsStatus.Loading
                 is BibleVersionsUiState.Success -> VersionsStatus.Loaded

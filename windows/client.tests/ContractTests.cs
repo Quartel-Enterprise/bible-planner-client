@@ -31,6 +31,7 @@ using BiblePlanner.Client.Studies;
 using BiblePlanner.Client.Subscription;
 using BiblePlanner.Client.Verses;
 using BiblePlanner.Client.Versions;
+using BiblePlanner.Client.Connection;
 using Xunit;
 
 namespace BiblePlanner.Client.Tests;
@@ -278,7 +279,7 @@ public sealed class ContractTests
         var missing = Read<ReaderState>("reader-missing-state.json");
         Assert.Equal(ReaderContent.ChapterMissing, missing.Content);
         Assert.Equal(
-            new MissingChapterState("A version", new DownloadState(DownloadStatus.Paused, 0.5, "50"), 4_300_000, IsStalled: true),
+            new MissingChapterState("A version", new DownloadState(DownloadStatus.Paused, 0.5, "50"), 4_300_000, IsStalled: true, new ChapterProblemState(ConnectionCause.Offline), CanReadDownloaded: true, IsResumedWhenFixed: true),
             missing.MissingChapter);
     }
 
@@ -327,6 +328,8 @@ public sealed class ContractTests
             ReaderEvents.OpenVersions,
             ReaderEvents.OpenAnnotations,
             ReaderEvents.Download,
+            ReaderEvents.ReadDownloaded,
+            ReaderEvents.ConnectionFixed,
             ReaderEvents.ShowChapter("GEN", 2),
             ReaderEvents.ReachStart,
             ReaderEvents.ReachEnd,
@@ -704,7 +707,7 @@ public sealed class ContractTests
             [new StudyNotice("offline"), new StudyNotice("limitReached"), new StudyNotice("wait", 2)],
             ReadLines<StudyNotice>("study-notices.jsonl"));
         var day = Read<DayStudyState>("day-study-state.json");
-        Assert.Equal(("Genesis 1-3", StudyError.Offline, false), (day.PassageLabel, day.Error, day.IsOpening));
+        Assert.Equal(("Genesis 1-3", new StudyFailureState(ConnectionCause.Offline), false), (day.PassageLabel, day.Failure, day.IsOpening));
         Assert.Equal(new StudyOfferState(StudyOfferKind.Locked, false, null, 3), day.Offer);
         Assert.Equal(("An overview", "A context"), (day.Study!.Overview, day.Study.Context));
         Assert.Equal(new StudyEntryState("Genesis 1", "The creation"), Assert.Single(day.Study.Chapters));
@@ -713,7 +716,7 @@ public sealed class ContractTests
         Assert.Equal(new StudyEntryState("A question", "An answer"), Assert.Single(day.Study.Questions));
         var chapter = Read<ChapterStudyState>("chapter-study-state.json");
         Assert.Equal(("GEN", 3, true, 2), (chapter.BookId, chapter.ChapterNumber, chapter.IsStarting, chapter.Phase));
-        Assert.Equal((StudyError.Generic, true), (chapter.Error, chapter.Offer!.IsPro));
+        Assert.Equal((new StudyFailureState(null), true), (chapter.Failure, chapter.Offer!.IsPro));
         Assert.Equal(("A summary", "A context"), (chapter.Study!.Summary, chapter.Study.Context));
         Assert.Equal(new OutlineSectionState(1, 7, "The fall"), Assert.Single(chapter.Study.Outline));
         Assert.Equal(["Adam", "Eden"], chapter.Study.PeopleAndPlaces);
@@ -1328,6 +1331,40 @@ public sealed class ContractTests
             new CoverState("RUT", CoverKind.BOOK_HEADER, "colored", null),
             Read<CoverState>("cover-state.json"));
         AssertWrites("cover-events.jsonl", CoverEvents.Show("RUT", CoverKind.BOOK_HEADER));
+    }
+
+    [Fact]
+    public void Agrees_with_the_bridge_on_the_connection()
+    {
+        Assert.Equal(
+            new ConnectionState(ConnectionCause.SlowNetwork, IsSessionLost: true),
+            Read<ConnectionState>("connection-state.json"));
+        Assert.Equal([new ConnectionAction(ConnectionAction.Fixed, 3)], ReadLines<ConnectionAction>("connection-actions.jsonl"));
+        AssertWrites(
+            "connection-events.jsonl",
+            ConnectionEvents.ChangeFailureScreen(true),
+            ConnectionEvents.Login,
+            ConnectionEvents.Understand,
+            ConnectionEvents.OpenTrouble(ConnectionCause.Server),
+            ConnectionEvents.Watch(3, ConnectionCause.CaptivePortal, isCostly: true),
+            ConnectionEvents.Unwatch(3));
+    }
+
+    [Fact]
+    public void Agrees_with_the_bridge_on_the_connection_trouble()
+    {
+        Assert.Equal(
+            new ConnectionTroubleState(ConnectionCause.Unconfirmed, true, 1_790_000_000_000, IsRetrying: true),
+            Read<ConnectionTroubleState>("connection-trouble-state.json"));
+        Assert.Equal(
+            [new ConnectionTroubleAction(ConnectionTroubleAction.OpenFix, ConnectionCause.WrongClock)],
+            ReadLines<ConnectionTroubleAction>("connection-trouble-actions.jsonl"));
+        AssertWrites(
+            "connection-trouble-events.jsonl",
+            ConnectionTroubleEvents.Retry,
+            ConnectionTroubleEvents.Fix,
+            ConnectionTroubleEvents.ReturnedFromFix,
+            ConnectionTroubleEvents.Dismiss);
     }
 
     private static void AssertWrites(string file, params object[] events) => Assert.Equal(

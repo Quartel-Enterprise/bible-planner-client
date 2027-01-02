@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.screen.profile
 
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.Json
@@ -47,6 +48,7 @@ internal class ProfileStateTest {
             hasInstagram = true,
             appVersion = "2.17.0",
             isCheckingForUpdate = true,
+            connectionTrouble = ConnectionCause.Server,
         )
 
         // When

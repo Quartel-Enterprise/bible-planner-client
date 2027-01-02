@@ -1,7 +1,9 @@
+using BiblePlanner.App.Connection;
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.App.Help;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Chat;
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Help;
 using BiblePlanner.Client.Localization;
 using Microsoft.UI.Input;
@@ -26,6 +28,7 @@ public sealed partial class ChatPage : UserControl, IRoutePage
     private AppStrings _strings;
     private RouteDialog? _dialog;
     private MenuFlyout? _menu;
+    private readonly FailurePresence _presence;
     private double _knownHeight;
     // An answer being written keeps the end in view, unless the person went up to read.
     private bool _isFollowing = true;
@@ -51,6 +54,11 @@ public sealed partial class ChatPage : UserControl, IRoutePage
                 case nameof(Model.FailureTitle):
                     FailureBar.IsOpen = Model.FailureTitle != "";
                     break;
+                case nameof(Model.Cause):
+                    ExplainButton.Visibility = Visible.When(Model.Cause is not null);
+                    var isRetriedOnReturn = Model.Cause is { } why && ConnectionTexts.IsRetriedOnReturn(why);
+                    _presence!.Set(Model.Cause, isCostly: true, retries: true, isRetriedOnReturn);
+                    break;
                 case nameof(Model.LaterSuggestions):
                     FillSuggestions();
                     break;
@@ -63,6 +71,8 @@ public sealed partial class ChatPage : UserControl, IRoutePage
             }
         };
         Loaded += (_, _) => InputBox.Focus(FocusState.Programmatic);
+        ExplainButton.Visibility = Visibility.Collapsed;
+        _presence = new FailurePresence(this, () => _ = Model.RetryAsync());
     }
 
     public ChatPageModel Model { get; }
@@ -82,6 +92,7 @@ public sealed partial class ChatPage : UserControl, IRoutePage
         AutomationProperties.SetName(SearchBox, SearchBox.PlaceholderText);
         ThinkingText.Text = _strings.Get("chat_thinking");
         RetryButton.Content = _strings.Get("chat_retry");
+        ExplainButton.Content = _strings.Get("connection_understand");
         SuggestionsTitle.Text = _strings.Get("chat_suggestions_label");
         var send = _strings.Get("chat_send");
         AutomationProperties.SetName(SendButton, send);
@@ -181,6 +192,11 @@ public sealed partial class ChatPage : UserControl, IRoutePage
     private async void OnSuggestionClick(object sender, RoutedEventArgs e) => await Model.AskAsync((string)((Button)sender).Tag);
 
     private async void OnRetryClick(object sender, RoutedEventArgs e) => await Model.RetryAsync();
+
+    private async void OnExplainClick(object sender, RoutedEventArgs e)
+    {
+        if (Model.Cause is { } cause && Connections.Center is { } center) await center.OpenTroubleAsync(cause);
+    }
 
     private async void OnSubscribeClick(object sender, RoutedEventArgs e) => await Model.SubscribeAsync();
 

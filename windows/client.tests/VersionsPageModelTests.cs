@@ -1,3 +1,4 @@
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Versions;
 using Xunit;
 
@@ -16,6 +17,7 @@ public sealed class VersionsPageModelTests
 
     private static readonly VersionsState Loaded = new(
         VersionsStatus.Loaded,
+        null,
         [new("pt-BR", [Nvi])],
         SearchQuery: "",
         SearchCorrection: null,
@@ -120,8 +122,34 @@ public sealed class VersionsPageModelTests
         _model.Update(Loaded with { Groups = [] });
         Assert.Equal("No version matches the filters you picked.", _model.NoResults);
 
-        _model.Update(new VersionsState(VersionsStatus.Failed, [], "", null, [], false));
+        _model.Update(new VersionsState(VersionsStatus.Failed, null, [], "", null, [], false));
         Assert.Equal(("", true), (_model.NoResults, _model.IsFailed));
+    }
+
+    [Fact]
+    public void Says_why_the_connection_kept_the_versions_away()
+    {
+        _model.Update(new VersionsState(VersionsStatus.Failed, ConnectionCause.CaptivePortal, [], "", null, [], false));
+
+        Assert.Equal((false, false, false), (_model.IsFailed, _model.IsLoaded, _model.IsLoading));
+        Assert.Equal("This network asks you to sign in", _model.Connection!.Title);
+        Assert.StartsWith("The Bible versions didn't load.", _model.Connection.Message, StringComparison.Ordinal);
+
+        _model.Update(Loaded);
+
+        Assert.Null(_model.Connection);
+    }
+
+    [Theory]
+    [InlineData(VersionsStatus.Failed, null, true)]
+    [InlineData(VersionsStatus.Loading, ConnectionCause.Offline, false)]
+    [InlineData(VersionsStatus.Loaded, ConnectionCause.Offline, false)]
+    public void Explains_the_connection_only_for_versions_that_failed_because_of_it(
+        VersionsStatus status, ConnectionCause? cause, bool isFailed)
+    {
+        _model.Update(Loaded with { Status = status, FailureCause = cause });
+
+        Assert.Equal((null, isFailed), (_model.Connection, _model.IsFailed));
     }
 
     [Fact]
@@ -130,7 +158,7 @@ public sealed class VersionsPageModelTests
         _model.Update(Loaded);
         await _model.SearchAsync("n");
 
-        _model.Update(new VersionsState(VersionsStatus.Loading, [], "", null, [], false));
+        _model.Update(new VersionsState(VersionsStatus.Loading, null, [], "", null, [], false));
 
         Assert.Equal("n", _model.Search);
     }

@@ -79,7 +79,7 @@ public sealed class DayStudyCardModel(Func<object, Task> send) : Observable
             Button = "";
             return;
         }
-        Study.Update(state.Offer, state.Phase, error: null, state.IsOpening && state.Phase is null, texts.Strings);
+        Study.Update(state.Offer, state.Phase, failure: null, state.IsOpening && state.Phase is null, texts.Strings);
         // A click does nothing until the offer is known, though the study may be on its way by then.
         Button = state switch
         {

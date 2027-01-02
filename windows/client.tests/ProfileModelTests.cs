@@ -1,4 +1,5 @@
 using BiblePlanner.Client.App;
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Profile;
 using BiblePlanner.Client.Store;
 using BiblePlanner.Client.SignIn;
@@ -24,7 +25,8 @@ public sealed class ProfileModelTests
         StudySuggestionSummary.Banner,
         HasInstagram: true,
         "2.17.0",
-        IsCheckingForUpdate: false);
+        IsCheckingForUpdate: false,
+        ConnectionTrouble: null);
 
     private readonly Recorder _shared = new();
     private readonly ProfileModel _model;
@@ -47,6 +49,19 @@ public sealed class ProfileModelTests
         Assert.Equal((true, false, true), (_model.CanBecomePro, _model.IsPro, _model.CanDonate));
         _model.Update(Loaded with { CanBecomePro = false, IsPro = true, CanDonate = false });
         Assert.Equal((false, true, false), (_model.CanBecomePro, _model.IsPro, _model.CanDonate));
+    }
+
+    [Fact]
+    public async Task Names_the_trouble_under_its_row_while_there_is_one()
+    {
+        _model.Update(Loaded with { ConnectionTrouble = ConnectionCause.Server });
+        Assert.Equal("Our server is having trouble", _model.ConnectionTrouble);
+        await _model.OpenAsync(ProfileItem.Connection);
+
+        _model.Update(Loaded);
+
+        Assert.Equal("", _model.ConnectionTrouble);
+        Assert.Equal(["""{"type":"open","item":"Connection"}"""], _shared.Sent);
     }
 
     [Fact]

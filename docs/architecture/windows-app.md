@@ -198,6 +198,23 @@ A run from a checkout also offers the [test accounts](../getting-started.md#test
 installed app is no development build either: it shows no such button. With `BIBLE_PLANNER_TEST_ACCOUNT` set to `free` or
 `pro`, which the process inherits from the app, such a run starts signed in to that account.
 
+### Connection failures
+
+What keeps a page from loading is told as on the other apps, with the cause the shared code finds (`ConnectionFailureCause`,
+crossing as `ConnectionCause`): each screen's state carries it, and `ConnectionFailure`, in the client, is what the page shows
+for it (`ConnectionFailureView`), with the drawing of `core/connection`'s own files, linked into the app. The button opens
+Windows' Wi-Fi or date and time page, or the network's sign-in page, and the app hands Windows no other address of those kinds
+(`OpenableAddress`).
+
+The `connection` screen is open while the app is. Its state is the notice of an outage or of a lost session, and it tells each
+failure when to try again: a view watches (`watch`) only while it is in view, and gets a `fixed` action each time. It also tries
+when the person comes back from where they fixed it. Windows tells no element that it was hidden, so `FailurePresence` asks
+again each time the views move (`Connections.MoveViews`), which also keeps the notice away while a page tells the failure.
+The page that explains the trouble is a dialog of the back stack (`connectionTrouble`).
+
+Java can't ask Windows whether the network wants a sign-in, so the bridge asks what Windows itself does
+(`WindowsIsBehindCaptivePortal`).
+
 ### Notices
 
 What the app says for a moment at the bottom of its window is an `AppNotice`, whose kind picks its icon: an error for what the

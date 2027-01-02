@@ -43,6 +43,9 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
         Model = new ReaderPageModel(send);
         Listening = new ReaderListeningModel(Model, sendListening);
         InitializeComponent();
+        ConnectionView.RetryRequested += async () => await Model.DownloadAsync();
+        ConnectionView.FixedRequested += async () => await Model.ResumeDownloadAsync();
+        ConnectionView.ReadDownloadedRequested += async () => await Model.ReadDownloadedAsync();
         // Before anything adds to it.
         _padding = Column.Padding;
         (_barPadding, _barSpacing) = (Bar.Padding, Bar.ColumnSpacing);

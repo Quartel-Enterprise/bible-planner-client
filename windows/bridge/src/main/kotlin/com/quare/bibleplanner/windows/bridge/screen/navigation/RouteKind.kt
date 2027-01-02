@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
 import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectionTroubleNavRoute
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
@@ -112,6 +113,7 @@ internal enum class RouteKind {
     ExpandedPhoto,
     InAppUpdate,
     BookFinale,
+    ConnectionTrouble,
 }
 
 internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
@@ -169,5 +171,6 @@ internal fun NavKey.toRouteKindOrNull(): RouteKind? = when (this) {
     is DonationNavRoute -> RouteKind.Donation
     is PixQrNavRoute -> RouteKind.PixQr
     is DeleteHighlightColorNavRoute -> RouteKind.DeleteColor
+    is ConnectionTroubleNavRoute -> RouteKind.ConnectionTrouble
     else -> null
 }

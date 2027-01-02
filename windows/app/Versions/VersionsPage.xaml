@@ -3,6 +3,7 @@
     x:Class="BiblePlanner.App.Versions.VersionsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:connection="using:BiblePlanner.App.Connection"
     xmlns:app="using:BiblePlanner.App"
     xmlns:search="using:BiblePlanner.App.Search"
     xmlns:versions="using:BiblePlanner.Client.Versions">
@@ -151,6 +152,8 @@
                 Click="OnRetryClick"
                 Style="{StaticResource AccentButtonStyle}" />
         </StackPanel>
+
+        <connection:ConnectionFailureView x:Name="ConnectionView" Failure="{x:Bind Model.Connection, Mode=OneWay}" />
 
         <Grid Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
             <Grid.RowDefinitions>

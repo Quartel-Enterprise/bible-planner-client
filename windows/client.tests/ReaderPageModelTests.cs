@@ -1,3 +1,4 @@
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Reader;
 using BiblePlanner.Client.Verses;
 using BiblePlanner.Client.Versions;
@@ -282,7 +283,7 @@ public sealed class ReaderPageModelTests
         {
             Content = ReaderContent.ChapterMissing,
             Chapters = [],
-            MissingChapter = new("A version", download, 4_399_999, IsStalled: false),
+            MissingChapter = new("A version", download, 4_399_999, IsStalled: false, Problem: null, CanReadDownloaded: false, IsResumedWhenFixed: false),
         });
 
         Assert.Equal(error, _model.Error);
@@ -297,7 +298,7 @@ public sealed class ReaderPageModelTests
         {
             Content = ReaderContent.ChapterMissing,
             Chapters = [],
-            MissingChapter = new("A version", new DownloadState(DownloadStatus.Downloading, 0.5, "50"), 4_399_999, IsStalled: true),
+            MissingChapter = new("A version", new DownloadState(DownloadStatus.Downloading, 0.5, "50"), 4_399_999, IsStalled: true, Problem: null, CanReadDownloaded: false, IsResumedWhenFixed: false),
         });
 
         Assert.Equal(
@@ -313,11 +314,85 @@ public sealed class ReaderPageModelTests
         {
             Content = ReaderContent.ChapterMissing,
             Chapters = [],
-            MissingChapter = new("", new DownloadState(DownloadStatus.NotStarted, 0, "0"), null, IsStalled: false),
+            MissingChapter = new("", new DownloadState(DownloadStatus.NotStarted, 0, "0"), null, IsStalled: false, Problem: null, CanReadDownloaded: false, IsResumedWhenFixed: false),
         });
 
         Assert.Equal("Couldn't load the Bible versions. Check your connection and try again.", _model.Error);
         Assert.Equal((true, "Try again", ""), (_model.IsMissing, _model.DownloadText, _model.DownloadStatus));
+    }
+
+    [Fact]
+    public void Says_why_the_connection_kept_the_chapter_from_downloading()
+    {
+        _model.Update(Missing(new(ConnectionCause.Offline), isResumedWhenFixed: true));
+
+        var failure = _model.Connection!;
+        Assert.Equal(
+            ("You're offline", "This chapter isn't downloaded yet. Connect to go on."),
+            (failure.Title, failure.Message));
+        Assert.Equal((true, false, "What's going on"), (failure.RetriesByItself, failure.IsCostly, failure.ExplainText));
+        Assert.Equal(("", false, "", ""), (_model.Error, _model.IsMissing, _model.DownloadText, _model.DownloadStatus));
+
+        _model.Update(Loaded);
+
+        Assert.Null(_model.Connection);
+    }
+
+    [Fact]
+    public void Says_the_chapter_can_be_downloaded_once_the_server_is_back()
+    {
+        _model.Update(Missing(new(ConnectionCause.Server)));
+
+        Assert.Equal(
+            "This chapter isn't downloaded yet. It isn't your internet. You can download and read it once the server is back.",
+            _model.Connection!.Message);
+    }
+
+    [Fact]
+    public void Promises_no_retry_of_a_download_nobody_asked_for()
+    {
+        _model.Update(Missing(new(ConnectionCause.Offline), isResumedWhenFixed: false));
+
+        Assert.Equal((false, ""), (_model.Connection!.RetriesByItself, _model.Connection.AutoRetryText));
+    }
+
+    [Theory]
+    [InlineData(ConnectionCause.Offline)]
+    [InlineData(null)]
+    public void Offers_to_read_a_downloaded_version_instead(ConnectionCause? cause)
+    {
+        _model.Update(Missing(new(cause), canReadDownloaded: true));
+
+        Assert.Equal(
+            ("Read in a downloaded version", ""),
+            (_model.Connection!.ReadDownloadedText, _model.Connection.ExplainText));
+    }
+
+    [Fact]
+    public void Asks_to_free_space_when_the_chapter_does_not_fit()
+    {
+        _model.Update(Missing(new(null), isResumedWhenFixed: true));
+
+        Assert.Equal((FailureButton.FreeSpace, "This PC is out of space"), (_model.Connection!.Button, _model.Connection.Title));
+        Assert.Equal((false, ""), (_model.IsMissing, _model.Error));
+    }
+
+    [Fact]
+    public void Tells_the_chapter_failure_instead_of_an_unknown_error()
+    {
+        _model.Update(Missing(new(ConnectionCause.Offline)) with { Content = ReaderContent.Failed });
+
+        Assert.Equal("", _model.Error);
+        Assert.NotNull(_model.Connection);
+    }
+
+    [Fact]
+    public async Task Sends_what_the_failure_of_a_chapter_asks_for()
+    {
+        await _model.ReadDownloadedAsync();
+        await _model.ResumeDownloadAsync();
+
+        Assert.Equal(["""{"type":"readDownloaded"}""", """{"type":"connectionFixed"}"""], _shared.Sent);
     }
 
     [Fact]
@@ -357,6 +432,23 @@ public sealed class ReaderPageModelTests
 
     internal static ReaderChapterState Chapter(int number) =>
         new("GEN", number, "nvi", false, null, [Verse(1, "A heading", "A verse"), Verse(2, null, "Another verse")]);
+
+    private static ReaderState Missing(
+        ChapterProblemState problem,
+        bool canReadDownloaded = false,
+        bool isResumedWhenFixed = false) => Loaded with
+    {
+        Content = ReaderContent.ChapterMissing,
+        Chapters = [],
+        MissingChapter = new(
+            "A version",
+            new DownloadState(DownloadStatus.Paused, 0.5, "50"),
+            4_399_999,
+            IsStalled: true,
+            problem,
+            canReadDownloaded,
+            isResumedWhenFixed),
+    };
 
     private static VerseState Verse(int number, string? heading, string text) =>
         new(number, heading, text, IsSelected: false, null, [], null, NoteIcon.None);

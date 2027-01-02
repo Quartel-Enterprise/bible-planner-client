@@ -1,3 +1,4 @@
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Episodes;
 using Xunit;
 
@@ -207,10 +208,33 @@ public sealed class SeriesPageModelTests
     [InlineData(EpisodesContent.NotPublished, false)]
     public void Offers_another_try_where_it_may_help(EpisodesContent content, bool canRetry)
     {
-        _model.Update(new SeriesState(content, null));
+        _model.Update(new SeriesState(content, null, null));
 
         Assert.NotEqual("", _model.Failure);
         Assert.Equal((canRetry, false, false), (_model.CanRetry, _model.IsLoading, _model.IsLoaded));
+    }
+
+    [Fact]
+    public void Says_why_the_connection_kept_the_series_away()
+    {
+        _model.Update(new SeriesState(EpisodesContent.Failed, null, ConnectionCause.Server));
+
+        Assert.Equal(("", false, false), (_model.Failure, _model.IsLoading, _model.IsLoaded));
+        Assert.Equal("Our server is having trouble", _model.Connection!.Title);
+        Assert.StartsWith("The episodes didn't load.", _model.Connection.Message, StringComparison.Ordinal);
+
+        Show(Genesis);
+
+        Assert.Null(_model.Connection);
+    }
+
+    [Fact]
+    public void Keeps_the_old_text_for_a_series_failure_without_a_cause()
+    {
+        _model.Update(new SeriesState(EpisodesContent.Failed, null, null));
+
+        Assert.Null(_model.Connection);
+        Assert.Equal("Couldn't load the episodes. Try again.", _model.Failure);
     }
 
     [Fact]
@@ -234,5 +258,5 @@ public sealed class SeriesPageModelTests
         return _model.Parts[0].Episodes[0];
     }
 
-    private void Show(LoadedSeriesState state) => _model.Update(new SeriesState(EpisodesContent.Loaded, state));
+    private void Show(LoadedSeriesState state) => _model.Update(new SeriesState(EpisodesContent.Loaded, state, null));
 }

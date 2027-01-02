@@ -8,6 +8,8 @@
 {"type":"openVersions"}
 {"type":"openAnnotations"}
 {"type":"download"}
+{"type":"readDownloaded"}
+{"type":"connectionFixed"}
 {"type":"showChapter","bookId":"GEN","chapterNumber":2}
 {"type":"reachStart"}
 {"type":"reachEnd"}

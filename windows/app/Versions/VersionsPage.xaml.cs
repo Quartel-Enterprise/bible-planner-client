@@ -22,6 +22,7 @@ public sealed partial class VersionsPage : UserControl, IRoutePage
         _strings = texts.Strings;
         Model = new VersionsPageModel(send);
         InitializeComponent();
+        ConnectionView.RetryRequested += async () => await Model.RetryAsync();
         _filterMenu = new MenuReporter(FilterMenu, () => Model.OpenFiltersAsync(), () => Model.DismissFiltersAsync());
         ApplyTexts(texts);
         Correction.Picked += async suggestion => await Model.SelectSuggestionAsync(suggestion);

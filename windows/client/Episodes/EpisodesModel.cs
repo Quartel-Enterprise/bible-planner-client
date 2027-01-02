@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Books;
+using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Search;
 
 namespace BiblePlanner.Client.Episodes;
@@ -21,6 +22,7 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
     private bool _hasFailedSeries;
     private bool _hasEpisodes;
     private string _failure = "";
+    private ConnectionFailure? _connection;
     private string _search = "";
     private string _correction = "";
     private string _notice = "";
@@ -62,6 +64,9 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
 
     /// <summary>Why there is no series at all; empty otherwise.</summary>
     public string Failure { get => _failure; private set => Set(ref _failure, value); }
+
+    /// <summary>What the connection kept from loading; null when it isn't what failed.</summary>
+    public ConnectionFailure? Connection { get => _connection; private set => Set(ref _connection, value); }
 
     public string Search { get => _search; private set => Set(ref _search, value); }
 
@@ -180,7 +185,8 @@ public sealed class EpisodesModel(Func<object, Task> send) : Observable
         }
         IsLoading = state.Content == EpisodesContent.Loading;
         IsLoaded = state.Loaded is not null;
-        Failure = SeriesFailure.TextOf(state.Content, texts.Strings);
+        Failure = SeriesFailure.TextOf(state.Content, state.FailureCause, texts.Strings);
+        Connection = SeriesFailure.ConnectionOf(state.FailureCause, texts.Strings);
         if (IsLoaded) Updated?.Invoke();
     }
 

@@ -21,6 +21,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEven
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
 import com.quare.bibleplanner.windows.bridge.screen.books.toState
+import com.quare.bibleplanner.windows.bridge.screen.connection.toState
 import com.quare.bibleplanner.windows.bridge.screen.search.toState
 import kotlin.math.roundToInt
 
@@ -32,6 +33,7 @@ internal class EpisodesMapper {
             is EpisodesUiState.Failed -> mapFailure(state.isAppCheckRejected)
         },
         loaded = (state as? EpisodesUiState.Loaded)?.let(::mapLoaded),
+        failureCause = (state as? EpisodesUiState.Failed)?.cause?.toState(),
     )
 
     // Why: null for a suggestion the state no longer has, since the search may have changed meanwhile.
@@ -131,6 +133,7 @@ internal class EpisodesMapper {
                 },
             )
         },
+        failureCause = (state as? EpisodeSeriesUiState.Failed)?.cause?.toState(),
     )
 
     // Why: null for a download in a language the app doesn't have.

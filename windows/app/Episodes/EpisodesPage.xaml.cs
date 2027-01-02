@@ -35,6 +35,7 @@ public sealed partial class EpisodesPage : UserControl, ICoverHost
         Model.Updated += ShowOptions;
         Correction.Picked += async suggestion => await Model.SelectSuggestionAsync(suggestion);
         Failure.RetryClicked += async () => await Model.RetryAsync();
+        ConnectionView.RetryRequested += async () => await Model.RetryAsync();
         Model.PropertyChanged += (_, change) =>
         {
             // Not while the box has the same text, which setting it again would move the cursor of.

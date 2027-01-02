@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.study
 
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyModel
-import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyModel
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyContentUiState
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyHeroUiModel
@@ -9,13 +8,14 @@ import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStu
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyUiState
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyCardMode
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyCardUiModel
-import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyGenerationError
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiAction
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiEvent
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiState
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyUiAction
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyUiEvent
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyUiState
+import com.quare.bibleplanner.feature.daystudy.presentation.model.toConnectionFailureCause
+import com.quare.bibleplanner.windows.bridge.screen.connection.toState
 import software.quare.loadable.valueOrNull
 
 internal class StudyMapper {
@@ -47,19 +47,8 @@ internal class StudyMapper {
         passageLabel = state.passageLabel,
         offer = state.card.valueOrNull()?.let(::mapOffer),
         phase = state.generation?.currentPhaseIndex,
-        error = when (state.generationError) {
-            null -> null
-
-            // Why: the Windows texts for the server's side come with its own connection messages.
-            DayStudyGenerationError.GENERIC,
-            DayStudyGenerationError.SERVER,
-            DayStudyGenerationError.UNCONFIRMED,
-            DayStudyGenerationError.SLOW_NETWORK,
-            DayStudyGenerationError.CAPTIVE_PORTAL,
-            DayStudyGenerationError.WRONG_CLOCK,
-            -> StudyError.Generic
-
-            DayStudyGenerationError.OFFLINE -> StudyError.Offline
+        failure = state.generationError?.let { error ->
+            StudyFailureState(error.toConnectionFailureCause()?.toState())
         },
         study = state.openStudy?.let(::mapDayContent),
         isOpening = state.isOpeningStudy,
@@ -87,8 +76,8 @@ internal class StudyMapper {
             offer = notGenerated?.hero?.let(::mapHero),
             isStarting = notGenerated?.isStarting == true,
             phase = (content as? ChapterStudyContentUiState.Generating)?.currentPhaseIndex,
-            error = (content as? ChapterStudyContentUiState.Failed)?.let { failed ->
-                if (failed.cause == ConnectionFailureCause.OFFLINE) StudyError.Offline else StudyError.Generic
+            failure = (content as? ChapterStudyContentUiState.Failed)?.let { failed ->
+                StudyFailureState(failed.cause?.toState())
             },
             study = (content as? ChapterStudyContentUiState.Loaded)?.let { loaded ->
                 mapChapterContent(

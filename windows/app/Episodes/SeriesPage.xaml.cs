@@ -24,6 +24,7 @@ public sealed partial class SeriesPage : UserControl, IRoutePage, ICoverHost
         InitializeComponent();
         ApplyTexts(texts);
         Failure.RetryClicked += async () => await Model.RetryAsync();
+        ConnectionView.RetryRequested += async () => await Model.RetryAsync();
         Model.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(Model.CelebratedCount)) Celebrate();

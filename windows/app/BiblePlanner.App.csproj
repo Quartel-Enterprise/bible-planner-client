@@ -74,6 +74,11 @@
   <ItemGroup>
     <!-- The notices the libraries' licenses ask for in every copy (docs/third-party-notices.md). -->
     <Content Include="Licenses/*.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The drawings of what keeps the app from its server, the shared code's own files. -->
+    <Content
+      Include="../../core/connection/src/commonMain/bundledFiles/animations/*.json"
+      Link="Assets/Connection/%(Filename)%(Extension)"
+      CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(Installer)' == 'true'">

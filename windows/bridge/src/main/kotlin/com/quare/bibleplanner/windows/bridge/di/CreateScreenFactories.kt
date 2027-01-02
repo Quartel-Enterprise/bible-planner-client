@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectionTroubleNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
@@ -55,6 +56,19 @@ internal fun createScreenFactories(
             createAppScreen(
                 koin = koin,
                 json = json,
+            )
+        },
+        "connection" to {
+            createConnectionScreen(
+                koin = koin,
+                json = json,
+            )
+        },
+        "connectionTrouble" to { route ->
+            createConnectionTroubleScreen(
+                koin = koin,
+                json = json,
+                route = routeRegistry.requireRouteOf<ConnectionTroubleNavRoute>(route),
             )
         },
         "navigation" to {

@@ -12,6 +12,7 @@ import com.quare.bibleplanner.feature.profile.presentation.model.ProfileOptionIt
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiAction
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiEvent
 import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiState
+import com.quare.bibleplanner.windows.bridge.screen.connection.toState
 import software.quare.loadable.valueOrNull
 
 internal class ProfileMapper {
@@ -44,6 +45,7 @@ internal class ProfileMapper {
         hasInstagram = state.isInstagramLinkVisible.valueOrNull() == true,
         appVersion = state.appVersion,
         isCheckingForUpdate = state.isCheckingForUpdate,
+        connectionTrouble = state.connectionTrouble?.toState(),
     )
 
     fun mapEvent(event: ProfileEvent): ProfileUiEvent = when (event) {
@@ -98,6 +100,7 @@ internal class ProfileMapper {
     }
 
     private fun ProfileItem.toOption(): ProfileOptionItemType = when (this) {
+        ProfileItem.Connection -> ProfileOptionItemType.CONNECTION
         ProfileItem.BecomePro -> ProfileOptionItemType.BECOME_PRO
         ProfileItem.Donate -> ProfileOptionItemType.DONATE
         ProfileItem.Annotations -> ProfileOptionItemType.ANNOTATIONS

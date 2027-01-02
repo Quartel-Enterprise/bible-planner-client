@@ -8,6 +8,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeFilterT
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeRowPlayback
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
 import com.quare.bibleplanner.windows.bridge.screen.books.ReferenceNoticeState
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import com.quare.bibleplanner.windows.bridge.screen.search.SearchCorrectionState
 import com.quare.bibleplanner.windows.bridge.screen.search.SearchSuggestionState
 import kotlinx.serialization.json.Json
@@ -112,6 +113,7 @@ internal class EpisodesStateTest {
                 hasFailedSeries = true,
                 areCoverAnimationsEnabled = true,
             ),
+            failureCause = ConnectionCause.Unconfirmed,
         )
 
         // When

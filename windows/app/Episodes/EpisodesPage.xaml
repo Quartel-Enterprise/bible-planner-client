@@ -3,6 +3,7 @@
     x:Class="BiblePlanner.App.Episodes.EpisodesPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:connection="using:BiblePlanner.App.Connection"
     xmlns:app="using:BiblePlanner.App"
     xmlns:episodes="using:BiblePlanner.Client.Episodes"
     xmlns:local="using:BiblePlanner.App.Episodes"
@@ -89,6 +90,7 @@
             x:Name="Failure"
             CanRetry="True"
             Text="{x:Bind Model.Failure, Mode=OneWay}" />
+        <connection:ConnectionFailureView x:Name="ConnectionView" Failure="{x:Bind Model.Connection, Mode=OneWay}" />
         <Grid Visibility="{x:Bind app:Visible.When(Model.IsLoaded), Mode=OneWay}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />

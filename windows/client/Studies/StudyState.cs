@@ -1,3 +1,5 @@
+using BiblePlanner.Client.Connection;
+
 namespace BiblePlanner.Client.Studies;
 
 public enum StudyOfferKind
@@ -13,23 +15,20 @@ public enum StudyOfferKind
 /// <param name="RemainingFree">Null when it isn't known, or counts for nothing.</param>
 public sealed record StudyOfferState(StudyOfferKind Kind, bool IsPro, int? RemainingFree, int? FreeLimit);
 
-public enum StudyError
-{
-    Generic,
-    Offline,
-}
+/// <param name="Cause">Null for a failure that has nothing to do with the connection.</param>
+public sealed record StudyFailureState(ConnectionCause? Cause);
 
 /// <summary>The day page's card.</summary>
 /// <param name="Offer">Null while it loads.</param>
 /// <param name="Phase">The step of the study being generated, from 0; null for none.</param>
 public sealed record DayStudyCardState(StudyOfferState? Offer, int? Phase, bool IsOpening);
 
-/// <summary>The page of a day's study, which shows the phase, the error or the study, and the offer without them.</summary>
+/// <summary>The page of a day's study, which shows the phase, the failure or the study, and the offer without them.</summary>
 public sealed record DayStudyState(
     string? PassageLabel,
     StudyOfferState? Offer,
     int? Phase,
-    StudyError? Error,
+    StudyFailureState? Failure,
     DayStudyContentState? Study,
     bool IsOpening);
 
@@ -51,7 +50,7 @@ public sealed record ChapterStudyState(
     StudyOfferState? Offer,
     bool IsStarting,
     int? Phase,
-    StudyError? Error,
+    StudyFailureState? Failure,
     ChapterStudyContentState? Study);
 
 public sealed record ChapterStudyContentState(

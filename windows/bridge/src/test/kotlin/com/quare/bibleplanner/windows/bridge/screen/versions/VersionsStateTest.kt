@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.versions
 
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import com.quare.bibleplanner.windows.bridge.screen.search.SearchCorrectionState
 import com.quare.bibleplanner.windows.bridge.screen.search.SearchSuggestionState
 import kotlinx.serialization.json.Json
@@ -68,6 +69,7 @@ internal class VersionsStateTest {
                 ),
             ),
             isSyncOn = true,
+            failureCause = ConnectionCause.WrongClock,
         )
 
         // When

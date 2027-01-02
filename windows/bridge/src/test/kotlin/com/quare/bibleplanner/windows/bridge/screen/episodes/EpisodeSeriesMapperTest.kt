@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.screen.episodes
 
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.episodes.domain.model.ContinueEpisodeKind
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -14,6 +15,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesU
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSeriesUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.SeriesContinueUiModel
+import com.quare.bibleplanner.windows.bridge.screen.connection.ConnectionCause
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -93,6 +95,7 @@ internal class EpisodeSeriesMapperTest {
                 SeriesState(
                     content = content,
                     loaded = null,
+                    failureCause = null,
                 )
             },
             mapped,
@@ -146,6 +149,7 @@ internal class EpisodeSeriesMapperTest {
                     ),
                     downloads = null,
                 ),
+                failureCause = null,
             ),
             mapped,
         )
@@ -480,5 +484,20 @@ internal class EpisodeSeriesMapperTest {
             ),
             notices,
         )
+    }
+
+    @Test
+    fun `GIVEN a series the connection failed WHEN mapping it THEN names the cause`() {
+        // Given
+        val state = EpisodeSeriesUiState.Failed(
+            isAppCheckRejected = false,
+            cause = ConnectionFailureCause.OFFLINE,
+        )
+
+        // When
+        val failureCause = mapper.mapSeries(state).failureCause
+
+        // Then
+        assertEquals(ConnectionCause.Offline, failureCause)
     }
 }

@@ -94,12 +94,12 @@ public sealed class ChapterStudyPageModel(Func<object, Task> send) : Observable
     {
         if (_state is not { } state || _texts is not { } texts) return;
         Chapter = $"{texts.BookName(state.BookId)} {state.ChapterNumber}";
-        Pending.Update(state.Offer, state.Phase, state.Error, state.IsStarting, texts.Strings, Chapter);
+        Pending.Update(state.Offer, state.Phase, state.Failure, state.IsStarting, texts.Strings, Chapter);
         // The same one comes again with other states, and drawing it anew would take the focus out of its lists.
         if (state.Study is not { } study) Study = null;
         else if (Study is null || texts != _shownTexts || !IsSame(study, _shownStudy)) Study = ContentOf(study, state, texts);
         (_shownStudy, _shownTexts) = (state.Study, texts);
-        IsLoading = state is { Offer: null, Phase: null, Error: null, Study: null };
+        IsLoading = state is { Offer: null, Phase: null, Failure: null, Study: null };
     }
 
     private static bool IsSame(ChapterStudyContentState study, ChapterStudyContentState? shown) =>

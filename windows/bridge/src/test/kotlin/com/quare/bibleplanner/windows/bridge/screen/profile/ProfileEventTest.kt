@@ -37,6 +37,7 @@ internal class ProfileEventTest {
                 ProfileEvent.Open(item = ProfileItem.CheckForUpdate),
                 ProfileEvent.Open(item = ProfileItem.Privacy),
                 ProfileEvent.Open(item = ProfileItem.Terms),
+                ProfileEvent.Open(item = ProfileItem.Connection),
                 ProfileEvent.Login,
                 ProfileEvent.Logout,
                 ProfileEvent.OpenAccount,
