@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ScreenIdContext, ScreenLabels, ScreenLabelsContext, ScreenPathContext } from '@/navigation/screenPath'
@@ -84,6 +84,40 @@ describe('ReadContent', () => {
   // Why: addRange is ignored while the selection holds a range, and focusing a control leaves a collapsed one.
   afterEach(() => {
     window.getSelection()?.removeAllRanges()
+  })
+
+  describe('verse under the pointer', () => {
+    // Why: jsdom's events have no pointerType.
+    function pointer(type: 'pointerOver' | 'pointerOut', at: Element, pointerType: 'mouse' | 'pen' | 'touch') {
+      const event = createEvent[type](at)
+      Object.defineProperty(event, 'pointerType', { value: pointerType })
+      fireEvent(at, event)
+    }
+
+    function firstVerseLine(): Element {
+      renderContent(aState())
+      const line = document.querySelector('[data-verse-line]')
+      if (!line) throw new Error('Expected a verse')
+      return line
+    }
+
+    it.each(['mouse', 'pen'] as const)('is marked while a %s is over it', (pointerType) => {
+      const line = firstVerseLine()
+
+      pointer('pointerOver', line, pointerType)
+      expect(line.hasAttribute('data-hovered')).toBe(true)
+
+      pointer('pointerOut', line, pointerType)
+      expect(line.hasAttribute('data-hovered')).toBe(false)
+    })
+
+    it('is not marked by a finger', () => {
+      const line = firstVerseLine()
+
+      pointer('pointerOver', line, 'touch')
+
+      expect(line.hasAttribute('data-hovered')).toBe(false)
+    })
   })
 
   describe('header', () => {

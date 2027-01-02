@@ -19,11 +19,26 @@
                     Text="{x:Bind Heading}"
                     TextWrapping="Wrap"
                     Visibility="{x:Bind app:Visible.WithText(Heading)}" />
-                <Grid Margin="-8,0" Padding="8,4">
+                <!-- Transparent so the mouse is over the row between its words too. -->
+                <Grid
+                    Margin="-8,0"
+                    Padding="8,4"
+                    Background="Transparent"
+                    PointerCanceled="OnVerseRowPointerLost"
+                    PointerCaptureLost="OnVerseRowPointerLost"
+                    PointerEntered="OnVerseRowPointerEntered"
+                    PointerExited="OnVerseRowPointerExited">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
+                    <!-- The first child, which the code shows under the mouse. -->
+                    <Border
+                        Grid.ColumnSpan="2"
+                        Margin="-8,-4"
+                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                        CornerRadius="8"
+                        Opacity="0" />
                     <Border
                         Grid.ColumnSpan="2"
                         Margin="-8,-4"
@@ -38,34 +53,37 @@
                         Background="{ThemeResource FlashRowBrush}"
                         CornerRadius="8"
                         Visibility="{x:Bind app:Visible.When(IsFlashing), Mode=OneWay}" />
-                    <RichTextBlock
-                        local:VerseInk.Marks="{x:Bind local:VerseInk.Boxed(Marks), Mode=OneWay}"
-                        local:VerseInk.NumberBrush="{ThemeResource TextFillColorSecondaryBrush}"
-                        local:VerseInk.PhraseBrush="{ThemeResource AccentFillColorDefaultBrush}"
-                        local:VerseInk.SpokenTextBrush="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
-                        local:VerseInk.TextBrush="{ThemeResource TextFillColorPrimaryBrush}"
-                        DoubleTapped="OnVerseDoubleTapped"
-                        IsTextSelectionEnabled="False"
-                        LineHeight="{x:Bind Style.LineHeight, Mode=OneWay}"
-                        LineStackingStrategy="BlockLineHeight"
-                        Loaded="OnVerseLoaded"
-                        PointerCaptureLost="OnVersePointerEnded"
-                        PointerMoved="OnVersePointerMoved"
-                        PointerPressed="OnVersePointerPressed"
-                        PointerReleased="OnVersePointerEnded"
-                        Tag="{x:Bind}"
-                        Tapped="OnVerseTapped"
-                        TextWrapping="Wrap">
-                        <!--
-                          The number is a link so the keyboard and a screen reader can select the verse too. Its click and its name
-                          are set in OnVerseLoaded: a link in a template fails to load with either one here. Its color is
-                          NumberBrush's.
-                        -->
-                        <Paragraph><Hyperlink
-                                FontFamily="Segoe UI Variable Text"
-                                FontWeight="SemiBold"
-                                UnderlineStyle="None"><Run FontSize="{x:Bind Style.NumberSize, Mode=OneWay}" Text="{x:Bind Number}" /></Hyperlink><Run Text=" " /><Run Text="{x:Bind Text}" /></Paragraph>
-                    </RichTextBlock>
+                    <!-- A drag over the words picks a phrase. -->
+                    <local:TextCursorArea>
+                        <RichTextBlock
+                            local:VerseInk.Marks="{x:Bind local:VerseInk.Boxed(Marks), Mode=OneWay}"
+                            local:VerseInk.NumberBrush="{ThemeResource TextFillColorSecondaryBrush}"
+                            local:VerseInk.PhraseBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                            local:VerseInk.SpokenTextBrush="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                            local:VerseInk.TextBrush="{ThemeResource TextFillColorPrimaryBrush}"
+                            DoubleTapped="OnVerseDoubleTapped"
+                            IsTextSelectionEnabled="False"
+                            LineHeight="{x:Bind Style.LineHeight, Mode=OneWay}"
+                            LineStackingStrategy="BlockLineHeight"
+                            Loaded="OnVerseLoaded"
+                            PointerCaptureLost="OnVersePointerEnded"
+                            PointerMoved="OnVersePointerMoved"
+                            PointerPressed="OnVersePointerPressed"
+                            PointerReleased="OnVersePointerEnded"
+                            Tag="{x:Bind}"
+                            Tapped="OnVerseTapped"
+                            TextWrapping="Wrap">
+                            <!--
+                              The number is a link so the keyboard and a screen reader can select the verse too. Its click and its name
+                              are set in OnVerseLoaded: a link in a template fails to load with either one here. Its color is
+                              NumberBrush's.
+                            -->
+                            <Paragraph><Hyperlink
+                                    FontFamily="Segoe UI Variable Text"
+                                    FontWeight="SemiBold"
+                                    UnderlineStyle="None"><Run FontSize="{x:Bind Style.NumberSize, Mode=OneWay}" Text="{x:Bind Number}" /></Hyperlink><Run Text=" " /><Run Text="{x:Bind Text}" /></Paragraph>
+                        </RichTextBlock>
+                    </local:TextCursorArea>
                     <Button
                         Grid.Column="1"
                         Margin="4,0,0,0"

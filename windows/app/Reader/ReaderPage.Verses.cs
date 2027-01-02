@@ -144,6 +144,21 @@ public sealed partial class ReaderPage
         if (sender is Button { Tag: VerseModel verse }) await Model.OpenNoteAsync(verse.Chapter, verse);
     }
 
+    // A mouse or a pen hovers over a verse before it takes it; a finger only touches it.
+    private void OnVerseRowPointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.Pointer.PointerDeviceType != PointerDeviceType.Touch) ((Grid)sender).Children[0].Opacity = 1;
+    }
+
+    private void OnVerseRowPointerExited(object sender, PointerRoutedEventArgs e) =>
+        ((Grid)sender).Children[0].Opacity = 0;
+
+    // A pen that scrolls the text loses the row without leaving it. A mouse only loses it to a click or a drag, over it.
+    private void OnVerseRowPointerLost(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.Pointer.PointerDeviceType != PointerDeviceType.Mouse) ((Grid)sender).Children[0].Opacity = 0;
+    }
+
     private void OnVersePointerPressed(object sender, PointerRoutedEventArgs e)
     {
         _hasDragged = false;

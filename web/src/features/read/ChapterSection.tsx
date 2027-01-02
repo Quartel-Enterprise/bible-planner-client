@@ -139,16 +139,25 @@ const VerseRow = memo(function VerseRow({
         data-verse-line
         className={cn(
           'any-pointer-coarse:select-none any-pointer-coarse:[-webkit-touch-callout:none]',
-          'rounded-lg py-1.5 transition-colors duration-700',
-          listening && '-mx-2 bg-primary/[0.08] px-2 duration-300',
+          '-mx-2 rounded-lg px-2 py-1.5 transition-colors duration-700',
+          // Why: a shadow, so it comes and goes at once, unlike the fading tints, and lies over them.
+          'data-hovered:shadow-[inset_0_0_0_100vmax_color-mix(in_oklab,var(--foreground)_5%,transparent)]',
+          listening && 'bg-primary/[0.08] duration-300',
           isFlashing && 'bg-primary/20 duration-300',
         )}
+        // Why: not :hover, which a finger's tap also sets where the primary pointer is a mouse, and leaves set.
+        onPointerEnter={(event) => {
+          if (event.pointerType !== 'touch') event.currentTarget.dataset.hovered = ''
+        }}
+        onPointerLeave={(event) => {
+          delete event.currentTarget.dataset.hovered
+        }}
       >
         <span
           role="button"
           tabIndex={0}
           aria-pressed={verse.isSelected}
-          className="cursor-pointer rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="cursor-text rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           onClick={(event) => {
             // Why: usePhraseGestures takes the double-click, whose first click came through here.
             if (event.detail > 1) return
@@ -164,7 +173,7 @@ const VerseRow = memo(function VerseRow({
             select()
           }}
         >
-          <sup className="font-sans text-[0.62em] font-semibold text-muted-foreground tabular-nums">{verse.number}</sup>{' '}
+          <sup className="cursor-pointer font-sans text-[0.62em] font-semibold text-muted-foreground tabular-nums">{verse.number}</sup>{' '}
           <VerseText
             verse={verse}
             word={listening?.word?.target === 'verse' ? listening.word : null}
