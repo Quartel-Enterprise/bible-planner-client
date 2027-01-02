@@ -32,7 +32,7 @@ import com.quare.bibleplanner.android.designsystem.date.rememberTimeLabel
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiEvent
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.ReadingReminderOfferUiState
 
-private val offerIconSize = 22.dp
+private val cardIconSize = 22.dp
 
 @Composable
 internal fun ReadingReminderOfferCard(
@@ -43,7 +43,7 @@ internal fun ReadingReminderOfferCard(
     when (offer) {
         ReadingReminderOfferUiState.Hidden -> Unit
 
-        is ReadingReminderOfferUiState.Offered -> OfferCard(
+        is ReadingReminderOfferUiState.Offered -> DayReadingCard(
             icon = Icons.Rounded.NotificationsNone,
             title = stringResource(R.string.day_reading_complete_reminder_title),
             description = stringResource(
@@ -55,7 +55,7 @@ internal fun ReadingReminderOfferCard(
             OfferButtonsRow(onEvent)
         }
 
-        is ReadingReminderOfferUiState.TurnedOn -> OfferCard(
+        is ReadingReminderOfferUiState.TurnedOn -> DayReadingCard(
             icon = Icons.Rounded.NotificationsActive,
             title = stringResource(
                 R.string.day_reading_complete_reminder_on_title,
@@ -65,7 +65,7 @@ internal fun ReadingReminderOfferCard(
             modifier = modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         )
 
-        ReadingReminderOfferUiState.NotAllowed -> OfferCard(
+        ReadingReminderOfferUiState.NotAllowed -> DayReadingCard(
             icon = Icons.Rounded.NotificationsOff,
             title = stringResource(R.string.day_reading_complete_reminder_not_allowed_title),
             description = stringResource(R.string.day_reading_complete_reminder_not_allowed_description),
@@ -93,7 +93,7 @@ private fun OfferButtonsRow(onEvent: (DayReadingCompleteUiEvent) -> Unit) {
 }
 
 @Composable
-private fun OfferCard(
+internal fun DayReadingCard(
     icon: ImageVector,
     title: String,
     description: String,
@@ -118,7 +118,7 @@ private fun OfferCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(offerIconSize),
+                modifier = Modifier.size(cardIconSize),
                 tint = MaterialTheme.colorScheme.primary,
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

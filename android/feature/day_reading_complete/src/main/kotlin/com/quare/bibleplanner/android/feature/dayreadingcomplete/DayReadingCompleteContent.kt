@@ -62,7 +62,6 @@ import com.valentinilk.shimmer.shimmer
 import software.quare.loadable.valueOrNull
 import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
-private val cardIconSize = 22.dp
 private val hintIconSize = 14.dp
 private val bodyMaxWidth = 310.dp
 private val ctaHeight = 50.dp
@@ -253,12 +252,13 @@ private fun LoadedContent(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(modifier = Modifier.height(16.dp))
-    StudyCard(
+    DayReadingCard(
+        icon = Icons.Rounded.AutoAwesome,
         title = cardTitleText(
             isToday = isToday,
             dayLabel = dayLabel,
         ),
-        subtitle = pluralStringResource(
+        description = pluralStringResource(
             R.plurals.day_reading_complete_card_subtitle,
             state.chapterCount,
             readingLabel,
@@ -306,44 +306,6 @@ private fun LoadedContent(
         onEvent = onEvent,
         modifier = Modifier.padding(top = 8.dp),
     )
-}
-
-@Composable
-private fun StudyCard(
-    title: String,
-    subtitle: String,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(
-                horizontal = 14.dp,
-                vertical = 12.dp,
-            ),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.AutoAwesome,
-            contentDescription = null,
-            modifier = Modifier.size(cardIconSize),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
 }
 
 @Composable
