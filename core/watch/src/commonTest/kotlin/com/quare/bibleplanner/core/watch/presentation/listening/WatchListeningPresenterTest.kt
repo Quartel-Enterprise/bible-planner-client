@@ -16,10 +16,10 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.plan.data.mapper.ChaptersRangeMapper
+import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
 import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
 import com.quare.bibleplanner.core.watch.domain.model.WatchListeningOriginModel
-import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActiveUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.WatchListeningOriginHolder
 import com.quare.bibleplanner.core.watch.fake.FakeWatchAudioOutput
@@ -90,7 +90,7 @@ internal class WatchListeningPresenterTest {
         ).map(::wholeChapterSegment),
     )
 
-    private lateinit var planFlow: MutableStateFlow<WatchPlanModel?>
+    private lateinit var planFlow: MutableStateFlow<SelectedPlanModel?>
     private lateinit var controller: FakeWatchListeningController
     private lateinit var audioOutput: FakeWatchAudioOutput
     private lateinit var watchProStatusRepository: FakeWatchProStatusRepository
@@ -1599,7 +1599,7 @@ internal class WatchListeningPresenterTest {
             getSelectedVersionId = { flowOf(VERSION_ID) },
             watchListeningOriginHolder = originHolder,
             watchProStatusRepository = watchProStatusRepository,
-            observeWatchPlan = { planFlow.filterNotNull() },
+            observeSelectedPlan = { planFlow.filterNotNull() },
             booksRepository = FakeBooksRepository(
                 listOf(
                     storedBook(

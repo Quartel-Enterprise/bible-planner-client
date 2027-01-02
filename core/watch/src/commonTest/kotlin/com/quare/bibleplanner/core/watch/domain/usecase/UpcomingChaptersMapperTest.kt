@@ -4,7 +4,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
-import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
+import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
 import com.quare.bibleplanner.core.watch.fake.chaptersPassage
 import com.quare.bibleplanner.core.watch.fake.dayLocation
 import com.quare.bibleplanner.core.watch.fake.genesisVerses
@@ -187,7 +187,7 @@ internal class UpcomingChaptersMapperTest {
         nextDay = nextDay,
     ).toUpcomingChapters(VERSION_ID)
 
-    private fun singleWeekPlan(vararg days: DayModel): WatchPlanModel = watchPlan(
+    private fun singleWeekPlan(vararg days: DayModel): SelectedPlanModel = watchPlan(
         weeks = listOf(
             week(
                 number = 1,

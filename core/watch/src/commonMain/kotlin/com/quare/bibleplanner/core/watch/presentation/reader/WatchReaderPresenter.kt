@@ -7,12 +7,12 @@ import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.todayreading.domain.usecase.ObserveSelectedPlan
 import com.quare.bibleplanner.core.watch.domain.model.WatchVerseModel
 import com.quare.bibleplanner.core.watch.domain.model.toChapterNumber
 import com.quare.bibleplanner.core.watch.domain.model.toListeningSegment
 import com.quare.bibleplanner.core.watch.domain.usecase.IsWatchListeningActive
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
-import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
 import com.quare.bibleplanner.core.watch.presentation.trackAutomatically
@@ -45,7 +45,7 @@ class WatchReaderPresenter internal constructor(
     private val markDayPassage: MarkDayPassage,
     private val isWatchListeningActive: IsWatchListeningActive,
     private val trackEvent: TrackEvent,
-    private val observeWatchPlan: ObserveWatchPlan,
+    private val observeSelectedPlan: ObserveSelectedPlan,
     booksRepository: BooksRepository,
     watchDayPassagesMapper: WatchDayPassagesMapper,
 ) {
@@ -58,7 +58,7 @@ class WatchReaderPresenter internal constructor(
 
     // Why: shared, since every flow of the screen reads the rows and each one would compute the whole plan again.
     private val dayRows: Flow<List<WatchDayPassageModel>> = combine(
-        observeWatchPlan().mapNotNull { plan -> plan.findDay(day) },
+        observeSelectedPlan().mapNotNull { plan -> plan.findDay(day) },
         booksRepository.getBooksFlow(),
     ) { planDay, books ->
         watchDayPassagesMapper.map(
@@ -91,7 +91,7 @@ class WatchReaderPresenter internal constructor(
     // Why: another plan was selected, here or on the phone, and this day would never be drawn again.
     private fun closeWithoutDay() {
         coroutineScope.launch {
-            observeWatchPlan()
+            observeSelectedPlan()
                 .filter { plan -> plan.findDay(day) == null }
                 .collect { actionChannel.send(WatchReaderUiAction.Close) }
         }

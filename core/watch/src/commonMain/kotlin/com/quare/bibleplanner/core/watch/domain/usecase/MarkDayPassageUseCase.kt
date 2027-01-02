@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.model.toAnalyticsValue
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.todayreading.domain.usecase.ObserveSelectedPlan
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper
@@ -25,7 +26,7 @@ import kotlinx.coroutines.withContext
  * The screen may close right after the tap, which must not lose the mark.
  */
 internal class MarkDayPassageUseCase(
-    private val observeWatchPlan: ObserveWatchPlan,
+    private val observeSelectedPlan: ObserveSelectedPlan,
     private val booksRepository: BooksRepository,
     private val watchDayPassagesMapper: WatchDayPassagesMapper,
     private val updateDayPassageReadStatus: UpdateDayPassageReadStatusUseCase,
@@ -86,7 +87,7 @@ internal class MarkDayPassageUseCase(
         )
     }
 
-    private suspend fun findPlanDay(day: PlanDayLocationModel): DayModel? = observeWatchPlan().first().findDay(day)
+    private suspend fun findPlanDay(day: PlanDayLocationModel): DayModel? = observeSelectedPlan().first().findDay(day)
 
     private suspend fun DayModel.findRow(row: WatchDayPassageModel): WatchDayPassageModel? = watchDayPassagesMapper
         .map(

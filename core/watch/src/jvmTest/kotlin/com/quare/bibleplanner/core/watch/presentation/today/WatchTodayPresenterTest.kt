@@ -16,9 +16,9 @@ import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
 import com.quare.bibleplanner.core.plan.testing.ReadStatusUpdate
+import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
 import com.quare.bibleplanner.core.watch.domain.model.OpenOnPhoneResult
 import com.quare.bibleplanner.core.watch.domain.model.PhoneDestination
-import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.fake.chaptersPassage
 import com.quare.bibleplanner.core.watch.fake.planDay
 import com.quare.bibleplanner.core.watch.fake.planStatus
@@ -50,7 +50,7 @@ internal class WatchTodayPresenterTest {
     private lateinit var database: InMemoryBibleDatabase
     private lateinit var dayRepository: FakeDayRepository
     private lateinit var isSaveGateOpen: MutableStateFlow<Boolean>
-    private lateinit var planFlow: MutableStateFlow<WatchPlanModel?>
+    private lateinit var planFlow: MutableStateFlow<SelectedPlanModel?>
     private lateinit var queuedMarks: MutableStateFlow<Int?>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var openedDestinations: MutableList<PhoneDestination>
@@ -594,7 +594,7 @@ internal class WatchTodayPresenterTest {
     private fun plan(
         mode: PlanMode,
         nextDayNumber: Int = 1,
-    ): WatchPlanModel = watchPlan(
+    ): SelectedPlanModel = watchPlan(
         mode = mode,
         nextDay = PlanDayRef(
             weekNumber = 1,
@@ -605,7 +605,7 @@ internal class WatchTodayPresenterTest {
         ),
     )
 
-    private fun donePlan(): WatchPlanModel = watchPlan(
+    private fun donePlan(): SelectedPlanModel = watchPlan(
         mode = PlanMode.Done,
         nextDay = null,
     )
@@ -613,7 +613,7 @@ internal class WatchTodayPresenterTest {
     private fun watchPlan(
         mode: PlanMode,
         nextDay: PlanDayRef?,
-    ): WatchPlanModel = WatchPlanModel(
+    ): SelectedPlanModel = SelectedPlanModel(
         readingPlanType = ReadingPlanType.CHRONOLOGICAL,
         weeks = weeks(readDays = emptySet()),
         status = planStatus(
@@ -643,7 +643,7 @@ internal class WatchTodayPresenterTest {
     }
 
     private suspend fun TestScope.prepareScenario(
-        plan: WatchPlanModel? = plan(mode = PlanMode.OnTrack),
+        plan: SelectedPlanModel? = plan(mode = PlanMode.OnTrack),
         queuedMarks: Int? = null,
         openOnPhoneAnswer: OpenOnPhoneResult = OpenOnPhoneResult.OPENED,
     ) {
@@ -663,7 +663,7 @@ internal class WatchTodayPresenterTest {
         openedDestinations = mutableListOf()
         presenter = WatchTodayPresenter(
             coroutineScope = backgroundScope,
-            observeWatchPlan = { planFlow.filterNotNull() },
+            observeSelectedPlan = { planFlow.filterNotNull() },
             observeQueuedMarks = { this@WatchTodayPresenterTest.queuedMarks },
             updateDayReadStatus = UpdateDayReadStatusUseCase(
                 dayRepository = GatedDayRepository(

@@ -1,8 +1,8 @@
 package com.quare.bibleplanner.core.watch.domain.usecase
 
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchAccountState
-import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
 import com.quare.bibleplanner.core.watch.fake.FakeWatchAccountRepository
 import com.quare.bibleplanner.core.watch.fake.FakeWatchSyncRepository
 import com.quare.bibleplanner.core.watch.fake.chaptersPassage
@@ -24,7 +24,7 @@ import kotlin.test.assertEquals
 /** A plan of three days, one chapter of Genesis each, with the first one to be read. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class KeepUpcomingChaptersDownloadedUseCaseTest {
-    private lateinit var plan: MutableStateFlow<WatchPlanModel>
+    private lateinit var plan: MutableStateFlow<SelectedPlanModel>
     private lateinit var selectedVersionId: MutableStateFlow<String>
     private lateinit var accountRepository: FakeWatchAccountRepository
     private lateinit var watchSyncRepository: FakeWatchSyncRepository
@@ -200,7 +200,7 @@ internal class KeepUpcomingChaptersDownloadedUseCaseTest {
         assertEquals(1, finishedDownloads)
     }
 
-    private fun planAt(dayNumber: Int?): WatchPlanModel = watchPlan(
+    private fun planAt(dayNumber: Int?): SelectedPlanModel = watchPlan(
         weeks = listOf(
             week(
                 number = 1,
@@ -242,7 +242,7 @@ internal class KeepUpcomingChaptersDownloadedUseCaseTest {
                 combine(
                     plan,
                     selectedVersionId,
-                    WatchPlanModel::toUpcomingChapters,
+                    SelectedPlanModel::toUpcomingChapters,
                 )
             },
             watchAccountRepository = accountRepository,

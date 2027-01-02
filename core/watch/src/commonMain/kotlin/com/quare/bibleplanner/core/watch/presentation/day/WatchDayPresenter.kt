@@ -8,10 +8,10 @@ import com.quare.bibleplanner.core.plan.domain.getGlobalDayIndex
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
-import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
+import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
+import com.quare.bibleplanner.core.todayreading.domain.usecase.ObserveSelectedPlan
 import com.quare.bibleplanner.core.watch.domain.repository.WatchSyncRepository
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassage
-import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlan
 import com.quare.bibleplanner.core.watch.presentation.trackAutomatically
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 class WatchDayPresenter internal constructor(
     private val day: PlanDayLocationModel,
     private val coroutineScope: CoroutineScope,
-    private val observeWatchPlan: ObserveWatchPlan,
+    private val observeSelectedPlan: ObserveSelectedPlan,
     private val booksRepository: BooksRepository,
     private val watchSyncRepository: WatchSyncRepository,
     private val watchDayPassagesMapper: WatchDayPassagesMapper,
@@ -56,7 +56,7 @@ class WatchDayPresenter internal constructor(
     private fun observeDay() {
         coroutineScope.launch {
             combine(
-                observeWatchPlan(),
+                observeSelectedPlan(),
                 booksRepository.getBooksFlow(),
                 watchSyncRepository.observeLastSyncTimestamp(),
                 getSelectedVersionId(),
@@ -113,7 +113,7 @@ class WatchDayPresenter internal constructor(
         coroutineScope.launch { actionChannel.send(WatchDayUiAction.OpenVersions) }
     }
 
-    private fun WatchPlanModel.toUiState(
+    private fun SelectedPlanModel.toUiState(
         books: List<BookDataModel>,
         versionId: String,
         lastSyncTimestamp: Long?,

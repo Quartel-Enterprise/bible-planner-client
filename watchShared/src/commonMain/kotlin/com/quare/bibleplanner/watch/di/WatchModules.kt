@@ -20,6 +20,7 @@ import com.quare.bibleplanner.core.provider.supabase.supabaseModule
 import com.quare.bibleplanner.core.remoteconfig.di.remoteConfigModule
 import com.quare.bibleplanner.core.search.di.searchModule
 import com.quare.bibleplanner.core.sync.di.syncModule
+import com.quare.bibleplanner.core.todayreading.di.todayReadingModule
 import com.quare.bibleplanner.core.user.di.userModule
 import com.quare.bibleplanner.core.utils.di.utilsModule
 import com.quare.bibleplanner.core.utils.jsonreader.di.jsonReaderModule
@@ -55,6 +56,7 @@ internal val watchModules: List<Module> = listOf(
     connectionModule,
     supabaseModule,
     syncModule,
+    todayReadingModule,
     userModule,
     utilsModule,
     watchAppModule,

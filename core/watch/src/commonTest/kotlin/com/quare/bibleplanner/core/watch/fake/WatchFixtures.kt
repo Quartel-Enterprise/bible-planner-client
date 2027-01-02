@@ -10,7 +10,7 @@ import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.PlanStatus
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
-import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
+import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
 import kotlinx.datetime.LocalDate
 
 internal fun week(
@@ -92,7 +92,7 @@ internal fun dayLocation(
 internal fun watchPlan(
     weeks: List<WeekPlanModel>,
     nextDay: PlanDayLocationModel?,
-): WatchPlanModel = WatchPlanModel(
+): SelectedPlanModel = SelectedPlanModel(
     readingPlanType = ReadingPlanType.CHRONOLOGICAL,
     weeks = weeks,
     status = planStatus(

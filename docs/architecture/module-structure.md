@@ -27,6 +27,7 @@ core/
 ├── plan/            # Plan data (JSON) domain + data
 │   └── testing/     # In-memory fakes of plan's interfaces, for other modules' tests
 ├── presentation/    # (and presentation/testing: ViewModelTestStore, test-only) Bridge that lets SwiftUI and React use the shared ViewModels (FlowWatcher, Watch, ViewModelHolder), the app snackbar queue (AppSnackbarController), SharedElementKeys, and TrackedViewModel and UiEvent, the base of every shared ViewModel and its events
+├── today_reading/   # The day to read as a glance outside the app shows it: what is due today, the days ahead, and marking it read. Behind the watches' tiles, complications and widgets and the phones' widgets, with no account needed
 ├── watch/           # What the watch apps share: a plain presenter per screen, no ViewModel (see wear-app.md)
 ├── pro_status/      # Whether the person is Pro, asked without knowing who answers: the store on the phone, the server on the watch
 ├── connection/      # What a failed request means: the cause (our server, offline, a slow network…), the outage the app tells, and when to try again

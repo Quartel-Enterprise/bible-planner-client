@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.core.watch.domain.usecase
+package com.quare.bibleplanner.core.todayreading.domain.usecase.impl
 
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.date.ObserveTodayUseCase
@@ -12,10 +12,10 @@ import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayU
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.ResolvePlanStatusUseCase
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
-import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
-import com.quare.bibleplanner.core.watch.fake.chaptersPassage
-import com.quare.bibleplanner.core.watch.fake.planDay
-import com.quare.bibleplanner.core.watch.fake.week
+import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
+import com.quare.bibleplanner.core.todayreading.fake.chaptersPassage
+import com.quare.bibleplanner.core.todayreading.fake.planDay
+import com.quare.bibleplanner.core.todayreading.fake.week
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -30,7 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class ObserveWatchPlanUseCaseTest {
+internal class ObserveSelectedPlanUseCaseTest {
     private val testDispatcher = StandardTestDispatcher()
     private val firstDayMorning = LocalDateTime.parse("2026-01-01T08:00")
     private val firstDayEvening = LocalDateTime.parse("2026-01-01T23:59")
@@ -40,7 +40,7 @@ internal class ObserveWatchPlanUseCaseTest {
     private lateinit var appForegroundStateHolder: AppForegroundStateHolder
     private lateinit var booksRepository: FakeBooksRepository
     private lateinit var planRepository: FakePlanRepository
-    private lateinit var plans: List<WatchPlanModel>
+    private lateinit var plans: List<SelectedPlanModel>
 
     @Test
     fun `GIVEN a selected plan WHEN observing THEN emits its weeks with their progress and its status`() =
@@ -237,7 +237,7 @@ internal class ObserveWatchPlanUseCaseTest {
             startDate = LocalDate.parse("2026-01-01"),
             selectedReadingPlan = ReadingPlanType.CHRONOLOGICAL,
         )
-        val observeWatchPlan = ObserveWatchPlanUseCase(
+        val observeSelectedPlan = ObserveSelectedPlanUseCase(
             planRepository = planRepository,
             getPlansByWeek = GetPlansByWeekUseCase(
                 planRepository = planRepository,
@@ -251,8 +251,8 @@ internal class ObserveWatchPlanUseCaseTest {
             ),
             resolvePlanStatus = ResolvePlanStatusUseCase(),
         )
-        plans = mutableListOf<WatchPlanModel>().also { collected ->
-            backgroundScope.launch { observeWatchPlan().collect(collected::add) }
+        plans = mutableListOf<SelectedPlanModel>().also { collected ->
+            backgroundScope.launch { observeSelectedPlan().collect(collected::add) }
         }
     }
 }

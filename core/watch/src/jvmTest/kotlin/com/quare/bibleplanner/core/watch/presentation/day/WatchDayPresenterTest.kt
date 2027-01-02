@@ -15,8 +15,8 @@ import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.todayreading.domain.usecase.impl.ObserveSelectedPlanUseCase
 import com.quare.bibleplanner.core.watch.domain.usecase.MarkDayPassageUseCase
-import com.quare.bibleplanner.core.watch.domain.usecase.ObserveWatchPlanUseCase
 import com.quare.bibleplanner.core.watch.fake.FakeWatchSyncRepository
 import com.quare.bibleplanner.core.watch.fake.chaptersPassage
 import com.quare.bibleplanner.core.watch.fake.genesisVerses
@@ -721,7 +721,7 @@ internal class WatchDayPresenterTest {
             observeToday = { flowOf(LocalDate.parse("2026-01-01")) },
             scoringDispatcher = testDispatcher,
         )
-        val observeWatchPlan = ObserveWatchPlanUseCase(
+        val observeSelectedPlan = ObserveSelectedPlanUseCase(
             planRepository = planRepository,
             getPlansByWeek = getPlansByWeek,
             resolvePlanStatus = ResolvePlanStatusUseCase(),
@@ -730,12 +730,12 @@ internal class WatchDayPresenterTest {
         presenter = WatchDayPresenter(
             day = dayLocation(dayNumber),
             coroutineScope = backgroundScope,
-            observeWatchPlan = observeWatchPlan,
+            observeSelectedPlan = observeSelectedPlan,
             booksRepository = database.booksRepository,
             watchSyncRepository = watchSyncRepository,
             watchDayPassagesMapper = WatchDayPassagesMapper(ChaptersRangeMapper()),
             markDayPassage = MarkDayPassageUseCase(
-                observeWatchPlan = observeWatchPlan,
+                observeSelectedPlan = observeSelectedPlan,
                 booksRepository = database.booksRepository,
                 watchDayPassagesMapper = WatchDayPassagesMapper(ChaptersRangeMapper()),
                 updateDayPassageReadStatus = UpdateDayPassageReadStatusUseCase(

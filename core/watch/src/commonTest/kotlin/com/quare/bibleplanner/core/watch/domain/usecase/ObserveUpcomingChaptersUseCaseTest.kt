@@ -83,7 +83,7 @@ internal class ObserveUpcomingChaptersUseCaseTest {
         )
         accountVersionId = MutableStateFlow("ACF")
         val observeUpcomingChapters = ObserveUpcomingChaptersUseCase(
-            observeWatchPlan = { MutableStateFlow(plan) },
+            observeSelectedPlan = { MutableStateFlow(plan) },
             observeAccountVersionId = { accountVersionId },
         )
         chapters = mutableListOf<List<ChapterRef>>().also { collected ->

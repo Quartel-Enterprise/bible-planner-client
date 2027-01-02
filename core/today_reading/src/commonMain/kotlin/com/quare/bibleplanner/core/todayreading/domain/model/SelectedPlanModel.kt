@@ -1,4 +1,4 @@
-package com.quare.bibleplanner.core.watch.domain.model
+package com.quare.bibleplanner.core.todayreading.domain.model
 
 import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
@@ -6,7 +6,7 @@ import com.quare.bibleplanner.core.model.plan.PlanStatus
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 
-data class WatchPlanModel(
+data class SelectedPlanModel(
     val readingPlanType: ReadingPlanType,
     val weeks: List<WeekPlanModel>,
     val status: PlanStatus,

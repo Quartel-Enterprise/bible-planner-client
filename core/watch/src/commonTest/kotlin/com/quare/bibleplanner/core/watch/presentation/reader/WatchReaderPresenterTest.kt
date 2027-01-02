@@ -8,7 +8,7 @@ import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.plan.data.mapper.ChaptersRangeMapper
-import com.quare.bibleplanner.core.watch.domain.model.WatchPlanModel
+import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
 import com.quare.bibleplanner.core.watch.domain.model.WatchVerseModel
 import com.quare.bibleplanner.core.watch.fake.MarkRequest
 import com.quare.bibleplanner.core.watch.fake.chaptersPassage
@@ -53,7 +53,7 @@ internal class WatchReaderPresenterTest {
     )
     private val obadiah = wholeBookPassage(BookId.OBA)
 
-    private lateinit var planFlow: MutableStateFlow<WatchPlanModel?>
+    private lateinit var planFlow: MutableStateFlow<SelectedPlanModel?>
     private lateinit var booksRepository: FakeBooksRepository
     private lateinit var selectedVersionId: MutableStateFlow<String>
     private lateinit var isOnline: MutableStateFlow<Boolean>
@@ -868,7 +868,7 @@ internal class WatchReaderPresenterTest {
             },
             isWatchListeningActive = { _, _ -> false },
             trackEvent = { name, params -> trackedEvents += name to params },
-            observeWatchPlan = { planFlow.filterNotNull() },
+            observeSelectedPlan = { planFlow.filterNotNull() },
             booksRepository = booksRepository,
             watchDayPassagesMapper = WatchDayPassagesMapper(ChaptersRangeMapper()),
         )

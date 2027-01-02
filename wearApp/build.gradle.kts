@@ -162,6 +162,7 @@ dependencies {
     implementation(projects.core.model)
     implementation(projects.core.network)
     implementation(projects.core.plan)
+    implementation(projects.core.todayReading)
     implementation(projects.core.watch)
     implementation(projects.core.watchLink)
     implementation(projects.core.provider.analytics)
