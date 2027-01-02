@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 /// The width a study's page keeps on an iPad or in landscape, its horizontal padding included.
@@ -224,20 +225,24 @@ struct StudyGeneratingView: View {
 /// A study that failed to generate, with the reason and a retry.
 struct StudyErrorView: View {
     let strings: StudyText
-    let isOffline: Bool
+    let cause: ConnectionFailureCause?
     let onRetry: () -> Void
 
     var body: some View {
-        StudyMessageLayout(
-            systemImage: isOffline ? "wifi.slash" : "exclamationmark.triangle",
-            message: strings.text(isOffline ? "connection_error_message" : "error"),
-            buttonTitle: strings.text("retry"),
-            onClick: onRetry
-        ) {
-            Text(strings.text("generation_error_title"))
-                .font(.title2.bold())
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
+        if let cause {
+            ConnectionFailureView(cause: cause, subject: \.study, onRetry: onRetry)
+        } else {
+            StudyMessageLayout(
+                systemImage: "exclamationmark.triangle",
+                message: strings.text("error"),
+                buttonTitle: strings.text("retry"),
+                onClick: onRetry
+            ) {
+                Text(strings.text("generation_error_title"))
+                    .font(.title2.bold())
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+            }
         }
     }
 }

@@ -19,8 +19,8 @@
 "input_placeholder_with_context" = "Ask about %@…";
 "input_placeholder_generic" = "Ask about your readings…";
 "send" = "Send";
-"offline_title" = "No connection";
-"offline_message" = "The answer could not be obtained. Check your internet and try again.";
+"failed_title" = "The answer didn't come";
+"failed_message" = "Something went wrong. Try again.";
 "retry" = "Try again";
 "rate_limit_title" = "Hold on a moment";
 "rate_limit_message" = "You sent many questions in a row. This helps keep the service stable — you will be able to continue shortly.";

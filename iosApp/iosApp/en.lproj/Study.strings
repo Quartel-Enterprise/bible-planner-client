@@ -12,7 +12,6 @@
 "generating_title" = "Preparing your study";
 "generation_error_title" = "Generation failed";
 "error" = "Could not load the study. Try again.";
-"connection_error_message" = "The connection was lost while generating the study. Check your internet and try again.";
 "retry" = "Try again";
 "disclaimer" = "AI-generated content to support understanding. It does not replace reading the full text.";
 "show_more" = "Show more";

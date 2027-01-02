@@ -112,7 +112,7 @@ struct ChatFailureCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: kind == .rateLimited ? "clock" : "wifi.slash")
+            Image(systemName: kind == .rateLimited ? "clock" : "exclamationmark.icloud")
                 .font(.title3)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
@@ -137,6 +137,13 @@ struct ChatFailureCard: View {
                     }
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)
+                    if case let .connection(cause) = kind {
+                        Button(ConnectionText(localization: strings.localization).text("understand")) {
+                            NativeConnection.shared.openTrouble(cause: cause)
+                        }
+                        .font(.subheadline)
+                        .buttonStyle(.borderless)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

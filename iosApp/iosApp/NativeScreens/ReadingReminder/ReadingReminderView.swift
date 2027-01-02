@@ -145,7 +145,7 @@ final class ReadingReminderScreenModel {
 }
 
 /// The app's own notifications: SwiftUI's scenePhase doesn't change in a view that UIKit or AppKit presents.
-private enum AppActivity {
+enum AppActivity {
     #if os(iOS)
     static let didBecomeActive = UIApplication.didBecomeActiveNotification
     static let willResignActive = UIApplication.willResignActiveNotification

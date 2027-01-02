@@ -19,8 +19,8 @@
 "input_placeholder_with_context" = "Pergunte sobre %@…";
 "input_placeholder_generic" = "Pergunte sobre suas leituras…";
 "send" = "Enviar";
-"offline_title" = "Sem conexão";
-"offline_message" = "Não foi possível obter a resposta. Verifique sua internet e tente novamente.";
+"failed_title" = "A resposta não chegou";
+"failed_message" = "Algo deu errado. Tente novamente.";
 "retry" = "Tentar novamente";
 "rate_limit_title" = "Aguarde um momento";
 "rate_limit_message" = "Você enviou muitas perguntas em sequência. Isso ajuda a manter o serviço estável — em instantes você poderá continuar.";

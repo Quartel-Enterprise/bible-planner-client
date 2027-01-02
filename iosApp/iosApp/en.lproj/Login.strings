@@ -5,7 +5,12 @@
 "test_account_pro" = "Test account: Pro";
 "not_now" = "Not now";
 "error_try_again_later" = "Something went wrong. Please try again later.";
-"error_connection" = "Connection timed out. Check your internet and try again.";
+"error_connection" = "You're offline. Connect and try again.";
+"error_server" = "Our server is having trouble. It isn't your internet. Try again in a few minutes.";
+"error_unconfirmed" = "We couldn't reach the server. It may be your connection or a problem on our side.";
+"error_slow_network" = "Your internet is slow. Use another network, if you can, and try again.";
+"error_captive_portal" = "This network asks you to sign in. Open it in the browser and try again.";
+"error_wrong_clock" = "This %@'s date and time are wrong. Set them to automatic and try again.";
 "error_email_required" = "You need to share your email to sign in. Try again and choose to share it.";
 "google_unavailable_title" = "Couldn't sign in with Google";
 "google_unavailable_message" = "This device didn't provide a Google account. Add one if you haven't yet, or try again later — you can also sign in with another option.";

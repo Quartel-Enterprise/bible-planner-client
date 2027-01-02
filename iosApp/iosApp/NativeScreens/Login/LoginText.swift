@@ -27,6 +27,11 @@ enum LoginErrorKind: String {
     case connection = "CONNECTION"
     case emailRequired = "EMAIL_REQUIRED"
     case generic = "GENERIC"
+    case server = "SERVER"
+    case unconfirmed = "UNCONFIRMED"
+    case slowNetwork = "SLOW_NETWORK"
+    case captivePortal = "CAPTIVE_PORTAL"
+    case wrongClock = "WRONG_CLOCK"
 
     init?(_ error: LoginError) {
         self.init(rawValue: error.name)
@@ -66,6 +71,8 @@ struct LoginText: Equatable, LocalizedStringTable {
         case .connection: text("error_connection")
         case .emailRequired: text("error_email_required")
         case .generic: text("error_try_again_later")
+        case .server, .unconfirmed, .slowNetwork, .captivePortal, .wrongClock:
+            format("error_\(error.rawValue.lowercased())", ConnectionText.deviceName)
         }
     }
 

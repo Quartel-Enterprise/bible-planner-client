@@ -5,7 +5,12 @@
 "test_account_pro" = "Conta de teste: Pro";
 "not_now" = "Agora não";
 "error_try_again_later" = "Algo deu errado. Por favor, tente novamente mais tarde.";
-"error_connection" = "Tempo de conexão esgotado. Verifique sua internet e tente novamente.";
+"error_connection" = "Você está sem internet. Conecte-se e tente de novo.";
+"error_server" = "Nosso servidor está com problema. Não é a sua internet. Tente de novo em alguns minutos.";
+"error_unconfirmed" = "Não conseguimos falar com o servidor. Pode ser a sua conexão ou um problema nosso.";
+"error_slow_network" = "Sua internet está lenta. Se puder, use outra rede e tente de novo.";
+"error_captive_portal" = "Esta rede pede login. Abra o login dela no navegador e tente de novo.";
+"error_wrong_clock" = "A data e a hora deste %@ estão erradas. Ligue o ajuste automático e tente de novo.";
 "error_email_required" = "Você precisa compartilhar seu e-mail para entrar. Tente novamente e escolha compartilhá-lo.";
 "google_unavailable_title" = "Não foi possível entrar com o Google";
 "google_unavailable_message" = "Este dispositivo não forneceu uma conta Google. Adicione uma, se ainda não tiver, ou tente novamente mais tarde — você também pode entrar com outra opção.";

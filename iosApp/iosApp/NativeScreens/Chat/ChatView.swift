@@ -180,7 +180,7 @@ private struct ChatThreadView: View {
                 ChatBubble(text: strings.welcome(contextLabel: state.contextLabel), isFromUser: false, isStreaming: false)
                 ForEach(state.messages, id: \.id) { message in
                     if message.isFailed {
-                        failureCard(.offline)
+                        failureCard(.generic)
                     } else {
                         ChatBubble(
                             text: message.text,

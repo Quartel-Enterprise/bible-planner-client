@@ -1,9 +1,8 @@
-package com.quare.bibleplanner.android.feature.daystudy
+package com.quare.bibleplanner.feature.daystudy.presentation.model
 
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
-import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyGenerationError
 
-internal fun DayStudyGenerationError.toConnectionFailureCause(): ConnectionFailureCause? = when (this) {
+fun DayStudyGenerationError.toConnectionFailureCause(): ConnectionFailureCause? = when (this) {
     DayStudyGenerationError.GENERIC -> null
     DayStudyGenerationError.OFFLINE -> ConnectionFailureCause.OFFLINE
     DayStudyGenerationError.SERVER -> ConnectionFailureCause.SERVER

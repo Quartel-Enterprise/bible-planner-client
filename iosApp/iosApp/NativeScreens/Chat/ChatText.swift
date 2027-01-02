@@ -12,17 +12,19 @@ enum ChatInputModeKind: String {
     }
 }
 
-/// What the chat shows for a failed send: the offline card with a retry, the rate limit card with its countdown, or
+/// What the chat shows for a failed send: why the connection failed or that something did, with a retry, the rate limit card with its countdown, or
 /// nothing for the free limit, which locks the composer instead.
 enum ChatFailureKind: Equatable {
-    case offline
+    case connection(ConnectionFailureCause)
+    case generic
     case rateLimited
 
     init?(_ failure: any ChatSendFailureModel) {
         switch failure {
         case is ChatSendFailureModelLimitReached: return nil
         case is ChatSendFailureModelRateLimited: self = .rateLimited
-        default: self = .offline
+        case let connection as ChatSendFailureModelConnection: self = .connection(connection.cause)
+        default: self = .generic
         }
     }
 }
@@ -61,11 +63,19 @@ struct ChatText: Equatable, LocalizedStringTable {
     }
 
     func failureTitle(_ kind: ChatFailureKind) -> String {
-        text(kind == .rateLimited ? "rate_limit_title" : "offline_title")
+        switch kind {
+        case let .connection(cause): ConnectionText(localization: localization).title(cause)
+        case .generic: text("failed_title")
+        case .rateLimited: text("rate_limit_title")
+        }
     }
 
     func failureMessage(_ kind: ChatFailureKind) -> String {
-        text(kind == .rateLimited ? "rate_limit_message" : "offline_message")
+        switch kind {
+        case let .connection(cause): ConnectionText(localization: localization).message(cause)
+        case .generic: text("failed_message")
+        case .rateLimited: text("rate_limit_message")
+        }
     }
 
     /// A history section's title; a month of an earlier year names its year, which would otherwise read the same as

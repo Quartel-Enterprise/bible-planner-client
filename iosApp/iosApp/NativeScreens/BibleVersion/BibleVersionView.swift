@@ -218,11 +218,18 @@ struct BibleVersionView: View {
                     }
                 }
             }
-        } else if model.state is BibleVersionsUiStateError {
+        } else if let failed = model.state as? BibleVersionsUiStateError {
             Section {
-                Text(strings.text("load_error"))
-                Button(strings.text("try_again")) {
-                    model.send(BibleVersionUiEventTryToDownloadBibleVersionsAgain.shared)
+                if let cause = failed.cause {
+                    ConnectionFailureView(cause: cause, subject: \.versions) {
+                        model.send(BibleVersionUiEventTryToDownloadBibleVersionsAgain.shared)
+                    }
+                    .frame(minHeight: 480)
+                } else {
+                    Text(strings.text("load_error"))
+                    Button(strings.text("try_again")) {
+                        model.send(BibleVersionUiEventTryToDownloadBibleVersionsAgain.shared)
+                    }
                 }
             }
         } else {

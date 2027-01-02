@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 import com.quare.bibleplanner.android.designsystem.fold.WindowFold
 import com.quare.bibleplanner.android.designsystem.fold.WindowFoldPaneSplit
 import com.quare.bibleplanner.android.designsystem.fold.bookEndHalf
@@ -65,10 +66,10 @@ import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyGenera
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiEvent
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiState
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyTab
+import com.quare.bibleplanner.feature.daystudy.presentation.model.toConnectionFailureCause
 import software.quare.loadable.Loadable
 import software.quare.loadable.isLoading
 import software.quare.loadable.valueOrNull
-import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
 
 @Composable
 internal fun DayStudyContent(

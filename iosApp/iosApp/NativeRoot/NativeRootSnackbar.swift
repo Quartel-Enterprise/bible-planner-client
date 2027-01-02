@@ -25,6 +25,8 @@ final class NativeRootSnackbarModel {
         case bringingData
         case allSet
         case failed
+        /// Not of the sync: the connection's trouble, told in the same room with a way to the page about it.
+        case connection(ConnectionFailureCause)
     }
 
     /// Material's short duration, which the Compose root uses for every message.
@@ -48,6 +50,8 @@ final class NativeRootSnackbarModel {
     @ObservationIgnored private var syncStatusExit: Task<Void, Never>?
     /// The bar's height in points, kept while it slides away.
     @ObservationIgnored private(set) var height: CGFloat = 0
+    /// Opens the page about the connection.
+    @ObservationIgnored var onUnderstand: (() -> Void)?
     /// Runs when `isHosted` or `height` changes, so the root lays the view out again.
     @ObservationIgnored var onLayoutChange: (() -> Void)?
 
@@ -164,7 +168,7 @@ struct NativeRootSnackbarView: View {
                     .id(shown.id)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             } else if !model.isShowingMessages, let status = model.syncStatus {
-                SyncStatusBar(status: status, strings: strings)
+                SyncStatusBar(status: status, strings: strings, onUnderstand: { model.onUnderstand?() })
                     .fixedSize(horizontal: false, vertical: true)
                     .onGeometryChange(for: CGFloat.self) { proxy in
                         proxy.size.height
@@ -203,12 +207,19 @@ struct NativeRootSnackbarView: View {
 private struct SyncStatusBar: View {
     let status: NativeRootSnackbarModel.SyncStatus
     let strings: NativeRootText
+    let onUnderstand: () -> Void
+
+    private var isAboutConnection: Bool {
+        if case .connection = status { true } else { false }
+    }
 
     static func text(of status: NativeRootSnackbarModel.SyncStatus, strings: NativeRootText) -> String {
         switch status {
         case .bringingData: strings.text("sync_status_bringing_data")
         case .allSet: strings.text("sync_status_all_set")
         case .failed: strings.text("sync_status_failed")
+        case let .connection(cause):
+            ConnectionText(localization: strings.localization).notice(cause)
         }
     }
 
@@ -221,13 +232,18 @@ private struct SyncStatusBar: View {
                 .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentTransition(.opacity)
+            if isAboutConnection {
+                Button(ConnectionText(localization: strings.localization).text("notice_understand"), action: onUnderstand)
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.borderless)
+            }
         }
         .padding(.vertical, 14)
         .padding(.horizontal, 16)
         .floatingBarBackground(cornerRadius: 14)
-        .accessibilityElement(children: .combine)
-        // It has no button: taps go to what lies under it.
-        .allowsHitTesting(false)
+        .accessibilityElement(children: isAboutConnection ? .contain : .combine)
+        // The sync's has no button: taps go to what lies under it.
+        .allowsHitTesting(isAboutConnection)
     }
 
     @ViewBuilder
@@ -240,7 +256,7 @@ private struct SyncStatusBar: View {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.tint)
                 .accessibilityHidden(true)
-        case .failed:
+        case .failed, .connection:
             Image(systemName: "exclamationmark.icloud")
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
