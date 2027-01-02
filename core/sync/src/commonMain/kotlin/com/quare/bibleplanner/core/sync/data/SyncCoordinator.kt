@@ -114,28 +114,33 @@ internal class SyncCoordinator(
         private val mutex = Mutex()
         private var initialSyncStart: TimeMark? = null
 
-        // Why: a pull the session was dropped from starts over once it is back, or nothing would bring that data.
+        /*
+         * Why: a pull the session was dropped from starts over once it is back, or nothing would bring that data. Each
+         * try observes the session anew: a drop and a reload in a row may reach an observer as no change at all.
+         */
         suspend fun pull() {
             mutex.withLock {
-                backgroundSession
-                    .observeIsHeld()
-                    .mapLatest { isHeld ->
-                        if (isHeld) {
-                            pullWithSession()
-                        }
-                        isHeld && backgroundSession.isHeld()
-                    }.first { isDone -> isDone }
+                do {
+                    backgroundSession.observeIsHeld().first { isHeld -> isHeld }
+                    val isSessionKept = backgroundSession
+                        .observeIsHeld()
+                        .mapLatest { isHeld -> isHeld && pullWithSession() }
+                        .first()
+                } while (!isSessionKept)
             }
         }
 
-        private suspend fun pullWithSession() {
+        // Why: false when the session was gone once everything was fetched, which is no failure: the pull starts over.
+        private suspend fun pullWithSession(): Boolean {
+            var isSessionKept = true
+            val isFetchTrusted = { backgroundSession.isHeld().also { isHeld -> isSessionKept = isHeld } }
             if (!isInitialSyncPending) {
-                fetchAndApplyAll()
-                return
+                snapshotPuller.fetchAndApplyAll(isFetchTrusted)
+                return isSessionKept
             }
             val start = initialSyncStart ?: TimeSource.Monotonic.markNow().also { initialSyncStart = it }
             initialSyncStatusHolder.update(InitialSyncStatus.BRINGING_DATA)
-            val isComplete = fetchAndApplyAll()
+            val isComplete = snapshotPuller.fetchAndApplyAll(isFetchTrusted)
             if (isComplete) {
                 isInitialSyncPending = false
                 initialSyncStatusHolder.update(InitialSyncStatus.COMPLETED)
@@ -143,12 +148,10 @@ internal class SyncCoordinator(
                     name = AnalyticsEventNames.INITIAL_SYNC_COMPLETED,
                     params = mapOf(AnalyticsParams.DURATION_MS to start.elapsedNow().inWholeMilliseconds),
                 )
-            } else {
+            } else if (isSessionKept) {
                 initialSyncStatusHolder.update(InitialSyncStatus.FAILED)
             }
+            return isSessionKept
         }
-
-        private suspend fun fetchAndApplyAll(): Boolean =
-            snapshotPuller.fetchAndApplyAll(isFetchTrusted = backgroundSession::isHeld)
     }
 }
