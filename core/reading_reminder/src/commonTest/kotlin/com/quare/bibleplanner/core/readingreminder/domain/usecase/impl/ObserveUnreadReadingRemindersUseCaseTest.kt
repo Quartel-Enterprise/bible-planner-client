@@ -301,6 +301,7 @@ internal class ObserveUnreadReadingRemindersUseCaseTest {
         )
         useCase = ObserveUnreadReadingRemindersUseCase(
             planRepository = planRepository,
+            booksRepository = booksRepository,
             getPlansByWeek = GetPlansByWeekUseCase(
                 planRepository = planRepository,
                 booksRepository = booksRepository,

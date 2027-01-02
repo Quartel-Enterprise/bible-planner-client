@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.readingreminder.domain.usecase.impl
 
+import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.plan.domain.repository.PlanRepository
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.readingreminder.domain.mapper.UnreadReadingRemindersMapper
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.first
  */
 internal class GetTodayReadingReminderUseCase(
     private val planRepository: PlanRepository,
+    private val booksRepository: BooksRepository,
     private val getPlansByWeek: GetPlansByWeekUseCase,
     private val unreadReadingRemindersMapper: UnreadReadingRemindersMapper,
 ) : GetTodayReadingReminder {
@@ -23,6 +25,7 @@ internal class GetTodayReadingReminderUseCase(
         return unreadReadingRemindersMapper
             .map(
                 weeks = weeks,
+                books = booksRepository.getBooksFlow().first(),
                 readingPlanType = readingPlanType,
             ).find { planned -> planned.date == today.plannedReadDate }
             ?.reminder

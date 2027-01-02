@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.core.readingreminder.domain.mapper
 
 import com.quare.bibleplanner.core.date.LocalDateTimeProvider
-import com.quare.bibleplanner.core.model.plan.DayModel
+import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
@@ -22,11 +22,12 @@ internal class UnreadReadingRemindersMapper(
 ) {
     fun map(
         weeks: List<WeekPlanModel>,
+        books: List<BookDataModel>,
         readingPlanType: ReadingPlanType,
     ): List<PlannedReadingReminderModel> {
         val days = weeks.flatMap { week -> week.days }
         val streakDays = days.readingStreak
-        val lastReadDate = days.getLastReadDate()
+        val lastReadDate = books.getLastReadDate()
         return weeks
             .flatMap { week -> week.days.map { day -> week.number to day } }
             .mapIndexedNotNull { index, (weekNumber, day) ->
@@ -68,8 +69,10 @@ internal class UnreadReadingRemindersMapper(
         else -> ReadingReminderMessage.CatchUp
     }
 
-    private fun List<DayModel>.getLastReadDate(): LocalDate? = filter { day -> day.isRead }
-        .mapNotNull { day -> day.readTimestamp }
+    // Why: by chapter, since whoever reads every day without finishing a day of the plan isn't away.
+    private fun List<BookDataModel>.getLastReadDate(): LocalDate? = flatMap { book -> book.chapters }
+        .filter { chapter -> chapter.isRead || chapter.verses.any { verse -> verse.isRead } }
+        .mapNotNull { chapter -> chapter.readUpdatedAt }
         .maxOrNull()
         ?.let { timestamp -> localDateTimeProvider.getLocalDateTime(timestamp).date }
 

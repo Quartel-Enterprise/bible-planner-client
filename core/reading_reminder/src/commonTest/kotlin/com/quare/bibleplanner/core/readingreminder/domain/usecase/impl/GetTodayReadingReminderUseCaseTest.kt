@@ -235,19 +235,21 @@ internal class GetTodayReadingReminderUseCaseTest {
             BookId.LEV to emptySet(),
             BookId.NUM to emptySet(),
         )
+        val booksRepository = FakeBooksRepository(
+            readChaptersByBook.map { (bookId, readChapters) ->
+                book(
+                    bookId = bookId,
+                    chapterCount = PLAN_DAYS,
+                    readChapters = readChapters,
+                )
+            },
+        )
         useCase = GetTodayReadingReminderUseCase(
             planRepository = planRepository,
+            booksRepository = booksRepository,
             getPlansByWeek = GetPlansByWeekUseCase(
                 planRepository = planRepository,
-                booksRepository = FakeBooksRepository(
-                    readChaptersByBook.map { (bookId, readChapters) ->
-                        book(
-                            bookId = bookId,
-                            chapterCount = PLAN_DAYS,
-                            readChapters = readChapters,
-                        )
-                    },
-                ),
+                booksRepository = booksRepository,
                 getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
                 observeToday = { flowOf(today) },
                 scoringDispatcher = StandardTestDispatcher(testScheduler),

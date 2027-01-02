@@ -1,6 +1,9 @@
 package com.quare.bibleplanner.core.readingreminder.domain.mapper
 
+import com.quare.bibleplanner.core.model.book.BookChapterModel
+import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
+import com.quare.bibleplanner.core.model.book.VerseModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
@@ -252,6 +255,61 @@ internal class UnreadReadingRemindersMapperTest {
     }
 
     @Test
+    fun `GIVEN a chapter read the day before that finishes no day WHEN mapping THEN the day catches up`() {
+        // Given
+        val weeks = weeksWith(readMoments = mapOf(3 to noonOf(3)))
+        val exodus = exodusWith(
+            BookChapterModel(
+                number = 1,
+                verses = emptyList(),
+                isRead = true,
+                readUpdatedAt = noonOf(9).toEpochMilliseconds(),
+            ),
+        )
+
+        // When
+        val messages = mapMessages(
+            weeks = weeks,
+            otherBooks = listOf(exodus),
+        )
+
+        // Then
+        assertEquals(ReadingReminderMessage.CatchUp, messages[10])
+    }
+
+    @Test
+    fun `GIVEN only some verses read the day before WHEN mapping THEN the day catches up`() {
+        // Given
+        val weeks = weeksWith(readMoments = mapOf(3 to noonOf(3)))
+        val exodus = exodusWith(
+            BookChapterModel(
+                number = 1,
+                verses = listOf(
+                    VerseModel(
+                        number = 1,
+                        isRead = true,
+                    ),
+                    VerseModel(
+                        number = 2,
+                        isRead = false,
+                    ),
+                ),
+                isRead = false,
+                readUpdatedAt = noonOf(9).toEpochMilliseconds(),
+            ),
+        )
+
+        // When
+        val messages = mapMessages(
+            weeks = weeks,
+            otherBooks = listOf(exodus),
+        )
+
+        // Then
+        assertEquals(ReadingReminderMessage.CatchUp, messages[10])
+    }
+
+    @Test
     fun `GIVEN some days read WHEN mapping THEN only the unread ones have a reminder`() {
         // Given
         val weeks = weeksWith(readMoments = listOf(1, 2, 9).associateWith(::noonOf))
@@ -325,14 +383,44 @@ internal class UnreadReadingRemindersMapperTest {
         )
     }
 
-    private fun map(weeks: List<WeekPlanModel>): List<PlannedReadingReminderModel> = mapper.map(
+    private fun map(
+        weeks: List<WeekPlanModel>,
+        otherBooks: List<BookDataModel> = emptyList(),
+    ): List<PlannedReadingReminderModel> = mapper.map(
         weeks = weeks,
+        books = otherBooks + genesisOf(weeks),
         readingPlanType = ReadingPlanType.BOOKS,
     )
 
     // What each day of the plan says, by its number in the whole plan.
-    private fun mapMessages(weeks: List<WeekPlanModel>): Map<Int, ReadingReminderMessage> =
-        map(weeks).associate { planned -> planned.reminder.dayIndex to planned.reminder.message }
+    private fun mapMessages(
+        weeks: List<WeekPlanModel>,
+        otherBooks: List<BookDataModel> = emptyList(),
+    ): Map<Int, ReadingReminderMessage> = map(
+        weeks = weeks,
+        otherBooks = otherBooks,
+    ).associate { planned -> planned.reminder.dayIndex to planned.reminder.message }
+
+    private fun genesisOf(weeks: List<WeekPlanModel>): BookDataModel = BookDataModel(
+        id = BookId.GEN,
+        chapters = weeks.flatMap { week -> week.days }.mapIndexed { index, day ->
+            BookChapterModel(
+                number = index + 1,
+                verses = emptyList(),
+                isRead = day.isRead,
+                readUpdatedAt = day.readTimestamp,
+            )
+        },
+        isRead = false,
+        isFavorite = false,
+    )
+
+    private fun exodusWith(chapter: BookChapterModel): BookDataModel = BookDataModel(
+        id = BookId.EXO,
+        chapters = listOf(chapter),
+        isRead = false,
+        isFavorite = false,
+    )
 
     private fun december(day: Int): LocalDate = LocalDate(
         year = 2026,
