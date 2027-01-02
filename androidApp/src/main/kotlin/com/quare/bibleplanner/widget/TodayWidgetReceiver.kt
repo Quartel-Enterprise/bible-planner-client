@@ -14,7 +14,6 @@ internal class TodayWidgetReceiver :
 
     override val glanceAppWidget: GlanceAppWidget = TodayWidget()
 
-    // Why: the system also sends this after a restart and an update of the app, which drop the alarm.
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,

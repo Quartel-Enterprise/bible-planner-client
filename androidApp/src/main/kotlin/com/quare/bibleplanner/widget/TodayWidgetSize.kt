@@ -3,7 +3,10 @@ package com.quare.bibleplanner.widget
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
-// Why: from one row of the home screen's grid to a tall card. Android draws the largest one that fits the widget.
+/*
+ * Why: from one row of the home screen's grid to a tall card. Android draws the largest one that fits the widget.
+ * The two wide ones start where the day still fits beside "Mark as read" in Spanish, the longest.
+ */
 internal enum class TodayWidgetSize(
     val minSize: DpSize,
 ) {
@@ -21,13 +24,13 @@ internal enum class TodayWidgetSize(
     ),
     WIDE(
         DpSize(
-            width = 230.dp,
+            width = 300.dp,
             height = 110.dp,
         ),
     ),
     LARGE(
         DpSize(
-            width = 230.dp,
+            width = 300.dp,
             height = 180.dp,
         ),
     ),

@@ -6,6 +6,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import co.touchlab.kermit.Logger
 
 /*
  * Why: the app syncs only while it is open, and a day marked on the widget would wait for that to reach the person's
@@ -15,6 +16,12 @@ internal class ScheduleWidgetSync(
     private val context: Context,
 ) {
     operator fun invoke() {
+        // Why: WorkManager fails to start on some modified systems, and the mark then goes up when the app opens.
+        runCatching { enqueueSync() }
+            .onFailure { throwable -> Logger.e(throwable) { "Failed to schedule the sync of the widget's mark" } }
+    }
+
+    private fun enqueueSync() {
         WorkManager.getInstance(context).enqueueUniqueWork(
             uniqueWorkName = WORK_NAME,
             existingWorkPolicy = ExistingWorkPolicy.REPLACE,

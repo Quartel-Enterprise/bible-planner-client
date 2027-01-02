@@ -7,7 +7,6 @@ import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.updateAll
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -38,7 +37,7 @@ internal class MarkTodayReadAction :
         val day = parameters.toDayOrNull() ?: return
         suspendRunCatching { if (markTodayWidgetDay(day)) scheduleWidgetSync() }
             .onFailure { throwable -> Logger.e(throwable) { "Failed to mark the day as read from the widget" } }
-        TodayWidget().updateAll(context)
+        context.updateTodayWidgets()
     }
 
     private fun ActionParameters.toDayOrNull(): PlanDayLocationModel? {

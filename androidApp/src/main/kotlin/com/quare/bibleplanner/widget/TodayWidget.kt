@@ -9,7 +9,8 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import com.quare.bibleplanner.core.todayreading.domain.usecase.PrepareReadingData
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.stateIn
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -26,12 +27,14 @@ internal class TodayWidget :
         id: GlanceId,
     ) {
         prepareReadingData()
-        val uiStates = observeTodayWidgetUiState()
-        val firstUiState = uiStates.first()
-        provideContent {
-            val uiState by uiStates.collectAsState(initial = firstUiState)
-            GlanceTheme(colors = uiState.look.toColorProviders(context)) {
-                TodayWidgetLayout(content = uiState.content)
+        coroutineScope {
+            // Why: read once for the whole drawing, since each reading scores the plan against the whole Bible.
+            val uiStates = observeTodayWidgetUiState().stateIn(this)
+            provideContent {
+                val uiState by uiStates.collectAsState()
+                GlanceTheme(colors = uiState.look.toColorProviders(context)) {
+                    TodayWidgetLayout(content = uiState.content)
+                }
             }
         }
     }

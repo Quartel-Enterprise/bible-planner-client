@@ -3,13 +3,16 @@ package com.quare.bibleplanner.widget
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import androidx.glance.appwidget.updateAll
 import com.quare.bibleplanner.reminder.launchAsync
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.util.TimeZone
 
-// Why: today's reading is another one at midnight, in another time zone or with the clock changed, and nothing in the app tells it.
+/*
+ * Why: today's reading is another one at midnight, in another time zone or with the clock changed, and nothing in the
+ * app tells it. A restart and an update of the app drop the alarm of the next midnight, and an update doesn't make the
+ * system ask for a new drawing.
+ */
 internal class TodayWidgetDateReceiver :
     BroadcastReceiver(),
     KoinComponent {
@@ -18,6 +21,8 @@ internal class TodayWidgetDateReceiver :
     private val isTodayWidgetPlaced: IsTodayWidgetPlaced by inject()
     private val handledActions = setOf(
         ACTION_MIDNIGHT,
+        Intent.ACTION_BOOT_COMPLETED,
+        Intent.ACTION_MY_PACKAGE_REPLACED,
         Intent.ACTION_TIMEZONE_CHANGED,
         Intent.ACTION_TIME_CHANGED,
     )
@@ -31,7 +36,7 @@ internal class TodayWidgetDateReceiver :
         TimeZone.setDefault(null)
         midnightAlarm.set()
         observeTodayWidgetUiState.onDateChanged()
-        launchAsync { TodayWidget().updateAll(context) }
+        launchAsync { context.updateTodayWidgets() }
     }
 
     companion object {

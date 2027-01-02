@@ -22,8 +22,8 @@ day, the app's language, its theme, contrast and dynamic colors), and both the d
 a new one collect it, so they can't disagree.
 
 - **It is drawn again** by `KeepTodayWidgetCurrent` when any of that changes while the process is up, in the app or by
-  a sync; by `TodayWidgetDateReceiver` at midnight and when the time zone or the clock changes; and by the system after
-  a restart or an update of the app. With no widget on the home screen none of this runs.
+  a sync; by `TodayWidgetDateReceiver` at midnight, when the time zone or the clock changes, and after a restart or
+  an update of the app, which drop the alarm. With no widget on the home screen none of this runs.
 - **Midnight** is an alarm that doesn't wake the phone, with a window of 10 minutes, the shortest without the exact
   alarm permission. A phone asleep then gets it when it wakes up. It is set again each time the process
   starts, and counted on the clock the widget's date comes from, not on the phone's, which may be wrong.

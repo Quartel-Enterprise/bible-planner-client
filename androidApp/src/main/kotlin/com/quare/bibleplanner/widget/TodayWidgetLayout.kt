@@ -109,15 +109,17 @@ private fun SquareLayout(content: TodayWidgetContent) {
             maxLines = 2,
         )
         Spacer(modifier = GlanceModifier.defaultWeight())
-        Row(
-            modifier = GlanceModifier.fillMaxWidth().height(touchTarget),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DetailText(
-                content = content,
-                modifier = GlanceModifier.defaultWeight(),
-            )
-            MarkAsReadIcon(content)
+        if (content.hasBottomRow()) {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth().height(touchTarget),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DetailText(
+                    content = content,
+                    modifier = GlanceModifier.defaultWeight(),
+                )
+                MarkAsReadIcon(content)
+            }
         }
     }
 }
@@ -176,6 +178,7 @@ private fun LargeLayout(content: TodayWidgetContent) {
 
 @Composable
 private fun DetailAndMarkRow(content: TodayWidgetContent) {
+    if (!content.hasBottomRow()) return
     Row(
         modifier = GlanceModifier.fillMaxWidth().height(touchTarget),
         verticalAlignment = Alignment.CenterVertically,
@@ -184,6 +187,7 @@ private fun DetailAndMarkRow(content: TodayWidgetContent) {
             content = content,
             modifier = GlanceModifier.defaultWeight(),
         )
+        Spacer(modifier = GlanceModifier.width(8.dp))
         MarkAsReadPill(content)
     }
 }
@@ -305,6 +309,9 @@ private fun MarkAsReadPill(content: TodayWidgetContent) {
         }
     }
 }
+
+// Why: a finished plan has no next day to name nor one to mark.
+private fun TodayWidgetContent.hasBottomRow(): Boolean = detail.isNotEmpty() || dayToRead != null
 
 private fun TodayReadingState.isReadDone(): Boolean =
     this == TodayReadingState.UP_TO_DATE || this == TodayReadingState.PLAN_DONE

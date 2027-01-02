@@ -1,11 +1,11 @@
 package com.quare.bibleplanner.widget
 
 import android.content.Context
-import androidx.glance.appwidget.updateAll
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 
 /*
@@ -28,7 +28,8 @@ internal class KeepTodayWidgetCurrent(
         midnightAlarm.set()
         if (job?.isActive == true) return
         job = coroutineScope.launch {
-            suspendRunCatching { observeTodayWidgetUiState().collect { TodayWidget().updateAll(context) } }
+            // Why: a sync changes the reading in bursts, and only the last one is worth drawing.
+            suspendRunCatching { observeTodayWidgetUiState().conflate().collect { context.updateTodayWidgets() } }
                 .onFailure { throwable -> Logger.e(throwable) { "Failed to keep the widget current" } }
         }
     }

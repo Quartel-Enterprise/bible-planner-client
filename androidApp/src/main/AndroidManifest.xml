@@ -166,11 +166,14 @@
                 android:resource="@xml/today_widget_info" />
         </receiver>
 
-        <!-- What changes the widget's day with nothing changing in the app: midnight, another time zone or clock. -->
+        <!-- What changes the widget's day with nothing changing in the app: midnight, another time zone or clock.
+             A restart and an update of the app drop the alarm of the next midnight. -->
         <receiver
             android:name=".widget.TodayWidgetDateReceiver"
             android:exported="false">
             <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
