@@ -219,6 +219,23 @@ internal class LoginViewModelTest {
         }
 
     @Test
+    fun `GIVEN a browser sign in WHEN its session comes to the open sheet THEN tracks the login once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(signInResult = Result.success(SignInStart.STARTED))
+            viewModel.onEvent(LoginUiEvent.SocialLoginClick(LoginProvider.GOOGLE))
+
+            // When
+            authenticatedUserId.value = "user-1"
+
+            // Then
+            assertEquals(
+                listOf(AnalyticsEventNames.LOGIN_STARTED, AnalyticsEventNames.LOGIN),
+                trackedEvents.map { (name, _) -> name },
+            )
+        }
+
+    @Test
     fun `GIVEN a browser sign in WHEN clicking a provider THEN asks the sheet for nothing`() = runTest(testDispatcher) {
         // Given
         prepareScenario(signInResult = Result.success(SignInStart.STARTED))
@@ -230,6 +247,24 @@ internal class LoginViewModelTest {
         assertEquals(LoginProvider.APPLE, viewModel.state.value.loadingProvider)
         assertTrue(actions.isEmpty())
     }
+
+    @Test
+    fun `GIVEN a browser sign in WHEN the person cancels it there THEN offers the providers again with no error`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(signInResult = Result.success(SignInStart.CANCELED))
+
+            // When
+            viewModel.onEvent(LoginUiEvent.SocialLoginClick(LoginProvider.GOOGLE))
+
+            // Then
+            assertNull(viewModel.state.value.loadingProvider)
+            assertNull(viewModel.state.value.error)
+            assertEquals(
+                AnalyticsEventNames.LOGIN_CANCELLED to mapOf<String, Any>(AnalyticsParams.METHOD to "google"),
+                trackedEvents.last(),
+            )
+        }
 
     @Test
     fun `GIVEN the sign in flow cannot start WHEN clicking a provider THEN stops loading and shows the error`() =

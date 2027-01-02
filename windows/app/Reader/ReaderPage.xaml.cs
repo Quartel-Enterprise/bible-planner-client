@@ -229,6 +229,7 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
     // Only once the verse is out of a comfortable part of the window, so the text doesn't move with each one.
     private void FollowVoice()
     {
+        if (!IsLoaded) return;
         if (Listening.Verse is { } verse && _isFollowingVoice && !_isScrolling && Model.Focus is null
             && Visibility == Visibility.Visible && Scroller.ViewportHeight > 0
             && !IsInView(verse, bottomMargin: Scroller.ViewportHeight / 4))
@@ -370,7 +371,8 @@ public sealed partial class ReaderPage : UserControl, IRoutePage
 
     private async void Follow()
     {
-        if (!Model.IsLoaded || Scroller.ViewportHeight <= 0) return;
+        // It may run once the page is gone, where nothing has a place.
+        if (!IsLoaded || !Model.IsLoaded || Scroller.ViewportHeight <= 0) return;
         var offset = Offset;
         var shown = Model.Chapters.LastOrDefault(chapter => TopOf(chapter) <= offset + VisibleChapterOffset)
                     ?? Model.Chapters.FirstOrDefault();

@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
 import com.quare.bibleplanner.core.provider.billing.domain.model.BillingException
 import com.quare.bibleplanner.core.provider.billing.domain.model.BillingUnavailableException
+import com.quare.bibleplanner.core.provider.billing.domain.model.UnsettledFreeStatusHolder
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackage
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackageType
 import com.quare.bibleplanner.core.provider.billing.domain.repository.FakeDesktopBillingRepository
@@ -95,6 +96,7 @@ internal class GetPurchaseResultDesktopUseCaseTest {
                 getAuthenticatedUserId = { authenticatedUserId },
                 repository = repository,
                 openUrl = { url -> openedUrls += url },
+                unsettledFreeStatusHolder = UnsettledFreeStatusHolder { 0L },
             ),
             awaitProEntitlement = AwaitProEntitlementUseCase(repository),
         )

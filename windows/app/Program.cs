@@ -25,6 +25,7 @@ public static class Program
         if (!instance.IsCurrent)
         {
             var launch = AppInstance.GetCurrent().GetActivatedEventArgs();
+            ForegroundWindow.Allow(instance.ProcessId);
             // Off this thread, which the call would otherwise need free to finish.
             Task.Run(() => instance.RedirectActivationToAsync(launch).AsTask()).Wait();
             return;

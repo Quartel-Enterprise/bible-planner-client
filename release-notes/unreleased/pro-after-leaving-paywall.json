@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "web"
+      ],
+      "text": {
+        "en": "Bible Planner Pro now unlocks by itself even if you leave the subscription page before the payment goes through.",
+        "pt": "O Bible Planner Pro agora é liberado sozinho mesmo se você sair da tela de assinatura antes de o pagamento ser confirmado.",
+        "es": "Bible Planner Pro ahora se activa solo aunque salgas de la pantalla de suscripción antes de que se confirme el pago."
+      }
+    }
+  ]
+}

@@ -17,7 +17,10 @@ internal class LanguageToDesktopAuthSuccessStringsMapperTest {
     @Test
     fun `GIVEN english WHEN mapping THEN returns the english page strings`() {
         // When
-        val strings = mapper.map(Language.ENGLISH)
+        val strings = mapper.map(
+            language = Language.ENGLISH,
+            isSignedIn = true,
+        )
 
         // Then
         assertEquals(
@@ -33,7 +36,10 @@ internal class LanguageToDesktopAuthSuccessStringsMapperTest {
     @Test
     fun `GIVEN brazilian portuguese WHEN mapping THEN returns the portuguese page strings`() {
         // When
-        val strings = mapper.map(Language.PORTUGUESE_BRAZIL)
+        val strings = mapper.map(
+            language = Language.PORTUGUESE_BRAZIL,
+            isSignedIn = true,
+        )
 
         // Then
         assertEquals(
@@ -49,7 +55,10 @@ internal class LanguageToDesktopAuthSuccessStringsMapperTest {
     @Test
     fun `GIVEN spanish WHEN mapping THEN returns the spanish page strings`() {
         // When
-        val strings = mapper.map(Language.SPANISH)
+        val strings = mapper.map(
+            language = Language.SPANISH,
+            isSignedIn = true,
+        )
 
         // Then
         assertEquals(

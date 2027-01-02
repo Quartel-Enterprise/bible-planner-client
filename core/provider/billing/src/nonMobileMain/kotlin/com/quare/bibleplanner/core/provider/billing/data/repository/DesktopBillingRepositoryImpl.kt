@@ -9,11 +9,13 @@ import com.quare.bibleplanner.core.provider.billing.data.mapper.SubscriptionStat
 import com.quare.bibleplanner.core.provider.billing.data.mapper.WebPurchaseLinkBuilder
 import com.quare.bibleplanner.core.provider.billing.domain.model.BillingUnavailableException
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.domain.model.UnsettledFreeStatusHolder
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackage
 import com.quare.bibleplanner.core.provider.billing.domain.repository.DesktopBillingRepository
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.concurrent.Volatile
 
 internal class DesktopBillingRepositoryImpl(
     private val revenueCatRestDataSource: RevenueCatRestDataSource,
@@ -21,23 +23,42 @@ internal class DesktopBillingRepositoryImpl(
     private val storePackageMapper: StorePackageMapper,
     private val webPurchaseLinkBuilder: WebPurchaseLinkBuilder,
     private val config: DesktopBillingConfig,
+    private val unsettledFreeStatusHolder: UnsettledFreeStatusHolder,
 ) : DesktopBillingRepository {
     override val subscriptionStatus: StateFlow<SubscriptionStatus?>
         field = MutableStateFlow<SubscriptionStatus?>(null)
 
+    @Volatile
+    private var accountNumber: Int = 0
+
     override suspend fun refreshSubscriptionStatus(): SubscriptionStatus {
         if (!config.isEntitlementReadEnabled) return SubscriptionStatus.Free
-        val status = suspendRunCatching {
+        val account = accountNumber
+        unsettledFreeStatusHolder.onAsked()
+        val result = suspendRunCatching {
             subscriptionStatusMapper.map(revenueCatRestDataSource.getSubscriber())
         }.onFailure { throwable ->
             Logger.e(throwable) { "Failed to fetch the RevenueCat subscriber" }
-        }.getOrElse { subscriptionStatus.value ?: SubscriptionStatus.Free }
+        }
+        // Why: an answer that comes after the sign-out is about who left.
+        if (account != accountNumber) return result.getOrDefault(SubscriptionStatus.Free)
+        val previousStatus = subscriptionStatus.value
+        if (result.isSuccess) {
+            unsettledFreeStatusHolder.onAnswered()
+        } else if (previousStatus == null || unsettledFreeStatusHolder.isUnanswered) {
+            unsettledFreeStatusHolder.onUnanswered()
+        }
+        // Why: nobody can wait for an answer offline, so it is Free for now, and is asked about again.
+        val status = result.getOrElse { previousStatus ?: SubscriptionStatus.Free }
         subscriptionStatus.value = status
         return status
     }
 
     override fun clearSubscriptionStatus() {
+        accountNumber++
         subscriptionStatus.value = null
+        unsettledFreeStatusHolder.onAnswered()
+        unsettledFreeStatusHolder.onCheckoutEnded()
     }
 
     override suspend fun getStorePackages(): List<StorePackage> {

@@ -71,6 +71,11 @@
       CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The notices the libraries' licenses ask for in every copy (docs/third-party-notices.md). -->
+    <Content Include="Licenses/*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(Installer)' == 'true'">
     <AppxManifest Include="$(InstallerManifest)" />
     <Content Include="Package/Images/*.png" Link="Images/%(Filename)%(Extension)" />
@@ -80,7 +85,7 @@
       Link="runtime/%(RecursiveDir)%(Filename)%(Extension)"
       CopyToOutputDirectory="PreserveNewest" />
     <Content
-      Include="$(BridgeBuild)bridge-runtime\*.jar"
+      Include="$(BridgeBuild)bridge-runtime\*.jar;$(BridgeBuild)bridge-runtime\*.dll"
       Link="bridge/%(Filename)%(Extension)"
       CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

@@ -91,6 +91,28 @@ public sealed class BridgeClientTests
     }
 
     [Fact]
+    public async Task Tells_that_the_person_came_back()
+    {
+        await StartAsync();
+
+        await _client.SetReturnedAsync();
+
+        Assert.Equal("""{"type":"returned"}""", _transport.Sent[^1]);
+    }
+
+    [Fact]
+    public async Task Closes_even_when_the_process_reads_no_more()
+    {
+        await StartAsync();
+        _transport.Gate = new TaskCompletionSource().Task;
+        _ = _client.SetForegroundAsync(false);
+
+        await _client.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        await _transport.Ended.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
     public async Task Drops_a_state_that_arrives_after_the_screen_closed()
     {
         var states = new List<int>();

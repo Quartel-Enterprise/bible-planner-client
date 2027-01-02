@@ -10,13 +10,18 @@ namespace BiblePlanner.App.Profile;
 /// <summary>The Profile tab: the account, the annotations, the preferences and the account's data.</summary>
 public sealed partial class ProfilePage : UserControl
 {
+    // The web's, whose profile splits in the same two columns.
+    private const double TwoColumnWidth = 768;
+
     private Func<object, Task> _send = _ => Task.CompletedTask;
     private AppStrings? _strings;
+    private bool? _isWide;
 
     public ProfilePage()
     {
         Model = new ProfileModel(screenEvent => _send(screenEvent));
         InitializeComponent();
+        SizeChanged += (_, size) => ApplyLayout(size.NewSize.Width >= TwoColumnWidth);
         Model.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(Model.PhotoUrl)) PhotoLoader.Show(Picture, Model.PhotoUrl);
@@ -78,6 +83,20 @@ public sealed partial class ProfilePage : UserControl
         PrivacyButton.Content = strings.Get("profile_privacy_policy");
         TermsButton.Content = strings.Get("profile_terms_of_service");
         Model.UpdateTexts(texts);
+    }
+
+    private void ApplyLayout(bool isWide)
+    {
+        // Each step of a resize changes the size, and setting these again would lay the page out again for nothing.
+        if (_isWide == isWide) return;
+        _isWide = isWide;
+        SecondColumn.Width = isWide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        Columns.ColumnSpacing = isWide ? 24 : 0;
+        Columns.Margin = new Thickness(0, isWide ? 8 : 0, 0, 0);
+        Grid.SetColumn(SecondSections, isWide ? 1 : 0);
+        Grid.SetRow(SecondSections, isWide ? 0 : 1);
+        // Its first title needs no gap over it at the top of a column.
+        SupportTitle.Margin = new Thickness(0, isWide ? 0 : 16, 0, 0);
     }
 
     public async void Handle(ProfileAction action)
