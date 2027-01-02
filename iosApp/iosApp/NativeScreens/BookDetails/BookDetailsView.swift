@@ -617,7 +617,7 @@ private struct BookDetailsList: View {
 
     private var chaptersSection: some View {
         Section {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 48), spacing: 8)], spacing: 8) {
+            AdaptiveRowGrid(minimumColumnWidth: 48, spacing: 8) {
                 ForEach(state.chapters, id: \.number) { chapter in
                     ChapterCell(
                         chapter: chapter,
@@ -651,7 +651,7 @@ private struct ChapterCell: View {
     var body: some View {
         Button(action: action) {
             // Why: the square takes the column's width from the shape. A text given a flexible width and an aspect
-            // ratio keeps its own small size inside a lazy grid, which offers its cells no height.
+            // ratio keeps its own small size inside a grid, which offers its cells no height.
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(chapter.isRead ? Color.accentColor.opacity(0.15) : Color(uiColor: .tertiarySystemFill))
                 .aspectRatio(1, contentMode: .fit)

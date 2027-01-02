@@ -1,0 +1,15 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": [
+        "ios"
+      ],
+      "text": {
+        "en": "Fixed a problem that could close the app when you resized its window on iPad with a book's page open.",
+        "pt": "Corrigimos um problema que podia fechar o app ao redimensionar a janela no iPad com a página de um livro aberta.",
+        "es": "Corregimos un problema que podía cerrar la app al cambiar el tamaño de la ventana en el iPad con la página de un libro abierta."
+      }
+    }
+  ]
+}
