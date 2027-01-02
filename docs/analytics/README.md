@@ -177,7 +177,7 @@ logged once for the whole flow by `WearAccountRoot` and `WatchConnectScreen`, `w
 | `EpisodePlayerNavRoute` | `episode_player` | `screen` | `book_id` (the `BookId` name, e.g. `GEN`), `episode_number` |
 | `CongratsNavRoute` | `congrats` | `bottom_sheet` | — |
 | `ConnectWatchNavRoute` | `connect_watch` | `responsive` | — |
-| `ConnectionTroubleNavRoute` | `connection_trouble` | `bottom_sheet` | — |
+| `ConnectionTroubleNavRoute` | `connection_trouble` | `dialog` | — |
 | `ContactSupportNavRoute` | `contact_support` | `responsive` | — |
 | `ReportAiContentNavRoute` | `report_ai_content` | `responsive` | `source` |
 | `CropPhotoNavRoute` | `crop_profile_photo` | `screen` | — |
