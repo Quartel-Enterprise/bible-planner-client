@@ -6,7 +6,7 @@ Captures a failed snapshot pull: a logged-in, connected user did not receive (pa
 
 ## When it fires
 
-A `Synchronizer`'s snapshot fetch or apply throws during one of the `SyncCoordinator`'s pulls: on each realtime `CONNECTED`, or right after a sign-in, or during a one-shot sync (`SyncOnce`). A pull the Supabase client drops its session from is cancelled and sends nothing; only one whose fetches ended right before the cancellation sends it, since those snapshots may have come back empty and are not applied. One event per pull, however many datasets failed.
+A `Synchronizer`'s snapshot fetch or apply throws during one of the `SyncCoordinator`'s pulls: on each realtime `CONNECTED`, or right after a sign-in, or during a one-shot sync (`SyncOnce`). A pull the Supabase client drops its session from is cancelled and sends nothing; only one whose fetches ended right before the cancellation sends it, since those snapshots may have come back empty and are not applied. `SyncCoordinator` starts that pull over once the session is back, so it can send `sync_failed` and then `sync_completed`. One event per try of a pull, however many datasets failed.
 
 ## Trigger source
 
