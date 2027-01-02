@@ -27,7 +27,10 @@ class TodayReadingDaysMapper(
 
     private fun SelectedPlanModel.toDay(date: LocalDate): TodayReadingDayModel {
         val weeksOnDate = weeks.withToday(date)
-        val statusOnDate = resolvePlanStatus(weeksOnDate)
+        val statusOnDate = resolvePlanStatus(
+            weeks = weeksOnDate,
+            today = date,
+        )
         return TodayReadingDayModel(
             date = date,
             reading = copy(

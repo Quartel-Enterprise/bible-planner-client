@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.CalculateBibleProgressUs
 import com.quare.bibleplanner.core.books.domain.usecase.ResolveResumeReadTarget
 import com.quare.bibleplanner.core.covers.domain.finale.BookFinales
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.date.GetToday
 import com.quare.bibleplanner.core.loginnudge.domain.usecase.RequestLoginNudgeIfNeeded
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.plan.PlanDayRef
@@ -67,6 +68,7 @@ class ReadingPlanViewModel internal constructor(
     private val bookFinales: BookFinales,
     private val navigator: Navigator,
     private val currentTimestampProvider: CurrentTimestampProvider,
+    private val getToday: GetToday,
     private val requestReviewIfNeeded: RequestReviewIfNeeded,
     factory: ReadingPlanStateFactory,
     observePlansByWeek: ObservePlansByWeek,
@@ -513,7 +515,10 @@ class ReadingPlanViewModel internal constructor(
             weekPlans = selectedWeeks.mapToPresentation(),
             progress = currentBibleProgress,
             motivationMessage = getPlanMotivationMessage(selectedWeeks, currentBibleProgress),
-            planStatus = resolvePlanStatus(selectedWeeks),
+            planStatus = resolvePlanStatus(
+                weeks = selectedWeeks,
+                today = getToday(),
+            ),
             upcomingExpanded = loadedBase?.upcomingExpanded ?: false,
             completedExpanded = loadedBase?.completedExpanded ?: false,
             flashTargetGlobalIndex = loadedBase?.flashTargetGlobalIndex ?: 0,

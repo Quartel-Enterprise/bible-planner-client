@@ -138,6 +138,35 @@ internal class WeeksPlanPresentationMapperTest {
     }
 
     @Test
+    fun `GIVEN the last day of the plan passed WHEN mapping THEN marks the unread days overdue`() {
+        // Given
+        val weeks = listOf(
+            WeekPlanModel(
+                number = 1,
+                days = listOf("2026-03-07", "2026-03-08", "2026-03-09").mapIndexed { index, date ->
+                    day(
+                        number = index + 1,
+                        isRead = index == 0,
+                        plannedReadDate = LocalDate.parse(date),
+                    )
+                },
+            ),
+        )
+
+        // When
+        val result = mapper.map(
+            weeks = weeks,
+            expandedWeeks = emptySet(),
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf(false, true, true),
+            actual = result.single().dayPlans.map(DayPlanPresentationModel::isOverdue),
+        )
+    }
+
+    @Test
     fun `GIVEN a read day planned for today WHEN mapping THEN it is not active`() {
         // Given
         val weeks = listOf(

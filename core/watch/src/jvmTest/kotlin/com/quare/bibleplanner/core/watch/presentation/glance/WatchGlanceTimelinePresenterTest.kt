@@ -709,6 +709,10 @@ internal class WatchGlanceTimelinePresenterTest {
         val localDateTimeProvider = LocalDateTimeProvider { timestamp ->
             Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(timeZone)
         }
+        val getToday = GetTodayUseCase(
+            currentTimestampProvider = currentTimestampProvider,
+            localDateTimeProvider = localDateTimeProvider,
+        )
         val getPlansByWeek = GetPlansByWeekUseCase(
             planRepository = planRepository,
             booksRepository = database.booksRepository,
@@ -720,6 +724,7 @@ internal class WatchGlanceTimelinePresenterTest {
             planRepository = planRepository,
             getPlansByWeek = getPlansByWeek,
             resolvePlanStatus = ResolvePlanStatusUseCase(),
+            getToday = getToday,
         )
         glancePresenter = WatchGlancePresenter(
             isSignedOut = { this@WatchGlanceTimelinePresenterTest.isSignedOut },
@@ -748,10 +753,6 @@ internal class WatchGlanceTimelinePresenterTest {
             ),
             scheduleWatchSync = { },
             syncStaleWatchData = { },
-        )
-        val getToday = GetTodayUseCase(
-            currentTimestampProvider = currentTimestampProvider,
-            localDateTimeProvider = localDateTimeProvider,
         )
         presenter = WatchGlanceTimelinePresenter(
             glancePresenter = glancePresenter,

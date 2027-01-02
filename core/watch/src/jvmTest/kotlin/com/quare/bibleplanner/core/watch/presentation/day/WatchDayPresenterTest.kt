@@ -725,6 +725,7 @@ internal class WatchDayPresenterTest {
             planRepository = planRepository,
             getPlansByWeek = getPlansByWeek,
             resolvePlanStatus = ResolvePlanStatusUseCase(),
+            getToday = { LocalDate.parse("2026-01-01") },
         )
         val trackEvent = TrackEvent { name, params -> trackedEvents += name to params }
         presenter = WatchDayPresenter(

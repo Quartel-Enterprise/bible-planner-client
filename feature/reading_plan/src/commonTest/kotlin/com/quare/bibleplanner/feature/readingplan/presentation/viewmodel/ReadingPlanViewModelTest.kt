@@ -1478,6 +1478,7 @@ internal class ReadingPlanViewModelTest {
             bookFinales = bookFinales,
             navigator = navigator,
             currentTimestampProvider = { 0L },
+            getToday = { LocalDate.parse("2026-01-01") },
             factory = ReadingPlanStateFactory(),
             observePlansByWeek = { plans },
             getSelectedReadingPlanFlow = { selectedPlanFlow ?: selectedPlan },

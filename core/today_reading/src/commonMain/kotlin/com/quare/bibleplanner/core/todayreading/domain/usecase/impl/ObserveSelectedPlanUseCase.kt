@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.todayreading.domain.usecase.impl
 
+import com.quare.bibleplanner.core.date.GetToday
 import com.quare.bibleplanner.core.plan.domain.repository.PlanRepository
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.ResolvePlanStatus
@@ -15,6 +16,7 @@ class ObserveSelectedPlanUseCase(
     private val planRepository: PlanRepository,
     private val getPlansByWeek: GetPlansByWeekUseCase,
     private val resolvePlanStatus: ResolvePlanStatus,
+    private val getToday: GetToday,
 ) : ObserveSelectedPlan {
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun invoke(): Flow<SelectedPlanModel> = planRepository
@@ -25,7 +27,10 @@ class ObserveSelectedPlanUseCase(
                 SelectedPlanModel(
                     readingPlanType = readingPlanType,
                     weeks = weeks,
-                    status = resolvePlanStatus(weeks),
+                    status = resolvePlanStatus(
+                        weeks = weeks,
+                        today = getToday(),
+                    ),
                 )
             }
         }

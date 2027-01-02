@@ -66,58 +66,6 @@ internal class ReadingStreakTest {
         assertEquals(2, streak)
     }
 
-    @Test
-    fun `GIVEN read days up to a gap and no dated today WHEN computing the shown streak THEN counts them`() {
-        // Given
-        val days = daysWithReadStatus(true, true, false, true)
-
-        // When
-        val streak = days.shownReadingStreak
-
-        // Then
-        assertEquals(2, streak)
-    }
-
-    @Test
-    fun `GIVEN the first unread day is today WHEN computing the shown streak THEN counts the days before it`() {
-        // Given
-        val days = daysWithReadStatus(true, true, false, false).markToday(index = 2)
-
-        // When
-        val streak = days.shownReadingStreak
-
-        // Then
-        assertEquals(2, streak)
-    }
-
-    @Test
-    fun `GIVEN the first unread day is before today WHEN computing the shown streak THEN returns zero`() {
-        // Given
-        val days = daysWithReadStatus(true, false, false, false).markToday(index = 3)
-
-        // When
-        val streak = days.shownReadingStreak
-
-        // Then
-        assertEquals(0, streak)
-    }
-
-    @Test
-    fun `GIVEN every day is read WHEN computing the shown streak THEN returns zero`() {
-        // Given
-        val days = daysWithReadStatus(true, true, true)
-
-        // When
-        val streak = days.shownReadingStreak
-
-        // Then
-        assertEquals(0, streak)
-    }
-
-    private fun List<DayModel>.markToday(index: Int): List<DayModel> = mapIndexed { dayIndex, day ->
-        day.copy(isToday = dayIndex == index)
-    }
-
     private fun daysWithReadStatus(vararg isRead: Boolean): List<DayModel> = isRead.mapIndexed { index, read ->
         day(
             number = index + 1,

@@ -250,6 +250,7 @@ internal class ObserveSelectedPlanUseCaseTest {
                 scoringDispatcher = testDispatcher,
             ),
             resolvePlanStatus = ResolvePlanStatusUseCase(),
+            getToday = { now.date },
         )
         plans = mutableListOf<SelectedPlanModel>().also { collected ->
             backgroundScope.launch { observeSelectedPlan().collect(collected::add) }

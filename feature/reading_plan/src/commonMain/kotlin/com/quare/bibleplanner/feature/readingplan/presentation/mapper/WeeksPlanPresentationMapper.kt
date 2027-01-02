@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.readingplan.presentation.mapper
 import com.quare.bibleplanner.core.date.GetToday
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.domain.getGlobalDayIndex
+import com.quare.bibleplanner.core.plan.domain.getTodayGlobalDayIndex
 import com.quare.bibleplanner.feature.readingplan.presentation.model.DayPlanPresentationModel
 import com.quare.bibleplanner.feature.readingplan.presentation.model.WeekGroup
 import com.quare.bibleplanner.feature.readingplan.presentation.model.WeekPlanPresentationModel
@@ -14,23 +15,14 @@ internal class WeeksPlanPresentationMapper(
         weeks: List<WeekPlanModel>,
         expandedWeeks: Set<Int>,
     ): List<WeekPlanPresentationModel> {
-        val currentYear = getToday().year
+        val today = getToday()
         val nextToReadKey: Pair<Int, Int>? = weeks
             .asSequence()
             .flatMap { week -> week.days.asSequence().map { week.number to it } }
             .firstOrNull { (_, day) -> !day.isRead }
             ?.let { (weekNumber, day) -> weekNumber to day.number }
 
-        val todayGlobalIndex: Int? = weeks
-            .asSequence()
-            .flatMap { week -> week.days.asSequence().map { week.number to it } }
-            .firstOrNull { (_, day) -> day.isToday }
-            ?.let { (weekNumber, day) ->
-                getGlobalDayIndex(
-                    weekNumber = weekNumber,
-                    dayNumber = day.number,
-                )
-            }
+        val todayGlobalIndex = weeks.getTodayGlobalDayIndex(today)
 
         var currentAssigned = false
         return weeks.map { week ->
@@ -56,7 +48,7 @@ internal class WeeksPlanPresentationMapper(
                     DayPlanPresentationModel(
                         day = day,
                         globalDayIndex = globalDayIndex,
-                        shouldShowYear = day.plannedReadDate?.year != currentYear,
+                        shouldShowYear = day.plannedReadDate?.year != today.year,
                         isNextToRead = isNextToRead,
                         isOverdue = !day.isRead &&
                             todayGlobalIndex != null &&

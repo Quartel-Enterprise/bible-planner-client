@@ -331,6 +331,7 @@ internal class ObserveUnreadPlanBooksUseCaseTest {
                 scoringDispatcher = testDispatcher,
             ),
             resolvePlanStatus = ResolvePlanStatusUseCase(),
+            getToday = { today },
         )
     }
 }

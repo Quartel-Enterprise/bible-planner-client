@@ -19,6 +19,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 internal class GetReadingStreakUseCaseTest {
+    private val today = LocalDate.parse("2026-01-10")
+
     // Genesis 1, 2 and 4 are read; Genesis 3 is not.
     private val books = listOf(
         book(
@@ -230,6 +232,21 @@ internal class GetReadingStreakUseCaseTest {
         assertEquals(0, streak)
     }
 
+    @Test
+    fun `GIVEN the last day of the plan passed with unread days WHEN getting the streak THEN returns zero`() = runTest {
+        // Given
+        prepareScenario(
+            selectedReadingPlan = ReadingPlanType.BOOKS,
+            startDate = LocalDate.parse("2026-01-01"),
+        )
+
+        // When
+        val streak = useCase()
+
+        // Then
+        assertEquals(0, streak)
+    }
+
     private fun genesisDay(
         number: Int,
         chapter: Int,
@@ -254,10 +271,11 @@ internal class GetReadingStreakUseCaseTest {
             ReadingPlanType.CHRONOLOGICAL to chronologicalWeeks,
             ReadingPlanType.BOOKS to booksOrderWeeks,
         ),
+        startDate: LocalDate? = null,
     ) {
         planRepository = FakePlanRepository(
             plans = plans,
-            startDate = null,
+            startDate = startDate,
             selectedReadingPlan = selectedReadingPlan,
         )
         useCase = GetReadingStreakUseCase(
@@ -265,9 +283,11 @@ internal class GetReadingStreakUseCaseTest {
                 planRepository = planRepository,
                 booksRepository = FakeBooksRepository(books),
                 getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                observeToday = { flowOf(LocalDate.parse("2026-01-10")) },
+                observeToday = { flowOf(today) },
             ),
             planRepository = planRepository,
+            resolvePlanStatus = ResolvePlanStatusUseCase(),
+            getToday = { today },
         )
     }
 }

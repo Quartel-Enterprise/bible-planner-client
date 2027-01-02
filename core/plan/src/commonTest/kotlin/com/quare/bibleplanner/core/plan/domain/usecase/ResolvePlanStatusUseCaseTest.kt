@@ -4,11 +4,15 @@ import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.fake.day
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 internal class ResolvePlanStatusUseCaseTest {
+    private val today = LocalDate.parse("2026-03-10")
     private val useCase = ResolvePlanStatusUseCase()
 
     @Test
@@ -24,7 +28,10 @@ internal class ResolvePlanStatusUseCaseTest {
         )
 
         // When
-        val status = useCase(weeks)
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
 
         // Then
         assertEquals(PlanMode.New, status.mode)
@@ -56,7 +63,10 @@ internal class ResolvePlanStatusUseCaseTest {
         )
 
         // When
-        val status = useCase(weeks)
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
 
         // Then
         assertEquals(PlanMode.OnTrack, status.mode)
@@ -85,7 +95,10 @@ internal class ResolvePlanStatusUseCaseTest {
         )
 
         // When
-        val status = useCase(weeks)
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
 
         // Then
         assertEquals(PlanMode.CaughtUp, status.mode)
@@ -121,7 +134,10 @@ internal class ResolvePlanStatusUseCaseTest {
         )
 
         // When
-        val status = useCase(weeks)
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
 
         // Then
         assertEquals(PlanMode.Ahead, status.mode)
@@ -150,7 +166,10 @@ internal class ResolvePlanStatusUseCaseTest {
         )
 
         // When
-        val status = useCase(weeks)
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
 
         // Then
         assertEquals(PlanMode.Behind, status.mode)
@@ -177,7 +196,10 @@ internal class ResolvePlanStatusUseCaseTest {
         )
 
         // When
-        val status = useCase(weeks)
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
 
         // Then
         assertEquals(PlanMode.Behind, status.mode)
@@ -200,11 +222,15 @@ internal class ResolvePlanStatusUseCaseTest {
         )
 
         // When
-        val status = useCase(weeks)
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
 
         // Then
         assertEquals(PlanMode.Done, status.mode)
         assertNull(status.nextDay)
+        assertEquals(0, status.shownStreakDays)
     }
 
     @Test
@@ -232,7 +258,10 @@ internal class ResolvePlanStatusUseCaseTest {
         )
 
         // When
-        val status = useCase(weeks)
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
 
         // Then
         assertEquals(PlanMode.OnTrack, status.mode)
@@ -260,7 +289,10 @@ internal class ResolvePlanStatusUseCaseTest {
         )
 
         // When
-        val status = useCase(weeks)
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
 
         // Then
         assertEquals(2, status.streakDays)
@@ -286,7 +318,10 @@ internal class ResolvePlanStatusUseCaseTest {
         )
 
         // When
-        val status = useCase(weeks)
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
 
         // Then
         assertEquals(1, status.streakDays)
@@ -311,7 +346,10 @@ internal class ResolvePlanStatusUseCaseTest {
         )
 
         // When
-        val status = useCase(weeks)
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
 
         // Then
         assertEquals(2, status.shownStreakDays)
@@ -333,12 +371,161 @@ internal class ResolvePlanStatusUseCaseTest {
         )
 
         // When
-        val status = useCase(weeks)
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
 
         // Then
         assertEquals(PlanMode.Behind, status.mode)
         assertEquals(0, status.shownStreakDays)
         assertEquals(1, status.streakDays)
+    }
+
+    @Test
+    fun `GIVEN unread days and the plan ended yesterday WHEN resolving THEN returns Behind counting from today`() {
+        // Given
+        val weeks = datedWeeks(
+            readDays = 12,
+            startDate = LocalDate.parse("2026-02-24"),
+        )
+
+        // When
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
+
+        // Then
+        assertEquals(PlanMode.Behind, status.mode)
+        assertEquals(13, status.nextDay?.globalIndex)
+        assertEquals(2, status.daysBehind)
+        assertEquals(3, status.daysSinceLastRead)
+        assertEquals(0, status.daysAhead)
+        assertEquals(0, status.shownStreakDays)
+        assertEquals(12, status.streakDays)
+        assertNull(status.todayDay)
+    }
+
+    @Test
+    fun `GIVEN only the last day unread and the plan ended long ago WHEN resolving THEN keeps counting the days`() {
+        // Given
+        val weeks = datedWeeks(
+            readDays = 13,
+            startDate = LocalDate.parse("2026-01-25"),
+        )
+
+        // When
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
+
+        // Then
+        assertEquals(PlanMode.Behind, status.mode)
+        assertEquals(31, status.daysBehind)
+        assertEquals(32, status.daysSinceLastRead)
+    }
+
+    @Test
+    fun `GIVEN nothing read and the plan ended WHEN resolving THEN returns Behind`() {
+        // Given
+        val weeks = datedWeeks(
+            readDays = 0,
+            startDate = LocalDate.parse("2026-02-24"),
+        )
+
+        // When
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
+
+        // Then
+        assertEquals(PlanMode.Behind, status.mode)
+        assertEquals(14, status.daysBehind)
+    }
+
+    @Test
+    fun `GIVEN every day read and the plan ended WHEN resolving THEN returns Done`() {
+        // Given
+        val weeks = datedWeeks(
+            readDays = 14,
+            startDate = LocalDate.parse("2026-02-24"),
+        )
+
+        // When
+        val status = useCase(
+            weeks = weeks,
+            today = today,
+        )
+
+        // Then
+        assertEquals(PlanMode.Done, status.mode)
+        assertEquals(0, status.daysBehind)
+    }
+
+    @Test
+    fun `GIVEN a plan that starts tomorrow WHEN resolving THEN is not behind`() {
+        // Given
+        val startDate = LocalDate.parse("2026-03-11")
+
+        // When
+        val statuses = listOf(0, 2).map { readDays ->
+            useCase(
+                weeks = datedWeeks(
+                    readDays = readDays,
+                    startDate = startDate,
+                ),
+                today = today,
+            )
+        }
+
+        // Then
+        assertEquals(listOf(PlanMode.New, PlanMode.OnTrack), statuses.map { it.mode })
+        assertEquals(listOf(0, 0), statuses.map { it.daysBehind })
+        assertEquals(listOf(0, 2), statuses.map { it.shownStreakDays })
+    }
+
+    @Test
+    fun `GIVEN a plan without a start date WHEN resolving THEN is not behind`() {
+        // Given
+        val readDaysOfPlans = listOf(0, 2)
+
+        // When
+        val statuses = readDaysOfPlans.map { readDays ->
+            useCase(
+                weeks = datedWeeks(
+                    readDays = readDays,
+                    startDate = null,
+                ),
+                today = today,
+            )
+        }
+
+        // Then
+        assertEquals(listOf(PlanMode.New, PlanMode.OnTrack), statuses.map { it.mode })
+        assertEquals(listOf(0, 0), statuses.map { it.daysBehind })
+        assertEquals(listOf(0, 2), statuses.map { it.shownStreakDays })
+    }
+
+    /** A plan of two weeks, planned from [startDate] on, with its first [readDays] days read. */
+    private fun datedWeeks(
+        readDays: Int,
+        startDate: LocalDate?,
+    ): List<WeekPlanModel> = (0..1).map { weekIndex ->
+        WeekPlanModel(
+            number = weekIndex + 1,
+            days = (1..7).map { dayNumber ->
+                val globalIndex = weekIndex * 7 + dayNumber
+                val plannedReadDate = startDate?.plus(DatePeriod(days = globalIndex - 1))
+                day(
+                    number = dayNumber,
+                    isRead = globalIndex <= readDays,
+                    isToday = plannedReadDate == today,
+                ).copy(plannedReadDate = plannedReadDate)
+            },
+        )
     }
 
     private fun singleWeek(vararg days: DayModel): List<WeekPlanModel> = listOf(
