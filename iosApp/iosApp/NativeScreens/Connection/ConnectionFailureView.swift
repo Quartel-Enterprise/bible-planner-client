@@ -9,6 +9,8 @@ struct ConnectionFailureView: View {
     let onRetry: () -> Void
     /// False where trying again alone would start a download nobody asked for.
     var retriesByItself = true
+    /// What trying again alone does, where it isn't what the button does.
+    var onFixed: (() -> Void)?
     /// Shows the text in a version already here, in place of the page about the connection.
     var onReadDownloaded: (() -> Void)?
     @State private var localization = NativeLocalization.current()
@@ -65,7 +67,7 @@ struct ConnectionFailureView: View {
         }
         .followingAppLanguage($localization)
         .countingAsConnectionFailure()
-        .retryingWhenFixed(retriesByItself ? cause : nil, isCostly: subject == \.study, onRetry: onRetry)
+        .retryingWhenFixed(retriesByItself ? cause : nil, isCostly: subject == \.study, onRetry: onFixed ?? onRetry)
     }
 }
 

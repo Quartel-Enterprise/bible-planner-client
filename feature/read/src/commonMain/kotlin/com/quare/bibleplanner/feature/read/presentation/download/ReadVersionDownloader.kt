@@ -55,6 +55,13 @@ internal class ReadVersionDownloader(
         )
     }
 
+    suspend fun resumeWhenFixed(content: ReadContentUiState) {
+        val missing = content as? ReadContentUiState.Error.ChapterNotFound ?: return
+        if (!missing.isResumedWhenFixed) return
+        // Why: without the list nobody asked for a download yet, so only the list is loaded.
+        if (missing.selectedBibleVersionName.isEmpty()) initializeBibleVersions() else download(content)
+    }
+
     // Why: true when the download was stalled, which the reader has to read again to give the new one its own time.
     suspend fun download(content: ReadContentUiState): Boolean {
         val missing = content as? ReadContentUiState.Error.ChapterNotFound

@@ -452,6 +452,48 @@ internal class ReadVersionDownloaderTest {
     }
 
     @Test
+    fun `GIVEN a failed download WHEN the connection is fixed THEN downloads again`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        downloader.resumeWhenFixed(missingChapter(isResumedWhenFixed = true))
+
+        // Then
+        assertEquals(1, trackedEvents.size)
+    }
+
+    @Test
+    fun `GIVEN no list of versions WHEN the connection is fixed THEN only loads the list`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        downloader.resumeWhenFixed(
+            missingChapter(
+                versionName = "",
+                isResumedWhenFixed = true,
+            ),
+        )
+
+        // Then
+        assertEquals(listOf("load versions"), downloaderFacade.calls)
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a download nobody asked for WHEN the connection is fixed THEN starts nothing`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        downloader.resumeWhenFixed(missingChapter())
+
+        // Then
+        assertTrue(downloaderFacade.calls.isEmpty())
+    }
+
+    @Test
     fun `GIVEN another version downloaded WHEN reading in it THEN selects it and tracks it`() = runTest {
         // Given
         prepareScenario()
@@ -499,6 +541,7 @@ internal class ReadVersionDownloaderTest {
         downloadStatus: DownloadStatusModel = DownloadStatusModel.NotStarted,
         isDownloadStalled: Boolean = false,
         readableVersionId: String? = null,
+        isResumedWhenFixed: Boolean = false,
     ): ReadContentUiState = ReadContentUiState.Error.ChapterNotFound(
         errorUiEvent = ReadUiEvent.ManageBibleVersions,
         selectedBibleVersionName = versionName,
@@ -507,7 +550,7 @@ internal class ReadVersionDownloaderTest {
         isDownloadStalled = isDownloadStalled,
         problem = null,
         readableVersionId = readableVersionId,
-        isResumedWhenFixed = false,
+        isResumedWhenFixed = isResumedWhenFixed,
     )
 
     private fun stalledChapter(): ReadContentUiState = missingChapter(

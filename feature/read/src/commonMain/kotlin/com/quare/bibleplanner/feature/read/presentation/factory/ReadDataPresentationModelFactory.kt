@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.books.domain.usecase.GetChapterIdUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetVersesWithTextsByChapterIdFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleDownloadProblem
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionsFailure
 import com.quare.bibleplanner.core.connection.domain.usecase.ObserveConnectionTrouble
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
@@ -48,6 +49,7 @@ internal class ReadDataPresentationModelFactory(
     private val observeReadingBible: ObserveReadingBible,
     private val observeBibleDownloadProblem: ObserveBibleDownloadProblem,
     private val observeConnectionTrouble: ObserveConnectionTrouble,
+    private val observeBibleVersionsFailure: ObserveBibleVersionsFailure,
     private val chapterVersesUiModelMapper: ChapterVersesUiModelMapper,
 ) : ObserveReadData {
     private val downloadStallTimeout: Duration = 8.seconds
@@ -132,10 +134,12 @@ internal class ReadDataPresentationModelFactory(
     private fun observeProblem(): Flow<ReadingProblem> = combine(
         getSelectedVersionIdFlow().flatMapLatest(observeBibleDownloadProblem::invoke),
         observeConnectionTrouble().onStart { emit(null) },
-    ) { ofDownload, trouble ->
+        observeBibleVersionsFailure().onStart { emit(null) },
+    ) { ofDownload, trouble, versionsFailure ->
         ReadingProblem(
             ofDownload = ofDownload,
             ofConnection = trouble?.cause?.let(BibleDownloadProblemModel::Connection),
+            ofVersions = versionsFailure?.let(BibleDownloadProblemModel::Connection),
         )
     }.distinctUntilChanged()
 
@@ -166,9 +170,12 @@ internal class ReadDataPresentationModelFactory(
                 versionSizeInBytes = bible?.version?.size,
                 isDownloadStalled = isDownloadStalled,
                 // Why: a download that moves proves the connection works, whatever other requests say.
-                problem = problem.ofDownload ?: problem.ofConnection.takeUnless { isMoving },
+                problem = problem.ofDownload
+                    ?: problem.ofConnection.takeUnless { isMoving }
+                    // Why: without the list of versions there is nothing to download, nor a version to name.
+                    ?: problem.ofVersions.takeIf { bible == null },
                 readableVersionId = readableVersionId,
-                isResumedWhenFixed = problem.ofDownload != null,
+                isResumedWhenFixed = problem.ofDownload != null || bible == null,
             )
         } ?: ReadContentUiState.Loading
 
@@ -239,6 +246,7 @@ internal class ReadDataPresentationModelFactory(
     private data class ReadingProblem(
         val ofDownload: BibleDownloadProblemModel?,
         val ofConnection: BibleDownloadProblemModel?,
+        val ofVersions: BibleDownloadProblemModel?,
     )
 
     private data class ReadingDownload(

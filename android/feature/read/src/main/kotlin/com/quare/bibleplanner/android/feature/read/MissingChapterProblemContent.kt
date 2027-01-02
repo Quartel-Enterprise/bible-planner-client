@@ -37,7 +37,7 @@ internal fun MissingChapterProblemContent(
                     problem.cause.messageRes
                 },
             ),
-            onFixed = onDownload.takeIf { content.isResumedWhenFixed },
+            onFixed = { onEvent(ReadUiEvent.OnConnectionFixed) }.takeIf { content.isResumedWhenFixed },
             onReadDownloadedClick = onReadDownloaded,
         )
 

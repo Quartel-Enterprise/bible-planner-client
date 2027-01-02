@@ -87,6 +87,9 @@ function ErrorContent({ state, bookNames, events }: { state: ReadState; bookName
         subject="chapter"
         onRetry={download}
         retriesByItself={missing.isResumedWhenFixed === true}
+        onFixed={() => {
+          events.handleConnectionFixed()
+        }}
         onReadDownloaded={readDownloaded}
       />
     )

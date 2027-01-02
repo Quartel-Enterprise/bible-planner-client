@@ -111,6 +111,7 @@ export function fakeEvents() {
     handleRulerDismissClick: vi.fn<() => void>(),
     handleDownloadClick: vi.fn<() => void>(),
     handleReadInDownloadedVersionClick: vi.fn<() => void>(),
+    handleConnectionFixed: vi.fn<() => void>(),
     handleChapterStudyClick: vi.fn<(bookId: string, chapterNumber: number, isFromChapterEnd: boolean) => void>(),
     handleNoteClick: vi.fn<(bookId: string, chapterNumber: number, verseNumber: number) => void>(),
     handleVisibleChapterChange: vi.fn<(bookId: string, chapterNumber: number) => void>(),

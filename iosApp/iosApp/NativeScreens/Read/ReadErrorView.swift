@@ -32,6 +32,7 @@ struct ReadErrorView: View {
                 subject: \.chapter,
                 onRetry: onDownload,
                 retriesByItself: notFound.isResumedWhenFixed,
+                onFixed: { onEvent(ReadUiEventOnConnectionFixed.shared) },
                 onReadDownloaded: onReadDownloaded
             )
             .id(connection.cause)

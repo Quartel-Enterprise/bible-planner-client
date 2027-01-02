@@ -160,6 +160,7 @@ export interface ReadEvents {
   handleRulerDismissClick(): void
   handleDownloadClick(): void
   handleReadInDownloadedVersionClick(): void
+  handleConnectionFixed(): void
   handleChapterStudyClick(bookId: string, chapterNumber: number, isFromChapterEnd: boolean): void
   handleNoteClick(bookId: string, chapterNumber: number, verseNumber: number): void
   handleVisibleChapterChange(bookId: string, chapterNumber: number): void

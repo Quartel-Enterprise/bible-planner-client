@@ -27,7 +27,10 @@ sealed interface ReadContentUiState {
             // Why: null while nothing keeps the version from downloading, or while it does download.
             val problem: BibleDownloadProblemModel?,
             val readableVersionId: String?,
-            // Why: only a download that failed goes on by itself; one the person paused or never asked for waits.
+            /*
+             * Why: a download that failed goes on by itself and a missing list of versions loads; a download the person
+             * paused or never asked for waits.
+             */
             val isResumedWhenFixed: Boolean,
         ) : Error
     }

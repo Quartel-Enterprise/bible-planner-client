@@ -82,6 +82,7 @@ internal class ReadDataPresentationModelFactoryTest {
     private val stallTimeout = 8.seconds
     private val startStallTimeout = 20.seconds
     private val downloadProblem = MutableStateFlow<BibleDownloadProblemModel?>(null)
+    private val versionsFailure = MutableStateFlow<ConnectionFailureCause?>(null)
     private val connectionTrouble = MutableStateFlow<ConnectionTrouble?>(null)
     private lateinit var factory: ReadDataPresentationModelFactory
 
@@ -239,6 +240,29 @@ internal class ReadDataPresentationModelFactoryTest {
     }
 
     @Test
+    fun `GIVEN a first run whose list of versions failed WHEN observing THEN tells why instead of a download`() =
+        runTest {
+            // Given
+            prepareScenario(
+                bibleRepository = FakeBibleRepository(
+                    bibles = emptyList(),
+                    selectedVersionId = versionId,
+                ),
+            )
+            versionsFailure.value = ConnectionFailureCause.SERVER
+
+            // When
+            val content = observe(chapterNumber = 3)
+                .map { it.content }
+                .filterIsInstance<ReadContentUiState.Error.ChapterNotFound>()
+                .first { it.problem != null }
+
+            // Then
+            assertEquals(BibleDownloadProblemModel.Connection(ConnectionFailureCause.SERVER), content.problem)
+            assertTrue(content.isResumedWhenFixed)
+        }
+
+    @Test
     fun `GIVEN no selected version and no text WHEN observing THEN asks to download without a version name`() =
         runTest {
             // Given
@@ -262,7 +286,7 @@ internal class ReadDataPresentationModelFactoryTest {
                     isDownloadStalled = false,
                     problem = null,
                     readableVersionId = null,
-                    isResumedWhenFixed = false,
+                    isResumedWhenFixed = true,
                 ),
                 actual = data.content,
             )
@@ -738,6 +762,7 @@ internal class ReadDataPresentationModelFactoryTest {
             ),
             observeBibleDownloadProblem = { downloadProblem },
             observeConnectionTrouble = { connectionTrouble },
+            observeBibleVersionsFailure = { versionsFailure },
             observeChapterAnnotations = {
                 flowOf(
                     ChapterAnnotations(

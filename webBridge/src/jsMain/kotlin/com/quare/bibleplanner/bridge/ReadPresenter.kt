@@ -275,6 +275,10 @@ class ReadPresenter(
         )
     }
 
+    fun handleConnectionFixed() {
+        send(ReadUiEvent.OnConnectionFixed)
+    }
+
     fun handleReadInDownloadedVersionClick() {
         send(ReadUiEvent.OnReadInDownloadedVersionClick)
     }

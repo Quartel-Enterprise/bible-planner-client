@@ -19,6 +19,7 @@ export function ConnectionFailure({
   subject,
   onRetry,
   retriesByItself = true,
+  onFixed = onRetry,
   onReadDownloaded,
 }: {
   cause: string
@@ -26,6 +27,8 @@ export function ConnectionFailure({
   onRetry: () => void
   /** False where trying again alone would start a download nobody asked for. */
   retriesByItself?: boolean
+  /** What trying again alone does, where it isn't what the button does. */
+  onFixed?: () => void
   /** Shows the text in a version already here, in place of the page about the connection. */
   onReadDownloaded?: (() => void) | undefined
 }) {
@@ -33,7 +36,7 @@ export function ConnectionFailure({
   const actions = useConnectionActions()
   const isTop = useIsTopScreen()
   useEffect(() => (isTop ? actions?.addShownFailure() : undefined), [actions, isTop])
-  useRetryWhenFixed(retriesByItself && isTop ? cause : null, subject === 'study', onRetry)
+  useRetryWhenFixed(retriesByItself && isTop ? cause : null, subject === 'study', onFixed)
   const text = connectionCauseText(cause, strings)
   const message = subject === 'chapter' && cause === 'server' ? strings.serverChapterMessage : text.message
   return (
