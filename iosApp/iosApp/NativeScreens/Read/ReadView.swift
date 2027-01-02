@@ -66,6 +66,7 @@ private struct ReadContent: View {
     #endif
     @State private var scroll = ReaderScroll()
     @State private var flash = ReadVerseFlash()
+    @State private var hoverScrolls = ReadHoverScrolls()
     @State private var faces = ReaderFaces()
     @State private var follow = ReadListeningFollow()
     @State private var rulerBand = ReadingRulerBand()
@@ -383,6 +384,7 @@ private struct ReadContent: View {
             }
             .onScrollPhaseChange { oldPhase, newPhase in
                 follow.isUserScrolling = newPhase.isScrolling && newPhase != .animating
+                if newPhase.isScrolling, !oldPhase.isScrolling { hoverScrolls.count += 1 }
                 #if os(iOS)
                 if newPhase == .interacting { noteMargin.endWriting() }
                 #endif
@@ -392,6 +394,7 @@ private struct ReadContent: View {
                     follow.isCheckPending = true
                 }
             }
+            .environment(hoverScrolls)
             .background {
                 ReadListeningFollower(
                     model: model,
