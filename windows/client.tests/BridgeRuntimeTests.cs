@@ -54,6 +54,35 @@ public sealed class BridgeRuntimeTests : IDisposable
     }
 
     [Fact]
+    public void Names_its_own_files_without_their_folder_which_java_may_not_read()
+    {
+        var log = Path.Combine(_folder, "Иван", "bridge.args");
+
+        var arguments = BridgeProcess.ArgumentsFor(new BridgeRuntime("java.exe", _folder), log, classArchive: null).ToList();
+
+        Assert.Contains("@bridge.args", arguments);
+        Assert.DoesNotContain(arguments, argument => argument.Contains("Иван", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Finds_the_database_library_beside_the_jars()
+    {
+        var arguments = BridgeProcess.ArgumentsFor(new BridgeRuntime("java.exe", _folder), "bridge.args", classArchive: null);
+
+        Assert.Contains($"-Dandroidx.sqlite.driver.bundled.path={_folder}", arguments);
+    }
+
+    [Fact]
+    public void Goes_through_the_proxy_windows_is_set_to()
+    {
+        var arguments = BridgeProcess.ArgumentsFor(
+            new BridgeRuntime("java.exe", _folder), "bridge.args", classArchive: null, new SystemProxy("proxy.example", 8080)).ToList();
+
+        Assert.Contains("-Dhttps.proxyHost=proxy.example", arguments);
+        Assert.Contains("-Dhttps.proxyPort=8080", arguments);
+    }
+
+    [Fact]
     public void Starts_a_development_build_as_one_with_its_token_and_its_test_accounts()
     {
         var runtime = new BridgeRuntime("java.exe", _folder, "token.properties", "accounts.properties", IsDevelopment: true);

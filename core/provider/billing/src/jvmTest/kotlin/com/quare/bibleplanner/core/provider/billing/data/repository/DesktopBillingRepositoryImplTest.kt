@@ -21,13 +21,16 @@ import com.quare.bibleplanner.core.provider.billing.data.mapper.SubscriptionStat
 import com.quare.bibleplanner.core.provider.billing.data.mapper.WebPurchaseLinkBuilder
 import com.quare.bibleplanner.core.provider.billing.domain.model.BillingUnavailableException
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.domain.model.UnsettledFreeStatusHolder
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private const val MONTHLY_PACKAGE_IDENTIFIER = $$"$rc_monthly"
 private const val ANNUAL_PACKAGE_IDENTIFIER = $$"$rc_annual"
@@ -40,6 +43,7 @@ internal class DesktopBillingRepositoryImplTest {
         platformProductIdentifier = ANNUAL_PRODUCT_ID,
     )
     private lateinit var repository: DesktopBillingRepositoryImpl
+    private lateinit var unsettledFreeStatusHolder: UnsettledFreeStatusHolder
     private lateinit var revenueCatRestDataSource: FakeRevenueCatRestDataSource
 
     @Test
@@ -259,6 +263,37 @@ internal class DesktopBillingRepositoryImplTest {
         assertNull(repository.subscriptionStatus.value)
     }
 
+    @Test
+    fun `GIVEN nothing read yet WHEN the request fails THEN is Free only until RevenueCat answers`() = runTest {
+        // Given
+        prepareScenario(subscriber = null)
+
+        // When
+        repository.refreshSubscriptionStatus()
+        val isUnsettledAfterFailure = unsettledFreeStatusHolder.isUnsettled()
+        revenueCatRestDataSource.subscriber = freeSubscriberResponse()
+        repository.refreshSubscriptionStatus()
+
+        // Then
+        assertEquals(SubscriptionStatus.Free, repository.subscriptionStatus.value)
+        assertTrue(isUnsettledAfterFailure)
+        assertFalse(unsettledFreeStatusHolder.isUnsettled())
+    }
+
+    @Test
+    fun `GIVEN a request on its way WHEN the person signs out THEN its late answer is dropped`() = runTest {
+        // Given
+        prepareScenario(subscriber = null)
+        revenueCatRestDataSource.onRequest = repository::clearSubscriptionStatus
+
+        // When
+        repository.refreshSubscriptionStatus()
+
+        // Then
+        assertNull(repository.subscriptionStatus.value)
+        assertFalse(unsettledFreeStatusHolder.isUnsettled())
+    }
+
     private fun prepareScenario(
         currentOfferingId: String = "default",
         availableProductIds: List<String> = listOf(MONTHLY_PRODUCT_ID, ANNUAL_PRODUCT_ID),
@@ -287,6 +322,7 @@ internal class DesktopBillingRepositoryImplTest {
                 },
             ),
         )
+        unsettledFreeStatusHolder = UnsettledFreeStatusHolder { 0L }
         repository = DesktopBillingRepositoryImpl(
             revenueCatRestDataSource = revenueCatRestDataSource,
             subscriptionStatusMapper = SubscriptionStatusMapper(
@@ -299,6 +335,7 @@ internal class DesktopBillingRepositoryImplTest {
             storePackageMapper = StorePackageMapper(PriceFormatter()),
             webPurchaseLinkBuilder = WebPurchaseLinkBuilder(config),
             config = config,
+            unsettledFreeStatusHolder = unsettledFreeStatusHolder,
         )
     }
 
@@ -315,8 +352,12 @@ private class FakeRevenueCatRestDataSource(
     var subscriber: SubscriberResponseDto?,
     private val otherOfferings: List<OfferingDto>,
 ) : RevenueCatRestDataSource {
-    override suspend fun getSubscriber(): SubscriberResponseDto = subscriber
-        ?: error("subscriber unavailable")
+    var onRequest: () -> Unit = {}
+
+    override suspend fun getSubscriber(): SubscriberResponseDto {
+        onRequest()
+        return subscriber ?: error("subscriber unavailable")
+    }
 
     override suspend fun getOfferings(): OfferingsResponseDto = OfferingsResponseDto(
         currentOfferingId = currentOfferingId,

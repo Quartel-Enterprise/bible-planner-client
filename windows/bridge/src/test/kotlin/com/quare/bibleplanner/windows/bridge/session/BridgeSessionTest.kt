@@ -24,6 +24,7 @@ internal class BridgeSessionTest {
     private val createdScreens = mutableListOf<FakeBridgeScreen>()
     private val otherScreens = mutableListOf<FakeBridgeScreen>()
     private val foregroundChanges = mutableListOf<Boolean>()
+    private var returnCount = 0
     private val appFailures = mutableListOf<BridgeRequest.AppFailure>()
     private val messages = mutableListOf<BridgeMessage>()
     private lateinit var session: BridgeSession
@@ -145,6 +146,19 @@ internal class BridgeSessionTest {
         assertEquals(2, createdScreens.size)
         assertEquals(emptyList(), createdScreens[0].events)
         assertEquals(listOf<JsonElement>(event), createdScreens[1].events)
+        assertEquals(emptyList(), messages)
+    }
+
+    @Test
+    fun `GIVEN a session WHEN the person comes back to the window THEN the return is reported`() {
+        // Given
+        prepareScenario()
+
+        // When
+        session.handle(BridgeRequest.Returned)
+
+        // Then
+        assertEquals(1, returnCount)
         assertEquals(emptyList(), messages)
     }
 
@@ -687,6 +701,7 @@ internal class BridgeSessionTest {
                 foregroundError?.let { error -> throw error }
                 foregroundChanges += isForeground
             },
+            onReturn = { returnCount++ },
             onAppFailure = appFailures::add,
             emit = messages::add,
         )

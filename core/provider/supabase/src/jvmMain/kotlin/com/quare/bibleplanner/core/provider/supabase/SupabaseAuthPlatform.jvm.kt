@@ -1,18 +1,13 @@
 package com.quare.bibleplanner.core.provider.supabase
 
 import io.github.jan.supabase.auth.AuthConfig
+import io.github.jan.supabase.auth.FlowType
 
 internal actual fun AuthConfig.platformConfig() {
-    httpCallbackConfig {
-        /*
-         * Why: httpPort stays 0 (ephemeral): supabase-kt 3.6.0 releases the callback socket after
-         * signInWith() returns and CIO lacks SO_REUSEADDR, so a fixed port breaks the 2nd login
-         * (BindException). The Supabase redirect allowlist must include http://localhost:**.
-         */
-        htmlTitle = "Bible Planner"
-        /*
-         * Why: redirectHtml is not set here; JvmSignInStarter updates it per login to match the current
-         * theme and language.
-         */
-    }
+    /*
+     * Why: the browser comes back to a local address (JvmSignInStarter), which another program could open too. With PKCE
+     * it only brings a code, which is worth nothing without the secret this process keeps, and no session of someone else
+     * can be handed in. The Supabase redirect allowlist must include http://localhost:**.
+     */
+    flowType = FlowType.PKCE
 }

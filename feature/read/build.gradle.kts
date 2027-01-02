@@ -59,6 +59,7 @@ kotlin {
             implementation(projects.core.covers.testing)
             implementation(projects.core.plan.testing)
             implementation(projects.core.provider.dataStore.testing)
+            implementation(projects.core.provider.room.testing)
             implementation(projects.core.chapterStudy.testing)
         }
     }

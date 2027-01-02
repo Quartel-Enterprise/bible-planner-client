@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.domain.model.UnsettledFreeStatusHolder
 import com.quare.bibleplanner.core.provider.billing.domain.repository.FakeScriptedDesktopBillingRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -157,6 +158,7 @@ internal class SyncDesktopBillingUseCaseTest {
                 repository = repository,
                 appForegroundStateHolder = appForegroundStateHolder,
                 currentTimestampProvider = currentTimestampProvider,
+                unsettledFreeStatusHolder = UnsettledFreeStatusHolder(currentTimestampProvider),
             ),
         )
     }

@@ -6,11 +6,13 @@ import com.quare.bibleplanner.core.provider.room.dao.ChapterDao
 import com.quare.bibleplanner.core.provider.room.dao.VerseDao
 import com.quare.bibleplanner.core.provider.room.entity.BookEntity
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
+import com.quare.bibleplanner.core.provider.room.entity.OutdatedChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
 import com.quare.bibleplanner.core.provider.room.relation.BookWithChapters
 import com.quare.bibleplanner.core.provider.room.relation.ChapterWithVerses
 import com.quare.bibleplanner.core.provider.room.relation.VerseWithTexts
+import com.quare.bibleplanner.core.provider.room.testing.ThrowingVerseDao
 import com.quare.bibleplanner.core.provider.room.transaction.DatabaseTransactionRunner
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -321,6 +323,11 @@ internal class FakeReadingDatabase {
             val verseIds = verses.filter { it.chapterId == chapterId }.map { it.id }
             return verseTexts.count { it.bibleVersionId == versionId && it.verseId in verseIds }
         }
+
+        override suspend fun getOutdatedChapters(
+            versionId: String,
+            chapterIds: List<Long>,
+        ): List<OutdatedChapterEntity> = emptyList()
 
         override suspend fun upsertVerseTexts(verseTexts: List<VerseTextEntity>) {
             verseTexts.forEach { text ->

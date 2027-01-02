@@ -37,6 +37,11 @@ internal sealed interface BridgeRequest {
         val isForeground: Boolean,
     ) : BridgeRequest
 
+    // Why: a window behind the browser is still in the foreground, and what was paid for there shows on the way back.
+    @Serializable
+    @SerialName("returned")
+    data object Returned : BridgeRequest
+
     // Why: the app's own failures, which only this process has where to report.
     @Serializable
     @SerialName("appFailure")

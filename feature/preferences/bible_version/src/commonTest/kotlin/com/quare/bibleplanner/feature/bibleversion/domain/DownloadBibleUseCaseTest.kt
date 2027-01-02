@@ -73,7 +73,7 @@ internal class DownloadBibleUseCaseTest {
         }
 
     @Test
-    fun `GIVEN an unknown remote content version WHEN downloading THEN keeps the local content version`() = runTest {
+    fun `GIVEN a version list that cannot be loaded WHEN downloading THEN fails without requesting files`() = runTest {
         // Given
         prepareScenario(
             status = DownloadStatus.IN_PROGRESS,
@@ -81,9 +81,11 @@ internal class DownloadBibleUseCaseTest {
         )
 
         // When
-        useCase(VERSION_ID)
+        val result = useCase(VERSION_ID)
 
         // Then
+        assertTrue(result.isFailure)
+        assertTrue(server.requestedPaths.isEmpty())
         assertEquals(
             expected = LOCAL_CONTENT_VERSION,
             actual = bibleVersionDao.versions[VERSION_ID]?.contentVersion,
@@ -122,6 +124,29 @@ internal class DownloadBibleUseCaseTest {
         assertEquals(
             expected = listOf(GENESIS_BOOK_PATH),
             actual = server.requestedPaths,
+        )
+    }
+
+    @Test
+    fun `GIVEN chapters of an older content version WHEN resuming THEN downloads them again`() = runTest {
+        // Given
+        prepareScenario(
+            status = DownloadStatus.PAUSED,
+            downloadedChapterIds = otherBooksChapters.map { it.id } + GENESIS_CHAPTER_ID,
+        )
+
+        // When
+        val result = useCase(VERSION_ID)
+
+        // Then
+        assertTrue(result.isSuccess)
+        assertEquals(
+            expected = listOf(GENESIS_BOOK_PATH),
+            actual = server.requestedPaths,
+        )
+        assertEquals(
+            expected = REMOTE_CONTENT_VERSION,
+            actual = bibleVersionDao.versions[VERSION_ID]?.contentVersion,
         )
     }
 

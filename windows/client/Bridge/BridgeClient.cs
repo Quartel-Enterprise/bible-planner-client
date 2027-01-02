@@ -9,6 +9,7 @@ namespace BiblePlanner.Client.Bridge;
 public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post) : IAsyncDisposable
 {
     private static readonly TimeSpan ReportTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan LastWriteTimeout = TimeSpan.FromSeconds(5);
     private readonly Dictionary<int, Action<JsonElement>> _screens = [];
     private readonly Dictionary<int, Action<JsonElement>> _actions = [];
     // The screens that showed nothing yet, with what to do when they never will.
@@ -68,6 +69,9 @@ public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post
         return new BridgeScreen(id, this);
     }
 
+    /// <summary>Tells that the person came back to the window, which was on screen behind another one.</summary>
+    public Task SetReturnedAsync() => WriteAsync(new { type = "returned" });
+
     public Task SetForegroundAsync(bool isForeground) => WriteAsync(new { type = "foreground", isForeground });
 
     /// <summary>
@@ -83,7 +87,8 @@ public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post
     public async ValueTask DisposeAsync()
     {
         // After the write in progress, so the last event (a day marked right before closing) is whole and still sent.
-        await _writes.WaitAsync();
+        // One to a process that hangs never ends, and the process is ended by force then.
+        var isWritten = await _writes.WaitAsync(LastWriteTimeout);
         try
         {
             if (_isDisposed) return;
@@ -91,7 +96,7 @@ public sealed class BridgeClient(IBridgeTransport transport, Action<Action> post
         }
         finally
         {
-            _writes.Release();
+            if (isWritten) _writes.Release();
         }
         await transport.DisposeAsync();
     }

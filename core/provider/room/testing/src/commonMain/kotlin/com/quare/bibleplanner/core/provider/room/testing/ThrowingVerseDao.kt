@@ -1,6 +1,7 @@
-package com.quare.bibleplanner.feature.read.fake
+package com.quare.bibleplanner.core.provider.room.testing
 
 import com.quare.bibleplanner.core.provider.room.dao.VerseDao
+import com.quare.bibleplanner.core.provider.room.entity.OutdatedChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
 import com.quare.bibleplanner.core.provider.room.relation.PendingVerseRead
@@ -8,7 +9,8 @@ import com.quare.bibleplanner.core.provider.room.relation.VerseWithTexts
 import com.quare.bibleplanner.core.provider.room.relation.VersionChapterCount
 import kotlinx.coroutines.flow.Flow
 
-internal open class ThrowingVerseDao : VerseDao {
+// Why: a base for the fakes of the big VerseDao, which override only the calls their test makes.
+open class ThrowingVerseDao : VerseDao {
     override fun getVersesByChapterIdFlow(chapterId: Long): Flow<List<VerseEntity>> = error("Unexpected call")
 
     override suspend fun getVersesByChapterId(chapterId: Long): List<VerseEntity> = error("Unexpected call")
@@ -138,6 +140,37 @@ internal open class ThrowingVerseDao : VerseDao {
         versionId: String,
         chapterIds: List<Long>,
     ): List<Long> = error("Unexpected call")
+
+    override suspend fun markChaptersOutdated(versionId: String) {
+        error("Unexpected call")
+    }
+
+    override suspend fun getOutdatedChapters(
+        versionId: String,
+        chapterIds: List<Long>,
+    ): List<OutdatedChapterEntity> = error("Unexpected call")
+
+    override suspend fun unmarkOutdatedChapters(
+        versionId: String,
+        chapterIds: List<Long>,
+    ) {
+        error("Unexpected call")
+    }
+
+    override suspend fun deleteVerseTextsByChapters(
+        versionId: String,
+        chapterIds: List<Long>,
+    ) {
+        error("Unexpected call")
+    }
+
+    override suspend fun deleteVerseTextRowsByVersion(versionId: String) {
+        error("Unexpected call")
+    }
+
+    override suspend fun unmarkOutdatedVersion(versionId: String) {
+        error("Unexpected call")
+    }
 
     override suspend fun deleteVerseTextsByVersion(versionId: String) {
         error("Unexpected call")

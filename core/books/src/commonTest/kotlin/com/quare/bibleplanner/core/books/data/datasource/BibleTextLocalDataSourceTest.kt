@@ -187,6 +187,42 @@ internal class BibleTextLocalDataSourceTest {
         }
 
     @Test
+    fun `GIVEN a stored chapter WHEN its new file has no verse the app knows THEN keeps the text it had`() = runTest {
+        // Given
+        storeText(
+            versionId = ACF,
+            chapterNumber = 1,
+        )
+
+        // When
+        dataSource.saveChapters(
+            versionId = ACF,
+            chaptersById = mapOf(
+                chapterId(1) to chapter(
+                    number = 1,
+                    verses = emptyList(),
+                ),
+                chapterId(2) to chapter(
+                    number = 2,
+                    verses = listOf(
+                        SyncVerseDto(
+                            number = 1,
+                            text = "New text",
+                            heading = null,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        // Then
+        assertEquals(
+            expected = listOf("Stored text", "New text"),
+            actual = database.verseTexts.map { it.text },
+        )
+    }
+
+    @Test
     fun `GIVEN no chapters WHEN saving THEN stores nothing and returns zero`() = runTest {
         // Given
         val chaptersById = emptyMap<Long, SyncChapterDto>()

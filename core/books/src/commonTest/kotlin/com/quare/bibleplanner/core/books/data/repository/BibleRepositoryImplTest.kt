@@ -9,7 +9,6 @@ import com.quare.bibleplanner.core.books.domain.model.VersionModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepository
 import com.quare.bibleplanner.core.books.fake.InMemoryPreferencesDataStore
 import com.quare.bibleplanner.core.books.fake.ThrowingBibleVersionDao
-import com.quare.bibleplanner.core.books.fake.ThrowingVerseDao
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusMapper
@@ -21,6 +20,7 @@ import com.quare.bibleplanner.core.provider.room.entity.SyncedPreferenceEntity
 import com.quare.bibleplanner.core.provider.room.invalidation.TableInvalidationObserver
 import com.quare.bibleplanner.core.provider.room.relation.VersionChapterCount
 import com.quare.bibleplanner.core.provider.room.testing.FakeSyncedPreferenceDao
+import com.quare.bibleplanner.core.provider.room.testing.ThrowingVerseDao
 import com.quare.bibleplanner.core.provider.room.utils.DatabaseTables
 import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope

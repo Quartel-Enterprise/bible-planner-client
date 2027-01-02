@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "Updating a Bible version no longer leaves you without it when the download fails: you keep reading the text you had until the new one arrives.",
+        "pt": "Atualizar uma versão da Bíblia não deixa mais você sem ela quando o download falha: você continua lendo o texto que já tinha até o novo chegar.",
+        "es": "Actualizar una versión de la Biblia ya no te deja sin ella cuando falla la descarga: sigues leyendo el texto que tenías hasta que llega el nuevo."
+      }
+    }
+  ]
+}

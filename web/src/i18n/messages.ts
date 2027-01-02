@@ -5661,7 +5661,7 @@ export const messages: Record<Locale, Messages> = {
       pixQrCode: 'Código QR',
       pixQrTitle: 'Código QR PIX',
       pixQrDescription: 'Código QR PIX',
-      pixQrInstruction: 'Escanee este código QR con su aplicación bancaria',
+      pixQrInstruction: 'Escanea este código QR con tu aplicación bancaria',
       share: 'Compartir',
     },
     study: {

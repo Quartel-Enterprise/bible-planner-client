@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.model
 
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -41,5 +42,15 @@ internal class AppForegroundStateHolderTest {
 
         // Then
         assertFalse(holder.isForeground.value)
+    }
+
+    @Test
+    fun `GIVEN an app on screen WHEN the person comes back to it twice THEN counts both`() {
+        // When
+        holder.onReturned()
+        holder.onReturned()
+
+        // Then
+        assertEquals(2, holder.returnCount.value)
     }
 }

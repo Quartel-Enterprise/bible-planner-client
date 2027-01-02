@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.data.datasource.BibleTextLocalDataSourc
 import com.quare.bibleplanner.core.books.data.datasource.BibleTextRemoteDataSource
 import com.quare.bibleplanner.core.books.data.mapper.SupabaseBookAbbreviationMapper
 import com.quare.bibleplanner.core.books.data.repository.BibleTextRepositoryImpl
+import com.quare.bibleplanner.core.books.domain.exception.BibleServerUnavailableException
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
@@ -14,6 +15,9 @@ import com.quare.bibleplanner.feature.bibleversion.fake.InMemoryVerseDao
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertIsNot
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 internal class DownloadChaptersUseCaseTest {
@@ -138,9 +142,9 @@ internal class DownloadChaptersUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a chapter that never downloads WHEN downloading the book THEN fails but keeps the others`() = runTest {
+    fun `GIVEN a missing chapter file WHEN downloading the book THEN fails but keeps the others`() = runTest {
         // Given
-        prepareScenario(failuresBeforeSuccessByPath = mapOf(CHAPTER_TWO_PATH to MAX_DOWNLOAD_ATTEMPTS))
+        prepareScenario(files = mapOf(CHAPTER_ONE_PATH to CHAPTER_ONE_JSON))
 
         // When
         val result = useCase(
@@ -155,14 +159,56 @@ internal class DownloadChaptersUseCaseTest {
             actual = result.exceptionOrNull()?.message,
         )
         assertEquals(
-            expected = 3,
-            actual = server.requestedPaths.count { it == CHAPTER_TWO_PATH },
-        )
-        assertEquals(
             expected = listOf(11L, 12L),
             actual = verseDao.savedVerseTextBatches.single().map { it.verseId },
         )
     }
+
+    @Test
+    fun `GIVEN a server that goes down between chapters WHEN downloading the book THEN keeps the ones that arrived`() =
+        runTest {
+            // Given
+            prepareScenario(failuresBeforeSuccessByPath = mapOf(CHAPTER_TWO_PATH to MAX_DOWNLOAD_ATTEMPTS))
+
+            // When
+            val result = useCase(
+                versionId = VERSION_ID,
+                bookId = BookId.GEN,
+                contentVersion = NO_CONTENT_VERSION,
+            )
+
+            // Then
+            assertIs<BibleServerUnavailableException>(result.exceptionOrNull())
+            assertEquals(
+                expected = MAX_DOWNLOAD_ATTEMPTS,
+                actual = server.requestedPaths.count { it == CHAPTER_TWO_PATH },
+            )
+            assertEquals(
+                expected = listOf(11L, 12L),
+                actual = verseDao.savedVerseTextBatches.single().map { it.verseId },
+            )
+        }
+
+    @Test
+    fun `GIVEN a book file that cannot be read WHEN downloading the book THEN fails without asking for its chapters`() =
+        runTest {
+            // Given
+            prepareScenario(files = mapOf(BOOK_PATH to "not a book", CHAPTER_ONE_PATH to CHAPTER_ONE_JSON))
+
+            // When
+            val result = useCase(
+                versionId = VERSION_ID,
+                bookId = BookId.GEN,
+                contentVersion = CONTENT_VERSION,
+            )
+
+            // Then
+            assertIsNot<BibleServerUnavailableException>(assertNotNull(result.exceptionOrNull()))
+            assertEquals(
+                expected = listOf(BOOK_PATH),
+                actual = server.requestedPaths,
+            )
+        }
 
     @Test
     fun `GIVEN a book with no chapter rows WHEN downloading it THEN fails without requesting files`() = runTest {

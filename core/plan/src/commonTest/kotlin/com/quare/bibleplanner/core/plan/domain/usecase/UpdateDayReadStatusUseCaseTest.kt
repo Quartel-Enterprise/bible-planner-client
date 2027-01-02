@@ -14,7 +14,6 @@ import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.plan.domain.ReadStatusUpdateLock
 import com.quare.bibleplanner.core.plan.fake.ThrowingBookDao
 import com.quare.bibleplanner.core.plan.fake.ThrowingChapterDao
-import com.quare.bibleplanner.core.plan.fake.ThrowingVerseDao
 import com.quare.bibleplanner.core.plan.fake.book
 import com.quare.bibleplanner.core.plan.fake.bookChapter
 import com.quare.bibleplanner.core.plan.fake.day
@@ -27,6 +26,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.room.entity.BookEntity
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
+import com.quare.bibleplanner.core.provider.room.testing.ThrowingVerseDao
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.flowOf

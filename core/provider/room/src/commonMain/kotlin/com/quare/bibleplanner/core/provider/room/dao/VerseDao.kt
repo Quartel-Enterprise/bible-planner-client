@@ -6,6 +6,7 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Update
 import androidx.room3.Upsert
+import com.quare.bibleplanner.core.provider.room.entity.OutdatedChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
 import com.quare.bibleplanner.core.provider.room.relation.PendingVerseRead
@@ -200,25 +201,109 @@ interface VerseDao {
         versionId: String,
     ): Int
 
+    /*
+     * Why: this count and the two queries below leave out the chapters still on the text an update is replacing, so
+     * they say what is left to download. Whoever reads the text gets them all.
+     */
     @Query(
-        "SELECT COUNT(DISTINCT chapterId) FROM verses INNER JOIN verse_texts ON verses.id = verse_texts.verseId WHERE verse_texts.bibleVersionId = :versionId",
+        "SELECT COUNT(DISTINCT verses.chapterId) FROM verses " +
+            "INNER JOIN verse_texts ON verses.id = verse_texts.verseId " +
+            "WHERE verse_texts.bibleVersionId = :versionId AND $IS_CHAPTER_CURRENT",
     )
     suspend fun countChaptersWithVersesByVersion(versionId: String): Int
 
     @Query(
-        "SELECT verse_texts.bibleVersionId, COUNT(DISTINCT verses.chapterId) AS downloadedChapters FROM verse_texts INNER JOIN verses ON verses.id = verse_texts.verseId GROUP BY verse_texts.bibleVersionId",
+        "SELECT verse_texts.bibleVersionId, COUNT(DISTINCT verses.chapterId) AS downloadedChapters " +
+            "FROM verse_texts INNER JOIN verses ON verses.id = verse_texts.verseId " +
+            "WHERE $IS_CHAPTER_CURRENT GROUP BY verse_texts.bibleVersionId",
     )
     suspend fun getDownloadedChaptersPerVersion(): List<VersionChapterCount>
 
     // Why: checking a whole book at once keeps the download from paying one round trip per chapter.
     @Query(
-        "SELECT DISTINCT verses.chapterId FROM verse_texts INNER JOIN verses ON verses.id = verse_texts.verseId WHERE verse_texts.bibleVersionId = :versionId AND verses.chapterId IN (:chapterIds)",
+        "SELECT DISTINCT verses.chapterId FROM verse_texts " +
+            "INNER JOIN verses ON verses.id = verse_texts.verseId " +
+            "WHERE verse_texts.bibleVersionId = :versionId AND verses.chapterId IN (:chapterIds) " +
+            "AND $IS_CHAPTER_CURRENT",
     )
     suspend fun getDownloadedChapterIds(
         versionId: String,
         chapterIds: List<Long>,
     ): List<Long>
 
+    @Query(
+        "INSERT OR IGNORE INTO outdated_chapters (bibleVersionId, chapterId) " +
+            "SELECT DISTINCT verse_texts.bibleVersionId, verses.chapterId FROM verse_texts " +
+            "INNER JOIN verses ON verses.id = verse_texts.verseId WHERE verse_texts.bibleVersionId = :versionId",
+    )
+    suspend fun markChaptersOutdated(versionId: String)
+
+    @Query("SELECT * FROM outdated_chapters WHERE bibleVersionId = :versionId AND chapterId IN (:chapterIds)")
+    suspend fun getOutdatedChapters(
+        versionId: String,
+        chapterIds: List<Long>,
+    ): List<OutdatedChapterEntity>
+
+    // Why: one statement for the whole batch, where @Delete would run one per chapter on every save.
+    @Query("DELETE FROM outdated_chapters WHERE bibleVersionId = :versionId AND chapterId IN (:chapterIds)")
+    suspend fun unmarkOutdatedChapters(
+        versionId: String,
+        chapterIds: List<Long>,
+    )
+
+    @Query(
+        "DELETE FROM verse_texts WHERE bibleVersionId = :versionId " +
+            "AND verseId IN (SELECT id FROM verses WHERE chapterId IN (:chapterIds))",
+    )
+    suspend fun deleteVerseTextsByChapters(
+        versionId: String,
+        chapterIds: List<Long>,
+    )
+
+    /*
+     * Why: the old text leaves in the same transaction the new one arrives, so a chapter is never without text. It is
+     * deleted rather than upserted over: an upsert matches rows by id, and a new text has none yet.
+     */
+    @Transaction
+    suspend fun replaceChapterTexts(
+        versionId: String,
+        chapterIds: List<Long>,
+        verseTexts: List<VerseTextEntity>,
+    ) {
+        val outdatedChapterIds = getOutdatedChapters(
+            versionId = versionId,
+            chapterIds = chapterIds,
+        ).map { it.chapterId }
+        // Why: a first download has nothing to replace, and pays for no deletion.
+        if (outdatedChapterIds.isNotEmpty()) {
+            deleteVerseTextsByChapters(
+                versionId = versionId,
+                chapterIds = outdatedChapterIds,
+            )
+            unmarkOutdatedChapters(
+                versionId = versionId,
+                chapterIds = outdatedChapterIds,
+            )
+        }
+        upsertVerseTexts(verseTexts)
+    }
+
     @Query("DELETE FROM verse_texts WHERE bibleVersionId = :versionId")
-    suspend fun deleteVerseTextsByVersion(versionId: String)
+    suspend fun deleteVerseTextRowsByVersion(versionId: String)
+
+    @Query("DELETE FROM outdated_chapters WHERE bibleVersionId = :versionId")
+    suspend fun unmarkOutdatedVersion(versionId: String)
+
+    // Why: a deleted version has no old text left to replace, so the marks of an update cut off before go with it.
+    @Transaction
+    suspend fun deleteVerseTextsByVersion(versionId: String) {
+        deleteVerseTextRowsByVersion(versionId)
+        unmarkOutdatedVersion(versionId)
+    }
+
+    private companion object {
+        const val IS_CHAPTER_CURRENT = "NOT EXISTS (SELECT 1 FROM outdated_chapters " +
+            "WHERE outdated_chapters.bibleVersionId = verse_texts.bibleVersionId " +
+            "AND outdated_chapters.chapterId = verses.chapterId)"
+    }
 }

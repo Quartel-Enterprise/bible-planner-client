@@ -54,14 +54,17 @@ internal sealed class ClassArchive
         return archive;
     }
 
-    /// <summary>What the JVM takes to use the archive or, while there is none, to list what goes in it.</summary>
+    /// <summary>
+    /// What the JVM takes to use the archive or, while there is none, to list what goes in it. It runs in their folder
+    /// (<see cref="BridgeProcess.Start"/>).
+    /// </summary>
     public IEnumerable<string> Arguments()
     {
         // What the JVM says of these files would go to stdout, which carries only the bridge's messages.
         yield return "-Xlog:disable";
         yield return "-Xlog:all=error:stderr";
-        if (File.Exists(Archive)) yield return $"-XX:SharedArchiveFile={Archive}";
-        else if (!File.Exists(ClassList)) yield return $"-XX:DumpLoadedClassList={OpenClassList}";
+        if (File.Exists(Archive)) yield return $"-XX:SharedArchiveFile={Path.GetFileName(Archive)}";
+        else if (!File.Exists(ClassList)) yield return $"-XX:DumpLoadedClassList={Path.GetFileName(OpenClassList)}";
     }
 
     /// <summary>
@@ -91,11 +94,13 @@ internal sealed class ClassArchive
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardError = true,
+            WorkingDirectory = _folder,
         };
         string[] arguments =
         [
             "-Xshare:dump", "-Xlog:disable", "-Xlog:all=error:stderr",
-            $"-XX:SharedClassListFile={ClassList}", $"-XX:SharedArchiveFile={unfinished}", "@" + _argumentFile,
+            $"-XX:SharedClassListFile={Path.GetFileName(ClassList)}",
+            $"-XX:SharedArchiveFile={Path.GetFileName(unfinished)}", "@" + Path.GetFileName(_argumentFile),
         ];
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
         using var java = Process.Start(start)!;

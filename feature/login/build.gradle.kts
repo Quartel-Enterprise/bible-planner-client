@@ -24,6 +24,9 @@ kotlin {
             implementation(projects.core.provider.language)
             implementation(projects.core.preferences.themeSelection)
         }
+        jvmTest.dependencies {
+            implementation(libs.ktor.client.mock)
+        }
         webMain.dependencies {
             implementation(libs.kotlinx.browser)
         }

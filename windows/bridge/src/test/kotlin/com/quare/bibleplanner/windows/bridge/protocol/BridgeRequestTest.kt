@@ -101,6 +101,18 @@ internal class BridgeRequestTest {
     }
 
     @Test
+    fun `GIVEN a returned line WHEN decoding THEN gets the return`() {
+        // Given
+        val line = """{"type":"returned"}"""
+
+        // When
+        val request = decode(line)
+
+        // Then
+        assertEquals(BridgeRequest.Returned, request)
+    }
+
+    @Test
     fun `GIVEN a failure of the app WHEN decoding THEN gets its name its message and its frames`() {
         // Given
         val frames = """[{"type":"BiblePlanner.App.MainWindow","method":"StartAsync","line":12},""" +

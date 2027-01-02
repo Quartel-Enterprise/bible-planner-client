@@ -11,6 +11,7 @@ internal class BridgeSession(
     private val screenFactories: Map<String, (route: Int?) -> BridgeScreen>,
     private val closingSaves: ClosingSaves,
     private val onForegroundChange: (Boolean) -> Unit,
+    private val onReturn: () -> Unit,
     private val onAppFailure: (BridgeRequest.AppFailure) -> Unit,
     private val emit: (BridgeMessage) -> Unit,
 ) {
@@ -50,6 +51,8 @@ internal class BridgeSession(
             }
 
             is BridgeRequest.Foreground -> onForegroundChange(request.isForeground)
+
+            BridgeRequest.Returned -> onReturn()
 
             is BridgeRequest.AppFailure -> onAppFailure(request)
         }
@@ -119,6 +122,6 @@ internal class BridgeSession(
         is BridgeRequest.Open -> id
         is BridgeRequest.Send -> id
         is BridgeRequest.Close -> id
-        is BridgeRequest.Foreground, is BridgeRequest.AppFailure -> null
+        is BridgeRequest.Foreground, BridgeRequest.Returned, is BridgeRequest.AppFailure -> null
     }
 }

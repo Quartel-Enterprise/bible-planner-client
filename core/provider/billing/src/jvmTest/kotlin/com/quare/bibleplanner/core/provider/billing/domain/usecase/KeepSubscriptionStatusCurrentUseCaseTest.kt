@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.domain.model.UnsettledFreeStatusHolder
 import com.quare.bibleplanner.core.provider.billing.domain.repository.FakeScriptedDesktopBillingRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -15,6 +16,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -31,6 +33,7 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
     private val retryInterval = 15.minutes
     private lateinit var repository: FakeScriptedDesktopBillingRepository
     private lateinit var appForegroundStateHolder: AppForegroundStateHolder
+    private lateinit var unsettledFreeStatusHolder: UnsettledFreeStatusHolder
     private var sleptDuration = Duration.ZERO
 
     @Test
@@ -650,6 +653,189 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
         runCurrent()
     }
 
+    @Test
+    fun `GIVEN a free person WHEN they come back to the window THEN asks about the subscription once`() = runTest {
+        // Given
+        prepareScenario(
+            status = SubscriptionStatus.Free,
+            answer = pro(willRenew = true),
+        )
+
+        // When
+        appForegroundStateHolder.onReturned()
+        runCurrent()
+
+        // Then
+        assertEquals(1, repository.refreshTimestamps.size)
+        assertEquals(pro(willRenew = true), repository.subscriptionStatus.value)
+    }
+
+    @Test
+    fun `GIVEN a person who just came back WHEN they come back again within a minute THEN asks nothing more`() =
+        runTest {
+            // Given
+            prepareScenario(
+                status = SubscriptionStatus.Free,
+                answer = SubscriptionStatus.Free,
+            )
+            appForegroundStateHolder.onReturned()
+            advance(30.seconds)
+
+            // When
+            appForegroundStateHolder.onReturned()
+            runCurrent()
+
+            // Then
+            assertEquals(1, repository.refreshTimestamps.size)
+        }
+
+    @Test
+    fun `GIVEN a request still on its way WHEN the person comes back again THEN still gets its answer`() = runTest {
+        // Given
+        prepareScenario(
+            status = SubscriptionStatus.Free,
+            answer = pro(willRenew = true),
+            requestDuration = 5.seconds,
+        )
+        appForegroundStateHolder.onReturned()
+        advance(1.seconds)
+
+        // When
+        appForegroundStateHolder.onReturned()
+        advance(5.seconds)
+
+        // Then
+        assertEquals(pro(willRenew = true), repository.subscriptionStatus.value)
+    }
+
+    @Test
+    fun `GIVEN a checkout open in the browser WHEN it is paid after the paywall closed THEN turns Pro by itself`() =
+        runTest {
+            // Given
+            prepareScenario(
+                status = SubscriptionStatus.Free,
+                answer = SubscriptionStatus.Free,
+            )
+            unsettledFreeStatusHolder.onCheckoutOpened()
+            appForegroundStateHolder.onReturned()
+            advance(20.minutes)
+
+            // When
+            repository.answer = pro(willRenew = true)
+            advance(checkInterval)
+
+            // Then
+            assertEquals(pro(willRenew = true), repository.subscriptionStatus.value)
+        }
+
+    @Test
+    fun `GIVEN a checkout nobody paid WHEN an hour passes THEN stops asking`() = runTest {
+        // Given
+        prepareScenario(
+            status = SubscriptionStatus.Free,
+            answer = SubscriptionStatus.Free,
+        )
+        unsettledFreeStatusHolder.onCheckoutOpened()
+        appForegroundStateHolder.onReturned()
+        advance(1.hours + checkInterval)
+        val refreshes = repository.refreshTimestamps.size
+
+        // When
+        advance(1.days)
+
+        // Then
+        assertEquals(refreshes, repository.refreshTimestamps.size)
+    }
+
+    @Test
+    fun `GIVEN a first read that failed WHEN a minute passes THEN asks again until there is an answer`() = runTest {
+        // Given
+        prepareScenario(
+            status = null,
+            answer = pro(
+                willRenew = true,
+                untilExpiration = null,
+            ),
+        )
+        unsettledFreeStatusHolder.onUnanswered()
+        repository.subscriptionStatus.value = SubscriptionStatus.Free
+        runCurrent()
+
+        // When
+        advance(checkInterval)
+
+        // Then
+        assertEquals(1, repository.refreshTimestamps.size)
+        assertEquals(
+            expected = pro(
+                willRenew = true,
+                untilExpiration = null,
+            ),
+            actual = repository.subscriptionStatus.value,
+        )
+    }
+
+    @Test
+    fun `GIVEN a read that keeps failing WHEN an hour passes THEN asks less and less often`() = runTest {
+        // Given
+        prepareScenario(
+            status = null,
+            answer = SubscriptionStatus.Free,
+        )
+        repeat(5) { unsettledFreeStatusHolder.onUnanswered() }
+        repository.subscriptionStatus.value = SubscriptionStatus.Free
+        runCurrent()
+
+        // When
+        advance(1.hours)
+
+        // Then
+        assertEquals(4, repository.refreshTimestamps.size)
+    }
+
+    @Test
+    fun `GIVEN a paywall that is asking by itself WHEN its checkout is open THEN asks nothing more`() = runTest {
+        // Given
+        prepareScenario(
+            status = SubscriptionStatus.Free,
+            answer = SubscriptionStatus.Free,
+        )
+        appForegroundStateHolder.onReturned()
+        unsettledFreeStatusHolder.onCheckoutOpened()
+        appForegroundStateHolder.onReturned()
+        runCurrent()
+        val refreshes = repository.refreshTimestamps.size
+
+        // When
+        repeat(10) {
+            advance(30.seconds)
+            unsettledFreeStatusHolder.onAsked()
+        }
+
+        // Then
+        assertEquals(refreshes, repository.refreshTimestamps.size)
+    }
+
+    @Test
+    fun `GIVEN an ended subscription WHEN the person keeps switching windows THEN the next retry is not put off`() =
+        runTest {
+            // Given
+            prepareScenario(
+                status = pro(willRenew = true),
+                answer = null,
+            )
+            advance(untilExpiration + 1.minutes)
+
+            // When
+            repeat(30) {
+                appForegroundStateHolder.onReturned()
+                advance(checkInterval)
+            }
+
+            // Then
+            assertTrue(repository.refreshTimestamps.isNotEmpty())
+        }
+
     private fun TestScope.advanceUntil(elapsed: Duration) {
         advance(elapsed - currentTime.milliseconds)
     }
@@ -673,17 +859,21 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
     private fun TestScope.prepareScenario(
         status: SubscriptionStatus?,
         answer: SubscriptionStatus? = null,
+        requestDuration: Duration = Duration.ZERO,
     ) {
         val currentTimestampProvider = CurrentTimestampProvider { now() }
         repository = FakeScriptedDesktopBillingRepository(
             currentTimestampProvider = currentTimestampProvider,
+            requestDuration = requestDuration,
             answer = answer,
         )
         appForegroundStateHolder = AppForegroundStateHolder().apply { onForegrounded() }
+        unsettledFreeStatusHolder = UnsettledFreeStatusHolder(currentTimestampProvider)
         val useCase = KeepSubscriptionStatusCurrentUseCase(
             repository = repository,
             appForegroundStateHolder = appForegroundStateHolder,
             currentTimestampProvider = currentTimestampProvider,
+            unsettledFreeStatusHolder = unsettledFreeStatusHolder,
         )
         backgroundScope.launch { useCase() }
         runCurrent()

@@ -6,11 +6,12 @@ Captures a sign-in attempt the user abandoned by closing the native provider she
 
 ## When it fires
 
-The user dismisses the native Google/Apple sign-in sheet without completing it.
+The user dismisses the native Google/Apple sign-in sheet without completing it, or, on the desktop (Windows), cancels on the provider's page in the browser.
 
 ## Trigger source
 
-`feature/login/.../LoginViewModel.kt` — `LoginUiEvent.SocialAuthResult` with `SocialSignInResult.ClosedByUser`
+`feature/login/.../LoginViewModel.kt` — `LoginUiEvent.SocialAuthResult` with `SocialSignInResult.ClosedByUser`, and on the desktop the
+`SignInStart.CANCELED` that `JvmSignInStarter` returns when the browser comes back with the provider's cancel
 
 ## Parameters
 

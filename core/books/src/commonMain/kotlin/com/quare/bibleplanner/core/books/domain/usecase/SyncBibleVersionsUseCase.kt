@@ -42,6 +42,10 @@ internal class SyncBibleVersionsUseCase(
         val isContentOutdated = remoteVersion.version.isNotEmpty() &&
             existingVersion.contentVersion != remoteVersion.version
         if (!isContentOutdated) return
+        /*
+         * Why: outdated chapters don't count. An update cut off before its first new chapter has only those, and they
+         * stay marked, so taking the new content version and chapter total here doesn't pass the old text for new.
+         */
         val hasTexts = verseDao.countChaptersWithVersesByVersion(existingVersion.id) > 0
         val hasOnlySingleChapters = hasTexts && existingVersion.status == DownloadStatus.NOT_STARTED
         /*
