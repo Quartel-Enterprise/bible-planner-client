@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.bridge
 
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyModel
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyCardMode
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyCardUiModel
@@ -26,7 +27,7 @@ internal fun DayStudyRouteUiState.toJs(): JsDayStudyState {
         },
         hero = loadedCard?.toJs(isStarting = isOpeningStudy),
         currentPhaseIndex = generation?.currentPhaseIndex ?: 0,
-        isOffline = generationError == DayStudyGenerationError.OFFLINE,
+        failureCause = generationError?.toFailureCause(),
         study = openStudy?.toJs(),
         /*
          * Why: DayStudyPane's condition, which opens a study generated earlier, plus no open in flight: the ViewModel
@@ -109,3 +110,10 @@ private fun DayStudyModel.toJs(): JsDayStudy = JsDayStudy(
             )
         }.toTypedArray(),
 )
+
+private fun DayStudyGenerationError.toFailureCause(): String? = when (this) {
+    DayStudyGenerationError.GENERIC -> null
+    DayStudyGenerationError.OFFLINE -> ConnectionFailureCause.OFFLINE.toJsKey()
+    DayStudyGenerationError.SERVER -> ConnectionFailureCause.SERVER.toJsKey()
+    DayStudyGenerationError.UNCONFIRMED -> ConnectionFailureCause.UNCONFIRMED.toJsKey()
+}

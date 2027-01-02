@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.chat.domain.coordinator
 
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.feature.chat.data.exception.ChatConversationGoneException
 import com.quare.bibleplanner.feature.chat.data.exception.ChatLimitReachedException
@@ -10,18 +11,19 @@ import com.quare.bibleplanner.feature.chat.domain.model.ChatSendModel
 import com.quare.bibleplanner.feature.chat.domain.model.ChatSendRequestModel
 import com.quare.bibleplanner.feature.chat.domain.repository.FakeChatRepository
 import com.quare.bibleplanner.feature.chat.domain.usecase.SendChatMessageUseCase
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 internal class ChatStreamCoordinatorImplTest {
+    private var failureCause: ConnectionFailureCause? = null
     private val newConversationRequest = ChatSendRequestModel(
         conversationId = null,
         message = "Por que Caim matou Abel?",
@@ -317,7 +319,10 @@ internal class ChatStreamCoordinatorImplTest {
         repository.answer = answer
         coordinator = ChatStreamCoordinatorImpl(
             applicationScope = ApplicationScope(backgroundScope),
-            sendChatMessage = SendChatMessageUseCase(repository),
+            sendChatMessage = SendChatMessageUseCase(
+                repository = repository,
+                findConnectionFailureCause = { failureCause },
+            ),
             trackEvent = { name, params -> collectedEvents += name to params },
         )
     }

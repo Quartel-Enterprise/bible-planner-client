@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.daystudy.presentation.viewmodel
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.books.util.getReadingLabel
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.mapper.LanguageCodeMapper
 import com.quare.bibleplanner.core.daystudy.domain.model.ChapterSummaryModel
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationEventModel
@@ -61,6 +62,14 @@ import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteU
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiEvent
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiState
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyTab
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -77,14 +86,6 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import software.quare.loadable.Loadable
 import software.quare.loadable.valueOrNull
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DayStudyRouteViewModelTest {
@@ -729,7 +730,7 @@ internal class DayStudyRouteViewModelTest {
             job(
                 status = DayStudyGenerationStatus.Failed(
                     isLimitReached = true,
-                    isOffline = false,
+                    cause = null,
                 ),
                 phase = null,
             ),
@@ -769,7 +770,7 @@ internal class DayStudyRouteViewModelTest {
                 job(
                     status = DayStudyGenerationStatus.Failed(
                         isLimitReached = false,
-                        isOffline = true,
+                        cause = ConnectionFailureCause.OFFLINE,
                     ),
                     phase = null,
                 ),
@@ -780,7 +781,7 @@ internal class DayStudyRouteViewModelTest {
                 job(
                     status = DayStudyGenerationStatus.Failed(
                         isLimitReached = false,
-                        isOffline = false,
+                        cause = null,
                     ),
                     phase = null,
                 ),

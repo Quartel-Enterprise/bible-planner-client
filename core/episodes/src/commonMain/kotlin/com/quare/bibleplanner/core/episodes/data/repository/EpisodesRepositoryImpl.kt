@@ -67,6 +67,7 @@ internal class EpisodesRepositoryImpl(
 
     private val failuresSkippingBookCall = setOf(
         EpisodeFailureModel.NO_CONNECTION,
+        EpisodeFailureModel.NO_ANSWER,
         EpisodeFailureModel.APP_CHECK_REJECTED,
     )
 
@@ -183,7 +184,7 @@ internal class EpisodesRepositoryImpl(
                 mutex.withLock { seriesCache[bookId] }?.let { cached -> return cached.result }
                 null
             },
-            onFailure = failureMapper::toFailure,
+            onFailure = { throwable -> failureMapper.toFailure(throwable) },
         )
         /*
          * Why: with no connection, or with App Check refusing the app, the book's own call would fail the same way, so

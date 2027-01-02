@@ -771,6 +771,7 @@ internal class BibleVersionViewModelListOptionsTest {
                 matcher = BibleVersionMatcher(MatchNamesUseCase()),
                 observeSyncEnabled = { bibleRepository.isSyncEnabled },
                 observeAuthenticatedUserId = { flowOf("user") },
+                observeBibleVersionsFailure = { flowOf(null) },
             ),
         )
         backgroundScope.launch { viewModel.uiState.collect { states += it } }

@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.bibleversion.presentation.factory
 import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.usecase.GetBibleVersionsByLanguageUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionSyncEnabled
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionsFailure
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.user.domain.usecase.ObserveAuthenticatedUserId
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -19,6 +20,7 @@ internal class BibleVersionsUiStateFactory(
     private val matcher: BibleVersionMatcher,
     private val observeSyncEnabled: ObserveBibleVersionSyncEnabled,
     private val observeAuthenticatedUserId: ObserveAuthenticatedUserId,
+    private val observeBibleVersionsFailure: ObserveBibleVersionsFailure,
 ) {
     // Why: the versions are already on the device, so the list follows every keystroke with no request to wait for.
     fun create(filters: Flow<BibleVersionFilters>): Flow<BibleVersionsUiState> = combine(
@@ -26,9 +28,10 @@ internal class BibleVersionsUiStateFactory(
         filters,
         observeSyncEnabled(),
         observeAuthenticatedUserId(),
-    ) { data, currentFilters, isSyncEnabled, userId ->
+        observeBibleVersionsFailure(),
+    ) { data, currentFilters, isSyncEnabled, userId, failureCause ->
         if (data.isEmpty()) {
-            BibleVersionsUiState.Error
+            BibleVersionsUiState.Error(cause = failureCause)
         } else {
             createSuccess(
                 data = data,

@@ -801,7 +801,7 @@ internal class StudyMapperTest {
             ChapterStudyContentUiState.Loading,
             notGenerated(quota = chapterQuota()),
             ChapterStudyContentUiState.Generating(currentPhaseIndex = 0),
-            ChapterStudyContentUiState.Failed(isOffline = false),
+            ChapterStudyContentUiState.Failed(cause = null),
         ).map(::chapterState)
 
         // When
@@ -825,7 +825,7 @@ internal class StudyMapperTest {
             ChapterStudyContentUiState.Loading,
             notGenerated(quota = chapterQuota()),
             ChapterStudyContentUiState.Generating(currentPhaseIndex = 0),
-            ChapterStudyContentUiState.Failed(isOffline = false),
+            ChapterStudyContentUiState.Failed(cause = null),
             loadedChapter,
         ).map(::chapterState)
 

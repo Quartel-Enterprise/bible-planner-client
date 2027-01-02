@@ -19,6 +19,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Core
+            implementation(projects.core.connection)
             implementation(projects.core.date)
             implementation(projects.core.network)
             implementation(projects.core.provider.appCheck)
@@ -49,6 +50,7 @@ kotlin {
 
             // Logging
             implementation(libs.kermit)
+            implementation(libs.quare.connectivity)
         }
 
         commonTest.dependencies {

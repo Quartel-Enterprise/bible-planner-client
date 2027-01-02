@@ -24,7 +24,7 @@ class JsDayStudyRoute internal constructor(
 /*
  * Why: TypeScript can't use a Loadable or the card's enums, so the day study crosses as plain values, in the order the
  * other UIs pick what to show: content is "generating" (currentPhaseIndex is the phase being worked on, its count once
- * every phase is done), "loaded" (study holds it), "failed" (isOffline says why), "hero" (hero holds the card) or
+ * every phase is done), "loaded" (study holds it), "failed" (failureCause says why), "hero" (hero holds the card) or
  * "loading". passageLabel is null until the day's passages load. shouldAutoOpen is true while an already generated
  * study waits to be opened, which the other UIs do on their own with the card's click.
  */
@@ -33,7 +33,7 @@ class JsDayStudyState internal constructor(
     val content: String,
     val hero: JsStudyHero?,
     val currentPhaseIndex: Int,
-    val isOffline: Boolean,
+    val failureCause: String?,
     val study: JsDayStudy?,
     val shouldAutoOpen: Boolean,
 )

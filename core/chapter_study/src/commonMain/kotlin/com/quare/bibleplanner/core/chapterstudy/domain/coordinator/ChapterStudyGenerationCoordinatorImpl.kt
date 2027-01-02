@@ -6,6 +6,8 @@ import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyGenerat
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyTargetModel
 import com.quare.bibleplanner.core.chapterstudy.domain.store.ChapterStudyStatusPrefetchStore
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.GenerateChapterStudy
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+import com.quare.bibleplanner.core.connection.domain.usecase.FindConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.exception.LimitReachedException
 import com.quare.bibleplanner.core.prostatus.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -13,6 +15,10 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,10 +31,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import software.quare.connectivity.IsConnected
 import software.quare.connectivity.NetworkConnectivityObserver
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 
 internal class ChapterStudyGenerationCoordinatorImpl(
     private val applicationScope: ApplicationScope,
@@ -36,6 +38,7 @@ internal class ChapterStudyGenerationCoordinatorImpl(
     private val observeIsProUser: ObserveIsProUser,
     private val networkConnectivityObserver: NetworkConnectivityObserver,
     private val isConnected: IsConnected,
+    private val findConnectionFailureCause: FindConnectionFailureCause,
     private val trackEvent: TrackEvent,
     private val statusPrefetchStore: ChapterStudyStatusPrefetchStore,
 ) : ChapterStudyGenerationCoordinator {
@@ -78,7 +81,7 @@ internal class ChapterStudyGenerationCoordinatorImpl(
                     target = target,
                     isRewarded = isRewarded,
                     isLimitReached = false,
-                    isOffline = true,
+                    cause = ConnectionFailureCause.OFFLINE,
                 )
             }
         }
@@ -118,7 +121,7 @@ internal class ChapterStudyGenerationCoordinatorImpl(
                 target = target,
                 isRewarded = isRewarded,
                 isLimitReached = throwable is LimitReachedException,
-                isOffline = false,
+                cause = findConnectionFailureCause(throwable),
             )
         }
     }
@@ -154,7 +157,7 @@ internal class ChapterStudyGenerationCoordinatorImpl(
         target: ChapterStudyTargetModel,
         isRewarded: Boolean,
         isLimitReached: Boolean,
-        isOffline: Boolean,
+        cause: ConnectionFailureCause?,
     ) {
         if (isLimitReached) {
             unservedRewardTargets.update { it - target }
@@ -164,7 +167,7 @@ internal class ChapterStudyGenerationCoordinatorImpl(
             it.copy(
                 status = ChapterStudyGenerationStatus.Failed(
                     isLimitReached = isLimitReached,
-                    isOffline = isOffline,
+                    cause = cause,
                 ),
             )
         }
@@ -174,7 +177,9 @@ internal class ChapterStudyGenerationCoordinatorImpl(
             isRewarded = isRewarded,
             reason = when {
                 isLimitReached -> LIMIT_REACHED_REASON
-                isOffline -> OFFLINE_REASON
+                cause == ConnectionFailureCause.OFFLINE -> OFFLINE_REASON
+                cause == ConnectionFailureCause.SERVER -> SERVER_REASON
+                cause == ConnectionFailureCause.UNCONFIRMED -> NO_ANSWER_REASON
                 else -> ERROR_REASON
             },
         )
@@ -218,5 +223,7 @@ internal class ChapterStudyGenerationCoordinatorImpl(
         const val LIMIT_REACHED_REASON = "limit_reached"
         const val ERROR_REASON = "error"
         const val OFFLINE_REASON = "offline"
+        const val SERVER_REASON = "server"
+        const val NO_ANSWER_REASON = "no_answer"
     }
 }

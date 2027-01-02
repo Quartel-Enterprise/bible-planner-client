@@ -2,6 +2,7 @@ package com.quare.bibleplanner.wear.di
 
 import com.quare.bibleplanner.core.books.di.booksModule
 import com.quare.bibleplanner.core.chapterlistening.di.chapterListeningModule
+import com.quare.bibleplanner.core.connection.di.connectionModule
 import com.quare.bibleplanner.core.datastore.di.dataStoreProviderModule
 import com.quare.bibleplanner.core.date.di.dateModule
 import com.quare.bibleplanner.core.devices.di.devicesModule
@@ -56,6 +57,7 @@ internal val wearModules: List<Module> = listOf(
     networkModule,
     appCheckModule,
     androidAppCheckModule,
+    connectionModule,
     supabaseModule,
     userModule,
     modelModule,

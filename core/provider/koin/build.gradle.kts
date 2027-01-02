@@ -34,6 +34,7 @@ kotlin {
             implementation(projects.feature.verse.selectionMenu)
             implementation(projects.core.utils)
             implementation(projects.core.utils.jsonReader)
+            implementation(projects.core.connection)
             implementation(projects.core.date)
             implementation(projects.core.provider.supabase)
             implementation(projects.core.network)

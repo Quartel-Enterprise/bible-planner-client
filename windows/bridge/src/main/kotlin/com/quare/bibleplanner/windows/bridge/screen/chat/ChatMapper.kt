@@ -27,7 +27,10 @@ internal class ChatMapper {
         failure = when (state.failure) {
             null, ChatSendFailureModel.LimitReached -> null
             is ChatSendFailureModel.RateLimited -> ChatFailure.RateLimited
-            ChatSendFailureModel.ConversationGone, ChatSendFailureModel.Generic -> ChatFailure.Offline
+            is ChatSendFailureModel.Connection,
+            ChatSendFailureModel.ConversationGone,
+            ChatSendFailureModel.Generic,
+            -> ChatFailure.Offline
         },
         query = state.history.query,
         hasConversations = state.history.hasConversations,

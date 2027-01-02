@@ -21,12 +21,14 @@ import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.toConnectionFailureCauseOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkUiState
 import com.quare.bibleplanner.feature.episodes.presentation.model.getBookName
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,7 +38,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.seconds
 
 /*
  * Why: an episode's share link (www.bibleplanner.app/e/<book>/<number>?t=<seconds>&lang=<tag>) opens its player at
@@ -103,6 +104,7 @@ class EpisodeLinkViewModel internal constructor(
 
             latestInput.bookSeries is BookSeriesModel.Failed -> uiState.value = EpisodeLinkUiState.Failed(
                 isAppCheckRejected = latestInput.bookSeries.failure == EpisodeFailureModel.APP_CHECK_REJECTED,
+                cause = latestInput.bookSeries.failure.toConnectionFailureCauseOrNull(),
             )
 
             episode == null -> uiState.value = EpisodeLinkUiState.Unavailable

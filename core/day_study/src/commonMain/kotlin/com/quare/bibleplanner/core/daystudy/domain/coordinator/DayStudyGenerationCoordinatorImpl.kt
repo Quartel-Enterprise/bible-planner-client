@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.core.daystudy.domain.coordinator
 
 import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+import com.quare.bibleplanner.core.connection.domain.usecase.FindConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.exception.LimitReachedException
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationEventModel
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationJob
@@ -16,6 +18,10 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.toPlanTypeAna
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -29,10 +35,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import software.quare.connectivity.IsConnected
 import software.quare.connectivity.NetworkConnectivityObserver
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 
 class DayStudyGenerationCoordinatorImpl(
     private val applicationScope: ApplicationScope,
@@ -40,6 +42,7 @@ class DayStudyGenerationCoordinatorImpl(
     private val observeIsProUser: ObserveIsProUser,
     private val networkConnectivityObserver: NetworkConnectivityObserver,
     private val isConnected: IsConnected,
+    private val findConnectionFailureCause: FindConnectionFailureCause,
     private val trackEvent: TrackEvent,
 ) : DayStudyGenerationCoordinator {
     override val jobs: StateFlow<List<DayStudyGenerationJob>>
@@ -118,7 +121,7 @@ class DayStudyGenerationCoordinatorImpl(
                     dayRoute = dayRoute,
                     isRewarded = isRewarded,
                     isLimitReached = false,
-                    isOffline = true,
+                    cause = ConnectionFailureCause.OFFLINE,
                 )
             }
             streamJob.join()
@@ -156,7 +159,7 @@ class DayStudyGenerationCoordinatorImpl(
                 dayRoute = dayRoute,
                 isRewarded = isRewarded,
                 isLimitReached = throwable is LimitReachedException,
-                isOffline = false,
+                cause = findConnectionFailureCause(throwable),
             )
         }
     }
@@ -206,19 +209,21 @@ class DayStudyGenerationCoordinatorImpl(
         dayRoute: DayNavRoute,
         isRewarded: Boolean,
         isLimitReached: Boolean,
-        isOffline: Boolean,
+        cause: ConnectionFailureCause?,
     ) {
         if (isLimitReached) unservedRewardKeys.update { it - key }
         val reason = when {
             isLimitReached -> LIMIT_REACHED_REASON
-            isOffline -> OFFLINE_REASON
+            cause == ConnectionFailureCause.OFFLINE -> OFFLINE_REASON
+            cause == ConnectionFailureCause.SERVER -> SERVER_REASON
+            cause == ConnectionFailureCause.UNCONFIRMED -> NO_ANSWER_REASON
             else -> ERROR_REASON
         }
         updateJob(key) {
             it.copy(
                 status = DayStudyGenerationStatus.Failed(
                     isLimitReached = isLimitReached,
-                    isOffline = isOffline,
+                    cause = cause,
                 ),
             )
         }
@@ -357,6 +362,8 @@ class DayStudyGenerationCoordinatorImpl(
         const val LIMIT_REACHED_REASON = "limit_reached"
         const val ERROR_REASON = "error"
         const val OFFLINE_REASON = "offline"
+        const val SERVER_REASON = "server"
+        const val NO_ANSWER_REASON = "no_answer"
         const val PERF_LOG_TAG = "DayStudyPerf"
     }
 }

@@ -43,6 +43,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeSugges
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodesVoiceSearch
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeBookUiMapper
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodesContinueMapper
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.toConnectionFailureCauseOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeListInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeListOptionsModel
@@ -51,6 +52,8 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeSearchR
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiAction
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodesUiState
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -67,8 +70,6 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EpisodesViewModel internal constructor(
@@ -297,6 +298,7 @@ class EpisodesViewModel internal constructor(
 
         is EpisodeCatalogModel.Failed -> EpisodesUiState.Failed(
             isAppCheckRejected = catalog.failure == EpisodeFailureModel.APP_CHECK_REJECTED,
+            cause = catalog.failure.toConnectionFailureCauseOrNull(),
         )
 
         is EpisodeCatalogModel.Loaded -> {

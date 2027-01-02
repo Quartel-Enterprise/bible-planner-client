@@ -14,19 +14,13 @@ import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.ChapterStudy
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.impl.GenerateChapterStudyUseCase
 import com.quare.bibleplanner.core.chapterstudy.testing.FakeChapterStudyRepository
 import com.quare.bibleplanner.core.chapterstudy.testing.createChapterStudy
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.exception.LimitReachedException
 import com.quare.bibleplanner.core.daystudy.domain.mapper.LanguageCodeMapper
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -34,9 +28,17 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ChapterStudyGenerationCoordinatorImplTest {
+    private var failureCause: ConnectionFailureCause? = null
     private val connectivityPollInterval = 3.seconds
     private val target = ChapterStudyTargetModel(
         bookId = BookId.GEN,
@@ -224,6 +226,32 @@ internal class ChapterStudyGenerationCoordinatorImplTest {
     }
 
     @Test
+    fun `GIVEN a server in trouble WHEN the stream fails THEN the job and its event say so`() = runTest {
+        // Given
+        failureCause = ConnectionFailureCause.SERVER
+        prepareScenario(eventsError = IllegalStateException("boom"))
+
+        // When
+        coordinator.start(target, isRewarded = false)
+        runCurrent()
+
+        // Then
+        assertEquals(
+            expected = ChapterStudyGenerationStatus.Failed(
+                isLimitReached = false,
+                cause = ConnectionFailureCause.SERVER,
+            ),
+            actual = coordinator.jobs.value
+                .single()
+                .status,
+        )
+        assertEquals(
+            expected = "server",
+            actual = trackedEvents.single().second["reason"],
+        )
+    }
+
+    @Test
     fun `GIVEN a failing stream WHEN generating THEN the job fails and tracks the error reason`() = runTest {
         // Given
         prepareScenario(eventsError = IllegalStateException("boom"))
@@ -236,7 +264,7 @@ internal class ChapterStudyGenerationCoordinatorImplTest {
         assertEquals(
             expected = ChapterStudyGenerationStatus.Failed(
                 isLimitReached = false,
-                isOffline = false,
+                cause = null,
             ),
             actual = coordinator.jobs.value
                 .single()
@@ -279,7 +307,7 @@ internal class ChapterStudyGenerationCoordinatorImplTest {
         assertEquals(
             expected = ChapterStudyGenerationStatus.Failed(
                 isLimitReached = true,
-                isOffline = false,
+                cause = null,
             ),
             actual = coordinator.jobs.value
                 .single()
@@ -318,7 +346,7 @@ internal class ChapterStudyGenerationCoordinatorImplTest {
                     phase = ChapterStudyPhaseModel.READING,
                     status = ChapterStudyGenerationStatus.Failed(
                         isLimitReached = false,
-                        isOffline = true,
+                        cause = ConnectionFailureCause.OFFLINE,
                     ),
                 ),
             ),
@@ -352,7 +380,7 @@ internal class ChapterStudyGenerationCoordinatorImplTest {
             assertEquals(
                 expected = ChapterStudyGenerationStatus.Failed(
                     isLimitReached = false,
-                    isOffline = true,
+                    cause = ConnectionFailureCause.OFFLINE,
                 ),
                 actual = coordinator.jobs.value
                     .single()
@@ -603,6 +631,7 @@ internal class ChapterStudyGenerationCoordinatorImplTest {
             observeIsProUser = { flowOf(isPro) },
             networkConnectivityObserver = { observedConnectivity },
             isConnected = { polledConnectivity.value },
+            findConnectionFailureCause = { failureCause },
             trackEvent = { name, params -> trackedEvents += name to params },
             statusPrefetchStore = statusPrefetchStore,
         )

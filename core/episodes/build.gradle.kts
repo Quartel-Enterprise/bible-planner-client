@@ -38,6 +38,9 @@ kotlin {
             implementation(libs.supabase.postgrest)
             implementation(libs.supabase.realtime)
 
+            // Connectivity, to tell a device with no network from a server that does not answer
+            implementation(libs.quare.connectivity)
+
             // Network, for the timeline the Worker serves
             implementation(libs.ktor.client.core)
             implementation(libs.kotlinx.serialization.json)

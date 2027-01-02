@@ -40,6 +40,7 @@ internal class SupabaseClientProviderTest {
                 appCheckTokenProvider = { null },
                 applicationScope = ApplicationScope(),
             ),
+            connectionOutcomeRecorder = NoOpConnectionOutcomeRecorder(),
         )
     }
 

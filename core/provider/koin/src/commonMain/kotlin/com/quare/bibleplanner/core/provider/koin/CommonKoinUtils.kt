@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.books.di.booksModule
 import com.quare.bibleplanner.core.chapterlistening.di.chapterListeningModule
 import com.quare.bibleplanner.core.chapterstudy.di.chapterStudyModule
 import com.quare.bibleplanner.core.clear.impl.di.clearModule
+import com.quare.bibleplanner.core.connection.di.connectionModule
 import com.quare.bibleplanner.core.covers.di.coversModule
 import com.quare.bibleplanner.core.datastore.di.dataStoreProviderModule
 import com.quare.bibleplanner.core.date.di.dateModule
@@ -187,6 +188,7 @@ object CommonKoinUtils {
         reviewModule,
         logoutModule,
         appCheckModule,
+        connectionModule,
         supabaseModule,
         userModule,
         bibleVersionModule,

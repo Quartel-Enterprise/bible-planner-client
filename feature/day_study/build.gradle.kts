@@ -24,6 +24,7 @@ kotlin {
             implementation(projects.core.aiContentReport)
             implementation(projects.core.chapterStudy)
             implementation(projects.core.dayStudy)
+            api(projects.core.connection)
             implementation(projects.core.model)
             implementation(projects.core.utils)
             implementation(projects.core.books)

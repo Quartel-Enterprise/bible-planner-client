@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.chapterstudy.presentation.model
 
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyModel
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 
 sealed interface ChapterStudyContentUiState {
     data object Loading : ChapterStudyContentUiState
@@ -19,7 +20,7 @@ sealed interface ChapterStudyContentUiState {
     ) : ChapterStudyContentUiState
 
     data class Failed(
-        val isOffline: Boolean,
+        val cause: ConnectionFailureCause?,
     ) : ChapterStudyContentUiState
 
     data class Loaded(

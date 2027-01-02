@@ -154,6 +154,7 @@ dependencies {
     // Core
     implementation(projects.core.books)
     implementation(projects.core.chapterListening)
+    implementation(projects.core.connection)
     implementation(projects.core.date)
     implementation(projects.core.devices)
     implementation(projects.core.devSignIn)

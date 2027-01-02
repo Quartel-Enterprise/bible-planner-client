@@ -2216,7 +2216,7 @@ internal class EpisodesRepositoryImplTest {
                 timelineMapper = TimelineMapper(json),
             ),
             urlBuilder = urlBuilder,
-            failureMapper = EpisodeFailureMapper(),
+            failureMapper = EpisodeFailureMapper(isConnected = { false }),
             json = json,
         )
     }

@@ -21,16 +21,17 @@ import com.quare.bibleplanner.core.utils.locale.Language
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.storage.DownloadOptionBuilder
 import io.ktor.client.request.HttpRequestBuilder
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 internal class DownloadChapterUseCaseTest {
     private val genesisOne = ChapterRef(
@@ -451,6 +452,8 @@ private class ListedVersionsRepository(
     private val versions: Result<List<VersionModel>>,
 ) : BibleVersionRepository {
     override suspend fun getVersions(forceRefresh: Boolean): Result<List<VersionModel>> = versions
+
+    override fun observeLastFailure(): Flow<Throwable?> = flowOf(null)
 
     override fun observeVersions(): Flow<List<VersionModel>> = error("Unexpected call")
 }

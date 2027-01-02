@@ -14,6 +14,7 @@ kotlin {
         commonMain.dependencies {
             // Core
             api(projects.core.presentation)
+            api(projects.core.connection)
             implementation(projects.core.date)
             implementation(projects.core.provider.dataStore)
             implementation(projects.core.provider.language)

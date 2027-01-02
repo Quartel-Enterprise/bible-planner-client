@@ -8,13 +8,15 @@ import com.quare.bibleplanner.core.user.domain.exception.NotSignedInException
 import com.quare.bibleplanner.core.user.domain.exception.SessionRenewalException
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
-import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.io.IOException
+import software.quare.connectivity.IsConnected
 
-internal class EpisodeFailureMapper {
+internal class EpisodeFailureMapper(
+    private val isConnected: IsConnected,
+) {
     private val logger = Logger.withTag(LOG_TAG)
 
-    fun toFailure(throwable: Throwable): EpisodeFailureModel {
+    suspend fun toFailure(throwable: Throwable): EpisodeFailureModel {
         val failure = when (throwable) {
             is RestException -> toFailure(throwable)
 
@@ -29,12 +31,9 @@ internal class EpisodeFailureMapper {
                 EpisodeFailureModel.UNAVAILABLE
             }
 
-            // Why: a request that runs out of time reached a server that answered too slowly, not a missing connection.
-            is HttpRequestTimeoutException -> EpisodeFailureModel.UNAVAILABLE
+            is HttpRequestException -> findLostConnectionFailure()
 
-            is HttpRequestException -> EpisodeFailureModel.NO_CONNECTION
-
-            is IOException -> EpisodeFailureModel.NO_CONNECTION
+            is IOException -> findLostConnectionFailure()
 
             else -> EpisodeFailureModel.UNAVAILABLE
         }
@@ -45,6 +44,9 @@ internal class EpisodeFailureMapper {
         }
         return failure
     }
+
+    private suspend fun findLostConnectionFailure(): EpisodeFailureModel =
+        if (isConnected()) EpisodeFailureModel.NO_ANSWER else EpisodeFailureModel.NO_CONNECTION
 
     // Why: the function says why it refused in its "error" field; a refusal it doesn't name is just unavailable.
     private fun toFailure(exception: RestException): EpisodeFailureModel = when (exception.readBodyField(ERROR_FIELD)) {

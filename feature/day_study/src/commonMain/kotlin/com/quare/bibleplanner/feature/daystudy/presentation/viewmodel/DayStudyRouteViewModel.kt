@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.daystudy.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.aicontentreport.domain.usecase.ObserveReportedAiContent
 import com.quare.bibleplanner.core.books.util.getReadingLabel
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.coordinator.DayStudyGenerationCoordinator
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationEventModel
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationJob
@@ -51,6 +52,7 @@ import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteU
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiState
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyTab
 import com.quare.bibleplanner.feature.daystudy.presentation.model.toPhaseIndex
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,7 +73,6 @@ import software.quare.loadable.Loadable
 import software.quare.loadable.isLoading
 import software.quare.loadable.toLoaded
 import software.quare.loadable.valueOrNull
-import kotlin.time.Duration.Companion.milliseconds
 
 class DayStudyRouteViewModel internal constructor(
     private val getDayPassages: GetDayPassagesForDayStudyUseCase,
@@ -256,7 +257,7 @@ class DayStudyRouteViewModel internal constructor(
 
             is DayStudyGenerationStatus.Failed -> onJobFailed(
                 isLimitReached = status.isLimitReached,
-                isOffline = status.isOffline,
+                cause = status.cause,
             )
         }
     }
@@ -276,13 +277,9 @@ class DayStudyRouteViewModel internal constructor(
 
     private suspend fun onJobFailed(
         isLimitReached: Boolean,
-        isOffline: Boolean,
+        cause: ConnectionFailureCause?,
     ) {
-        val error = when {
-            isLimitReached -> null
-            isOffline -> DayStudyGenerationError.OFFLINE
-            else -> DayStudyGenerationError.GENERIC
-        }
+        val error = if (isLimitReached) null else cause.toGenerationError()
         uiState.update {
             it.copy(
                 generation = null,
@@ -294,6 +291,13 @@ class DayStudyRouteViewModel internal constructor(
             uiAction.emit(DayStudyRouteUiAction.ShowLimitReached)
         }
         generationCoordinator.acknowledge(jobKey)
+    }
+
+    private fun ConnectionFailureCause?.toGenerationError(): DayStudyGenerationError = when (this) {
+        null -> DayStudyGenerationError.GENERIC
+        ConnectionFailureCause.OFFLINE -> DayStudyGenerationError.OFFLINE
+        ConnectionFailureCause.SERVER -> DayStudyGenerationError.SERVER
+        ConnectionFailureCause.UNCONFIRMED -> DayStudyGenerationError.UNCONFIRMED
     }
 
     private fun onCardClick() {

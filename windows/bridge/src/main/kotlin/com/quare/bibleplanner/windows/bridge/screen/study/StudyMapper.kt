@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.windows.bridge.screen.study
 
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyModel
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyModel
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyContentUiState
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyHeroUiModel
@@ -48,7 +49,12 @@ internal class StudyMapper {
         phase = state.generation?.currentPhaseIndex,
         error = when (state.generationError) {
             null -> null
-            DayStudyGenerationError.GENERIC -> StudyError.Generic
+            // Why: the Windows texts for the server's side come with its own connection messages.
+            DayStudyGenerationError.GENERIC,
+            DayStudyGenerationError.SERVER,
+            DayStudyGenerationError.UNCONFIRMED,
+            -> StudyError.Generic
+
             DayStudyGenerationError.OFFLINE -> StudyError.Offline
         },
         study = state.openStudy?.let(::mapDayContent),
@@ -78,7 +84,7 @@ internal class StudyMapper {
             isStarting = notGenerated?.isStarting == true,
             phase = (content as? ChapterStudyContentUiState.Generating)?.currentPhaseIndex,
             error = (content as? ChapterStudyContentUiState.Failed)?.let { failed ->
-                if (failed.isOffline) StudyError.Offline else StudyError.Generic
+                if (failed.cause == ConnectionFailureCause.OFFLINE) StudyError.Offline else StudyError.Generic
             },
             study = (content as? ChapterStudyContentUiState.Loaded)?.let { loaded ->
                 mapChapterContent(

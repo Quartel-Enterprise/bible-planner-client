@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.chapterstudy.domain.model.PendingVerseFocusMo
 import com.quare.bibleplanner.core.chapterstudy.domain.store.PendingVerseFocusStore
 import com.quare.bibleplanner.core.chapterstudy.testing.FakeChapterStudyGenerationCoordinator
 import com.quare.bibleplanner.core.chapterstudy.testing.createChapterStudy
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.aicontent.AiContentSource
@@ -37,6 +38,14 @@ import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStu
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyHeroUiModel
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyUiEvent
 import com.quare.bibleplanner.feature.chapterstudy.presentation.model.ChapterStudyUiState
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,14 +58,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ChapterStudyViewModelTest {
@@ -256,7 +257,7 @@ internal class ChapterStudyViewModelTest {
 
             // Then
             assertEquals(
-                expected = ChapterStudyContentUiState.Failed(isOffline = true),
+                expected = ChapterStudyContentUiState.Failed(cause = ConnectionFailureCause.OFFLINE),
                 actual = viewModel.uiState.value.content,
             )
             assertEquals(
@@ -359,7 +360,7 @@ internal class ChapterStudyViewModelTest {
                     phase = null,
                     status = ChapterStudyGenerationStatus.Failed(
                         isLimitReached = false,
-                        isOffline = true,
+                        cause = ConnectionFailureCause.OFFLINE,
                     ),
                 ),
             )
@@ -367,7 +368,7 @@ internal class ChapterStudyViewModelTest {
 
             // Then
             assertEquals(
-                expected = ChapterStudyContentUiState.Failed(isOffline = true),
+                expected = ChapterStudyContentUiState.Failed(cause = ConnectionFailureCause.OFFLINE),
                 actual = viewModel.uiState.value.content,
             )
             assertEquals(
@@ -393,7 +394,7 @@ internal class ChapterStudyViewModelTest {
                     phase = null,
                     status = ChapterStudyGenerationStatus.Failed(
                         isLimitReached = true,
-                        isOffline = false,
+                        cause = null,
                     ),
                 ),
             )
@@ -635,7 +636,7 @@ internal class ChapterStudyViewModelTest {
                     phase = null,
                     status = ChapterStudyGenerationStatus.Failed(
                         isLimitReached = true,
-                        isOffline = false,
+                        cause = null,
                     ),
                 ),
             )
@@ -705,7 +706,7 @@ internal class ChapterStudyViewModelTest {
                     phase = null,
                     status = ChapterStudyGenerationStatus.Failed(
                         isLimitReached = true,
-                        isOffline = false,
+                        cause = null,
                     ),
                 ),
             )

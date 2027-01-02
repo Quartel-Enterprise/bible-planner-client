@@ -7,15 +7,16 @@ import com.quare.bibleplanner.core.books.data.mapper.VersionMapper
 import com.quare.bibleplanner.core.books.domain.model.VersionModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepository
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 
 internal class BibleVersionRepositoryImpl(
     private val remoteDataSource: BibleVersionsRemoteDataSource,
@@ -24,6 +25,7 @@ internal class BibleVersionRepositoryImpl(
     private val currentTimestampProvider: CurrentTimestampProvider,
 ) : BibleVersionRepository {
     private val cacheDuration: Duration = 15.minutes
+    private val lastFailure = MutableStateFlow<Throwable?>(null)
 
     override suspend fun getVersions(forceRefresh: Boolean): Result<List<VersionModel>> {
         val cachedVersions = localDataSource.getCachedVersions()
@@ -37,6 +39,7 @@ internal class BibleVersionRepositoryImpl(
         } else {
             remoteDataSource
                 .getVersions()
+                .also { result -> lastFailure.value = result.exceptionOrNull() }
                 .map { remoteVersions ->
                     if (remoteVersions.isNotEmpty()) {
                         localDataSource.saveToCache(
@@ -53,6 +56,8 @@ internal class BibleVersionRepositoryImpl(
                 }
         }
     }
+
+    override fun observeLastFailure(): Flow<Throwable?> = lastFailure
 
     override fun observeVersions(): Flow<List<VersionModel>> = flow {
         localDataSource.getCachedVersions()?.let { cached -> emit(cached.map(versionMapper::map)) }

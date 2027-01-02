@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.core.provider.supabase
 
+import com.quare.bibleplanner.core.connection.domain.ConnectionOutcomeRecorder
 import com.quare.bibleplanner.core.network.data.utils.FetchFailurePlugin
+import com.quare.bibleplanner.core.provider.supabase.connection.createConnectionOutcomePlugin
 import com.quare.bibleplanner.core.provider.supabase.functions.EdgeFunctionHeaders
 import com.quare.bibleplanner.core.provider.supabase.functions.createEdgeFunctionHeadersPlugin
 import io.github.jan.supabase.SupabaseClient
@@ -27,6 +29,7 @@ internal fun getSupabaseClient(
     googleWebClientId: String,
     monitoredSessionManager: SessionManager,
     edgeFunctionHeaders: EdgeFunctionHeaders,
+    connectionOutcomeRecorder: ConnectionOutcomeRecorder,
 ): SupabaseClient = createSupabaseClient(
     supabaseUrl = supabaseUrl,
     supabaseKey = supabaseKey,
@@ -35,6 +38,8 @@ internal fun getSupabaseClient(
     requestTimeout = supabaseRequestTimeout
     defaultLoggingFactory = ::KermitSupabaseLoggingProcessor
     httpConfig {
+        // Why: first, so it wraps the others and sees the web's failed fetch as the IOException they turn it into.
+        install(createConnectionOutcomePlugin(connectionOutcomeRecorder))
         install(FetchFailurePlugin)
         install(createEdgeFunctionHeadersPlugin(edgeFunctionHeaders))
     }

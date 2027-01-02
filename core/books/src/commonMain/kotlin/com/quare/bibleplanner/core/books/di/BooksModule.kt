@@ -69,6 +69,8 @@ import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionDownl
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionDownloadProgressUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionSyncEnabled
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionSyncEnabledUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionsFailure
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionsFailureUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionsUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionsUseCaseImpl
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBooksScreenPreferencesUseCase
@@ -98,12 +100,12 @@ import com.quare.bibleplanner.core.books.presentation.search.BookSearch
 import com.quare.bibleplanner.core.provider.supabase.CONTENT_BUCKET
 import com.quare.bibleplanner.core.sync.data.OfflineFirstSynchronizer
 import com.quare.bibleplanner.core.sync.domain.Synchronizer
+import kotlin.time.TimeSource
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
-import kotlin.time.TimeSource
 
 val booksModule = module {
     singleOf(::BooksLocalDataSource)
@@ -186,6 +188,7 @@ val booksModule = module {
 
     factoryOf(::SyncBibleVersionsUseCase)
     factoryOf(::InitializeBibleVersionsUseCaseImpl).bind<InitializeBibleVersionsUseCase>()
+    factoryOf(::ObserveBibleVersionsFailureUseCase).bind<ObserveBibleVersionsFailure>()
     factoryOf(::ObserveBibleVersionsUseCaseImpl).bind<ObserveBibleVersionsUseCase>()
     factoryOf(::InitializeBooksIfNeededUseCase)
     factoryOf(::DownloadChapterUseCase).bind<DownloadChapter>()

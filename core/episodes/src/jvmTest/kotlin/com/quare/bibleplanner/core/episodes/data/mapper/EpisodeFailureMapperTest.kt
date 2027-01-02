@@ -18,7 +18,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 internal class EpisodeFailureMapperTest {
-    private val mapper = EpisodeFailureMapper()
+    private var isOnline = true
+    private val mapper = EpisodeFailureMapper(isConnected = { isOnline })
 
     @Test
     fun `GIVEN the function asks for a login WHEN mapping THEN login is required`() = runTest {
@@ -81,8 +82,9 @@ internal class EpisodeFailureMapperTest {
     }
 
     @Test
-    fun `GIVEN a request that could not reach the server WHEN mapping THEN there is no connection`() {
+    fun `GIVEN a device with no network WHEN a request fails THEN there is no connection`() = runTest {
         // Given
+        isOnline = false
         val exception = HttpRequestException(
             message = "Unable to resolve host",
             request = HttpRequestBuilder(),
@@ -96,7 +98,7 @@ internal class EpisodeFailureMapperTest {
     }
 
     @Test
-    fun `GIVEN a broken connection WHEN mapping THEN there is no connection`() {
+    fun `GIVEN a network WHEN the connection breaks THEN nobody answered`() = runTest {
         // Given
         val exception = IOException("Connection reset")
 
@@ -104,11 +106,11 @@ internal class EpisodeFailureMapperTest {
         val failure = mapper.toFailure(exception)
 
         // Then
-        assertEquals(EpisodeFailureModel.NO_CONNECTION, failure)
+        assertEquals(EpisodeFailureModel.NO_ANSWER, failure)
     }
 
     @Test
-    fun `GIVEN a request that timed out WHEN mapping THEN it is unavailable`() {
+    fun `GIVEN a network WHEN the request times out THEN nobody answered`() = runTest {
         // Given
         val exception = HttpRequestTimeoutException(
             url = "https://media.test/timeline.json",
@@ -119,11 +121,11 @@ internal class EpisodeFailureMapperTest {
         val failure = mapper.toFailure(exception)
 
         // Then
-        assertEquals(EpisodeFailureModel.UNAVAILABLE, failure)
+        assertEquals(EpisodeFailureModel.NO_ANSWER, failure)
     }
 
     @Test
-    fun `GIVEN a file the Worker does not have WHEN mapping THEN it is not found`() {
+    fun `GIVEN a file the Worker does not have WHEN mapping THEN it is not found`() = runTest {
         // Given
         val exception = EpisodeDownloadException(404)
 
@@ -135,7 +137,7 @@ internal class EpisodeFailureMapperTest {
     }
 
     @Test
-    fun `GIVEN a Worker server error WHEN mapping THEN it is unavailable`() {
+    fun `GIVEN a Worker server error WHEN mapping THEN it is unavailable`() = runTest {
         // Given
         val exception = EpisodeDownloadException(500)
 
@@ -147,7 +149,7 @@ internal class EpisodeFailureMapperTest {
     }
 
     @Test
-    fun `GIVEN an unexpected error WHEN mapping THEN it is unavailable`() {
+    fun `GIVEN an unexpected error WHEN mapping THEN it is unavailable`() = runTest {
         // Given
         val exception = IllegalStateException("boom")
 

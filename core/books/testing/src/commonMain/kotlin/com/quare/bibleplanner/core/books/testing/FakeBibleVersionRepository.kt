@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.domain.model.VersionModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 
 class FakeBibleVersionRepository(
     remoteVersions: Result<List<VersionModel>>,
@@ -16,6 +17,8 @@ class FakeBibleVersionRepository(
         forceRefreshRequests += forceRefresh
         return remoteVersions.onSuccess { versions -> cachedVersions.value = versions }
     }
+
+    override fun observeLastFailure(): Flow<Throwable?> = flowOf(null)
 
     override fun observeVersions(): Flow<List<VersionModel>> = cachedVersions
 }

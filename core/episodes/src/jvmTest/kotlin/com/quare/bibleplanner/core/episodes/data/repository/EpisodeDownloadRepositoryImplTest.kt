@@ -2316,7 +2316,7 @@ internal class EpisodeDownloadRepositoryImplTest {
             urlBuilder = urlBuilder,
             bookSlugMapper = bookSlugMapper,
             languageMapper = languageMapper,
-            failureMapper = EpisodeFailureMapper(),
+            failureMapper = EpisodeFailureMapper(isConnected = { false }),
             currentTimestampProvider = { NOW },
             json = json,
         )

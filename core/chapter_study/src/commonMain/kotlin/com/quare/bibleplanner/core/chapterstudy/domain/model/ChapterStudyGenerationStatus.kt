@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.chapterstudy.domain.model
 
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+
 sealed interface ChapterStudyGenerationStatus {
     data object Generating : ChapterStudyGenerationStatus
 
@@ -9,6 +11,6 @@ sealed interface ChapterStudyGenerationStatus {
 
     data class Failed(
         val isLimitReached: Boolean,
-        val isOffline: Boolean,
+        val cause: ConnectionFailureCause?,
     ) : ChapterStudyGenerationStatus
 }

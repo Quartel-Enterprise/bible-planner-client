@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.chat.domain.coordinator
 
 import co.touchlab.kermit.Logger
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
@@ -103,13 +104,25 @@ class ChatStreamCoordinatorImpl(
 
     private fun ChatSendFailureModel.getReason(): String = when (this) {
         ChatSendFailureModel.Generic -> GENERIC_REASON
+
+        is ChatSendFailureModel.Connection -> when (cause) {
+            ConnectionFailureCause.SERVER -> SERVER_REASON
+            ConnectionFailureCause.OFFLINE -> OFFLINE_REASON
+            ConnectionFailureCause.UNCONFIRMED -> NO_ANSWER_REASON
+        }
+
         ChatSendFailureModel.LimitReached -> LIMIT_REACHED_REASON
+
         ChatSendFailureModel.ConversationGone -> CONVERSATION_GONE_REASON
+
         is ChatSendFailureModel.RateLimited -> RATE_LIMITED_REASON
     }
 
     private companion object {
         const val GENERIC_REASON = "generic"
+        const val SERVER_REASON = "server"
+        const val OFFLINE_REASON = "offline"
+        const val NO_ANSWER_REASON = "no_answer"
         const val LIMIT_REACHED_REASON = "limit_reached"
         const val CONVERSATION_GONE_REASON = "conversation_gone"
         const val RATE_LIMITED_REASON = "rate_limited"

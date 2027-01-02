@@ -18,6 +18,7 @@ kotlin {
             implementation(projects.core.backgroundWork)
             implementation(projects.core.books)
             implementation(projects.core.clear)
+            api(projects.core.connection)
             implementation(projects.core.model)
             implementation(projects.core.plan)
             implementation(projects.core.proStatus)

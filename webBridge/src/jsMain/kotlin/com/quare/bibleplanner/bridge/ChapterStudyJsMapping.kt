@@ -27,7 +27,7 @@ internal fun ChapterStudyUiState.toJs(): JsChapterStudyState = JsChapterStudySta
         notGenerated.hero.toJs(isStarting = notGenerated.isStarting)
     },
     currentPhaseIndex = (content as? ChapterStudyContentUiState.Generating)?.currentPhaseIndex ?: 0,
-    isOffline = (content as? ChapterStudyContentUiState.Failed)?.isOffline == true,
+    failureCause = (content as? ChapterStudyContentUiState.Failed)?.cause?.toJsKey(),
     study = (content as? ChapterStudyContentUiState.Loaded)?.let { loaded ->
         loaded.study.toJs(keyVerseText = loaded.keyVerseText)
     },
