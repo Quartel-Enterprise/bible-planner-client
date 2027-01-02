@@ -148,6 +148,11 @@ struct ReadingReminderView: View {
         .onReceive(NotificationCenter.default.publisher(for: AppActivity.willResignActive)) { _ in
             model.savePickedTime()
         }
+        #if os(macOS)
+        .onReceive(NotificationCenter.default.publisher(for: .macAppWillQuit)) { _ in
+            model.savePickedTime()
+        }
+        #endif
         .environment(\.locale, localization.locale)
         .followingAppLanguage($localization)
     }
@@ -156,7 +161,8 @@ struct ReadingReminderView: View {
 private struct ReadingReminderSections: View {
     private let blockedOpacity = 0.45
     #if os(macOS)
-    private let typingPause = Duration.seconds(1)
+    /// Long enough to go from one digit to the next, so no half-typed time is saved on the way.
+    private let typingPause = Duration.seconds(3)
     #endif
 
     let content: ReadingReminderContentModel

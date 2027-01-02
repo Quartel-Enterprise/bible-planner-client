@@ -23,7 +23,7 @@ object ReadingReminderResponses {
     fun isReadingReminder(response: UNNotificationResponse): Boolean =
         AppleReadingReminderNotifications.isReadingReminder(response.notification.request.identifier)
 
-    // Why: a Mac app can be running with its window closed, which whoever goes on to read needs back.
+    // Why: a Mac app can be running with its window in the Dock, which whoever goes on to read needs back.
     fun isOpeningApp(response: UNNotificationResponse): Boolean = response.actionIdentifier in openingActionIds
 
     // Why: iOS suspends the app again as soon as onComplete is called, so it waits for the mark to be saved.

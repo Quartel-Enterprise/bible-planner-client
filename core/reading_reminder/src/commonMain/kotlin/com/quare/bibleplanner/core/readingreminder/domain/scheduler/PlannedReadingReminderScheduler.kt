@@ -46,12 +46,20 @@ class PlannedReadingReminderScheduler(
     private val clock: Clock,
 ) : ReadingReminderScheduler {
     private val mutex = Mutex()
+    private val changesMutex = Mutex()
     private var appliedSchedule: Schedule? = null
     private var appliedSettings: ReadingReminderSettingsModel? = null
 
     override suspend fun changeSettings(change: suspend () -> Unit) {
-        change()
-        planAgain()
+        changesMutex.withLock {
+            change()
+            planAgain()
+        }
+    }
+
+    // Why: a Mac app quits as its window closes, which is when a time just typed is saved.
+    suspend fun awaitChanges() {
+        changesMutex.withLock { }
     }
 
     /*
