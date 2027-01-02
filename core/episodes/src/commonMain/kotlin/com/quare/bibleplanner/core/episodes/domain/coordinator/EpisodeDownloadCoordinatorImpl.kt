@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -67,7 +69,7 @@ internal class EpisodeDownloadCoordinatorImpl(
         isResumed: Boolean,
     ): Boolean {
         if (!isSupported) return false
-        val previous = lastJobs.value[key]
+        var previous: Job? = null
         val job = applicationScope.launch(start = CoroutineStart.LAZY) {
             run(
                 key = key,
@@ -85,7 +87,7 @@ internal class EpisodeDownloadCoordinatorImpl(
             job.cancel()
             return false
         }
-        lastJobs.update { current -> current + (key to job) }
+        previous = lastJobs.getAndUpdate { current -> current + (key to job) }[key]
         progressByKey.update { current -> current + (key to 0f) }
         job.start()
         keeper.keep(
@@ -115,14 +117,16 @@ internal class EpisodeDownloadCoordinatorImpl(
             }
             if (!isClaimed) return
         }
-        val previous = job ?: lastJobs.value[key]
+        var previous: Job? = null
         val discard = applicationScope.launch(start = CoroutineStart.LAZY) {
+            job?.join()
+            // Why: a pause being shown ends first, so it can't bring back what the dismissal takes away.
             previous?.join()
             repository.discardInterrupted(key)
             // Why: once the download stopped, so its last progress can't bring back what this takes away.
             notifier.dismiss(key)
         }
-        lastJobs.update { current -> current + (key to discard) }
+        previous = lastJobs.getAndUpdate { current -> current + (key to discard) }[key]
         discard.invokeOnCompletion {
             lastJobs.update { current -> if (current[key] === discard) current - key else current }
             if (job != null) cancelledJobs.update { current -> current - job }
@@ -180,21 +184,37 @@ internal class EpisodeDownloadCoordinatorImpl(
         return repository.isInterrupted(key)
     }
 
-    // Why: the download stops without giving up its bytes, so it resumes when the app comes back.
+    /*
+     * Why: the download stops without giving up its bytes, so it resumes when the app comes back. Showing it paused is
+     * the key's last job meanwhile, so a start or a cancel that comes right after waits for it, or keeps it from showing.
+     */
     private suspend fun pause(
         key: EpisodeDownloadKeyModel,
         job: Job,
     ) {
         if (jobs.value[key] !== job) return
+        val isShown = CompletableDeferred<Unit>()
+        val pause = applicationScope.launch(start = CoroutineStart.LAZY) {
+            val ownJob = currentCoroutineContext().job
+            // Why: the stopped download writes out its bytes before the system suspends the app; short, as time is up.
+            withTimeoutOrNull(stopTimeout) { job.join() }
+            // Why: one started again or cancelled meanwhile isn't paused.
+            if (lastJobs.value[key] === ownJob) notifier.showPaused(key)
+            isShown.complete(Unit)
+            job.join()
+        }
+        pause.invokeOnCompletion {
+            lastJobs.update { current -> if (current[key] === pause) current - key else current }
+            isShown.complete(Unit)
+        }
+        lastJobs.update { current -> current + (key to pause) }
         job.cancel()
         release(
             key = key,
             job = job,
         )
-        // Why: the stopped download writes out its bytes before the system suspends the app; short, as time is up.
-        withTimeoutOrNull(stopTimeout) { job.join() }
-        // Why: one started again meanwhile shows its own progress.
-        if (key !in jobs.value) notifier.showPaused(key)
+        pause.start()
+        isShown.await()
     }
 
     private suspend fun run(

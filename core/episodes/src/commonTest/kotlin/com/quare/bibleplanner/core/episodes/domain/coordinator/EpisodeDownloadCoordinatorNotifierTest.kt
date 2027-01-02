@@ -439,6 +439,54 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
         }
 
     @Test
+    fun `GIVEN a pause still being shown WHEN cancelling the download THEN dismisses it only after the pause`() =
+        runTest {
+            // Given
+            prepareScenario()
+            val isPauseShown = CompletableDeferred<Unit>()
+            notifier.beforeEndShown = { isPauseShown.await() }
+            coordinator.start(key)
+            runCurrent()
+            backgroundScope.launch { keeper.expire(key) }
+            runCurrent()
+
+            // When
+            coordinator.cancel(key)
+            runCurrent()
+            val shownMeanwhile = log.toList()
+            isPauseShown.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertFalse(shownMeanwhile.any { entry -> entry.startsWith("dismissed") })
+            assertEquals(listOf("paused GEN 3", "discardInterrupted $key", "dismissed GEN 3"), log.takeLast(3))
+        }
+
+    @Test
+    fun `GIVEN a pause still being shown WHEN starting the download again THEN shows the start after the pause`() =
+        runTest {
+            // Given
+            prepareScenario()
+            val isPauseShown = CompletableDeferred<Unit>()
+            notifier.beforeEndShown = { isPauseShown.await() }
+            coordinator.start(key)
+            runCurrent()
+            backgroundScope.launch { keeper.expire(key) }
+            runCurrent()
+
+            // When
+            coordinator.start(key)
+            runCurrent()
+            val shownMeanwhile = log.toList()
+            isPauseShown.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertEquals(1, shownMeanwhile.count { entry -> entry.startsWith("started") })
+            assertEquals(listOf("paused GEN 3", "started GEN 3"), log.takeLast(2))
+        }
+
+    @Test
     fun `GIVEN a finished download WHEN its background time expires THEN does not show it paused`() = runTest {
         // Given
         prepareScenario(download = { downloadKey, _ -> success(downloadKey) })

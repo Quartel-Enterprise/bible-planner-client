@@ -40,11 +40,16 @@ class EpisodeDownloadActions internal constructor(
     }
 
     fun cancel(key: EpisodeDownloadKeyModel) {
+        trackCancelled(key)
+        cancelEpisodeDownload(key)
+    }
+
+    // Why: for who cancels it another way, such as the Live Activity's button on iOS, which waits for the cancel.
+    fun trackCancelled(key: EpisodeDownloadKeyModel) {
         trackEvent(
             name = AnalyticsEventNames.EPISODE_DOWNLOAD_CANCELLED,
             params = key.toParams(),
         )
-        cancelEpisodeDownload(key)
     }
 
     // Why: source is the screen whose row or player removed it: the series or the player.
@@ -67,12 +72,7 @@ class EpisodeDownloadActions internal constructor(
     // Why: the downloads under way are removed too, each counted as cancelled and in the total.
     suspend fun deleteAll(downloadedCount: Int) {
         val cancelled = deleteAllEpisodeDownloads()
-        cancelled.forEach { key ->
-            trackEvent(
-                name = AnalyticsEventNames.EPISODE_DOWNLOAD_CANCELLED,
-                params = key.toParams(),
-            )
-        }
+        cancelled.forEach(::trackCancelled)
         trackEvent(
             name = AnalyticsEventNames.EPISODE_DOWNLOADS_DELETED_ALL,
             params = mapOf(AnalyticsParams.COUNT to downloadedCount + cancelled.size),

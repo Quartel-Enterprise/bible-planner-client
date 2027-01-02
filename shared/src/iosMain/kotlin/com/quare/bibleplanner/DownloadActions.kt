@@ -2,6 +2,7 @@ package com.quare.bibleplanner
 
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
 import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadCoordinator
+import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeDownloadRepository
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -11,6 +12,7 @@ import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.notification.NotificationAnalyticsType
 import com.quare.bibleplanner.notification.toEpisodeDownloadKeyOrNull
+import com.quare.bibleplanner.worker.IosDownloadBackgroundTask
 import kotlinx.coroutines.launch
 import org.koin.core.Koin
 import org.koin.mp.KoinPlatform
@@ -26,7 +28,10 @@ object DownloadActions {
     }
 
     suspend fun resumeBibleVersion(versionId: String) {
-        perform { getBibleDownloader().downloadVersion(versionId) }
+        perform {
+            getBibleDownloader().downloadVersion(versionId)
+            get<IosDownloadBackgroundTask>().awaitRequested()
+        }
     }
 
     suspend fun cancelBibleVersion(versionId: String) {
@@ -35,14 +40,18 @@ object DownloadActions {
 
     suspend fun resumeEpisode(downloadId: String) {
         val key = downloadId.toEpisodeDownloadKeyOrNull() ?: return
-        perform { get<EpisodeDownloadCoordinator>().start(key) }
+        perform {
+            // Why: one left up by an earlier launch may be of a download that ended, which must not start over.
+            if (!get<EpisodeDownloadRepository>().isInterrupted(key)) return@perform
+            get<EpisodeDownloadCoordinator>().start(key)
+            get<IosDownloadBackgroundTask>().awaitRequested()
+        }
     }
 
     suspend fun cancelEpisode(downloadId: String) {
         val key = downloadId.toEpisodeDownloadKeyOrNull() ?: return
         perform {
-            get<EpisodeDownloadActions>().cancel(key)
-            // Why: the cancel is under way by now; this only waits for it to take the Live Activity away.
+            get<EpisodeDownloadActions>().trackCancelled(key)
             get<EpisodeDownloadCoordinator>().cancelAndWait(key)
         }
     }
