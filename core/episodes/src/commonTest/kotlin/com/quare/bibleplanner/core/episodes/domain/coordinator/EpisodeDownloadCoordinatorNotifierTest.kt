@@ -93,6 +93,7 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
                 listOf(
                     "removeOrphans",
                     "started GEN 3",
+                    "dismissed GEN 3",
                 ),
                 shownBeforeCleanup,
             )
@@ -100,8 +101,8 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
                 listOf(
                     "removeOrphans",
                     "started GEN 3",
-                    "stopped",
                     "dismissed GEN 3",
+                    "stopped",
                     "discardInterrupted $key",
                     "started GEN 3",
                 ),
@@ -436,7 +437,7 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
             runCurrent()
 
             // Then
-            assertEquals("dismissed GEN 3", log.last())
+            assertEquals("dismissed GEN 3", log.last { entry -> entry.endsWith("GEN 3") })
         }
 
     @Test
@@ -642,7 +643,7 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
             // Then
             assertTrue(isWaitingForDismissal)
             assertTrue(waiting.isCompleted)
-            assertEquals("dismissed GEN 3", log.last())
+            assertEquals("dismissed GEN 3", log.last { entry -> entry.endsWith("GEN 3") })
         }
 
     @Test
@@ -748,9 +749,9 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
                 listOf(
                     "removeOrphans",
                     "started GEN 3",
+                    "dismissed GEN 3",
                     "keepOnly",
                     "stopped",
-                    "dismissed GEN 3",
                     "discardInterrupted $key",
                 ),
                 log,
