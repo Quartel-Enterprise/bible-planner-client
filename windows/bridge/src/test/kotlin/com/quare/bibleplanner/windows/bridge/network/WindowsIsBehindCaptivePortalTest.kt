@@ -105,6 +105,23 @@ internal class WindowsIsBehindCaptivePortalTest {
     }
 
     @Test
+    fun `GIVEN the status that asks for a sign-in WHEN checking THEN is behind a portal`() = runTest {
+        // Given
+        prepareScenario {
+            respond(
+                content = "<html>Sign in to this Wi-Fi</html>",
+                status = HttpStatusCode.NetworkAuthenticationRequired,
+            )
+        }
+
+        // When
+        val isBehind = isBehindCaptivePortal()
+
+        // Then
+        assertTrue(isBehind)
+    }
+
+    @Test
     fun `GIVEN an error status WHEN checking THEN is not behind a portal`() = runTest {
         // Given
         val statuses = listOf(

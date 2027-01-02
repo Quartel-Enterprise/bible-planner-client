@@ -312,12 +312,17 @@ internal class ReaderMapper(
             download = error.downloadStatus.toState(),
             sizeInBytes = error.versionSizeInBytes,
             isStalled = error.isDownloadStalled,
-            problem = error.problem?.let { problem ->
-                ChapterProblemState((problem as? BibleDownloadProblemModel.Connection)?.cause?.toState())
-            },
+            problem = error.problem?.let(::mapChapterProblem),
             canReadDownloaded = error.readableVersionId != null,
             isResumedWhenFixed = error.isResumedWhenFixed,
         )
+
+    private fun mapChapterProblem(problem: BibleDownloadProblemModel): ChapterProblemState = ChapterProblemState(
+        cause = when (problem) {
+            is BibleDownloadProblemModel.Connection -> problem.cause.toState()
+            BibleDownloadProblemModel.NoStorage -> null
+        },
+    )
 
     private fun mapSettings(settings: ReaderSettingsModel): ReaderSettingsState = ReaderSettingsState(
         fontSize = settings.fontSizeSp,

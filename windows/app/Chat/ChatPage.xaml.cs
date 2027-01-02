@@ -42,6 +42,8 @@ public sealed partial class ChatPage : UserControl, IRoutePage
         SizeChanged += (_, size) => ApplyLayout(size.NewSize.Width >= PaneBesideWidth);
         // One left open over the chat closes by itself once it is beside it, where nothing could open it again.
         Split.PaneClosing += (_, closing) => closing.Cancel = Split.DisplayMode == SplitViewDisplayMode.Inline;
+        ExplainButton.Visibility = Visibility.Collapsed;
+        _presence = new FailurePresence(this, () => _ = Model.RetryAsync());
         Model.PropertyChanged += (_, change) =>
         {
             switch (change.PropertyName)
@@ -57,7 +59,7 @@ public sealed partial class ChatPage : UserControl, IRoutePage
                 case nameof(Model.Cause):
                     ExplainButton.Visibility = Visible.When(Model.Cause is not null);
                     var isRetriedOnReturn = Model.Cause is { } why && ConnectionTexts.IsRetriedOnReturn(why);
-                    _presence!.Set(Model.Cause, isCostly: true, retries: true, isRetriedOnReturn);
+                    _presence.Set(Model.Cause, isCostly: true, retries: true, isRetriedOnReturn);
                     break;
                 case nameof(Model.LaterSuggestions):
                     FillSuggestions();
@@ -71,8 +73,6 @@ public sealed partial class ChatPage : UserControl, IRoutePage
             }
         };
         Loaded += (_, _) => InputBox.Focus(FocusState.Programmatic);
-        ExplainButton.Visibility = Visibility.Collapsed;
-        _presence = new FailurePresence(this, () => _ = Model.RetryAsync());
     }
 
     public ChatPageModel Model { get; }

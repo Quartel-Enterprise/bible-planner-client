@@ -23,7 +23,7 @@ public sealed class ConnectionTroubleModelTests
         Assert.Equal(("Our server is having trouble", "server", ""), (_model.Title, _model.Drawing, _model.Button));
         Assert.StartsWith("It isn't your internet.", _model.Message, StringComparison.Ordinal);
         Assert.Equal(("Try again", "Close", ""), (_model.RetryText, _model.CloseText, _model.LastAttempt));
-        Assert.Equal((false, false), (_model.IsResolved, _model.IsRetrying));
+        Assert.False(_model.IsRetrying);
         Assert.Equal(["Still working", "Saved on this PC", "Needs the connection"], _model.Facts.Select(fact => fact.Title));
         Assert.Equal("What you mark and write goes to your account when the connection is back.", _model.Facts[1].Text);
     }
@@ -95,8 +95,8 @@ public sealed class ConnectionTroubleModelTests
         _model.Update(Server with { Cause = null });
 
         Assert.Equal(
-            (true, "The connection is working again", "The connection is back.", "Close"),
-            (_model.IsResolved, _model.Title, _model.Message, _model.CloseText));
+            ("The connection is working again", "The connection is back.", "Close"),
+            (_model.Title, _model.Message, _model.CloseText));
         Assert.Equal(("", "", "", ""), (_model.Drawing, _model.Button, _model.RetryText, _model.LastAttempt));
         Assert.Empty(_model.Facts);
     }

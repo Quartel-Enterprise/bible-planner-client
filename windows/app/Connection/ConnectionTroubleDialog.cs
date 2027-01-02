@@ -20,6 +20,7 @@ public sealed partial class ConnectionTroubleDialog : RouteDialog
     private readonly Button _retry = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBlock _lastAttempt = Wrapped();
     private bool _isFixOpened;
+    private IReadOnlyList<TroubleFact>? _shownFacts;
 
     public ConnectionTroubleDialog(AppStrings strings, Func<object, Task> send)
     {
@@ -50,7 +51,8 @@ public sealed partial class ConnectionTroubleDialog : RouteDialog
             },
         };
         PassFirstFocusOver(_fix, _retry);
-        Connections.Returned += OnReturned;
+        // Only while it shows: one dismissed before its turn is never closed, and would stay in the event for good.
+        Opened += (_, _) => Connections.Returned += OnReturned;
         Closed += (_, _) => Connections.Returned -= OnReturned;
     }
 
@@ -69,6 +71,9 @@ public sealed partial class ConnectionTroubleDialog : RouteDialog
         _retry.IsEnabled = !_model.IsRetrying;
         _lastAttempt.Text = _model.LastAttempt;
         _lastAttempt.Visibility = Visible.WithText(_model.LastAttempt);
+        // The model keeps the same list while they don't change, as with each try, and a screen reader keeps its place.
+        if (ReferenceEquals(_model.Facts, _shownFacts)) return;
+        _shownFacts = _model.Facts;
         _facts.Children.Clear();
         foreach (var fact in _model.Facts)
         {

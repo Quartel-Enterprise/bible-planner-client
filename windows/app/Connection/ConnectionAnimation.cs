@@ -24,6 +24,7 @@ internal sealed partial class ConnectionAnimation : Grid
     private readonly WindowsAnimations _animations;
     private string _drawing = "";
     private (string, bool) _shown;
+    private double _firstFrame;
     private double _frames = 1;
     private int _version;
 
@@ -51,7 +52,13 @@ internal sealed partial class ConnectionAnimation : Grid
 
     private async Task ShowAsync()
     {
-        if (!IsLoaded || _drawing == "") return;
+        if (!IsLoaded) return;
+        // None left to show: a loop nobody sees would go on drawing.
+        if (_drawing == "")
+        {
+            _player.Stop();
+            return;
+        }
         var wanted = (_drawing, ActualTheme == ElementTheme.Dark);
         if (wanted == _shown && _player.Source is not null)
         {
@@ -69,11 +76,13 @@ internal sealed partial class ConnectionAnimation : Grid
                 $"connection_{wanted._drawing}_{(wanted.Item2 ? "dark" : "light")}.json");
             var json = await File.ReadAllBytesAsync(file);
             using var document = JsonDocument.Parse(json);
-            _frames = document.RootElement.GetProperty("op").GetDouble() - document.RootElement.GetProperty("ip").GetDouble();
+            var firstFrame = document.RootElement.GetProperty("ip").GetDouble();
+            var frames = document.RootElement.GetProperty("op").GetDouble() - firstFrame;
             using var stream = new MemoryStream(json);
             var source = new LottieVisualSource();
             await source.SetSourceAsync(stream.AsInputStream());
             if (version != _version) return;
+            (_firstFrame, _frames) = (firstFrame, frames);
             _player.Source = source;
             Play();
         }
@@ -86,13 +95,13 @@ internal sealed partial class ConnectionAnimation : Grid
 
     private void Play()
     {
-        if (!_player.IsAnimatedVisualLoaded) return;
+        if (!_player.IsAnimatedVisualLoaded || _drawing == "") return;
         if (_animations.IsOn)
         {
             _ = _player.PlayAsync(0, 1, looped: true);
             return;
         }
         _player.Stop();
-        _player.SetProgress(Math.Clamp(StillFrame / _frames, 0, 1));
+        _player.SetProgress(Math.Clamp((StillFrame - _firstFrame) / _frames, 0, 1));
     }
 }

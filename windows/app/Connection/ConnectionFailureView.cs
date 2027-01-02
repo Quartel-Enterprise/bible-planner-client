@@ -107,8 +107,8 @@ public sealed partial class ConnectionFailureView : UserControl
             failure?.IsCostly == true,
             failure?.RetriesByItself == true,
             failure?.Cause is { } cause && ConnectionTexts.IsRetriedOnReturn(cause));
+        _animation.Drawing = failure?.Drawing ?? "";
         if (failure is null) return;
-        _animation.Drawing = failure.Drawing;
         _title.Text = failure.Title;
         _message.Text = failure.Message;
         _button.Content = failure.ButtonText;

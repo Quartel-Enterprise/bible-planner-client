@@ -19,7 +19,6 @@ public sealed class ConnectionTroubleModel(TimeZoneInfo? timeZone = null) : Obse
     private string _retryText = "";
     private string _lastAttempt = "";
     private string _closeText = "";
-    private bool _isResolved;
     private bool _isRetrying;
     private IReadOnlyList<TroubleFact> _facts = [];
 
@@ -38,7 +37,6 @@ public sealed class ConnectionTroubleModel(TimeZoneInfo? timeZone = null) : Obse
     public string LastAttempt { get => _lastAttempt; private set => Set(ref _lastAttempt, value); }
 
     public string CloseText { get => _closeText; private set => Set(ref _closeText, value); }
-    public bool IsResolved { get => _isResolved; private set => Set(ref _isResolved, value); }
     public bool IsRetrying { get => _isRetrying; private set => Set(ref _isRetrying, value); }
     public IReadOnlyList<TroubleFact> Facts { get => _facts; private set => Set(ref _facts, value); }
 
@@ -59,7 +57,6 @@ public sealed class ConnectionTroubleModel(TimeZoneInfo? timeZone = null) : Obse
         if (_strings is not { } strings || _state is not { } state) return;
         CloseText = strings.Get("connection_trouble_close");
         IsRetrying = state.IsRetrying;
-        IsResolved = state.Cause is null;
         if (state.Cause is not { } cause)
         {
             (Title, Message) = (strings.Get("connection_trouble_resolved_title"), strings.Get("connection_trouble_resolved_message"));

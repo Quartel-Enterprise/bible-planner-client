@@ -32,7 +32,9 @@ internal class WindowsIsBehindCaptivePortal(
 
     override suspend fun invoke(): Boolean = suspendRunCatching {
         val response = client.get(CHECK_URL)
+        // Why: RFC 6585's 511 is the status a network that wants a sign-in is meant to answer with.
         response.status.isRedirect() ||
+            response.status == HttpStatusCode.NetworkAuthenticationRequired ||
             (response.status.isSuccess() && response.bodyAsText().trim() != EXPECTED_ANSWER)
     }.getOrDefault(false)
 
