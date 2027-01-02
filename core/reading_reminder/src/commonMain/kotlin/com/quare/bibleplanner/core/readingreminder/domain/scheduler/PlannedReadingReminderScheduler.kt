@@ -88,6 +88,8 @@ class PlannedReadingReminderScheduler(
                     // Why: today's was shown, whatever the hour says after a trip west.
                     repository.setSettledDate(now.date)
                     now.getSnoozeEndOrNull()?.let { end -> repository.setSnoozedUntil(end) }
+                    // Why: the settled date isn't part of what is compared, and it may be all that changed.
+                    appliedSchedule = null
                 }
                 plan.scheduleLocked()
             }
@@ -152,9 +154,10 @@ class PlannedReadingReminderScheduler(
     // Why: only with the mutex held.
     private suspend fun Plan.scheduleLocked() {
         val snoozedUntil = repository.getSnoozedUntil()
+        val now = getLocalNow()
         val schedule = Schedule(
             plan = withReadMarksCleared(),
-            today = getLocalNow().date,
+            today = now.date,
             snoozedUntil = snoozedUntil,
         )
         if (schedule == appliedSchedule) return
@@ -167,7 +170,7 @@ class PlannedReadingReminderScheduler(
                     reminder.date != settledDate && isUpcoming(reminder, settings)
                 },
                 snoozed = snoozedUntil
-                    ?.takeIf { end -> end > getLocalNow() && end.date == getLocalNow().date }
+                    ?.takeIf { end -> end > now && end.date == now.date }
                     ?.let { end ->
                         findReminder(end.date)?.let { reminder ->
                             SnoozedReadingReminderModel(

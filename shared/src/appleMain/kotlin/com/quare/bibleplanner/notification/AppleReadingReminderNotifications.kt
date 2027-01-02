@@ -62,10 +62,10 @@ internal class AppleReadingReminderNotifications : PlannedReadingNotifications {
                 language = language,
             )
         } + listOfNotNull(
-            snoozed?.let {
+            snoozed?.let { putOff ->
                 createRequest(
-                    reminder = snoozed.reminder,
-                    dateTime = snoozed.until,
+                    reminder = putOff.reminder,
+                    dateTime = putOff.until,
                     language = language,
                 )
             },

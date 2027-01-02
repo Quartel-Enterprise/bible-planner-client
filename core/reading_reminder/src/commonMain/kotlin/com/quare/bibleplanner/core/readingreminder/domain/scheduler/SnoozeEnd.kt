@@ -3,8 +3,9 @@ package com.quare.bibleplanner.core.readingreminder.domain.scheduler
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
+import kotlin.time.Duration.Companion.hours
 
-private const val SNOOZE_SECONDS = 60 * 60
+private val snoozeLength = 1.hours
 private val latestEnd = LocalTime(
     hour = 23,
     minute = 45,
@@ -16,6 +17,6 @@ private val latestEnd = LocalTime(
  * minutes late, which would fall on the next date. Null from then on, with no time left.
  */
 internal fun LocalDateTime.getSnoozeEndOrNull(): LocalDateTime? {
-    val secondOfDay = minOf(time.toSecondOfDay() + SNOOZE_SECONDS, latestEnd.toSecondOfDay())
+    val secondOfDay = minOf(time.toSecondOfDay() + snoozeLength.inWholeSeconds.toInt(), latestEnd.toSecondOfDay())
     return date.atTime(LocalTime.fromSecondOfDay(secondOfDay)).takeIf { end -> end > this }
 }
