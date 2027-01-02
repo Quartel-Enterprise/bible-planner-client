@@ -13,13 +13,13 @@ import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayPassageReadStatu
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
+import com.quare.bibleplanner.core.plan.testing.chaptersPassage
+import com.quare.bibleplanner.core.plan.testing.planDay
+import com.quare.bibleplanner.core.plan.testing.week
 import com.quare.bibleplanner.core.todayreading.domain.usecase.ObserveSelectedPlan
 import com.quare.bibleplanner.core.todayreading.domain.usecase.impl.ObserveSelectedPlanUseCase
-import com.quare.bibleplanner.core.watch.fake.chaptersPassage
 import com.quare.bibleplanner.core.watch.fake.dayLocation
 import com.quare.bibleplanner.core.watch.fake.genesisVerses
-import com.quare.bibleplanner.core.watch.fake.planDay
-import com.quare.bibleplanner.core.watch.fake.week
 import com.quare.bibleplanner.core.watch.fake.wholeBookPassage
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassageModel
 import com.quare.bibleplanner.core.watch.presentation.day.WatchDayPassagesMapper

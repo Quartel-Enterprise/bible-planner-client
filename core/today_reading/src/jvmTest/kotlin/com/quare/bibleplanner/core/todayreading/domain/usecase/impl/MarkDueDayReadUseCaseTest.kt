@@ -14,9 +14,9 @@ import com.quare.bibleplanner.core.plan.domain.usecase.UpdateDayReadStatusUseCas
 import com.quare.bibleplanner.core.plan.testing.FakeDayRepository
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.plan.testing.InMemoryBibleDatabase
-import com.quare.bibleplanner.core.todayreading.fake.chaptersPassage
-import com.quare.bibleplanner.core.todayreading.fake.planDay
-import com.quare.bibleplanner.core.todayreading.fake.week
+import com.quare.bibleplanner.core.plan.testing.chaptersPassage
+import com.quare.bibleplanner.core.plan.testing.planDay
+import com.quare.bibleplanner.core.plan.testing.week
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.flowOf

@@ -2,7 +2,6 @@ package com.quare.bibleplanner.core.watch.fake
 
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ChapterModel
-import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.PlanDayRef
@@ -11,48 +10,6 @@ import com.quare.bibleplanner.core.model.plan.PlanStatus
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
-import kotlinx.datetime.LocalDate
-
-internal fun week(
-    number: Int,
-    days: List<DayModel>,
-): WeekPlanModel = WeekPlanModel(
-    number = number,
-    days = days,
-)
-
-internal fun planDay(
-    number: Int,
-    passages: List<PassageModel>,
-    plannedReadDate: LocalDate? = null,
-): DayModel = DayModel(
-    number = number,
-    passages = passages,
-    isRead = false,
-    totalVerses = 0,
-    readVerses = 0,
-    readTimestamp = null,
-    plannedReadDate = plannedReadDate,
-    notes = null,
-    isToday = false,
-)
-
-internal fun chaptersPassage(
-    bookId: BookId,
-    chapterNumbers: IntRange,
-): PassageModel = PassageModel(
-    bookId = bookId,
-    chapters = chapterNumbers.map { number ->
-        ChapterModel(
-            number = number,
-            startVerse = null,
-            endVerse = null,
-            bookId = bookId,
-        )
-    },
-    isRead = false,
-    chapterRanges = null,
-)
 
 internal fun wholeBookPassage(bookId: BookId): PassageModel = PassageModel(
     bookId = bookId,

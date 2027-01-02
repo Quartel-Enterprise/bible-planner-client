@@ -3,12 +3,12 @@ package com.quare.bibleplanner.core.todayreading.domain.mapper
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.plan.domain.usecase.ResolvePlanStatusUseCase
+import com.quare.bibleplanner.core.plan.testing.chaptersPassage
+import com.quare.bibleplanner.core.plan.testing.planDay
+import com.quare.bibleplanner.core.plan.testing.week
 import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
 import com.quare.bibleplanner.core.todayreading.domain.model.TodayReadingDayModel
 import com.quare.bibleplanner.core.todayreading.domain.model.TodayReadingModel
-import com.quare.bibleplanner.core.todayreading.fake.chaptersPassage
-import com.quare.bibleplanner.core.todayreading.fake.planDay
-import com.quare.bibleplanner.core.todayreading.fake.week
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus

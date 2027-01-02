@@ -1,14 +1,13 @@
-package com.quare.bibleplanner.core.todayreading.fake
+package com.quare.bibleplanner.core.plan.testing
 
-import com.quare.bibleplanner.core.model.book.BookChapterModel
-import com.quare.bibleplanner.core.model.book.BookDataModel
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.plan.ChapterModel
 import com.quare.bibleplanner.core.model.plan.DayModel
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
+import kotlinx.datetime.LocalDate
 
-internal fun week(
+fun week(
     number: Int,
     days: List<DayModel>,
 ): WeekPlanModel = WeekPlanModel(
@@ -16,9 +15,10 @@ internal fun week(
     days = days,
 )
 
-internal fun planDay(
+fun planDay(
     number: Int,
     passages: List<PassageModel>,
+    plannedReadDate: LocalDate? = null,
 ): DayModel = DayModel(
     number = number,
     passages = passages,
@@ -26,12 +26,12 @@ internal fun planDay(
     totalVerses = 0,
     readVerses = 0,
     readTimestamp = null,
-    plannedReadDate = null,
+    plannedReadDate = plannedReadDate,
     notes = null,
     isToday = false,
 )
 
-internal fun chaptersPassage(
+fun chaptersPassage(
     bookId: BookId,
     chapterNumbers: IntRange,
 ): PassageModel = PassageModel(
@@ -46,22 +46,4 @@ internal fun chaptersPassage(
     },
     isRead = false,
     chapterRanges = null,
-)
-
-internal fun book(
-    bookId: BookId,
-    chapterCount: Int,
-    readChapters: Set<Int>,
-): BookDataModel = BookDataModel(
-    id = bookId,
-    chapters = (1..chapterCount).map { number ->
-        BookChapterModel(
-            number = number,
-            verses = emptyList(),
-            isRead = number in readChapters,
-            readUpdatedAt = null,
-        )
-    },
-    isRead = readChapters.size == chapterCount,
-    isFavorite = false,
 )

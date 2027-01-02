@@ -12,8 +12,8 @@ import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.model.plan.ScheduledDayModel
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
+import com.quare.bibleplanner.core.plan.testing.chaptersPassage
 import com.quare.bibleplanner.core.todayreading.fake.book
-import com.quare.bibleplanner.core.todayreading.fake.chaptersPassage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope

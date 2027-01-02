@@ -195,6 +195,25 @@ internal class UpdateDayReadStatusUseCaseTest {
     }
 
     @Test
+    fun `GIVEN an unread day WHEN marking it read twice THEN answers that only the first mark changed it`() = runTest {
+        // Given
+        prepareScenario(isBookRead = false)
+
+        // When
+        val answers = List(2) {
+            useCase(
+                weekNumber = 1,
+                dayNumber = 1,
+                isRead = true,
+                readingPlanType = ReadingPlanType.CHRONOLOGICAL,
+            )
+        }
+
+        // Then
+        assertEquals(listOf(true, false), answers)
+    }
+
+    @Test
     fun `GIVEN an unread day WHEN a read and an unread tap overlap THEN the last one wins`() = runTest {
         // Given
         prepareScenario(isBookRead = false)

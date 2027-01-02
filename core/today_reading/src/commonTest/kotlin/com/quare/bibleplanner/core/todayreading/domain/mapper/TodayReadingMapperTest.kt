@@ -6,9 +6,9 @@ import com.quare.bibleplanner.core.model.plan.PlanDayRef
 import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.PlanStatus
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
+import com.quare.bibleplanner.core.plan.testing.chaptersPassage
 import com.quare.bibleplanner.core.todayreading.domain.model.SelectedPlanModel
 import com.quare.bibleplanner.core.todayreading.domain.model.TodayReadingModel
-import com.quare.bibleplanner.core.todayreading.fake.chaptersPassage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
