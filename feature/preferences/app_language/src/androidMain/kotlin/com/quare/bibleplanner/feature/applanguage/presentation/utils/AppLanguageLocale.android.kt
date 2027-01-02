@@ -14,10 +14,10 @@ import java.util.Locale
  * loop. With none stored yet, the screens are in the language of the phone, so what they show decides, not the store.
  */
 fun Context.applyAppLanguageLocale(language: Language) {
-    val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    val prefs = getSharedPreferences(APP_LANGUAGE_PREFERENCES, Context.MODE_PRIVATE)
     val newTag = language.toLocaleTag()
-    if (prefs.getString(KEY_APP_LANGUAGE, null) == newTag) return
-    prefs.edit { putString(KEY_APP_LANGUAGE, newTag) }
+    if (prefs.getString(APP_LANGUAGE_KEY, null) == newTag) return
+    prefs.edit { putString(APP_LANGUAGE_KEY, newTag) }
     findActivity()
         ?.takeIf { activity -> !activity.isShowing(language) }
         ?.recreate()
@@ -42,5 +42,6 @@ private fun Context.findActivity(): ComponentActivity? {
     return null
 }
 
-internal const val PREFS_NAME = "app_prefs"
-internal const val KEY_APP_LANGUAGE = "app_language"
+// Why: public for the activity, which reads the language from here before Koin is known.
+const val APP_LANGUAGE_PREFERENCES = "app_prefs"
+const val APP_LANGUAGE_KEY = "app_language"
