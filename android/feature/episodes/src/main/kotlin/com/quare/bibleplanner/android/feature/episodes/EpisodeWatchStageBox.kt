@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.player.LocalKeySkipRun
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
@@ -320,32 +321,35 @@ internal fun EpisodeWatchStageBox(
                 exit = fadeOut(),
                 modifier = Modifier.align(Alignment.BottomStart),
             ) {
-                EpisodeStageProgressBar(
-                    state = state,
-                    isExpanded = areControlsVisible,
-                    hasRoomBelow = isFullScreen,
-                    onEvent = onControlEvent,
-                    onScrub = { fraction ->
-                        scrubFraction = fraction
-                        lastTouch++
-                    },
-                    modifier = if (isFullScreen) {
-                        // Why: with the panel open the stage no longer reaches the window's end, the panel does.
-                        val sides = if (onPanelDismiss != null) {
-                            WindowInsetsSides.Start + WindowInsetsSides.Bottom
+                // Why: a stage without controls (tabletop) has the page's own slider, which shows the key's skip.
+                CompositionLocalProvider(LocalKeySkipRun provides keySkipRun.takeIf { hasControls }) {
+                    EpisodeStageProgressBar(
+                        state = state,
+                        isExpanded = areControlsVisible,
+                        hasRoomBelow = isFullScreen,
+                        onEvent = onControlEvent,
+                        onScrub = { fraction ->
+                            scrubFraction = fraction
+                            lastTouch++
+                        },
+                        modifier = if (isFullScreen) {
+                            // Why: with the panel open the stage no longer reaches the window's end, the panel does.
+                            val sides = if (onPanelDismiss != null) {
+                                WindowInsetsSides.Start + WindowInsetsSides.Bottom
+                            } else {
+                                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+                            }
+                            Modifier
+                                .windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
+                                .padding(
+                                    horizontal = fullScreenBarInset,
+                                    vertical = fullScreenBarInset,
+                                )
                         } else {
-                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-                        }
-                        Modifier
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
-                            .padding(
-                                horizontal = fullScreenBarInset,
-                                vertical = fullScreenBarInset,
-                            )
-                    } else {
-                        Modifier
-                    },
-                )
+                            Modifier
+                        },
+                    )
+                }
             }
             skipFeedback?.let { feedback ->
                 StageSkipFeedbackLabel(

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,16 +26,11 @@ import androidx.compose.ui.input.key.type
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import com.quare.bibleplanner.android.designsystem.player.SkipRun
+import com.quare.bibleplanner.android.designsystem.player.LocalKeySkipRun
+import com.quare.bibleplanner.android.designsystem.player.LocalSkipKeyHandler
 import com.quare.bibleplanner.android.designsystem.player.rememberSkipRunState
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningSkipKey
 import com.quare.bibleplanner.feature.read.presentation.listening.player.ChapterListeningPlayerUiEvent
-
-// Why: what the keys are skipping now, which the position slider draws over itself.
-internal val LocalKeySkipRun = compositionLocalOf<SkipRun?> { null }
-
-// Why: the position slider has the arrows as steps of its own, which would skip a share of the chapter, not seconds.
-internal val LocalSkipKeyHandler = compositionLocalOf<(KeyEvent) -> Boolean> { { false } }
 
 /*
  * Why: the keys that skip in the chapter, on a tablet or a phone with a keyboard, which need the focus to be heard. A

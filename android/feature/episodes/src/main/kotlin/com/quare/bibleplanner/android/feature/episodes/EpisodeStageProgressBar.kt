@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.date.toClockText
+import com.quare.bibleplanner.android.designsystem.player.LocalKeySkipRun
 import com.quare.bibleplanner.android.designsystem.player.SkipBubble
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
@@ -188,7 +189,8 @@ internal fun EpisodeStageProgressBar(
         val bubbleDrop = if (isExpanded) 4.dp else 9.dp
         LocalKeySkipRun.current?.let { run ->
             SkipBubble(
-                // Why: large text makes it taller than the bar, and then it grows over the picture rather than lose its edges.
+                // Why: large text makes it taller than the bar, and then it grows over the picture rather than lose its
+                // edges.
                 modifier = Modifier
                     .wrapContentHeight(
                         align = Alignment.Bottom,

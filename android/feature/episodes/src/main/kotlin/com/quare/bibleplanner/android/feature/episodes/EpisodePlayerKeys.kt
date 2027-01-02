@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,7 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import com.quare.bibleplanner.android.designsystem.player.SkipRun
+import com.quare.bibleplanner.android.designsystem.player.LocalSkipKeyHandler
 import com.quare.bibleplanner.core.provider.platform.KeyboardShortcutsHelper
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerShortcut.Companion.SHIFT_KEY_PREFIX
@@ -49,15 +48,6 @@ private val namedKeyCodes = mapOf(
     "home" to KeyEvent.KEYCODE_MOVE_HOME,
     "end" to KeyEvent.KEYCODE_MOVE_END,
 )
-
-/*
- * Why: the position slider has the arrows as steps of its own, a share of the episode, so a key that skips goes to the
- * player before it.
- */
-internal val LocalSkipKeyHandler = compositionLocalOf<(ComposeKeyEvent) -> Boolean> { { false } }
-
-// Why: what the keys are skipping now, which whichever bar shows the position draws over it.
-internal val LocalKeySkipRun = compositionLocalOf<SkipRun?> { null }
 
 // Why: theater mode needs two columns, and full screen a video.
 internal fun EpisodePlayerUiState.Loaded.getSupportedShortcuts(

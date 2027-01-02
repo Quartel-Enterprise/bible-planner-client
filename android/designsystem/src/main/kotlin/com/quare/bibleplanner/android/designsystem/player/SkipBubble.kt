@@ -59,7 +59,10 @@ fun SkipBubble(
         ) {
             val center = (constraints.maxWidth * fraction.coerceIn(0f, 1f)).toInt()
             bubble.placeRelative(
-                x = (center - bubble.width / 2).coerceIn(0, (constraints.maxWidth - bubble.width).coerceAtLeast(0)),
+                x = (center - bubble.width / 2).coerceIn(
+                    minimumValue = 0,
+                    maximumValue = (constraints.maxWidth - bubble.width).coerceAtLeast(0),
+                ),
                 y = 0,
             )
         }

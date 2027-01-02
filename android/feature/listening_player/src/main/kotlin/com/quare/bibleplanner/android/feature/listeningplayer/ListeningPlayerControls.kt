@@ -49,6 +49,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.date.toClockText
+import com.quare.bibleplanner.android.designsystem.player.LocalKeySkipRun
+import com.quare.bibleplanner.android.designsystem.player.LocalSkipKeyHandler
 import com.quare.bibleplanner.android.designsystem.player.SkipBubble
 import com.quare.bibleplanner.android.designsystem.theme.displaySerifFontFamily
 import com.quare.bibleplanner.core.books.util.getChapterTitle
