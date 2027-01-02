@@ -6,13 +6,14 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeDownloadRepository
+import com.quare.bibleplanner.core.episodes.fake.FakeEpisodeDownloadKeeper
+import com.quare.bibleplanner.core.episodes.fake.FakeEpisodeDownloadNotifier
 import com.quare.bibleplanner.core.episodes.fake.FakeEpisodeDownloadRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -39,6 +40,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
     private lateinit var events: MutableList<EpisodeDownloadEventModel>
     private lateinit var calls: MutableList<String>
     private lateinit var keeper: FakeEpisodeDownloadKeeper
+    private lateinit var notifier: FakeEpisodeDownloadNotifier
 
     @Test
     fun `GIVEN an episode WHEN starting its download THEN adds it to the progress at 0`() = runTest {
@@ -1010,6 +1012,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
         repository.interrupted.value = interrupted
         val fake = repository
         keeper = FakeEpisodeDownloadKeeper()
+        notifier = FakeEpisodeDownloadNotifier()
         tracked = mutableListOf()
         val trackedEvents = tracked
         coordinator = EpisodeDownloadCoordinatorImpl(
@@ -1022,6 +1025,7 @@ internal class EpisodeDownloadCoordinatorImplTest {
                 }
             },
             keeper = keeper,
+            notifier = notifier,
             trackEvent = { name, params -> trackedEvents += name to params },
         )
         events = mutableListOf()
@@ -1031,32 +1035,5 @@ internal class EpisodeDownloadCoordinatorImplTest {
 
     private companion object {
         const val FIVE_AND_A_HALF_MEGABYTES = 5L * 1024 * 1024 + 512 * 1024
-    }
-}
-
-private class FakeEpisodeDownloadKeeper : EpisodeDownloadKeeper {
-    val kept = mutableListOf<Pair<EpisodeDownloadKeyModel, Job>>()
-    val forgotten = mutableListOf<EpisodeDownloadKeyModel>()
-    private val expirations = mutableListOf<() -> Unit>()
-
-    override fun keep(
-        key: EpisodeDownloadKeyModel,
-        download: Job,
-        onExpired: () -> Unit,
-    ) {
-        kept += key to download
-        expirations += onExpired
-    }
-
-    override fun forget(key: EpisodeDownloadKeyModel) {
-        forgotten += key
-    }
-
-    fun expire(key: EpisodeDownloadKeyModel) {
-        expireAt(kept.indexOfLast { (keptKey, _) -> keptKey == key })
-    }
-
-    fun expireAt(index: Int) {
-        expirations[index]()
     }
 }

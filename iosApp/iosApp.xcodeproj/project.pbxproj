@@ -135,7 +135,8 @@
 		CBF3A7382F8B2EBB008E92ED /* Exceptions for "iosApp" folder in "BibleDownloadWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Download/BibleDownloadAttributes.swift,
+				Download/DownloadActionIntent.swift,
+				Download/DownloadActivityAttributes.swift,
 			);
 			target = CBF3A7182F8B2E75008E92ED /* BibleDownloadWidgetExtension */;
 		};
@@ -155,10 +156,15 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				ContentView.swift,
-				Download/BibleDownloadAttributes.swift,
 				Download/BibleDownloadLiveActivity.swift,
+				Download/DownloadActionHandler.swift,
+				Download/DownloadActionIntent.swift,
+				Download/DownloadActivityAttributes.swift,
+				Download/DownloadActivityText.swift,
+				Download/DownloadActivityTracker.swift,
+				Download/DownloadLiveActivity.swift,
+				Download/EpisodeDownloadLiveActivity.swift,
 				Download/LegacyBibleDownloadSession.swift,
-				Download/LiveActivityManager.swift,
 				"GoogleService-Info.plist",
 				Info.plist,
 				NativeScreens/NativeNotice.swift,

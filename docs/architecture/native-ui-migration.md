@@ -493,8 +493,24 @@ and accessibility settings.
   the light appearance. With Increase Contrast on it darkens to keep 3:1 on a white row.
 - Verse highlight colors, the share card's gradients and the donation methods' own brand colors are content, not
   theme, and stay as they are.
-- The Bible download Live Activity draws on its own dark surface in every appearance, so it uses the accent's dark
+- The downloads' Live Activities draw on their own dark surface in every appearance, so they use the accent's dark
   value as a literal rather than `AccentColor`.
+
+### The downloads' Live Activities
+
+- Bible versions and episodes share one Live Activity (`iosApp/BibleDownloadWidget/DownloadLiveActivityWidget.swift`) and
+  one tracker of what is up (`Download/DownloadActivityTracker.swift`), each over the kind's own `ActivityAttributes`.
+  A new kind of download adds its attributes, how they name it (`DownloadActivityPresentation`) and a class that answers
+  the Kotlin interface (`IosDownloadLiveActivity`). Never rename an attributes type: iOS finds by that name the activities
+  an older build left up.
+- The buttons are one `LiveActivityIntent`, `DownloadActionIntent`, which iOS performs in the app's process, woken up in
+  the background when needed; `DownloadActions.kt` carries them out and returns once they are done.
+- The widget can't read the app's language, so the app sends every text in the state, and sends it again when the
+  language changes.
+- Kotlin decides what to show: `EpisodeDownloadCoordinatorImpl` tells `EpisodeDownloadNotifier` each change of an
+  episode's download, and waits for the last one, since iOS may suspend the app as soon as the download ends.
+- How an episode ended stays on the Lock Screen for ten minutes when the app is in the background, as nothing else tells
+  it; a Bible version has its own notification.
 
 ### Liquid Glass and bars in SwiftUI
 

@@ -23,4 +23,5 @@ The download button of an episode's row is tapped on the series screen, or Downl
 ## Notes
 
 - Outcomes: [episode_download_completed](episode_download_completed.md), [episode_download_failed](episode_download_failed.md), or a cancel ([episode_download_cancelled](episode_download_cancelled.md)).
+- The resume button of a paused download's Live Activity on iOS goes on with a download already counted, so it sends no second event.
 - The web keeps no downloads, so it never sends this event.

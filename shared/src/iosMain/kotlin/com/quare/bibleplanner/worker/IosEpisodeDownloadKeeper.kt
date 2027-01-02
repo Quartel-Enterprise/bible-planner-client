@@ -4,11 +4,8 @@ import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadKe
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.usecase.ResumeInterruptedEpisodeDownloads
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.withTimeoutOrNull
 import platform.Foundation.NSNotificationCenter
 import platform.UIKit.UIApplicationWillEnterForegroundNotification
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 
 /*
  * Why: as the Bible versions (#608), the shared in-process download asks iOS for background time rather than a
@@ -18,20 +15,14 @@ import kotlin.time.Duration.Companion.milliseconds
 internal class IosEpisodeDownloadKeeper(
     private val backgroundTask: IosDownloadBackgroundTask,
 ) : EpisodeDownloadKeeper {
-    private val pauseTimeout: Duration = 300.milliseconds
-
     override fun keep(
         key: EpisodeDownloadKeyModel,
         download: Job,
-        onExpired: () -> Unit,
+        onExpired: suspend () -> Unit,
     ) {
         backgroundTask.keepAppRunningUntil(
             download = download,
-            onExpired = {
-                onExpired()
-                // Why: the stopped download writes out its bytes before iOS suspends the app; short, as time is up.
-                withTimeoutOrNull(pauseTimeout) { download.join() }
-            },
+            onExpired = onExpired,
         )
     }
 

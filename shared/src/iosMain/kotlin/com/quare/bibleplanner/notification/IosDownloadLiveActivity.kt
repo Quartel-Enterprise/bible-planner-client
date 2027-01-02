@@ -1,20 +1,24 @@
 package com.quare.bibleplanner.notification
 
+// Why: what every kind of download asks of its Live Activity; onShown runs once the change reached it.
 interface IosDownloadLiveActivity {
-    fun showProgress(
-        versionId: String,
-        versionName: String,
-        progress: Float,
-    )
-
     fun showPaused(
-        versionId: String,
+        downloadId: String,
         onShown: () -> Unit,
     )
 
-    fun showComplete(versionId: String)
+    // Why: isKept leaves the result on the Lock Screen for a while, for a download nothing else tells the end of.
+    fun showResult(
+        downloadId: String,
+        isSuccess: Boolean,
+        isKept: Boolean,
+        onShown: () -> Unit,
+    )
 
-    fun dismiss(versionId: String)
+    fun dismiss(
+        downloadId: String,
+        onShown: () -> Unit,
+    )
 
-    fun keepOnly(versionIds: List<String>)
+    fun keepOnly(downloadIds: List<String>)
 }
