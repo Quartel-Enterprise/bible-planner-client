@@ -12,7 +12,7 @@ User taps a notification and the app routes the tap to a destination — the Bib
 
 Platform tap-routing glue, not a ViewModel:
 
-- The reading reminder: `core/reading_reminder/src/commonMain/kotlin/com/quare/bibleplanner/core/readingreminder/domain/usecase/impl/OpenReminderDayUseCase.kt`, called on Android by `MainActivity.handleReadingReminder` and on iOS and macOS by `shared/src/appleMain/kotlin/com/quare/bibleplanner/notification/ReadingReminderResponses.kt`
+- The reading reminder: `core/reading_reminder/src/commonMain/kotlin/com/quare/bibleplanner/core/readingreminder/domain/usecase/impl/OpenReminderDayUseCase.kt`, called on Android by `MainActivity.handleReadingReminder` and on iOS and macOS by `shared/src/appleMain/kotlin/com/quare/bibleplanner/notification/ReadingReminderResponses.kt`, and on Windows by its bridge's `HandleRemindersEvent`
 - Android: `shared/src/androidMain/kotlin/com/quare/bibleplanner/MainActivity.kt` — `handleNotificationIntent` (checks the `EXTRA_NAVIGATE_TO_BIBLE_VERSIONS` extra, sends `BibleVersionSelectorRoute` on the `Navigator`; `WatchConnectedNotice.EXTRA_IS_WATCH_CONNECTED` only opens the app)
 - iOS, an episode download's Live Activity: `iosApp/iosApp/iOSApp.swift` — `onOpenURL` → `DownloadActions.openEpisode()` (`shared/src/iosMain/kotlin/com/quare/bibleplanner/DownloadActions.kt`)
 - iOS and macOS: `iosApp/iosApp/NotificationDelegate.swift` (shared by the iOS and macOS apps) — `didReceive` → `NotificationTapRouter.routeToBibleVersions()` (`shared/src/appleMain/kotlin/com/quare/bibleplanner/notification/NotificationTapRouter.kt`). On iOS the watch notice goes to `shared/src/iosMain/kotlin/com/quare/bibleplanner/watch/WatchConnectedResponses.kt`, which only logs it

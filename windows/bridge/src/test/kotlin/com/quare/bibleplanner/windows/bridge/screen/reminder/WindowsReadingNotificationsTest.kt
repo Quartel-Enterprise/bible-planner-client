@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderMessage
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
+import com.quare.bibleplanner.core.readingreminder.domain.model.SnoozedReadingReminderModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.windows.bridge.screen.readingplan.PassageState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -15,9 +16,12 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class WindowsReadingNotificationsTest {
@@ -121,6 +125,7 @@ internal class WindowsReadingNotificationsTest {
                         streakDays = null,
                     ),
                 ),
+                snoozed = null,
                 unreadDates = null,
             ),
             states.single(),
@@ -195,6 +200,7 @@ internal class WindowsReadingNotificationsTest {
             RemindersState(
                 time = time,
                 planned = emptyList(),
+                snoozed = null,
                 unreadDates = null,
             ),
             states.last(),
@@ -214,13 +220,112 @@ internal class WindowsReadingNotificationsTest {
         assertEquals(emptyList(), states.single().planned)
     }
 
+    @Test
+    fun `GIVEN a reminder put off WHEN planning THEN it has its own hour and the date of that hour`() = runTest {
+        // Given
+        prepareScenario()
+        val until = LocalDateTime.parse("2026-12-26T21:45")
+        val snoozed = SnoozedReadingReminderModel(
+            until = until,
+            reminder = reminder(
+                date = today,
+                dayNumber = 2,
+                passages = listOf(
+                    passage(
+                        bookId = BookId.GEN,
+                        chapterRanges = "4-6",
+                    ),
+                ),
+                message = ReadingReminderMessage.KeepStreak(days = 29),
+            ).reminder,
+        )
+
+        // When
+        plan(
+            reminders = listOf(reminder(date = tomorrow)),
+            snoozed = snoozed,
+        )
+        runCurrent()
+
+        // Then
+        val state = states.single()
+        assertEquals(
+            SnoozedReminderState(
+                until = until,
+                reminder = PlannedReminderState(
+                    date = today,
+                    plan = ReadingPlanType.CHRONOLOGICAL,
+                    weekNumber = 5,
+                    dayNumber = 2,
+                    passages = listOf(
+                        PassageState(
+                            bookId = "GEN",
+                            chapterRanges = "4-6",
+                        ),
+                    ),
+                    dayIndex = 30,
+                    dayCount = 364,
+                    message = ReminderMessageKind.KEEP_STREAK,
+                    streakDays = 29,
+                ),
+            ),
+            state.snoozed,
+        )
+        assertEquals(time, state.time)
+        assertEquals(listOf(tomorrow), state.planned.map(PlannedReminderState::date))
+    }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN planning again without one THEN there is none`() = runTest {
+        // Given
+        prepareScenario()
+        plan(
+            reminders = listOf(reminder(date = tomorrow)),
+            snoozed = snoozed(),
+        )
+        runCurrent()
+
+        // When
+        plan(listOf(reminder(date = tomorrow)))
+        runCurrent()
+
+        // Then
+        assertNotNull(states.first().snoozed)
+        assertNull(states.last().snoozed)
+    }
+
+    @Test
+    fun `GIVEN a reminder put off WHEN dismissing the shown ones THEN it is kept`() = runTest {
+        // Given
+        prepareScenario()
+        plan(
+            reminders = listOf(reminder(date = tomorrow)),
+            snoozed = snoozed(),
+        )
+        runCurrent()
+
+        // When
+        notifications.dismissShownExcept(setOf(tomorrow))
+        runCurrent()
+
+        // Then
+        assertNotNull(states.last().snoozed)
+        assertEquals(states.first().copy(unreadDates = listOf(tomorrow)), states.last())
+    }
+
+    private fun snoozed(): SnoozedReadingReminderModel = SnoozedReadingReminderModel(
+        until = LocalDateTime.parse("2026-12-26T21:45"),
+        reminder = reminder(date = today).reminder,
+    )
+
     private suspend fun plan(
         reminders: List<PlannedReadingReminderModel>,
+        snoozed: SnoozedReadingReminderModel? = null,
         time: LocalTime = this.time,
     ) {
         notifications.replacePlanned(
             reminders = reminders,
-            snoozed = null,
+            snoozed = snoozed,
             time = time,
             language = Language.ENGLISH,
         )

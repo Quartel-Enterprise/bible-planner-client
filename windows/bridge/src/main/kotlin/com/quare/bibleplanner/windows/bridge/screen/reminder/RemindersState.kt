@@ -12,5 +12,6 @@ import kotlinx.serialization.Serializable
 internal data class RemindersState(
     val time: LocalTime,
     val planned: List<PlannedReminderState>,
+    val snoozed: SnoozedReminderState?,
     val unreadDates: List<LocalDate>?,
 )

@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.readingreminder.domain.model.SnoozedReadingRe
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.impl.SetReadingReminderEnabledUseCase
 import com.quare.bibleplanner.core.readingreminder.fake.passage
 import com.quare.bibleplanner.core.utils.locale.Language
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -450,6 +451,27 @@ internal class PlannedReadingReminderSchedulerTest {
         assertEquals(emptySet(), notifications.shownDates)
         assertEquals(0, unreadReminders.subscriptionCount.value)
     }
+
+    @Test
+    fun `GIVEN a day read while another plan is being made WHEN planning again THEN goes by the newer reading`() =
+        runTest {
+            // Given
+            prepareScenario(unreadDates = listOf(today, tomorrow))
+            val gate = CompletableDeferred<Unit>()
+            notifications.gate = gate
+            launch { scheduler.planAgain() }
+            runCurrent()
+
+            // When
+            launch { scheduler.planAgain() }
+            runCurrent()
+            changeUnreadDates(tomorrow)
+            gate.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertEquals(planOf(tomorrow), notifications.plans.last())
+        }
 
     @Test
     fun `GIVEN no app open WHEN the settings change THEN plans once with them and returns`() = runTest {
@@ -1296,6 +1318,7 @@ private class FakePlannedReadingNotifications : PlannedReadingNotifications {
     val plans = mutableListOf<Plan>()
     var shownDates = emptySet<LocalDate>()
     var planningError: Exception? = null
+    var gate: CompletableDeferred<Unit>? = null
 
     override suspend fun replacePlanned(
         reminders: List<PlannedReadingReminderModel>,
@@ -1304,6 +1327,7 @@ private class FakePlannedReadingNotifications : PlannedReadingNotifications {
         language: Language,
     ) {
         planningError?.let { error -> throw error }
+        gate?.await()
         plans += Plan(
             reminders = reminders,
             snoozed = snoozed,

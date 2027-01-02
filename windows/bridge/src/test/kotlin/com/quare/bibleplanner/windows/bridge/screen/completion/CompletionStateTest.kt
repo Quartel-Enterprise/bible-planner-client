@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.screen.completion
 import com.quare.bibleplanner.core.model.plan.DayTimingState
 import com.quare.bibleplanner.windows.bridge.contract.readContractLines
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,6 +22,10 @@ internal class CompletionStateTest {
                     kind = CompletedStudyKind.Free,
                     remainingFree = 2,
                     freeLimit = 3,
+                ),
+                reminderOffer = ReminderOfferState(
+                    kind = ReminderOfferKind.Offered,
+                    time = LocalTime.parse("07:00"),
                 ),
             ),
         )

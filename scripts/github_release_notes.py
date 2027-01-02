@@ -25,6 +25,7 @@ SECTIONS = (
     ('ios', 'iOS'),
     ('desktop', 'macOS'),
     ('web', 'Web'),
+    ('windows', 'Windows'),
 )
 
 

@@ -74,7 +74,7 @@ describe("a fragment", () => {
     refuses(withPlatforms(["all", "web"]), /not "all"/);
     refuses(withPlatforms([["all"]]), /not \["all"\]/);
     refuses(withPlatforms(["ios", "ios"]), /twice/);
-    refuses(withPlatforms(["android", "ios", "mac", "web"]), /write \["all"\]/);
+    refuses(withPlatforms(["android", "ios", "mac", "web", "windows"]), /write \["all"\]/);
     refuses(withPlatforms(["web", "android"]), /in the order/);
   });
 
@@ -127,7 +127,7 @@ describe("the notes a version tells", () => {
 describe("what a release publishes", () => {
   const notes = [
     note("new", "Listen to a chapter"),
-    note("improved", "The sidebar keeps its width", { platforms: ["mac", "web"] }),
+    note("improved", "The sidebar keeps its width", { platforms: ["mac", "web", "windows"] }),
     note("fixed", "The widget updates", { platforms: ["android"] }),
     note("fixed", "The share sheet opens", { platforms: ["ios", "mac"] }),
   ];
@@ -142,6 +142,7 @@ describe("what a release publishes", () => {
       ios: ["The share sheet opens (pt)"],
       desktop: ["The sidebar keeps its width (pt)", "The share sheet opens (pt)"],
       web: ["The sidebar keeps its width (pt)"],
+      windows: ["The sidebar keeps its width (pt)"],
     });
     assert.deepEqual(withNotes(none, "2.16.0", [notes[2]]).en, { "2.16.0": { android: ["The widget updates (en)"] } });
   });

@@ -45,10 +45,10 @@ dependencies, and [release-process.md](release-process.md) says how a release ru
 - **`kind`**: `new` (something the app couldn't do), `improved` (something it already did, now better) or `fixed`
   (something that was wrong). A version lists its notes in that order, and its number comes from them
   ([below](#the-version-a-release-gets)).
-- **`platforms`**: `["all"]`, or some of `android`, `ios` (iPhone and iPad), `mac` and `web`, in that order; never all
-  four, which is `["all"]`. The platforms whose UI the change reaches: a note for a change in the shared ViewModel is
-  for all, one for a SwiftUI-only change is `["ios", "mac"]` or one of them. When two platforms need different words
-  (a switch only the iPhone has), write two notes, one per platform.
+- **`platforms`**: `["all"]`, or some of `android`, `ios` (iPhone and iPad), `mac`, `web` and
+  `windows`, in that order; never all five, which is `["all"]`. The platforms whose UI the change reaches: a note for a
+  change in the shared ViewModel is for all, one for a SwiftUI-only change is `["ios", "mac"]` or one of them. When two
+  platforms need different words (a switch only the iPhone has), write two notes, one per platform.
 - **`text`**: the note in the three languages of the notes, `en`, `pt` (Brazil) and `es` (Latin America), one plain
   line each, with no Markdown and no HTML: the apps and the stores draw it as it is.
 - **`betaOnly`**, optional: `true` for a note about something no stable version ever had, such as the fix of a bug
@@ -93,10 +93,11 @@ own bucket (`PlatformReleaseNotesMapper`), so a note never reaches someone who c
 | `ios` | `ios` | The iPhone and iPad app, the App Store |
 | `mac` | `desktop` | The Mac app, the Mac App Store. The bucket keeps the name it had before the fragments |
 | `web` | `web` | The web app |
+| `windows` | `windows` | The Windows app, the Microsoft Store |
 
-The Windows app reads the notes for `all` alone: a `windows` platform joins when it has notes of its own. And it reads only the
-versions after the first one published on Windows, since the older ones, and what the first one changed on the other apps, tell of
-changes to an app nobody had there. `FIRST_WINDOWS_VERSION` (`PlatformVersionsFilter`) is that version, 2.18.0. Up to it, the
+The Windows app reads only the versions after the first one published on Windows, since the older ones, and what the first
+one changed on the other apps, tell of changes to an app nobody had there. Until that version is out, a change only Windows
+has gets no note. `FIRST_WINDOWS_VERSION` (`PlatformVersionsFilter`) is that version, 2.18.0. Up to it, the
 page says this is the first version for Windows, or shows what came out after it. A later version with no note to tell says
 nothing changed. It is changed by hand: if another version goes up to the Microsoft Store first, set it to that one in the
 same build, which already reads it (see [the first release](microsoft-store.md)).
@@ -160,7 +161,7 @@ release, and a job run again, fold on its own. The order new, improved, fixed ho
 | The apps | The version's entry of the bundled files, folded before `android-build`, `ios-build` and `windows-app` pack them, and before the release's `react` job builds the website. The Mac app bundles what `main` has, so it gets a version's notes with its merge-back | Every release |
 | Google Play | `common` + `android` of the entry, per listing locale, cut to 500 characters (`fastlane android upload`) | Every release |
 | The App Store | `common` + `ios`, per listing locale (`fastlane ios submit`) | Every release |
-| The Microsoft Store | `common`, per listing language, cut to 1,500 characters ([`scripts/release/microsoft-store.mjs`](../scripts/release/microsoft-store.mjs)) | Every stable release that sends Windows |
+| The Microsoft Store | `common` + `windows`, per listing language, cut to 1,500 characters ([`scripts/release/microsoft-store.mjs`](../scripts/release/microsoft-store.mjs)) | Every stable release that sends Windows |
 | The GitHub release | The English entry, one section per platform ([`scripts/github_release_notes.py`](../scripts/github_release_notes.py)) | Every release |
 | [The site](#the-site) | `release-notes/<language>/<version>.json` in its repository, through a pull request the release opens and merges | Every stable release with a note, once it is tagged |
 
@@ -188,7 +189,7 @@ apps read:
 ```
 
 `date` is the day the version was released, and each note has its text in the file's language and the `platforms`
-of its fragment, as they are: `["all"]`, or some of `android`, `ios`, `mac` and `web`. No buckets here, and no
+of its fragment, as they are: `["all"]`, or some of `android`, `ios`, `mac`, `web` and `windows`. No buckets here, and no
 `kind`: the notes come in the order new, improved, fixed.
 
 `node scripts/release/release-notes.mjs collect <version> --ref <commit> --site <checkout> [--date YYYY-MM-DD]`

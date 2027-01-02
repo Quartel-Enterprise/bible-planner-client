@@ -3,6 +3,7 @@ package com.quare.bibleplanner.windows.bridge.screen.reminder
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderMessage
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.model.SnoozedReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.PlannedReadingNotifications
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -24,7 +25,6 @@ internal class WindowsReadingNotifications : PlannedReadingNotifications {
 
     val state: Flow<RemindersState> = planned.filterNotNull()
 
-    // Why: none is ever put off here, since Windows' notification has no buttons.
     override suspend fun replacePlanned(
         reminders: List<PlannedReadingReminderModel>,
         snoozed: SnoozedReadingReminderModel?,
@@ -33,7 +33,21 @@ internal class WindowsReadingNotifications : PlannedReadingNotifications {
     ) {
         planned.value = RemindersState(
             time = time,
-            planned = reminders.map(::mapReminder),
+            planned = reminders.map { planned ->
+                mapReminder(
+                    date = planned.date,
+                    reminder = planned.reminder,
+                )
+            },
+            snoozed = snoozed?.let { putOff ->
+                SnoozedReminderState(
+                    until = putOff.until,
+                    reminder = mapReminder(
+                        date = putOff.until.date,
+                        reminder = putOff.reminder,
+                    ),
+                )
+            },
             unreadDates = null,
         )
     }
@@ -42,20 +56,20 @@ internal class WindowsReadingNotifications : PlannedReadingNotifications {
         planned.update { state -> state?.copy(unreadDates = dates.sorted()) }
     }
 
-    private fun mapReminder(plannedReminder: PlannedReadingReminderModel): PlannedReminderState {
-        val reminder = plannedReminder.reminder
-        return PlannedReminderState(
-            date = plannedReminder.date,
-            plan = reminder.location.readingPlanType,
-            weekNumber = reminder.location.weekNumber,
-            dayNumber = reminder.location.dayNumber,
-            passages = reminder.passages.map(PassageModel::toState),
-            dayIndex = reminder.dayIndex,
-            dayCount = reminder.totalDays,
-            message = reminder.message.toKind(),
-            streakDays = (reminder.message as? ReadingReminderMessage.KeepStreak)?.days,
-        )
-    }
+    private fun mapReminder(
+        date: LocalDate,
+        reminder: ReadingReminderModel,
+    ): PlannedReminderState = PlannedReminderState(
+        date = date,
+        plan = reminder.location.readingPlanType,
+        weekNumber = reminder.location.weekNumber,
+        dayNumber = reminder.location.dayNumber,
+        passages = reminder.passages.map(PassageModel::toState),
+        dayIndex = reminder.dayIndex,
+        dayCount = reminder.totalDays,
+        message = reminder.message.toKind(),
+        streakDays = (reminder.message as? ReadingReminderMessage.KeepStreak)?.days,
+    )
 
     private fun ReadingReminderMessage.toKind(): ReminderMessageKind = when (this) {
         ReadingReminderMessage.Today -> ReminderMessageKind.TODAY

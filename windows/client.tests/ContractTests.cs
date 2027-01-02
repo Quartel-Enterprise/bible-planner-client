@@ -750,7 +750,8 @@ public sealed class ContractTests
                 new DateOnly(2026, 12, 25),
                 "Genesis 1-3",
                 ChapterCount: 3,
-                new CompletedStudyState(CompletedStudyKind.Free, 2, 3))),
+                new CompletedStudyState(CompletedStudyKind.Free, 2, 3),
+                new ReminderOfferState(ReminderOfferKind.Offered, new TimeOnly(7, 0)))),
             Read<CompletionState>("completion-state.json"));
         Assert.Equal(
             [
@@ -775,6 +776,8 @@ public sealed class ContractTests
             "completion-events.jsonl",
             CompletionEvents.OpenStudy,
             CompletionEvents.NeverShowAgain,
+            CompletionEvents.AcceptReminder,
+            CompletionEvents.DeclineReminder,
             CompletionEvents.Close);
         AssertWrites("background-studies-events.jsonl", BackgroundStudiesEvents.Open("a"), BackgroundStudiesEvents.Dismiss("a"));
         AssertWrites(
@@ -1248,7 +1251,14 @@ public sealed class ContractTests
         AssertWrites(
             "reminders-events.jsonl",
             ReminderEvents.SetAllowed(true),
-            ReminderEvents.OpenDay(new ReminderLink(ReadingPlanType.BOOKS, 1, 3)));
+            ReminderEvents.Press(new ReminderLink(ReadingPlanType.BOOKS, 1, 3)),
+            ReminderEvents.Press(new ReminderLink(ReadingPlanType.BOOKS, 1, 3, ReminderButton.MarkRead)),
+            ReminderEvents.Press(new ReminderLink(ReadingPlanType.BOOKS, 1, 3, ReminderButton.Snooze)));
+        Assert.Equal([new RemindersAction(RemindersAction.Answered)], ReadLines<RemindersAction>("reminders-actions.jsonl"));
+        Assert.Equal(new DateTime(2026, 12, 26, 9, 30, 15), reminders.Snoozed!.Until);
+        Assert.Equal(
+            (new DateOnly(2026, 12, 26), 2, ReminderMessageKind.TODAY),
+            (reminders.Snoozed.Reminder.Date, reminders.Snoozed.Reminder.DayNumber, reminders.Snoozed.Reminder.Message));
 
         Assert.Equal(new ReadingReminderState(true, new TimeOnly(8, 30), false), Read<ReadingReminderState>("reading-reminder-state.json"));
         Assert.Equal(

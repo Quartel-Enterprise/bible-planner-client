@@ -24,12 +24,24 @@ public sealed record PlannedReminderState(
     ReminderMessageKind Message,
     int? StreakDays);
 
+/// <summary>The one put off, which comes at an hour of its own.</summary>
+/// <param name="Until">By the clock on the wall of this PC.</param>
+public sealed record SnoozedReminderState(DateTime Until, PlannedReminderState Reminder);
+
 /// <summary>The notifications Windows has to have planned, in place of any other.</summary>
+/// <param name="Snoozed">Null with none put off.</param>
 /// <param name="UnreadDates">Of the ones already shown, the only ones that stay; null leaves them all.</param>
 public sealed record RemindersState(
     TimeOnly Time,
     IReadOnlyList<PlannedReminderState> Planned,
+    SnoozedReminderState? Snoozed,
     IReadOnlyList<DateOnly>? UnreadDates);
+
+public sealed record RemindersAction(string Type)
+{
+    /// <summary>A button that needs no window did its work, and the state already has what it changed.</summary>
+    public const string Answered = "answered";
+}
 
 /// <param name="IsBlocked">Whether Windows doesn't show this app's notifications.</param>
 public sealed record ReadingReminderState(bool IsOn, TimeOnly Time, bool IsBlocked);
@@ -51,9 +63,19 @@ public static class ReminderEvents
     /// <summary>Whether Windows shows this app's notifications.</summary>
     public static object SetAllowed(bool isAllowed) => new { type = "setAllowed", isAllowed };
 
-    /// <summary>A notification was clicked.</summary>
-    public static object OpenDay(ReminderLink link) =>
-        new { type = "openDay", plan = link.Plan, weekNumber = link.WeekNumber, dayNumber = link.DayNumber };
+    /// <summary>A notification was clicked, or one of its buttons.</summary>
+    public static object Press(ReminderLink link) => new
+    {
+        type = link.Button switch
+        {
+            ReminderButton.MarkRead => "markRead",
+            ReminderButton.Snooze => "snooze",
+            _ => "openDay",
+        },
+        plan = link.Plan,
+        weekNumber = link.WeekNumber,
+        dayNumber = link.DayNumber,
+    };
 
     public static object SetOn(bool isOn) => new { type = "setOn", isOn };
 

@@ -97,7 +97,8 @@ class PlannedReadingReminderScheduler(
     }
 
     suspend fun planAgain() {
-        observePlans().first().schedule()
+        // Why: read and planned in one go, or a plan made meanwhile from a newer reading would be undone by this one.
+        mutex.withLock { observePlans().first().scheduleLocked() }
     }
 
     /*

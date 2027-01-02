@@ -24,6 +24,16 @@ internal class RemindersEventTest {
                     weekNumber = 1,
                     dayNumber = 3,
                 ),
+                RemindersEvent.MarkRead(
+                    plan = ReadingPlanType.BOOKS,
+                    weekNumber = 1,
+                    dayNumber = 3,
+                ),
+                RemindersEvent.Snooze(
+                    plan = ReadingPlanType.BOOKS,
+                    weekNumber = 1,
+                    dayNumber = 3,
+                ),
             ),
             events,
         )

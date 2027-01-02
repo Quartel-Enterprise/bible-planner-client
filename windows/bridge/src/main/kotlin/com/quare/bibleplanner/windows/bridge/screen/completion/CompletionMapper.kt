@@ -8,6 +8,7 @@ import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayR
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiAction
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiEvent
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiState
+import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.ReadingReminderOfferUiState
 import software.quare.loadable.valueOrNull
 
 internal class CompletionMapper(
@@ -21,6 +22,7 @@ internal class CompletionMapper(
                 reading = getLabel(loaded.passages),
                 chapterCount = loaded.chapterCount,
                 study = loaded.ctaState.valueOrNull()?.let(::mapStudy),
+                reminderOffer = mapReminderOfferOrNull(loaded.reminderOffer),
             )
         },
     )
@@ -31,6 +33,8 @@ internal class CompletionMapper(
     ): DayReadingCompleteUiEvent = when (event) {
         CompletionEvent.OpenStudy -> DayReadingCompleteUiEvent.OnCtaClick(state.toLabel())
         CompletionEvent.NeverShowAgain -> DayReadingCompleteUiEvent.OnNeverShowAgainClick
+        CompletionEvent.AcceptReminder -> DayReadingCompleteUiEvent.OnReminderAcceptClick
+        CompletionEvent.DeclineReminder -> DayReadingCompleteUiEvent.OnReminderDeclineClick
         CompletionEvent.Close -> DayReadingCompleteUiEvent.OnDismiss
     }
 
@@ -44,7 +48,12 @@ internal class CompletionMapper(
         state: DayReadingCompleteUiState,
     ): DayReadingCompleteBannerUiEvent? = when (event) {
         CompletionEvent.OpenStudy -> DayReadingCompleteBannerUiEvent.OnCtaClick(state.toLabel())
-        CompletionEvent.NeverShowAgain -> null
+
+        CompletionEvent.NeverShowAgain,
+        CompletionEvent.AcceptReminder,
+        CompletionEvent.DeclineReminder,
+        -> null
+
         CompletionEvent.Close -> DayReadingCompleteBannerUiEvent.OnDismissClick
     }
 
@@ -70,6 +79,25 @@ internal class CompletionMapper(
             kind = CompletedStudyKind.Pro,
             remainingFree = null,
             freeLimit = null,
+        )
+    }
+
+    private fun mapReminderOfferOrNull(offer: ReadingReminderOfferUiState): ReminderOfferState? = when (offer) {
+        ReadingReminderOfferUiState.Hidden -> null
+
+        is ReadingReminderOfferUiState.Offered -> ReminderOfferState(
+            kind = ReminderOfferKind.Offered,
+            time = offer.time,
+        )
+
+        is ReadingReminderOfferUiState.TurnedOn -> ReminderOfferState(
+            kind = ReminderOfferKind.TurnedOn,
+            time = offer.time,
+        )
+
+        ReadingReminderOfferUiState.NotAllowed -> ReminderOfferState(
+            kind = ReminderOfferKind.NotAllowed,
+            time = null,
         )
     }
 

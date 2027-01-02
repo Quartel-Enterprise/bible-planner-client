@@ -6,7 +6,7 @@ Captures the daily reading reminder being offered at the end of a day's reading.
 
 ## When it fires
 
-The day-reading-complete sheet shows the offer, at most once per opening of the sheet. Only on Android, iPhone and iPad, while the reminder is off, notifications aren't blocked in the system, and the offer was never answered on this device.
+The day-reading-complete sheet shows the offer, at most once per opening of the sheet. Only on Android, iPhone, iPad and Windows, while the reminder is off, notifications aren't blocked in the system, and the offer was never answered on this device.
 
 ## Trigger source
 

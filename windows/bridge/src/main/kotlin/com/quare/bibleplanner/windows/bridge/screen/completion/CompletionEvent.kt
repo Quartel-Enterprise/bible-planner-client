@@ -14,6 +14,15 @@ internal sealed interface CompletionEvent {
     @SerialName("neverShowAgain")
     data object NeverShowAgain : CompletionEvent
 
+    // Why: only the dialog offers the reminder too.
+    @Serializable
+    @SerialName("acceptReminder")
+    data object AcceptReminder : CompletionEvent
+
+    @Serializable
+    @SerialName("declineReminder")
+    data object DeclineReminder : CompletionEvent
+
     @Serializable
     @SerialName("close")
     data object Close : CompletionEvent

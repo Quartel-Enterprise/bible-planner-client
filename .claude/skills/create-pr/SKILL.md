@@ -122,7 +122,7 @@ is not a matter of tone: only `fixed` notes leave the next version a patch, and 
 **Run the `release-notes-updater` skill** to write
 `release-notes/unreleased/<short-description>.json`, named after the branch's description, with one
 note per change the person notices: its `kind`, the `platforms` whose UI the change reaches
-(`["all"]`, or some of `android`, `ios`, `mac`, `web`) and its `text` in `en`, `pt` and `es`. The
+(`["all"]`, or some of `android`, `ios`, `mac`, `web`, `windows`) and its `text` in `en`, `pt` and `es`. The
 changes inferred in steps 1 and 4 should be enough context: pass them along so the skill doesn't
 need to re-run the git commands.
 
