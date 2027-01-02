@@ -44,10 +44,11 @@ internal class ReadingReminderRepositoryImpl(
         }.distinctUntilChanged()
 
     override suspend fun setEnabled(isEnabled: Boolean) {
-        dataStore.write(
-            key = enabledKey,
-            value = isEnabled,
-        )
+        dataStore.edit { preferences ->
+            preferences[enabledKey] = isEnabled
+            // Why: turned off and on again within the hour, what was put off before doesn't come back.
+            if (!isEnabled) preferences.remove(snoozedUntilKey)
+        }
     }
 
     override suspend fun setTime(time: LocalTime) {
