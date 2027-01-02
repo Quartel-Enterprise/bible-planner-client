@@ -8,9 +8,16 @@ internal class FakeBackgroundSession : BackgroundSession {
     val isSessionHeld = MutableStateFlow(true)
     var canPrepare = true
 
+    // A drop and a reload in a row: who asks in between sees it, and who observes the session never does.
+    var hasUnobservedDrop = false
+
     override suspend fun prepare(): Boolean = canPrepare
 
-    override fun isHeld(): Boolean = isSessionHeld.value
+    override fun isHeld(): Boolean {
+        val isDropped = hasUnobservedDrop
+        hasUnobservedDrop = false
+        return isSessionHeld.value && !isDropped
+    }
 
     override fun observeIsHeld(): Flow<Boolean> = isSessionHeld
 }

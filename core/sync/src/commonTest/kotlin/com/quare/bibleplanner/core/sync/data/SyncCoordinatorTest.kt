@@ -51,7 +51,6 @@ internal class SyncCoordinatorTest {
     private lateinit var trackedParams: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var initialSyncStatusHolder: InitialSyncStatusHolder
     private lateinit var statuses: MutableList<InitialSyncStatus>
-    private var onEventTracked: () -> Unit = {}
 
     @Test
     fun `GIVEN a signed in user WHEN syncing THEN seeds and starts the push loop of every dataset`() = runTest {
@@ -710,7 +709,6 @@ internal class SyncCoordinatorTest {
             )
         }
 
-    // Dropped and loaded with nothing running in between, which an observer of the session never sees.
     @Test
     fun `GIVEN a first sync WHEN the session drops and is back before it applies THEN pulls again with no failure`() =
         runTest {
@@ -719,11 +717,7 @@ internal class SyncCoordinatorTest {
                 initialSession = signInSession(USER_ID),
                 fetchDelayMillis = FETCH_DELAY_MILLIS,
             )
-            second.onFetched = {
-                second.onFetched = {}
-                backgroundSession.isSessionHeld.value = false
-            }
-            onEventTracked = { backgroundSession.isSessionHeld.value = true }
+            backgroundSession.hasUnobservedDrop = true
 
             // When
             runPendingWork()
@@ -773,7 +767,6 @@ internal class SyncCoordinatorTest {
         statuses = mutableListOf()
         val synchronizers = listOf(first, second)
         val trackEvent = TrackEvent { name, params ->
-            onEventTracked()
             trackedEvents += name
             trackedParams += name to params
         }
@@ -814,7 +807,6 @@ private class RecordingSynchronizer(
     var isPushLoopRunning = false
     var shouldFailFetch = false
     var shouldFailApply = false
-    var onFetched: () -> Unit = {}
 
     // Spent on a real dispatcher, off the virtual clock, for what is measured in wall time.
     var realFetchDelayMillis = 0L
@@ -856,7 +848,6 @@ private class RecordingSynchronizer(
         } finally {
             activeFetches--
         }
-        onFetched()
         if (shouldFailFetch) {
             error("fetch failed")
         }
