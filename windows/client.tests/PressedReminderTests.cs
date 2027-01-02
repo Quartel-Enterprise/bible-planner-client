@@ -11,7 +11,7 @@ public sealed class PressedReminderTests
     private static readonly ReminderLink Snooze = Day with { Button = ReminderButton.Snooze };
 
     private readonly Launches _launches = new();
-    private readonly PressedReminders _pressed = new();
+    private readonly PressedNotifications _pressed = new();
     private readonly List<ReminderLink> _answered = [];
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class PressedReminderTests
     [Fact]
     public void Hands_every_launch_to_the_window_once_there_is_one()
     {
-        List<ReminderLink?> shown = [];
+        List<NotificationLink?> shown = [];
         _launches.Connect(shown.Add);
 
         _launches.Add(MarkRead);

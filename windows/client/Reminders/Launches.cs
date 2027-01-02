@@ -8,12 +8,12 @@ public sealed class Launches
 {
     private readonly Lock _gate = new();
     private readonly List<ReminderLink> _answers = [];
-    private Action<ReminderLink?>? _show;
+    private Action<NotificationLink?>? _show;
     private bool _isWindowWanted;
-    private ReminderLink? _link;
+    private NotificationLink? _link;
 
     /// <summary>What the window opens with, null when by itself.</summary>
-    public ReminderLink? Link
+    public NotificationLink? Link
     {
         get { lock (_gate) return _link; }
     }
@@ -25,17 +25,17 @@ public sealed class Launches
     }
 
     /// <param name="link">What was pressed in a notification, null when the app was opened by anything else.</param>
-    public void Add(ReminderLink? link)
+    public void Add(NotificationLink? link)
     {
-        Action<ReminderLink?>? show;
+        Action<NotificationLink?>? show;
         lock (_gate)
         {
             show = _show;
             if (show is null)
             {
-                if (link is { IsWindowless: true })
+                if (link is ReminderLink { IsWindowless: true } answer)
                 {
-                    _answers.Add(link);
+                    _answers.Add(answer);
                 }
                 else
                 {
@@ -49,7 +49,7 @@ public sealed class Launches
     }
 
     /// <summary>Takes the launches to come, once there is a window for them.</summary>
-    public void Connect(Action<ReminderLink?> show)
+    public void Connect(Action<NotificationLink?> show)
     {
         lock (_gate) _show = show;
     }

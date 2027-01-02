@@ -522,7 +522,7 @@ Its buttons are addresses too. "Read now" is the click's. "Mark as read" and "Re
 the address before it makes one (`Launches`), runs the shared code only for the answer (`WindowlessAnswers`), plans the
 notifications again and ends. With the app open, the press goes to it and leaves its window where it is. The `answered` action
 says the work is done and its state sent. A button the process ended without answering is told to the next one
-(`PressedReminders`). Any page can open an address of the app, so those two carry a key only this computer knows
+(`PressedNotifications`). Any page can open an address of the app, so those two carry a key only this computer knows
 (`ReminderKey`), and without it they do nothing. The one put off has the name of its date, so it takes the place of the one
 that was shown, at an hour of its own (`snoozed`).
 
@@ -534,6 +534,20 @@ package's manifest says both for the installed app, whose `CreateToastNotifier` 
 
 Windows keeps one list of them for the app, so a run on another data folder, or an automated one
 (`BIBLE_PLANNER_TEST_AREA`), plans none: they would take the place of the person's own.
+
+### The downloads
+
+`downloads` is open while the app is. Its state is the progress of all the downloads under way together, Bible versions
+and episodes alike, which the app shows on its button of the taskbar (`TaskbarProgress`). Its actions tell how each one
+ended (`WindowsDownloads`, fed by the two notifiers the other platforms have), and `DownloadNotifications` shows it with
+Windows, unless the page in view already does (`RouteHost.Shows`). An episode stopped by the connection only leaves the
+bar: it goes on by itself the next time. A click opens the versions or the episode's series, by an address as the
+reminder's (`DownloadLink`). There is no notification while one downloads, so none to pause or cancel it from: the
+taskbar has the progress, and the page the buttons.
+
+Closing the app cuts its downloads off. An episode goes on by itself the next time it opens, and so does a Bible version
+(`ResumeInterruptedBibleVersionDownloads`), which the Mac app doesn't do yet. It starts with the window, never for a
+reminder's button. With no connection then, the version is left paused, as a download the person starts.
 
 ### Analytics and crash reports
 

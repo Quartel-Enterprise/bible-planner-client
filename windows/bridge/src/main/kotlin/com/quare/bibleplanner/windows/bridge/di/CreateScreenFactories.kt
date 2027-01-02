@@ -71,6 +71,12 @@ internal fun createScreenFactories(
                 route = routeRegistry.requireRouteOf<ConnectionTroubleNavRoute>(route),
             )
         },
+        "downloads" to {
+            createDownloadsScreen(
+                koin = koin,
+                json = json,
+            )
+        },
         "navigation" to {
             createNavigationScreen(
                 koin = koin,

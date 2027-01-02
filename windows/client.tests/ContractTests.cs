@@ -12,6 +12,7 @@ using BiblePlanner.Client.Covers;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.Donation;
+using BiblePlanner.Client.Downloads;
 using BiblePlanner.Client.EditProfile;
 using BiblePlanner.Client.Help;
 using BiblePlanner.Client.Legal;
@@ -1271,6 +1272,24 @@ public sealed class ContractTests
             ReminderEvents.OpenSettings,
             ReminderEvents.Resume,
             ReminderEvents.Dismiss);
+    }
+
+    [Fact]
+    public void Reads_the_downloads_the_bridge_writes()
+    {
+        Assert.Equal(new DownloadsState(0.5f), Read<DownloadsState>("downloads-state.json"));
+        Assert.Equal(
+            [
+                new DownloadsAction(DownloadsAction.VersionEnded, "version-nvi", Name: "NVI", IsSuccess: true),
+                new DownloadsAction(DownloadsAction.EpisodeEnded, "episode-GEN-3-ENGLISH", BookId: "GEN", Episode: 3),
+                new DownloadsAction(DownloadsAction.Dismiss, "version-nvi"),
+                new DownloadsAction(DownloadsAction.DismissEpisodes),
+            ],
+            ReadLines<DownloadsAction>("downloads-actions.jsonl"));
+        AssertWrites(
+            "downloads-events.jsonl",
+            DownloadsEvents.Open(new DownloadLink(null, IsSuccess: false)),
+            DownloadsEvents.Open(new DownloadLink("GEN", IsSuccess: true)));
     }
 
     [Fact]

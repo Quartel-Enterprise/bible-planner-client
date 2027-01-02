@@ -27,6 +27,7 @@ import com.quare.bibleplanner.windows.bridge.di.createWindowsDevSignInModule
 import com.quare.bibleplanner.windows.bridge.di.createWindowsReportingModule
 import com.quare.bibleplanner.windows.bridge.di.windowsAudioModule
 import com.quare.bibleplanner.windows.bridge.di.windowsConnectionModule
+import com.quare.bibleplanner.windows.bridge.di.windowsDownloadsModule
 import com.quare.bibleplanner.windows.bridge.di.windowsEpisodesModule
 import com.quare.bibleplanner.windows.bridge.di.windowsReaderModule
 import com.quare.bibleplanner.windows.bridge.di.windowsRemindersModule
@@ -100,6 +101,7 @@ private fun runBridge() {
         ),
         databaseBuilder = ::getDatabaseBuilder,
         isDebug = isDevelopment,
+        downloadNotifierModule = windowsDownloadsModule,
         overrideModules = sampleReading?.modules.orEmpty(),
     )
     val koin = GlobalContext.get()

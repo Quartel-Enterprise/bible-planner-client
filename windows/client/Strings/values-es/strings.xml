@@ -39,6 +39,7 @@
     <string name="windows_mobile_app_instruction">Apunta la cámara de tu teléfono al código para abrir la tienda.</string>
     <string name="windows_reading_reminder_description">Solo te avisa si la lectura de hoy aún no está marcada, incluso con la app cerrada.</string>
     <string name="windows_reading_reminder_blocked">Las notificaciones están desactivadas en este PC. Actívalas para recibir el recordatorio.</string>
+    <string name="windows_episode_download_complete">Episodio descargado</string>
     <string name="windows_checkout_waiting">Completa el pago en la pestaña que se abrió en el navegador. Pro se activa aquí automáticamente.</string>
     <string name="windows_reopen_page">Abrir de nuevo</string>
     <string name="windows_custom_color_hint">Haz clic derecho en un color personalizado para quitarlo de la paleta</string>

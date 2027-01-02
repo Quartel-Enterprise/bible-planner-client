@@ -14,16 +14,12 @@ public enum ReminderButton
     Snooze,
 }
 
-/// <summary>What pressing a notification is about, in the address Windows starts the app with.</summary>
-public sealed record ReminderLink(ReadingPlanType Plan, int WeekNumber, int DayNumber, ReminderButton Button = ReminderButton.Open)
+/// <summary>The day a reading reminder is about, and what was pressed in it.</summary>
+public sealed record ReminderLink(ReadingPlanType Plan, int WeekNumber, int DayNumber, ReminderButton Button = ReminderButton.Open) : NotificationLink
 {
-    /// <summary>Only this app's: the phones' own is bibleplanner.</summary>
-    public const string Scheme = "bibleplanner-windows";
-
     private const string Host = "reminder";
 
-    /// <summary>Whether it is answered with no window.</summary>
-    public bool IsWindowless => Button != ReminderButton.Open;
+    public override bool IsWindowless => Button != ReminderButton.Open;
 
     /// <param name="key">What only this app knows (<see cref="ReminderKey"/>), which a button that changes something carries.</param>
     public Uri ToUri(string key)
@@ -35,7 +31,7 @@ public sealed record ReminderLink(ReadingPlanType Plan, int WeekNumber, int DayN
     /// <summary>
     /// Null for any other address. A page can open one too, which may show a day but never mark it: that takes the key.
     /// </summary>
-    public static ReminderLink? From(Uri? address, string key)
+    public static new ReminderLink? From(Uri? address, string key)
     {
         if (address is not { IsAbsoluteUri: true, Scheme: Scheme, Host: Host }) return null;
         return address.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries) switch
