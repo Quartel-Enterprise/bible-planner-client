@@ -122,6 +122,26 @@ describe('ProfileContent', () => {
       expect(events.handleItemClick).toHaveBeenCalledWith('BECOME_PRO')
     })
 
+    it('warns a Pro user whose payment failed, and opens the subscription', () => {
+      const events = renderContent(aProfile({ subscription: 'pro', isPaymentFailed: true }))
+
+      const row = screen.getByRole('button', { name: "You're Pro" })
+      expect(row.textContent).toContain('Payment failed. Update it to keep Pro.')
+      fireEvent.click(row)
+
+      expect(events.handleProCardClick).toHaveBeenCalledOnce()
+    })
+
+    it('says that a failed payment ended Pro, and opens the subscription', () => {
+      const events = renderContent(aProfile({ subscription: 'free', isPaymentFailed: true }))
+
+      const row = screen.getByRole('button', { name: 'Your Pro ended' })
+      expect(row.textContent).toContain('Payment failed. Update it to get Pro back.')
+      fireEvent.click(row)
+
+      expect(events.handleProCardClick).toHaveBeenCalledOnce()
+    })
+
     it('thanks a Pro user and opens the subscription', () => {
       const events = renderContent(aProfile({ subscription: 'pro' }))
 

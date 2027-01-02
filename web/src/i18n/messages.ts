@@ -3318,7 +3318,7 @@ export const messages: Record<Locale, Messages> = {
       button: 'Começar a explorar',
     },
     subscriptionDetails: {
-      paymentFailed: 'Pagamento recusado',
+      paymentFailed: 'Em atraso',
       active: 'Ativo',
       plans: { monthly: 'Pro / Plano mensal', annual: 'Pro / Plano anual', unknown: 'Plano Pro' },
       purchaseDate: 'Data da compra',
@@ -5083,7 +5083,7 @@ export const messages: Record<Locale, Messages> = {
       button: 'Empezar a Explorar',
     },
     subscriptionDetails: {
-      paymentFailed: 'Pago rechazado',
+      paymentFailed: 'Pago fallido',
       active: 'Activo',
       plans: { monthly: 'Pro / Plan Mensual', annual: 'Pro / Plan Anual', unknown: 'Plan Pro' },
       purchaseDate: 'Fecha de Compra',

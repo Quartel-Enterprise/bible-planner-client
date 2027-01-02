@@ -89,7 +89,7 @@
     <string name="subscription_details_message_undone_annual">Troca desfeita. Você segue no plano anual.</string>
     <string name="subscription_details_message_undone_monthly">Troca desfeita. Você segue no plano mensal.</string>
     <string name="subscription_details_message_failed">Não foi possível trocar o plano. Tente novamente.</string>
-    <string name="subscription_details_payment_failed">Pagamento recusado</string>
+    <string name="subscription_details_payment_failed">Em atraso</string>
     <string name="subscription_details_payment_failed_until">Não foi possível cobrar a renovação da sua assinatura Pro. Atualize o pagamento até %1$s para continuar Pro.</string>
     <string name="subscription_details_payment_failed_keep">Não foi possível cobrar a renovação da sua assinatura Pro. Atualize o pagamento para continuar Pro.</string>
     <string name="subscription_details_payment_failed_ended">O Pro acabou porque não foi possível cobrar a renovação. Atualize o pagamento para ter o Pro de volta.</string>

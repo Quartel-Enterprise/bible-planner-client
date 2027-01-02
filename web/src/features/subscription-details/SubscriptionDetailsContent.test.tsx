@@ -178,6 +178,72 @@ describe('SubscriptionDetailsContent', () => {
     expect(events.handleManageSubscription).toHaveBeenCalledOnce()
   })
 
+  it('warns that the payment failed, until when Pro stays and where to update it', () => {
+    const events = fakeEvents()
+    render(
+      <SubscriptionDetailsContent
+        state={aState({
+          switchTargetPlan: null,
+          failedPayment: { proEndDate: '2027-01-15T23:55', hasPaymentPage: true },
+        })}
+        events={events}
+      />,
+    )
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.textContent).toContain('Payment failed')
+    expect(dialog.textContent).toContain('Pro untilJan 15, 2027')
+    expect(dialog.textContent).not.toContain('Renews')
+    expect(screen.getByText(/Update your payment by Jan 15, 2027 to keep Pro\./)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Update payment/ }))
+
+    expect(events.handleUpdatePayment).toHaveBeenCalledOnce()
+  })
+
+  it('tells a failed payment from a canceled plan when the store turned the renewal off', () => {
+    render(
+      <SubscriptionDetailsContent
+        state={aState({
+          willRenew: false,
+          switchTargetPlan: null,
+          failedPayment: { proEndDate: null, hasPaymentPage: false },
+        })}
+        events={fakeEvents()}
+      />,
+    )
+
+    expect(screen.queryByText('Canceled')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Reactivate/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Update payment/ })).toBeNull()
+  })
+
+  it('turns off updating the payment while offline', () => {
+    render(
+      <SubscriptionDetailsContent
+        state={aState({ isOffline: true, failedPayment: { proEndDate: null, hasPaymentPage: true } })}
+        events={fakeEvents()}
+      />,
+    )
+
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: /^Update payment/ }).disabled).toBe(true)
+  })
+
+  it('says that a failed payment ended Pro, over the invitation to subscribe', () => {
+    const events = fakeEvents()
+    render(
+      <SubscriptionDetailsContent
+        state={aState({ status: 'free', failedPayment: { proEndDate: '2027-01-15T23:55', hasPaymentPage: true } })}
+        events={events}
+      />,
+    )
+
+    expect(screen.getByText(/Pro ended because the renewal/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'See Pro' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Update payment/ }))
+
+    expect(events.handleUpdatePayment).toHaveBeenCalledOnce()
+  })
+
   it('opens Google Play for a subscription bought there, and offers no switch', () => {
     const events = fakeEvents()
     render(
