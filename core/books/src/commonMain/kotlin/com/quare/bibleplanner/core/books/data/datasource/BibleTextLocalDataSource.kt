@@ -38,28 +38,26 @@ class BibleTextLocalDataSource(
         val versesByChapter = verseDao
             .getVersesByChapterIds(chaptersById.keys.toList())
             .groupBy { it.chapterId }
-        val verseTextEntities = chaptersById.flatMap { (chapterId, chapterDto) ->
-            val existingVerses = versesByChapter[chapterId].orEmpty().associateBy { it.number }
-            chapterDto.verses.mapNotNull { verseDto ->
-                existingVerses[verseDto.number]?.let { verseEntity ->
-                    VerseTextEntity(
-                        verseId = verseEntity.id,
-                        bibleVersionId = versionId,
-                        text = verseDto.text,
-                        heading = verseDto.heading,
-                        id = 0,
-                    )
+        val verseTextsByChapter = chaptersById
+            .mapValues { (chapterId, chapterDto) ->
+                val existingVerses = versesByChapter[chapterId].orEmpty().associateBy { it.number }
+                chapterDto.verses.mapNotNull { verseDto ->
+                    existingVerses[verseDto.number]?.let { verseEntity ->
+                        VerseTextEntity(
+                            verseId = verseEntity.id,
+                            bibleVersionId = versionId,
+                            text = verseDto.text,
+                            heading = verseDto.heading,
+                            id = 0,
+                        )
+                    }
                 }
-            }
-        }
+            }.filterValues { verseTexts -> verseTexts.isNotEmpty() }
+        val verseTextEntities = verseTextsByChapter.values.flatten()
         if (verseTextEntities.isNotEmpty()) {
-            val storedVerseIds = verseTextEntities.map { it.verseId }.toSet()
             verseDao.replaceChapterTexts(
                 versionId = versionId,
-                chapterIds = versesByChapter
-                    .filterValues { verses -> verses.any { it.id in storedVerseIds } }
-                    .keys
-                    .toList(),
+                chapterIds = verseTextsByChapter.keys.toList(),
                 verseTexts = verseTextEntities,
             )
         }

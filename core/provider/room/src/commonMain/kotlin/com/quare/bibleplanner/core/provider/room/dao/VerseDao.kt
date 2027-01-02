@@ -1,13 +1,11 @@
 package com.quare.bibleplanner.core.provider.room.dao
 
 import androidx.room3.Dao
-import androidx.room3.Delete
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Update
 import androidx.room3.Upsert
-import com.quare.bibleplanner.core.provider.room.entity.OutdatedChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
 import com.quare.bibleplanner.core.provider.room.relation.PendingVerseRead
@@ -239,8 +237,12 @@ interface VerseDao {
     )
     suspend fun markChaptersOutdated(versionId: String)
 
-    @Delete
-    suspend fun unmarkOutdatedChapters(chapters: List<OutdatedChapterEntity>)
+    // Why: one statement for the whole batch, where @Delete would run one per chapter on every save.
+    @Query("DELETE FROM outdated_chapters WHERE bibleVersionId = :versionId AND chapterId IN (:chapterIds)")
+    suspend fun unmarkOutdatedChapters(
+        versionId: String,
+        chapterIds: List<Long>,
+    )
 
     @Query(
         "DELETE FROM verse_texts WHERE bibleVersionId = :versionId " +
@@ -267,12 +269,8 @@ interface VerseDao {
         )
         upsertVerseTexts(verseTexts)
         unmarkOutdatedChapters(
-            chapterIds.map { chapterId ->
-                OutdatedChapterEntity(
-                    bibleVersionId = versionId,
-                    chapterId = chapterId,
-                )
-            },
+            versionId = versionId,
+            chapterIds = chapterIds,
         )
     }
 

@@ -6,7 +6,6 @@ import com.quare.bibleplanner.core.provider.room.dao.ChapterDao
 import com.quare.bibleplanner.core.provider.room.dao.VerseDao
 import com.quare.bibleplanner.core.provider.room.entity.BookEntity
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
-import com.quare.bibleplanner.core.provider.room.entity.OutdatedChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
 import com.quare.bibleplanner.core.provider.room.relation.BookWithChapters
@@ -331,7 +330,10 @@ internal class FakeReadingDatabase {
             verseTexts.removeAll { it.bibleVersionId == versionId && it.verseId in verseIds }
         }
 
-        override suspend fun unmarkOutdatedChapters(chapters: List<OutdatedChapterEntity>) {}
+        override suspend fun unmarkOutdatedChapters(
+            versionId: String,
+            chapterIds: List<Long>,
+        ) {}
 
         override suspend fun upsertVerseTexts(verseTexts: List<VerseTextEntity>) {
             verseTexts.forEach { text ->

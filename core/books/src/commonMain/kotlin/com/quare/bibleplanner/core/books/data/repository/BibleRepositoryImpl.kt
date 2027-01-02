@@ -237,7 +237,8 @@ internal class BibleRepositoryImpl(
      * launch, reuse the last count instead of walking every verse again.
      */
     private fun observeDownloadState(): Flow<BibleVersionsDownloadState> = merge(
-        observeTableInvalidation(DatabaseTables.VERSE_TEXTS)
+        // Why: the chapter counts leave out the outdated chapters, so a mark changes them as a text does.
+        observeTableInvalidation(DatabaseTables.VERSE_TEXTS, DatabaseTables.OUTDATED_CHAPTERS)
             .throttleLatest(downloadedChaptersThrottle)
             .map { DownloadStateChange.VERSE_TEXTS },
         observeTableInvalidation(DatabaseTables.BIBLE_VERSIONS).map { DownloadStateChange.VERSIONS },

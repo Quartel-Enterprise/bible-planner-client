@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.feature.bibleversion.fake
 
 import com.quare.bibleplanner.core.provider.room.dao.VerseDao
-import com.quare.bibleplanner.core.provider.room.entity.OutdatedChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
 import com.quare.bibleplanner.core.provider.room.relation.PendingVerseRead
@@ -144,7 +143,10 @@ internal open class ThrowingVerseDao : VerseDao {
         error("Unexpected call")
     }
 
-    override suspend fun unmarkOutdatedChapters(chapters: List<OutdatedChapterEntity>) {
+    override suspend fun unmarkOutdatedChapters(
+        versionId: String,
+        chapterIds: List<Long>,
+    ) {
         error("Unexpected call")
     }
 
