@@ -28,14 +28,21 @@ const playNote = ({ prerelease, track, complete_android_release }) => {
   return notes.filter(Boolean).join(", ");
 };
 
-/** What a release can reach, each with the job that puts it there: the others before it only prepare. */
+const bothPhones = ({ android, ios }) => android && ios;
+const isPublic = (inputs) =>
+  bothPhones(inputs) && !inputs.prerelease && inputs.track === "production" && inputs.complete_android_release && inputs.submit_for_review;
+
+/**
+ * What a release can reach, each with the job that puts it there (the others before it only prepare) and whether the run
+ * asked for it, as release.yml's own conditions say: a job GitHub skipped may be one nobody picked or one that was held back.
+ */
 export const PLATFORMS = [
-  { name: "Android", job: "android-upload", note: playNote },
-  { name: "Wear OS", job: "wear-upload", note: playNote },
-  { name: "iOS", job: "ios-submit", note: reviewNote },
-  { name: "macOS", job: "macos-submit", note: reviewNote },
-  { name: "Windows", job: "windows-submit", note: () => "enviado para certificação" },
-  { name: "Web", job: "react", note: () => "" },
+  { name: "Android", job: "android-upload", picked: ({ android }) => android, note: playNote },
+  { name: "Wear OS", job: "wear-upload", picked: ({ android, wear }) => android && wear, note: playNote },
+  { name: "iOS", job: "ios-submit", picked: ({ ios }) => ios, note: reviewNote },
+  { name: "macOS", job: "macos-submit", picked: ({ macos }) => macos, note: reviewNote },
+  { name: "Windows", job: "windows-submit", picked: (inputs) => inputs.windows && isPublic(inputs), note: () => "enviado para certificação" },
+  { name: "Web", job: "react", picked: isPublic, note: () => "" },
 ];
 
 /** Every job of the release, as the message calls it. */
@@ -64,9 +71,12 @@ export const JOBS = {
 /** Jobs whose failure costs nothing: the platform's submit job does their work when they don't. */
 const OPTIONAL = ["ios-prepare-version", "macos-prepare-version"];
 
+/** Whether the run gets to `finalize`, which commits the version the stores took: the next release would reuse its number otherwise. */
+const finalizes = (inputs) => bothPhones(inputs) && (inputs.prerelease || inputs.track === "production");
+
 /** The message for a run, or nothing when it neither released nor failed at anything. */
 export function messageFor({ needs, inputs, runUrl }) {
-  // A skipped job is never a problem: its platform wasn't picked, or what it waited for failed and is told by itself.
+  // A skipped job is no problem by itself. What a failure held back is told apart, from what the run asked for.
   const problems = Object.entries(needs).filter(
     ([job, { result }]) => !OPTIONAL.includes(job) && (result === "failure" || result === "cancelled"),
   );
@@ -86,18 +96,28 @@ export function messageFor({ needs, inputs, runUrl }) {
 
   const failed = problems.length > 0;
   const problemLines = problems.map(([job, { result }]) => `• ${JOBS[job] ?? job} ${result === "cancelled" ? "(cancelado)" : "(falhou)"}`);
+  const heldBack = PLATFORMS.filter((platform) => platform.picked(inputs) && !done.includes(platform)).map(({ name }) => name);
+  const heldBackLines = [
+    ...(done.length > 0 && needs.finalize?.result === "skipped" && finalizes(inputs) ? ["• Tag e merge-back (não rodou: a main ficou sem a versão nova)"] : []),
+  ];
+  const missing = releasedLines.length > 0 && heldBack.length > 0 ? ["", `Não saiu: ${heldBack.join(", ")}`] : [];
   const out = releasedLines.length > 0 ? ["", "O que saiu:", ...releasedLines] : failed ? ["", "Nenhuma plataforma saiu."] : [];
   return [
     failed ? `🔴 Problema na release: ${app}` : `🟡 Release incompleta: ${app}`,
     ...problemLines,
+    ...(failed ? heldBackLines : []),
     ...unsubmittedLines,
     ...out,
+    ...(failed ? missing : []),
     "",
     `Ver a release: ${runUrl}`,
   ].join("\n");
 }
 
-/** Sends it, trying again when Telegram is out of reach. No error tells the address: it carries the bot's token. */
+/**
+ * Sends it, trying again when Telegram is out of reach, even after a timeout that may have delivered it: the same message
+ * twice is better than a failed release nobody hears of. No error tells the address: it carries the bot's token.
+ */
 export async function send({ text, token, chatId, apiUrl = "https://api.telegram.org", wait = sleep }) {
   const body = JSON.stringify({ chat_id: chatId, text, link_preview_options: { is_disabled: true } });
   for (let attempt = 0; ; attempt++) {

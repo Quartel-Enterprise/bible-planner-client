@@ -691,10 +691,11 @@ bot of the releases' own. The bot of `bible-planner-api` that watches the backen
 |---------|------|
 | 🟢 | Nothing failed: the version and the platforms that went out. A platform the run skipped is left out |
 | 🟡 | Nothing failed, but a build was left for you to submit: an App Store locale without screenshots or notes, or the Microsoft Store without its secrets or its first version |
-| 🔴 | A job failed or was cancelled, a macOS one no runner picked up included: which, what went out anyway and the link to the run |
+| 🔴 | A job failed or was cancelled, a macOS one no runner picked up included: which, what went out anyway, what the failure held back and the link to the run |
 
-It comes once every other job has ended, so it waits for the approval `windows-submit` and `site-release-notes` ask for.
-**Re-run failed jobs** sends a new one. Apple's and Microsoft's reviews come after the run, and it doesn't follow them.
+It comes once every other job has ended, so an approval that one of them waits for holds it too.
+**Re-run failed jobs** sends a new one. The messages and the setup script's prompts are in Portuguese, an exception to the
+project's English: only the owner reads them. Apple's and Microsoft's reviews come after the run, and it doesn't follow them.
 
 The bot's `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are repository secrets, not `Production`'s, whose approval would hold
 the message back. Without them the job ends green with a warning. To connect a bot, create it with Telegram's @BotFather and

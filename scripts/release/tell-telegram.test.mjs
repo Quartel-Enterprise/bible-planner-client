@@ -6,7 +6,7 @@ import { workflow } from "../ci/workflow-test-kit.mjs";
 import { JOBS, messageFor, PLATFORMS, send } from "./tell-telegram.mjs";
 
 const RUN_URL = "https://github.com/quartel/bible/actions/runs/1";
-const INPUTS = { prerelease: false, track: "production", complete_android_release: true, submit_for_review: true };
+const INPUTS = { android: true, wear: true, ios: true, macos: true, windows: true, prerelease: false, track: "production", complete_android_release: true, submit_for_review: true };
 
 /** A run whose jobs all passed, but for these. */
 const run = (results = {}, { version = "2.18.0", inputs = {} } = {}) => {
@@ -65,6 +65,22 @@ test("a job that fails with its platform already out tells both", () => {
 test("a platform whose upload failed isn't told as out", () => {
   const text = run({ "android-upload": { result: "failure", outputs: { released: "false" } }, "wear-upload": "skipped" });
   assert.doesNotMatch(text, /• Android\n/);
+});
+
+test("what a failure held back is told, the version main didn't get above all", () => {
+  const text = run({
+    "android-upload": { result: "failure", outputs: { released: "true" } },
+    ...all("skipped", ["wear-upload", "finalize", "windows-submit", "site-release-notes"]),
+  });
+  assert.match(text, /\n• Tag e merge-back \(não rodou/);
+  assert.match(text, /\nNão saiu: Wear OS, Windows\n/);
+});
+
+test("what the run didn't ask for isn't told as held back", () => {
+  const skipped = all("skipped", [...MAC, "wear-build", "wear-upload", "windows-app", "windows-submit", "react", "finalize", "site-release-notes"]);
+  const text = run({ ...skipped, "ios-submit": "failure" }, { inputs: { macos: false, wear: false, track: "alpha" } });
+  assert.match(text, /\nNão saiu: iOS\n/);
+  assert.doesNotMatch(text, /merge-back/);
 });
 
 test("a failure after the stores is a problem too", () => {

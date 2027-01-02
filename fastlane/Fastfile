@@ -706,8 +706,6 @@ platform :ios do
       end
     end
 
-    report_unsubmitted if submit_requested && !submit
-
     version, version_code = app_version(repo_root)
     wait_for_app_store_build(version, version_code) if submit
 
@@ -738,6 +736,8 @@ platform :ios do
         precheck_include_in_app_purchases: false,
       )
     end
+
+    report_unsubmitted if submit_requested && !submit
   end
 
   desc "Upload only the store listing screenshots to App Store Connect — no build, no submission."
@@ -1003,8 +1003,6 @@ platform :mac do
         end
       end
 
-      report_unsubmitted if submit_requested && !submit
-
       version, version_code = app_version(repo_root)
       wait_for_app_store_build(version, version_code, app_identifier: MAC_BUNDLE_ID, platform: connect_platform) if submit
 
@@ -1025,6 +1023,8 @@ platform :mac do
         force: true,
         precheck_include_in_app_purchases: false,
       )
+
+      report_unsubmitted if submit_requested && !submit
     end
   end
 

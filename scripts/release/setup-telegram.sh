@@ -1,6 +1,6 @@
 #!/bin/bash
 # Connects the releases' own Telegram bot (docs/release-process.md, "The Telegram message"): asks for its token without
-# showing it, finds the chat, sends a first message and saves both as this repository's secrets. Run it again to
+# showing it, finds the chat by a code the owner sends it, sends a first message and saves both as this repository's secrets. Run it again to
 # change the bot. With --clipboard (macOS) it takes the token from the clipboard, even inside BotFather's whole message.
 set -euo pipefail
 
@@ -40,9 +40,13 @@ username=$(grep -oE '"username":"[^"]+"' <<<"$me" | cut -d'"' -f4 || true)
 last=$(grep -oE '"update_id":[0-9]+' <<<"$(telegram 'getUpdates?offset=-1' || true)" | tail -1 | grep -oE '[0-9]+$' || true)
 next=$(( ${last:-0} + 1 ))
 
-echo "Agora abra https://t.me/$username e mande qualquer mensagem para ele. Estou esperando..."
+# Anybody can find a bot and write to it: only the chat that sends this code is the owner's.
+code=$(( RANDOM % 9000 + 1000 ))
+echo "Agora abra https://t.me/$username, toque em Iniciar e mande este código para ele: $code"
+echo "Estou esperando..."
 chat_id=""
-for _ in 1 2 3 4 5 6; do
+deadline=$(( SECONDS + 180 ))
+while [[ -z "$chat_id" ]] && (( SECONDS < deadline )); do
     updates=$(telegram "getUpdates?offset=$next&timeout=30" || true)
     # A refusal answers at once (a bot with a webhook gets 409): told as it is, not as a message that never came.
     if grep -q '"ok":false' <<<"$updates"; then
@@ -50,11 +54,13 @@ for _ in 1 2 3 4 5 6; do
         echo "Se o bot tem um webhook, apague-o (deleteWebhook) e rode outra vez." >&2
         exit 1
     fi
-    chat_id=$(grep -oE '"chat":\{"id":-?[0-9]+' <<<"$updates" | tail -1 | grep -oE -- '-?[0-9]+$' || true)
-    [[ -n "$chat_id" ]] && break
+    # No answer at all comes back at once too, without the long poll's wait.
+    if [[ -z "$updates" ]]; then sleep 2; continue; fi
+    chat_id=$(jq -r --arg code "$code" '[.result[].message | select(.text == $code) | .chat.id] | last // empty' <<<"$updates")
+    next=$(jq -r --argjson next "$next" '[.result[].update_id + 1] | max // $next' <<<"$updates")
 done
 if [[ -z "$chat_id" ]]; then
-    echo "Não recebi nenhuma mensagem. Rode outra vez e mande uma mensagem para o bot." >&2
+    echo "Não recebi o código. Rode outra vez e mande para o bot o código que aparecer." >&2
     exit 1
 fi
 
