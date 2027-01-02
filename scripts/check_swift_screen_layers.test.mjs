@@ -70,6 +70,11 @@ test("an extension with an attribute or a header over two lines is read too", ()
   assert.deepEqual(declaredMembers(code), ["a", "b"]);
 });
 
+test("an extension of a nested Apple type is read by its qualified name", () => {
+  const code = codeOf('extension Notification.Name {\n    static let a = Notification.Name("a")\n}');
+  assert.deepEqual(declaredMembers(code), ["a"]);
+});
+
 test("a nested block comment ends with its outer one", () => {
   const text = "/* a /* b */ ReadHighlight */";
   assert.deepEqual(broken({ "Read/Highlight.swift": READ, "Verse/Text.swift": text }), []);

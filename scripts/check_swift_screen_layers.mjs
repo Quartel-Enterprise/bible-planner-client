@@ -51,6 +51,7 @@ const APPLE_TYPES = new Set([
   "Image",
   "Int",
   "LabelStyle",
+  "Notification.Name",
   "NSColor",
   "NSFont",
   "NSImage",
@@ -69,11 +70,12 @@ const APPLE_TYPES = new Set([
 ]);
 
 const DECLARATION =
-  /^[ \t]*(?:@\w+(?:\([^)\n]*\))?\s+)*((?:(?:public|internal|package|fileprivate|private|final|indirect|nonisolated)\s+)*)(?:struct|class|enum|protocol|actor|typealias|func|let|var)\s+(\w+)/gm;
+  /^[ \t]*(?:@\w+(?:\([^)\n]*\))?\s+)*((?:(?:public|internal|package|fileprivate|private|final|indirect|nonisolated(?:\(unsafe\))?)\s+)*)(?:struct|class|enum|protocol|actor|typealias|func|let|var)\s+(\w+)/gm;
 const MEMBER =
-  /^[ \t]*(?:@\w+(?:\([^)\n]*\))?\s+)*((?:(?:public|internal|fileprivate|private|static|nonisolated|mutating)\s+)*)(?:func|var|let)\s+(\w+)/gm;
+  /^[ \t]*(?:@\w+(?:\([^)\n]*\))?\s+)*((?:(?:public|internal|fileprivate|private|static|nonisolated(?:\(unsafe\))?|mutating)\s+)*)(?:func|var|let)\s+(\w+)/gm;
+// The extended type keeps its qualified name (`Notification.Name`), so APPLE_TYPES can list a nested type.
 const EXTENSION =
-  /^[ \t]*(?:@\w+(?:\([^)\n]*\))?\s+)*((?:(?:public|internal|fileprivate|private|nonisolated)\s+)*)extension\s+(\w+)[^{]*\{/gm;
+  /^[ \t]*(?:@\w+(?:\([^)\n]*\))?\s+)*((?:(?:public|internal|fileprivate|private|nonisolated)\s+)*)extension\s+(\w+(?:\.\w+)*)[^{]*\{/gm;
 
 /** The source without its comments and string literals, keeping what a string interpolates and every line break. */
 export function codeOf(source) {
@@ -220,7 +222,9 @@ function mayUse(from, to) {
 export function check(files, exceptions = EXCEPTIONS) {
   const sources = Object.entries(files).map(([file, source]) => {
     const code = codeOf(source);
-    return { file, layer: layerOf(file), code, names: declaredNames(code), members: declaredMembers(code) };
+    // Every identifier of the code, so a name it never spells skips the regular expressions below.
+    const tokens = new Set(code.match(/\w+/g) ?? []);
+    return { file, layer: layerOf(file), code, tokens, names: declaredNames(code), members: declaredMembers(code) };
   });
 
   const declarations = (key) => {
@@ -239,9 +243,9 @@ export function check(files, exceptions = EXCEPTIONS) {
   ]) {
     for (const [name, owners] of declarations(key)) {
       const regex = pattern(name);
-      for (const { file, layer, code, names } of sources) {
+      for (const { file, layer, code, tokens, names } of sources) {
         // A name the file declares itself, nested or private, is what its own code means by it.
-        if (names.includes(name) || owners.some((owner) => mayUse(layer, owner.layer))) continue;
+        if (!tokens.has(name) || names.includes(name) || owners.some((owner) => mayUse(layer, owner.layer))) continue;
         if (!regex.test(code) || new RegExp(`\\b(?:struct|class|enum|protocol|actor|typealias|func|let|var|case)\\s+${name}\\b`).test(code)) continue;
         const [owner] = owners;
         // Two screens may add a member of the same name, and the exception may be for either.
@@ -291,6 +295,7 @@ function main(root) {
   console.log(`The screen folders keep their layers (${Object.keys(files).length} files).`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Resolved, so a run through a symlinked path (a worktree under /tmp on macOS) still checks instead of passing silently.
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main(process.argv[2] ?? path.join(path.dirname(fileURLToPath(import.meta.url)), ".."));
 }
