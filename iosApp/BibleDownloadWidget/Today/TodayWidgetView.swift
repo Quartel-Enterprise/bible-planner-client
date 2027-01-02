@@ -135,6 +135,8 @@ private struct MediumTodayView: View {
                     Button(intent: MarkTodayReadIntent(reading: reading)) {
                         Text(glance.markAsReadLabel)
                             .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .fixedSize()
                             .foregroundStyle(.white)
                             .padding(.horizontal, 16)
                             .frame(height: 36)
