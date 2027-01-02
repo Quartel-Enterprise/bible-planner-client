@@ -3,7 +3,8 @@ name: ui-tests
 # The UI tests and end-to-end flows are too slow and too exposed to infrastructure failures to hold every pull
 # request, so they run off the pull request path: every night on main, from the Actions tab, and on
 # a pull request labeled run-ui-tests. The label stays on, and every push to a labeled pull request
-# runs them on its merge commit; the jobs of an unlabeled one are skipped. A label added to a pull
+# runs them on its merge commit, when its change reaches the Android app (the changes job below);
+# the jobs of an unlabeled one are skipped. A label added to a pull
 # request starts no run here, since a skipped run of each other label would stand in for these
 # checks: run-ui-tests.yml dispatches this workflow for the head the label was added on, with the
 # pull request's number, and the jobs check out its merge commit. See docs/ci.md, "Tests off the
@@ -39,11 +40,38 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # On a pull request, reads from the paths it touches whether the change reaches the Android app (see the script, and
+  # docs/ci.md, "UI tests"). The nightly run and one started by hand on a branch skip this job, and so run the flows.
+  changes:
+    if: >-
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-ui-tests'))
+      || inputs.pr
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.reach.outputs.android }}
+    steps:
+      # Two commits: GitHub's merge of the pull request with its base, and that base, its first parent, which the
+      # script compares it with.
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+
+      - name: Look at what the change reaches
+        id: reach
+        run: scripts/ci/ui-tests-look-at-what-the-change-reaches.sh
+
   # :androidApp's end-to-end flows on the native root, on an emulator. Every screen module's Compose UI
   # test left with the shared Compose UI, so the flows are the whole job, in one shard.
   # scripts/ui_test_shard.sh runs Gradle.
   android:
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-ui-tests')
+    needs: changes
+    # Any answer but "false" runs it, a changes job that failed or was skipped included.
+    if: >-
+      ${{ !cancelled() && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-ui-tests'))
+      && needs.changes.outputs.android != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

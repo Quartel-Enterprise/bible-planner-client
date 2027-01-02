@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ScreenIdContext, ScreenLabels, ScreenLabelsContext, ScreenPathContext } from '@/navigation/screenPath'
@@ -84,6 +84,39 @@ describe('ReadContent', () => {
   // Why: addRange is ignored while the selection holds a range, and focusing a control leaves a collapsed one.
   afterEach(() => {
     window.getSelection()?.removeAllRanges()
+  })
+
+  describe('verse under the pointer', () => {
+    // Why: jsdom's events have no pointerType, and it draws no :hover, so the tests read what turns the hover off.
+    function enter(at: Element, pointerType: 'mouse' | 'pen' | 'touch') {
+      const event = createEvent.pointerOver(at)
+      Object.defineProperty(event, 'pointerType', { value: pointerType })
+      fireEvent(at, event)
+    }
+
+    function firstVerseLine(): Element {
+      renderContent(aState())
+      const line = document.querySelector('[data-verse-line]')
+      if (!line) throw new Error('Expected a verse')
+      return line
+    }
+
+    const isHoverOff = () => document.documentElement.hasAttribute('data-finger')
+
+    it('has no hover under a finger', () => {
+      enter(firstVerseLine(), 'touch')
+
+      expect(isHoverOff()).toBe(true)
+    })
+
+    it.each(['mouse', 'pen'] as const)('has it back under a %s', (pointerType) => {
+      const line = firstVerseLine()
+      enter(line, 'touch')
+
+      enter(line, pointerType)
+
+      expect(isHoverOff()).toBe(false)
+    })
   })
 
   describe('header', () => {

@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["web"],
+      "text": {
+        "en": "In the reader, the verse under the mouse is now lightly highlighted, and the cursor shows that its words can be selected.",
+        "pt": "No leitor, o versículo sob o mouse agora ganha um leve destaque, e o cursor mostra que as palavras podem ser selecionadas.",
+        "es": "En el lector, el versículo bajo el ratón ahora se resalta suavemente, y el cursor indica que las palabras se pueden seleccionar."
+      }
+    }
+  ]
+}

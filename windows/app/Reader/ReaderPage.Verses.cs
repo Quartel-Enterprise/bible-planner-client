@@ -144,6 +144,36 @@ public sealed partial class ReaderPage
         if (sender is Button { Tag: VerseModel verse }) await Model.OpenNoteAsync(verse.Chapter, verse);
     }
 
+    // A mouse or a pen hovers over a verse before it takes it; a finger only touches it, so its lift leaves the mark of
+    // a mouse still over the verse.
+    private void OnVerseRowPointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.Pointer.PointerDeviceType != PointerDeviceType.Touch) ShowHover(sender, isShown: true);
+    }
+
+    private void OnVerseRowPointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.Pointer.PointerDeviceType != PointerDeviceType.Touch) ShowHover(sender, isShown: false);
+    }
+
+    // A pen that scrolls the text loses the row without leaving it, while it still touches the screen. One that lifts
+    // from the note or the number in the row loses its capture too, and is still over the row.
+    private void OnVerseRowPointerCaptureLost(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.Pointer.IsInContact) OnVerseRowPointerCanceled(sender, e);
+    }
+
+    private void OnVerseRowPointerCanceled(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.Pointer.PointerDeviceType == PointerDeviceType.Pen) ShowHover(sender, isShown: false);
+    }
+
+    private static void ShowHover(object row, bool isShown)
+    {
+        var mark = ((Grid)row).Children.OfType<Border>().First(border => border.Tag is "Hover");
+        mark.Opacity = isShown ? 1 : 0;
+    }
+
     private void OnVersePointerPressed(object sender, PointerRoutedEventArgs e)
     {
         _hasDragged = false;

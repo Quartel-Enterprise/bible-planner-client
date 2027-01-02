@@ -3,63 +3,38 @@
 // node --test scripts/ci/translations-look-at-what-the-change-touches.test.mjs
 
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { repository } from "./workflow-test-kit.mjs";
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(HERE, "translations-look-at-what-the-change-touches.sh");
 const WORKFLOW = readFileSync(join(HERE, "../../.github/workflows/translations.yml"), "utf8");
-// Why: the developer's own git settings (a signing key, hooks) stay out of the temporary repositories.
-const ENV = {
-  PATH: process.env.PATH,
-  GIT_CONFIG_GLOBAL: "/dev/null",
-  GIT_CONFIG_NOSYSTEM: "1",
-  GIT_AUTHOR_NAME: "test",
-  GIT_AUTHOR_EMAIL: "test@example.com",
-  GIT_COMMITTER_NAME: "test",
-  GIT_COMMITTER_EMAIL: "test@example.com",
-};
 const GROUPS = ["strings", "ios_strings", "unused_strings", "release_notes", "watch_listing", "windows_listing"];
 const SCREEN = "feature/books/src/commonMain/kotlin/BooksScreen.kt";
 
-let folder;
+let repo;
 beforeEach(() => {
-  folder = mkdtempSync(join(tmpdir(), "translations-changes-"));
-  git("init", "--quiet", "--initial-branch=main");
+  repo = repository();
 });
-afterEach(() => rmSync(folder, { recursive: true, force: true }));
-
-const git = (...args) => execFileSync("git", args, { cwd: folder, env: ENV, stdio: "pipe" });
-const write = (path, content) => {
-  mkdirSync(dirname(join(folder, path)), { recursive: true });
-  writeFileSync(join(folder, path), content);
-};
-const commit = () => {
-  git("add", "--all");
-  git("commit", "--quiet", "--allow-empty", "--message", "commit");
-};
+afterEach(() => repo.remove());
 
 /** The groups the script answers true for, and that it answers for each of them. */
 const touched = (event = "pull_request") => {
-  const output = join(folder, ".git", "output");
-  writeFileSync(output, "");
-  const { status, stderr } = spawnSync("bash", [SCRIPT], { cwd: folder, encoding: "utf8", env: { ...ENV, GITHUB_OUTPUT: output, GITHUB_EVENT_NAME: event } });
-  assert.equal(status, 0, stderr);
-  const answers = readFileSync(output, "utf8").trim().split("\n").map((line) => line.split("="));
+  const answers = repo.run(SCRIPT, { GITHUB_EVENT_NAME: event }).split("\n").map((line) => line.split("="));
   assert.deepEqual(answers.map(([group]) => group), GROUPS);
   return answers.filter(([, answer]) => answer === "true").map(([group]) => group);
 };
 
 /** What a change of one file from a content to another touches. */
 const touchedBy = (path, before, after) => {
-  write(path, before);
-  commit();
-  write(path, after);
-  commit();
+  repo.write(path, before);
+  repo.commit();
+  repo.write(path, after);
+  repo.commit();
   return touched();
 };
 
@@ -106,24 +81,24 @@ test("a change next to a string's read touches nothing", () => {
 });
 
 test("code moved without changes touches the unused strings", () => {
-  write(SCREEN, "val title = R.string.title\n");
-  commit();
-  mkdirSync(join(folder, "tmp"));
-  renameSync(join(folder, SCREEN), join(folder, "tmp/BooksScreen.kt"));
-  commit();
+  repo.write(SCREEN, "val title = R.string.title\n");
+  repo.commit();
+  mkdirSync(join(repo.folder, "tmp"));
+  renameSync(join(repo.folder, SCREEN), join(repo.folder, "tmp/BooksScreen.kt"));
+  repo.commit();
 
   assert.deepEqual(touched(), ["unused_strings"]);
 });
 
 test("a push to main touches everything", () => {
-  commit();
-  commit();
+  repo.commit();
+  repo.commit();
 
   assert.deepEqual(touched("push"), GROUPS);
 });
 
 test("a commit with none before it touches everything", () => {
-  commit();
+  repo.commit();
 
   assert.deepEqual(touched(), GROUPS);
 });
