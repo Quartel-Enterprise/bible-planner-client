@@ -66,7 +66,7 @@ function PhraseHandle({ end }: { end: 'start' | 'end' }) {
       aria-hidden
       data-phrase-handle={end}
       className={cn(
-        'absolute z-[1] hidden size-9 touch-none items-center justify-center any-pointer-coarse:flex',
+        'absolute z-[1] hidden size-9 cursor-grab touch-none items-center justify-center any-pointer-coarse:flex',
         end === 'start' ? 'bottom-full left-0 -mb-3 -translate-x-1/2' : 'top-full right-0 -mt-3 translate-x-1/2',
       )}
     >
