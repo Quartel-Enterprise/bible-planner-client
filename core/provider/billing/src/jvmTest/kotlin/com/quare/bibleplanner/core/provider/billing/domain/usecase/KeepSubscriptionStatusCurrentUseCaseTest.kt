@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.AppForegroundStateHolder
+import com.quare.bibleplanner.core.provider.billing.domain.model.FailedPayment
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
@@ -31,6 +32,17 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
     private val checkInterval = 1.minutes
     private val renewalMargin = 10.minutes
     private val retryInterval = 15.minutes
+    private val failedPaymentInterval = 5.minutes
+    private val failedPayment = FailedPayment(
+        detectedTimestamp = startTimestamp,
+        proEndTimestamp = null,
+    )
+    private val ended = SubscriptionStatus.EndedByFailedPayment(
+        productIdentifier = "premium-month",
+        store = PurchaseStore.WEB,
+        managementUrl = null,
+        failedPayment = failedPayment,
+    )
     private lateinit var repository: FakeScriptedDesktopBillingRepository
     private lateinit var appForegroundStateHolder: AppForegroundStateHolder
     private lateinit var unsettledFreeStatusHolder: UnsettledFreeStatusHolder
@@ -836,6 +848,193 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
             assertTrue(repository.refreshTimestamps.isNotEmpty())
         }
 
+    @Test
+    fun `GIVEN a failed payment with the expiration ahead WHEN time passes THEN asks every five minutes`() = runTest {
+        // Given
+        val failedPro = pro(
+            willRenew = true,
+            untilExpiration = 1.days,
+            failedPayment = failedPayment,
+        )
+        prepareScenario(
+            status = failedPro,
+            answer = failedPro,
+        )
+
+        // When
+        advance(failedPaymentInterval * 3)
+
+        // Then
+        assertAskedEveryFailedPaymentInterval()
+    }
+
+    @Test
+    fun `GIVEN a failed payment without an expiration WHEN time passes THEN asks every five minutes`() = runTest {
+        // Given
+        val failedPro = pro(
+            willRenew = true,
+            untilExpiration = null,
+            failedPayment = failedPayment,
+        )
+        prepareScenario(
+            status = failedPro,
+            answer = failedPro,
+        )
+
+        // When
+        advance(failedPaymentInterval * 3)
+
+        // Then
+        assertAskedEveryFailedPaymentInterval()
+    }
+
+    @Test
+    fun `GIVEN a subscription ended by a failed payment WHEN time passes THEN asks every five minutes`() = runTest {
+        // Given
+        prepareScenario(
+            status = ended,
+            answer = ended,
+        )
+
+        // When
+        advance(failedPaymentInterval * 3)
+
+        // Then
+        assertAskedEveryFailedPaymentInterval()
+    }
+
+    @Test
+    fun `GIVEN a failed payment WHEN less than five minutes pass THEN asks nothing`() = runTest {
+        // Given
+        prepareScenario(status = ended)
+
+        // When
+        advance(failedPaymentInterval - 1.milliseconds)
+
+        // Then
+        assertEquals(emptyList(), repository.refreshTimestamps)
+    }
+
+    @Test
+    fun `GIVEN a failed payment in the background WHEN an hour passes THEN asks nothing`() = runTest {
+        // Given
+        prepareScenario(status = ended)
+        appForegroundStateHolder.onBackgrounded()
+
+        // When
+        advance(1.hours)
+
+        // Then
+        assertEquals(emptyList(), repository.refreshTimestamps)
+    }
+
+    @Test
+    fun `GIVEN a failed payment WHEN the person comes back to the window THEN asks at once`() = runTest {
+        // Given
+        prepareScenario(
+            status = ended,
+            answer = ended,
+        )
+        advance(2.minutes)
+
+        // When
+        appForegroundStateHolder.onReturned()
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(now()), repository.refreshTimestamps)
+    }
+
+    @Test
+    fun `GIVEN a renewal that just failed WHEN the app comes back to the foreground THEN asks at once`() = runTest {
+        // Given
+        val failedPro = pro(
+            willRenew = true,
+            untilExpiration = 1.minutes,
+            failedPayment = failedPayment,
+        )
+        prepareScenario(
+            status = failedPro,
+            answer = failedPro,
+        )
+        appForegroundStateHolder.onBackgrounded()
+        advance(2.minutes)
+
+        // When
+        appForegroundStateHolder.onForegrounded()
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(now()), repository.refreshTimestamps)
+    }
+
+    @Test
+    fun `GIVEN a failed payment that goes through WHEN more time passes THEN turns Pro and stops asking`() = runTest {
+        // Given
+        val paidPro = pro(
+            willRenew = true,
+            untilExpiration = 30.days,
+        )
+        prepareScenario(
+            status = ended,
+            answer = paidPro,
+        )
+
+        // When
+        advance(1.hours)
+
+        // Then
+        assertEquals(paidPro, repository.subscriptionStatus.value)
+        assertEquals(1, repository.refreshTimestamps.size)
+    }
+
+    @Test
+    fun `GIVEN a late renewal ended by a failed payment WHEN it turns Free THEN is still asked about`() = runTest {
+        // Given
+        prepareScenario(
+            status = pro(willRenew = true),
+            answer = ended,
+        )
+        advance(untilExpiration + renewalMargin + checkInterval)
+        repository.answer = SubscriptionStatus.Free
+        advance(failedPaymentInterval)
+        repository.refreshTimestamps.clear()
+
+        // When
+        advance(retryInterval)
+
+        // Then
+        assertEquals(SubscriptionStatus.Free, repository.subscriptionStatus.value)
+        assertEquals(1, repository.refreshTimestamps.size)
+    }
+
+    @Test
+    fun `GIVEN a checkout opened after Pro ended by a failed payment WHEN it is paid THEN turns Pro in a minute`() =
+        runTest {
+            // Given
+            prepareScenario(
+                status = ended,
+                answer = ended,
+            )
+            unsettledFreeStatusHolder.onCheckoutOpened()
+            appForegroundStateHolder.onReturned()
+            runCurrent()
+            repository.answer = pro(willRenew = true)
+
+            // When
+            advance(checkInterval)
+
+            // Then
+            assertEquals(pro(willRenew = true), repository.subscriptionStatus.value)
+        }
+
+    private fun assertAskedEveryFailedPaymentInterval() {
+        assertEquals(
+            expected = List(3) { index -> startTimestamp + (failedPaymentInterval * (index + 1)).inWholeMilliseconds },
+            actual = repository.refreshTimestamps,
+        )
+    }
+
     private fun TestScope.advanceUntil(elapsed: Duration) {
         advance(elapsed - currentTime.milliseconds)
     }
@@ -845,6 +1044,7 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
     private fun pro(
         willRenew: Boolean,
         untilExpiration: Duration? = this.untilExpiration,
+        failedPayment: FailedPayment? = null,
     ): SubscriptionStatus.Pro = SubscriptionStatus.Pro(
         planType = ProPlanType.MONTHLY,
         productIdentifier = "premium-month",
@@ -853,7 +1053,7 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
         willRenew = willRenew,
         store = PurchaseStore.WEB,
         managementUrl = null,
-        failedPayment = null,
+        failedPayment = failedPayment,
     )
 
     // Why: the status arrives with the app already open, as after a sign-in, so nothing was asked before the When.

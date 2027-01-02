@@ -82,17 +82,19 @@ internal class ObserveStoreSubscriptionStatusMacUseCaseTest {
             MacStoreFetchPolicy.CACHED_OR_FETCHED to cachedOrFetched,
             MacStoreFetchPolicy.FETCH_CURRENT to fetchCurrent,
         )
+        val subscriptionStatusMapper = MacStoreSubscriptionStatusMapper(
+            proPlanTypeMapper = ProPlanTypeMapper(),
+            managementUrlMapper = ManagementUrlMapper(),
+            failedPaymentMapper = FailedPaymentMapper(),
+            currentTimestampProvider = { 0L },
+        )
         useCase = ObserveStoreSubscriptionStatusMacUseCase(
             customerInfoSource = MacStoreCustomerInfoSource(
                 macStoreBilling = macStoreBilling,
                 keepFailedPaymentCurrent = KeepFailedPaymentCurrentUseCase(AppForegroundStateHolder()),
+                subscriptionStatusMapper = subscriptionStatusMapper,
             ),
-            subscriptionStatusMapper = MacStoreSubscriptionStatusMapper(
-                proPlanTypeMapper = ProPlanTypeMapper(),
-                managementUrlMapper = ManagementUrlMapper(),
-                failedPaymentMapper = FailedPaymentMapper(),
-                currentTimestampProvider = { 0L },
-            ),
+            subscriptionStatusMapper = subscriptionStatusMapper,
         )
     }
 }

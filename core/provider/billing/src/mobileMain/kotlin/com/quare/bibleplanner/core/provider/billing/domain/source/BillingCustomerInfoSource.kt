@@ -1,8 +1,8 @@
 package com.quare.bibleplanner.core.provider.billing.domain.source
 
-import com.quare.bibleplanner.core.provider.billing.domain.model.PRO_ENTITLEMENT_ID
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionPurchasesDelegate
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.KeepFailedPaymentCurrentUseCase
+import com.quare.bibleplanner.core.provider.billing.mapper.StoreSubscriptionStatusMapper
 import com.revenuecat.purchases.kmp.Purchases
 import com.revenuecat.purchases.kmp.models.CacheFetchPolicy
 import com.revenuecat.purchases.kmp.models.CustomerInfo
@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 internal class BillingCustomerInfoSource(
     purchases: Purchases,
     keepFailedPaymentCurrent: KeepFailedPaymentCurrentUseCase,
+    subscriptionStatusMapper: StoreSubscriptionStatusMapper,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val hasFailedPayment = MutableStateFlow<Boolean>(false)
@@ -49,7 +50,7 @@ internal class BillingCustomerInfoSource(
         }
         awaitClose { purchases.delegate = null }
     }.onEach { customerInfo ->
-        hasFailedPayment.value = customerInfo.entitlements.all[PRO_ENTITLEMENT_ID]?.billingIssueDetectedAtMillis != null
+        hasFailedPayment.value = subscriptionStatusMapper.map(customerInfo).failedPayment != null
     }.shareIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

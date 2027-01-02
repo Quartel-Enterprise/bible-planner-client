@@ -3,8 +3,10 @@ package com.quare.bibleplanner.core.provider.billing.data.mapper
 import com.quare.bibleplanner.core.provider.billing.data.dto.SubscriberResponseDto
 import com.quare.bibleplanner.core.provider.billing.data.dto.SubscriptionDto
 import com.quare.bibleplanner.core.provider.billing.data.dto.TEST_MONTHLY_PRODUCT_ID
+import com.quare.bibleplanner.core.provider.billing.data.dto.TEST_REQUEST_DATE_MILLIS
 import com.quare.bibleplanner.core.provider.billing.data.dto.freeSubscriberResponse
 import com.quare.bibleplanner.core.provider.billing.data.dto.proSubscriberResponse
+import com.quare.bibleplanner.core.provider.billing.domain.model.FailedPayment
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
@@ -16,9 +18,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 internal class SubscriptionStatusMapperTest {
+    private val requestInstant = Instant.fromEpochMilliseconds(TEST_REQUEST_DATE_MILLIS)
     private lateinit var mapper: SubscriptionStatusMapper
 
     @Test
@@ -399,6 +404,146 @@ internal class SubscriptionStatusMapperTest {
         )
     }
 
+    @Test
+    fun `GIVEN an active entitlement without a billing issue WHEN mapping THEN carries no failed payment`() {
+        // When
+        val status = mapper.map(proSubscriberResponse())
+
+        // Then
+        assertNull(assertIs<SubscriptionStatus.Pro>(status).failedPayment)
+    }
+
+    @Test
+    fun `GIVEN a billing issue before the expiration WHEN mapping THEN returns Pro with the failed payment`() {
+        // Given
+        val response = proSubscriberResponse(
+            expiresDate = getDateAfterRequest(1.days),
+            billingIssuesDetectedAt = getDateAfterRequest(-1.days),
+        )
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        assertEquals(
+            expected = FailedPayment(
+                detectedTimestamp = getTimestampAfterRequest(-1.days),
+                proEndTimestamp = getTimestampAfterRequest(1.days),
+            ),
+            actual = assertIs<SubscriptionStatus.Pro>(status).failedPayment,
+        )
+    }
+
+    @Test
+    fun `GIVEN a billing issue in the grace period WHEN mapping THEN returns a renewing Pro that ends with it`() {
+        // Given
+        val response = proSubscriberResponse(
+            expiresDate = getDateAfterRequest(-1.days),
+            gracePeriodExpiresDate = getDateAfterRequest(6.days),
+            billingIssuesDetectedAt = getDateAfterRequest(-1.days),
+        )
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        val pro = assertIs<SubscriptionStatus.Pro>(status)
+        assertEquals(
+            expected = FailedPayment(
+                detectedTimestamp = getTimestampAfterRequest(-1.days),
+                proEndTimestamp = getTimestampAfterRequest(6.days),
+            ),
+            actual = pro.failedPayment,
+        )
+        assertEquals(
+            expected = true,
+            actual = pro.willRenew,
+        )
+    }
+
+    @Test
+    fun `GIVEN a billing issue and an unsubscribe WHEN mapping THEN returns Pro that does not renew`() {
+        // Given
+        val response = proSubscriberResponse(
+            unsubscribeDetectedAt = getDateAfterRequest(-1.days),
+            billingIssuesDetectedAt = getDateAfterRequest(-2.days),
+        )
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        assertEquals(
+            expected = false,
+            actual = assertIs<SubscriptionStatus.Pro>(status).willRenew,
+        )
+    }
+
+    @Test
+    fun `GIVEN a grace period that ended unpaid WHEN mapping THEN returns ended by the failed payment`() {
+        // Given
+        val response = proSubscriberResponse(
+            expiresDate = getDateAfterRequest(-8.days),
+            gracePeriodExpiresDate = getDateAfterRequest(-1.days),
+            billingIssuesDetectedAt = getDateAfterRequest(-8.days),
+            store = "rc_billing",
+            subscriptionManagementUrl = SUBSCRIPTION_URL,
+        )
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        assertEquals(
+            expected = SubscriptionStatus.EndedByFailedPayment(
+                productIdentifier = TEST_MONTHLY_PRODUCT_ID,
+                store = PurchaseStore.WEB,
+                managementUrl = SUBSCRIPTION_URL,
+                failedPayment = FailedPayment(
+                    detectedTimestamp = getTimestampAfterRequest(-8.days),
+                    proEndTimestamp = getTimestampAfterRequest(-1.days),
+                ),
+            ),
+            actual = status,
+        )
+    }
+
+    @Test
+    fun `GIVEN a subscription ended unpaid sixty days ago WHEN mapping THEN returns Free`() {
+        // Given
+        val response = proSubscriberResponse(
+            expiresDate = getDateAfterRequest(-60.days),
+            billingIssuesDetectedAt = getDateAfterRequest(-60.days),
+        )
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        assertEquals(
+            expected = SubscriptionStatus.Free,
+            actual = status,
+        )
+    }
+
+    @Test
+    fun `GIVEN a billing issue of another subscription WHEN mapping THEN carries no failed payment`() {
+        // Given
+        val response = proSubscriberResponse().withSubscriptions(
+            mapOf(
+                OTHER_PRODUCT_ID to subscription(managementUrl = null)
+                    .copy(billingIssuesDetectedAt = getDateAfterRequest(-1.days)),
+                TEST_MONTHLY_PRODUCT_ID to subscription(managementUrl = null),
+            ),
+        )
+
+        // When
+        val status = mapper.map(response)
+
+        // Then
+        assertNull(assertIs<SubscriptionStatus.Pro>(status).failedPayment)
+    }
+
     @BeforeTest
     fun setUp() {
         mapper = SubscriptionStatusMapper(
@@ -410,6 +555,10 @@ internal class SubscriptionStatusMapperTest {
             failedPaymentMapper = FailedPaymentMapper(),
         )
     }
+
+    private fun getDateAfterRequest(duration: Duration): String = (requestInstant + duration).toString()
+
+    private fun getTimestampAfterRequest(duration: Duration): Long = (requestInstant + duration).toEpochMilliseconds()
 
     private fun SubscriberResponseDto.withSubscriptions(
         subscriptions: Map<String, SubscriptionDto>,

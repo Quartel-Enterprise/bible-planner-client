@@ -49,6 +49,13 @@ import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionMode
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
 import com.quare.bibleplanner.core.provider.ads.testing.FakeAdsConsentService
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
+import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
+import com.quare.bibleplanner.core.provider.billing.domain.model.FailedPayment
+import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
+import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
+import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetSubscriptionStatusFlowUseCase
 import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.core.provider.platform.domain.model.RatingStore
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.GetAppReviewLinkUseCase
@@ -71,6 +78,7 @@ import com.quare.bibleplanner.feature.profile.presentation.model.ProfileUiState
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -212,6 +220,55 @@ internal class ProfileViewModelTest {
             actual = commands,
         )
     }
+
+    @Test
+    fun `GIVEN a failed payment WHEN its status repeats and then ends Pro THEN counts its warning as shown once`() =
+        runTest(testDispatcher) {
+            // Given
+            val failedPayment = FailedPayment(
+                detectedTimestamp = 1L,
+                proEndTimestamp = null,
+            )
+            val statuses = MutableStateFlow<SubscriptionStatus?>(createPro(failedPayment))
+            prepareScenario(subscriptionStatuses = statuses)
+
+            // When
+            observeStates()
+            runCurrent()
+            statuses.value = SubscriptionStatus.EndedByFailedPayment(
+                productIdentifier = "premium",
+                store = PurchaseStore.PLAY_STORE,
+                managementUrl = null,
+                failedPayment = failedPayment,
+            )
+            runCurrent()
+
+            // Then
+            assertEquals(
+                expected = listOf(
+                    AnalyticsEventNames.PAYMENT_FAILED_WARNING_SHOWN to mapOf<String, Any>(
+                        AnalyticsParams.SOURCE to "profile",
+                        AnalyticsParams.STORE to "play_store",
+                        AnalyticsParams.IS_PRO to true,
+                    ),
+                ),
+                actual = trackedEvents,
+            )
+        }
+
+    @Test
+    fun `GIVEN a paid subscription WHEN observing the profile THEN counts no failed payment warning`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(subscriptionStatuses = flowOf(createPro(failedPayment = null)))
+
+            // When
+            observeStates()
+            runCurrent()
+
+            // Then
+            assertEquals(emptyList(), trackedEvents)
+        }
 
     @Test
     fun `GIVEN the profile WHEN tapping the debug row THEN opens the debug screen without tracking it`() =
@@ -1040,11 +1097,23 @@ internal class ProfileViewModelTest {
         backgroundScope.launch { viewModel.uiState.collect { collected += it } }
     }
 
+    private fun createPro(failedPayment: FailedPayment?): SubscriptionStatus = SubscriptionStatus.Pro(
+        planType = ProPlanType.MONTHLY,
+        productIdentifier = "premium",
+        purchaseTimestamp = null,
+        expirationTimestamp = null,
+        willRenew = true,
+        store = PurchaseStore.PLAY_STORE,
+        managementUrl = null,
+        failedPayment = failedPayment,
+    )
+
     private fun TestScope.prepareScenario(
         appLanguage: Language = Language.ENGLISH,
         platform: Platform = Platform.Android,
         isConnected: Boolean = true,
         hasReadingProgress: Boolean = false,
+        subscriptionStatuses: Flow<SubscriptionStatus?>? = null,
         checkForUpdate: suspend () -> UpdateAvailability = { UpdateAvailability.NotAvailable },
     ) {
         val collectedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
@@ -1102,7 +1171,9 @@ internal class ProfileViewModelTest {
             adsConsentService = adsConsentService,
             navigator = navigator,
             uiStateFactory = ProfileUiStateFactory(
-                getSubscriptionStatusFlow = null,
+                getSubscriptionStatusFlow = subscriptionStatuses?.let { statuses ->
+                    GetSubscriptionStatusFlowUseCase { statuses }
+                },
                 isInstagramLinkVisible = { flowOf(false) },
                 shouldShowDonateOption = ObserveShowDonateOptionUseCase(FakeObserveBooleanRemoteConfig(false)),
                 getPlanStartDate = GetPlanStartDateFlowUseCase(

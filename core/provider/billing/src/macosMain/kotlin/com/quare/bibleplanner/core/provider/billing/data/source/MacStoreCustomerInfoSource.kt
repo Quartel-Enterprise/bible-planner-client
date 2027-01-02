@@ -1,9 +1,9 @@
 package com.quare.bibleplanner.core.provider.billing.data.source
 
+import com.quare.bibleplanner.core.provider.billing.data.mapper.MacStoreSubscriptionStatusMapper
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreBilling
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreCustomerInfo
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreFetchPolicy
-import com.quare.bibleplanner.core.provider.billing.domain.model.PRO_ENTITLEMENT_ID
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.KeepFailedPaymentCurrentUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 internal class MacStoreCustomerInfoSource(
     macStoreBilling: MacStoreBilling,
     keepFailedPaymentCurrent: KeepFailedPaymentCurrentUseCase,
+    subscriptionStatusMapper: MacStoreSubscriptionStatusMapper,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val hasFailedPayment = MutableStateFlow<Boolean>(false)
@@ -47,10 +48,7 @@ internal class MacStoreCustomerInfoSource(
         awaitClose { macStoreBilling.setCustomerInfoListener(null) }
     }.distinctUntilChanged()
         .onEach { customerInfo ->
-            hasFailedPayment.value = customerInfo.entitlements
-                .any { entitlement ->
-                    entitlement.identifier == PRO_ENTITLEMENT_ID && entitlement.billingIssueDetectedAtMillis != null
-                }
+            hasFailedPayment.value = subscriptionStatusMapper.map(customerInfo).failedPayment != null
         }.shareIn(
             scope = scope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

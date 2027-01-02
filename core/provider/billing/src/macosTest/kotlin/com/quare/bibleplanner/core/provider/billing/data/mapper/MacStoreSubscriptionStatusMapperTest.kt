@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.provider.billing.data.storekit.TEST_ANNUAL_PR
 import com.quare.bibleplanner.core.provider.billing.data.storekit.TEST_MONTHLY_PRODUCT_ID
 import com.quare.bibleplanner.core.provider.billing.data.storekit.createCustomerInfo
 import com.quare.bibleplanner.core.provider.billing.data.storekit.createEntitlement
+import com.quare.bibleplanner.core.provider.billing.domain.model.FailedPayment
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
@@ -15,14 +16,17 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 internal class MacStoreSubscriptionStatusMapperTest {
+    private val nowTimestamp = Instant.parse("2026-02-10T12:00:00Z").toEpochMilliseconds()
     private val mapper = MacStoreSubscriptionStatusMapper(
         proPlanTypeMapper = ProPlanTypeMapper(),
         managementUrlMapper = ManagementUrlMapper(),
         failedPaymentMapper = FailedPaymentMapper(),
-        currentTimestampProvider = { 0L },
+        currentTimestampProvider = { nowTimestamp },
     )
 
     @Test
@@ -318,6 +322,156 @@ internal class MacStoreSubscriptionStatusMapperTest {
             actual = assertIs<SubscriptionStatus.Pro>(status).managementUrl,
         )
     }
+
+    @Test
+    fun `GIVEN an active entitlement without a billing issue WHEN mapping THEN carries no failed payment`() {
+        // Given
+        val customerInfo = buildProCustomerInfo(productIdentifier = TEST_MONTHLY_PRODUCT_ID)
+
+        // When
+        val status = mapper.map(customerInfo)
+
+        // Then
+        assertNull(assertIs<SubscriptionStatus.Pro>(status).failedPayment)
+    }
+
+    @Test
+    fun `GIVEN a billing issue in the grace period WHEN mapping THEN returns a renewing Pro that ends with it`() {
+        // Given
+        val customerInfo = createFailedCustomerInfo(
+            isActive = true,
+            untilExpiration = -1.days,
+            untilGracePeriodEnd = 6.days,
+        )
+
+        // When
+        val status = mapper.map(customerInfo)
+
+        // Then
+        val pro = assertIs<SubscriptionStatus.Pro>(status)
+        assertEquals(
+            expected = FailedPayment(
+                detectedTimestamp = getTimestampAfterNow(-1.days),
+                proEndTimestamp = getTimestampAfterNow(6.days),
+            ),
+            actual = pro.failedPayment,
+        )
+        assertEquals(
+            expected = true,
+            actual = pro.willRenew,
+        )
+    }
+
+    @Test
+    fun `GIVEN a billing issue and an unsubscribe WHEN mapping THEN returns Pro that does not renew`() {
+        // Given
+        val customerInfo = createFailedCustomerInfo(
+            isActive = true,
+            untilExpiration = 1.days,
+            unsubscribeDetectedAtMillis = getTimestampAfterNow(-2.days),
+        )
+
+        // When
+        val status = mapper.map(customerInfo)
+
+        // Then
+        assertEquals(
+            expected = false,
+            actual = assertIs<SubscriptionStatus.Pro>(status).willRenew,
+        )
+    }
+
+    @Test
+    fun `GIVEN a grace period that ended unpaid WHEN mapping THEN returns ended by the failed payment`() {
+        // Given
+        val customerInfo = createFailedCustomerInfo(
+            isActive = false,
+            untilExpiration = -17.days,
+            untilGracePeriodEnd = -1.days,
+        )
+
+        // When
+        val status = mapper.map(customerInfo)
+
+        // Then
+        assertEquals(
+            expected = SubscriptionStatus.EndedByFailedPayment(
+                productIdentifier = TEST_MONTHLY_PRODUCT_ID,
+                store = PurchaseStore.APP_STORE,
+                managementUrl = CUSTOMER_URL,
+                failedPayment = FailedPayment(
+                    detectedTimestamp = getTimestampAfterNow(-17.days),
+                    proEndTimestamp = getTimestampAfterNow(-1.days),
+                ),
+            ),
+            actual = status,
+        )
+    }
+
+    @Test
+    fun `GIVEN a subscription ended unpaid sixty days ago WHEN mapping THEN returns Free`() {
+        // Given
+        val customerInfo = createFailedCustomerInfo(
+            isActive = false,
+            untilExpiration = -60.days,
+        )
+
+        // When
+        val status = mapper.map(customerInfo)
+
+        // Then
+        assertEquals(
+            expected = SubscriptionStatus.Free,
+            actual = status,
+        )
+    }
+
+    @Test
+    fun `GIVEN a subscription that ended without a billing issue WHEN mapping THEN returns Free`() {
+        // Given
+        val customerInfo = createCustomerInfo(
+            entitlements = listOf(
+                createEntitlement(
+                    isActive = false,
+                    willRenew = false,
+                    expirationDateMillis = getTimestampAfterNow(-1.days),
+                ),
+            ),
+        )
+
+        // When
+        val status = mapper.map(customerInfo)
+
+        // Then
+        assertEquals(
+            expected = SubscriptionStatus.Free,
+            actual = status,
+        )
+    }
+
+    private fun getTimestampAfterNow(duration: Duration): Long = nowTimestamp + duration.inWholeMilliseconds
+
+    // Why: the SDK reports a failed payment as a renewal turned off.
+    private fun createFailedCustomerInfo(
+        isActive: Boolean,
+        untilExpiration: Duration,
+        untilGracePeriodEnd: Duration? = null,
+        unsubscribeDetectedAtMillis: Long? = null,
+    ): MacStoreCustomerInfo = createCustomerInfo(
+        entitlements = listOf(
+            createEntitlement(
+                expirationDateMillis = getTimestampAfterNow(untilExpiration),
+                isActive = isActive,
+                willRenew = false,
+                unsubscribeDetectedAtMillis = unsubscribeDetectedAtMillis,
+                billingIssueDetectedAtMillis = getTimestampAfterNow(minOf(untilExpiration, -1.days)),
+            ),
+        ),
+        managementUrl = CUSTOMER_URL,
+        gracePeriodEndsMillis = untilGracePeriodEnd
+            ?.let { duration -> mapOf(TEST_MONTHLY_PRODUCT_ID to getTimestampAfterNow(duration)) }
+            .orEmpty(),
+    )
 
     private fun buildProCustomerInfo(productIdentifier: String): MacStoreCustomerInfo =
         createCustomerInfo(entitlements = listOf(createEntitlement(productIdentifier = productIdentifier)))

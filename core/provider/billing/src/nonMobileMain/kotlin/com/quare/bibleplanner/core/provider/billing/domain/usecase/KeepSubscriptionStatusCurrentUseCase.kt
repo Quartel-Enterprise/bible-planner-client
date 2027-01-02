@@ -80,7 +80,9 @@ internal class KeepSubscriptionStatusCurrentUseCase(
             if (status is SubscriptionStatus.Pro) unsettledFreeStatusHolder.onCheckoutEnded()
             while (status != null) {
                 val now = currentTimestampProvider.getCurrentTimestamp()
-                val isReturnRefresh = isReturnRefreshDue && !isRenewalDue(status, now)
+                // Why: a renewal that failed isn't on its way, and the person may come back from fixing it.
+                val isRenewalAwaited = isRenewalDue(status, now) && status.failedPayment == null
+                val isReturnRefresh = isReturnRefreshDue && !isRenewalAwaited
                 val isLateRenewal = status !is SubscriptionStatus.Pro && isBeforeLateRenewalDeadline(now)
                 val isUnsettled = status !is SubscriptionStatus.Pro && unsettledFreeStatusHolder.isUnsettled()
                 val isFailedPaymentRefreshDue = status.failedPayment != null &&
