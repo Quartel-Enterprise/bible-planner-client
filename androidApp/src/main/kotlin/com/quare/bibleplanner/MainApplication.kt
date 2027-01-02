@@ -13,6 +13,7 @@ import com.quare.bibleplanner.di.androidDevSignInModule
 import com.quare.bibleplanner.di.androidPlatformModules
 import com.quare.bibleplanner.di.initializeKoin
 import com.quare.bibleplanner.storescreenshots.StoreVideo
+import com.quare.bibleplanner.widget.KeepTodayWidgetCurrent
 import org.koin.android.ext.koin.androidContext
 import org.koin.mp.KoinPlatform
 
@@ -43,6 +44,7 @@ class MainApplication :
         KoinPlatform.getKoin().get<CrashReporter>().configure(isDebug = isDebug)
         // Why: an episode download Android ended with the app goes on from the bytes it kept.
         KoinPlatform.getKoin().get<ResumeInterruptedEpisodeDownloads>().invoke()
+        KoinPlatform.getKoin().get<KeepTodayWidgetCurrent>().start()
         StoreVideo.seedOrOpen()
     }
 }

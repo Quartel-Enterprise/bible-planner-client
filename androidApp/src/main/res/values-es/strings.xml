@@ -30,4 +30,26 @@
     <string name="connection_notice_saved">%1$s. Lo que marcaste está guardado en este dispositivo.</string>
     <string name="connection_notice_session_lost">Tu sesión terminó. Lo que marcaste está guardado en este dispositivo.</string>
     <string name="connection_notice_session_lost_login">Iniciar sesión</string>
+    <string name="today_widget_name">Lectura de hoy</string>
+    <string name="today_widget_description">Mira la lectura de hoy y márcala como leída.</string>
+    <string name="today_widget_title_first">Tu primera lectura</string>
+    <string name="today_widget_title_today">Lectura de hoy</string>
+    <string name="today_widget_title_late">Continúa donde lo dejaste</string>
+    <string name="today_widget_title_up_to_date">Estás al día</string>
+    <string name="today_widget_title_ahead">Vas adelantado</string>
+    <string name="today_widget_title_plan_done">¡Plan completado!</string>
+    <string name="today_widget_day">Día %1$d de %2$d</string>
+    <string name="today_widget_day_late">Día %1$d de %2$d · Atrasado</string>
+    <string name="today_widget_tomorrow">Mañana · Día %1$d</string>
+    <string name="today_widget_next_day">Próxima · Día %1$d</string>
+    <string name="today_widget_progress">%1$s del plan</string>
+    <string name="today_widget_mark_as_read">Marcar como leído</string>
+    <string name="today_widget_preview_day">Día 91 de 364</string>
+    <string name="today_widget_preview_progress" formatted="false">25 % del plan</string>
+    <string name="today_widget_preview_headline">Salmos 1-3</string>
+    <plurals name="today_widget_days_read">
+        <item quantity="one">%1$d día leído</item>
+        <item quantity="many">%1$d días leídos</item>
+        <item quantity="other">%1$d días leídos</item>
+    </plurals>
 </resources>

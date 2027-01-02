@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="today_widget_corner">24dp</dimen>
+    <dimen name="today_widget_button_corner">20dp</dimen>
+</resources>

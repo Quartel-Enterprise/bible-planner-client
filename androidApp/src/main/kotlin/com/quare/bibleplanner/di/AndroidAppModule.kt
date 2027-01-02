@@ -34,6 +34,7 @@ internal val androidAppModule: Module = module {
     singleOf(::AndroidNotificationStringProvider).bind<NotificationStringProvider>()
     singleOf(::AndroidWatchConnectedNotifier).bind<WatchConnectedNotifier>()
     includes(pairedWatchModule)
+    includes(todayWidgetModule)
     singleOf(::AndroidReadingReminderAlarm).bind<ReadingReminderAlarm>()
     singleOf(::AndroidReadingReminderNotifier).bind<ReadingReminderNotifier>()
     single {

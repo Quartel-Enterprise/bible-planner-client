@@ -1,0 +1,34 @@
+package com.quare.bibleplanner.widget
+
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+
+internal class TodayWidgetReceiver :
+    GlanceAppWidgetReceiver(),
+    KoinComponent {
+    private val keepTodayWidgetCurrent: KeepTodayWidgetCurrent by inject()
+
+    override val glanceAppWidget: GlanceAppWidget = TodayWidget()
+
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray,
+    ) {
+        super.onUpdate(
+            context = context,
+            appWidgetManager = appWidgetManager,
+            appWidgetIds = appWidgetIds,
+        )
+        keepTodayWidgetCurrent.start()
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        keepTodayWidgetCurrent.stop()
+    }
+}

@@ -32,6 +32,7 @@ import com.quare.bibleplanner.core.provider.platform.CurrentActivityProvider
 import com.quare.bibleplanner.core.provider.platform.KeyboardShortcutsHelper
 import com.quare.bibleplanner.core.provider.supabase.SupabaseDeeplinkHandler
 import com.quare.bibleplanner.core.readingreminder.domain.usecase.OpenReminderDay
+import com.quare.bibleplanner.core.todayreading.domain.usecase.OpenTodayWidget
 import com.quare.bibleplanner.core.utils.orFalse
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeShareLinkOpener
 import com.quare.bibleplanner.notification.AndroidBibleVersionDownloadNotifier
@@ -40,6 +41,8 @@ import com.quare.bibleplanner.notification.READING_REMINDER_NOTIFICATION_ID
 import com.quare.bibleplanner.notification.getReminderDayOrNull
 import com.quare.bibleplanner.watch.WatchConnectedNotice
 import com.quare.bibleplanner.watch.WatchPhoneLinkOpener
+import com.quare.bibleplanner.widget.getTodayWidgetDayOrNull
+import com.quare.bibleplanner.widget.getTodayWidgetStateOrNull
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -54,6 +57,7 @@ class MainActivity : ComponentActivity() {
     private val episodeShareLinkOpener: EpisodeShareLinkOpener by inject()
     private val watchPhoneLinkOpener: WatchPhoneLinkOpener by inject()
     private val openReminderDay: OpenReminderDay by inject()
+    private val openTodayWidget: OpenTodayWidget by inject()
     private val signInToTestAccountAtLaunch: SignInToTestAccountAtLaunch by inject()
 
     override fun attachBaseContext(newBase: Context) {
@@ -69,6 +73,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             handleLink(intent)
             handleReadingReminder(intent)
+            handleTodayWidget(intent)
             handleWatchConnectedNotice(intent)
             handleTestAccount(intent)
         }
@@ -109,6 +114,7 @@ class MainActivity : ComponentActivity() {
         handleNotificationIntent(intent)
         handleLink(intent)
         handleReadingReminder(intent)
+        handleTodayWidget(intent)
         handleWatchConnectedNotice(intent)
         handleTestAccount(intent)
     }
@@ -131,6 +137,18 @@ class MainActivity : ComponentActivity() {
         intent.getReminderDayOrNull()?.let { location ->
             NotificationManagerCompat.from(this).cancel(READING_REMINDER_NOTIFICATION_ID)
             lifecycleScope.launch { openReminderDay(location) }
+        }
+    }
+
+    private fun handleTodayWidget(intent: Intent?) {
+        if (intent == null || intent.isReopenedFromRecents()) return
+        intent.getTodayWidgetStateOrNull()?.let { state ->
+            lifecycleScope.launch {
+                openTodayWidget(
+                    state = state,
+                    day = intent.getTodayWidgetDayOrNull(),
+                )
+            }
         }
     }
 

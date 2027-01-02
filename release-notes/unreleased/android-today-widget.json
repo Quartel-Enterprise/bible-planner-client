@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["android"],
+      "text": {
+        "en": "A new home screen widget shows today's reading, and you can mark it as read without opening the app.",
+        "pt": "Um novo widget para a tela inicial mostra a leitura de hoje, e dá para marcar como lido sem abrir o app.",
+        "es": "Un nuevo widget para la pantalla de inicio muestra la lectura de hoy, y puedes marcarla como leída sin abrir la app."
+      }
+    }
+  ]
+}

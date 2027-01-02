@@ -23,6 +23,8 @@ class TodayReadingDaysMapper(
         return List(DAY_COUNT) { index -> plan.toDay(today.plus(DatePeriod(days = index))) }
     }
 
+    fun mapToday(plan: SelectedPlanModel): TodayReadingDayModel = plan.toDay(getToday())
+
     private fun SelectedPlanModel.toDay(date: LocalDate): TodayReadingDayModel {
         val statusOnDate = resolvePlanStatus(
             weeks = weeks,

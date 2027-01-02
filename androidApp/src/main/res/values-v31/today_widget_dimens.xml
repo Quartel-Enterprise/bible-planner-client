@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Why: from Android 12 on, each launcher says how round its widgets are. -->
+<resources>
+    <dimen name="today_widget_corner">@android:dimen/system_app_widget_background_radius</dimen>
+</resources>

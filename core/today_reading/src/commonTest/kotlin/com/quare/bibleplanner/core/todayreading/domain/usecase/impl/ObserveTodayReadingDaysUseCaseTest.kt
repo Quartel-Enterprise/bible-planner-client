@@ -45,6 +45,7 @@ internal class ObserveTodayReadingDaysUseCaseTest {
     private lateinit var booksRepository: FakeBooksRepository
     private lateinit var planRepository: FakePlanRepository
     private lateinit var emissions: List<List<TodayReadingDayModel>>
+    private lateinit var todayEmissions: List<TodayReadingDayModel>
 
     @Test
     fun `GIVEN nothing read WHEN observing THEN emits the seven days with the first day due on all of them`() =
@@ -186,6 +187,22 @@ internal class ObserveTodayReadingDaysUseCaseTest {
             assertEquals(1, emissions.size)
         }
 
+    @Test
+    fun `GIVEN today alone being observed WHEN its day is read THEN emits the first of the seven days each time`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            runCurrent()
+
+            // When
+            booksRepository.books.value = listOf(genesis(readChapters = setOf(1, 2)))
+            runCurrent()
+
+            // Then
+            assertEquals(2, todayEmissions.size)
+            assertEquals(emissions.map { days -> days.first() }, todayEmissions)
+        }
+
     private fun genesis(readChapters: Set<Int>): BookDataModel = BookDataModel(
         id = BookId.GEN,
         chapters = (1..3).map { number ->
@@ -229,26 +246,35 @@ internal class ObserveTodayReadingDaysUseCaseTest {
             selectedReadingPlan = ReadingPlanType.CHRONOLOGICAL,
         )
         val resolvePlanStatus = ResolvePlanStatusUseCase()
-        val observeTodayReadingDays = ObserveTodayReadingDaysUseCase(
-            observeSelectedPlan = ObserveSelectedPlanUseCase(
+        val observeSelectedPlan = ObserveSelectedPlanUseCase(
+            planRepository = planRepository,
+            getPlansByWeek = GetPlansByWeekUseCase(
                 planRepository = planRepository,
-                getPlansByWeek = GetPlansByWeekUseCase(
-                    planRepository = planRepository,
-                    booksRepository = booksRepository,
-                    getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
-                    observeToday = { today },
-                    scoringDispatcher = testDispatcher,
-                ),
-                resolvePlanStatus = resolvePlanStatus,
-                getToday = { today.value },
+                booksRepository = booksRepository,
+                getPlannedReadDateForDayUseCase = GetPlannedReadDateForDayUseCase(),
+                observeToday = { today },
+                scoringDispatcher = testDispatcher,
             ),
-            todayReadingDaysMapper = TodayReadingDaysMapper(
-                resolvePlanStatus = resolvePlanStatus,
-                getToday = { today.value },
-            ),
+            resolvePlanStatus = resolvePlanStatus,
+            getToday = { today.value },
+        )
+        val todayReadingDaysMapper = TodayReadingDaysMapper(
+            resolvePlanStatus = resolvePlanStatus,
+            getToday = { today.value },
+        )
+        val observeTodayReadingDays = ObserveTodayReadingDaysUseCase(
+            observeSelectedPlan = observeSelectedPlan,
+            todayReadingDaysMapper = todayReadingDaysMapper,
+        )
+        val observeTodayReading = ObserveTodayReadingUseCase(
+            observeSelectedPlan = observeSelectedPlan,
+            todayReadingDaysMapper = todayReadingDaysMapper,
         )
         emissions = mutableListOf<List<TodayReadingDayModel>>().also { collected ->
             backgroundScope.launch { observeTodayReadingDays().collect(collected::add) }
+        }
+        todayEmissions = mutableListOf<TodayReadingDayModel>().also { collected ->
+            backgroundScope.launch { observeTodayReading().collect(collected::add) }
         }
     }
 }
