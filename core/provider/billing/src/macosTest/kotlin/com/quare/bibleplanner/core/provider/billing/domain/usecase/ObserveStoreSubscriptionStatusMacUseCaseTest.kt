@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.provider.billing.domain.usecase
 
+import com.quare.bibleplanner.core.model.AppForegroundStateHolder
 import com.quare.bibleplanner.core.provider.billing.data.mapper.MacStoreSubscriptionStatusMapper
 import com.quare.bibleplanner.core.provider.billing.data.source.MacStoreCustomerInfoSource
 import com.quare.bibleplanner.core.provider.billing.data.storekit.FakeMacStoreBilling
@@ -11,8 +12,11 @@ import com.quare.bibleplanner.core.provider.billing.data.storekit.createProCusto
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.KeepFailedPaymentCurrentUseCase
+import com.quare.bibleplanner.core.provider.billing.mapper.FailedPaymentMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
+import com.quare.bibleplanner.core.provider.billing.mapper.StoreSubscriptionMapper
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -45,6 +49,7 @@ internal class ObserveStoreSubscriptionStatusMacUseCaseTest {
                     willRenew = true,
                     store = PurchaseStore.APP_STORE,
                     managementUrl = null,
+                    failedPayment = null,
                 ),
             ),
             actual = statuses,
@@ -78,12 +83,21 @@ internal class ObserveStoreSubscriptionStatusMacUseCaseTest {
             MacStoreFetchPolicy.CACHED_OR_FETCHED to cachedOrFetched,
             MacStoreFetchPolicy.FETCH_CURRENT to fetchCurrent,
         )
-        useCase = ObserveStoreSubscriptionStatusMacUseCase(
-            customerInfoSource = MacStoreCustomerInfoSource(macStoreBilling),
-            subscriptionStatusMapper = MacStoreSubscriptionStatusMapper(
+        val subscriptionStatusMapper = MacStoreSubscriptionStatusMapper(
+            managementUrlMapper = ManagementUrlMapper(),
+            storeSubscriptionMapper = StoreSubscriptionMapper(
                 proPlanTypeMapper = ProPlanTypeMapper(),
-                managementUrlMapper = ManagementUrlMapper(),
+                failedPaymentMapper = FailedPaymentMapper(),
+                currentTimestampProvider = { 0L },
             ),
+        )
+        useCase = ObserveStoreSubscriptionStatusMacUseCase(
+            customerInfoSource = MacStoreCustomerInfoSource(
+                macStoreBilling = macStoreBilling,
+                keepFailedPaymentCurrent = KeepFailedPaymentCurrentUseCase(AppForegroundStateHolder()),
+                subscriptionStatusMapper = subscriptionStatusMapper,
+            ),
+            subscriptionStatusMapper = subscriptionStatusMapper,
         )
     }
 }

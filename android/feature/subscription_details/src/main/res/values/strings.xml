@@ -89,4 +89,9 @@
     <string name="subscription_details_message_undone_annual">Change undone. You stay on the annual plan.</string>
     <string name="subscription_details_message_undone_monthly">Change undone. You stay on the monthly plan.</string>
     <string name="subscription_details_message_failed">Couldn\'t change the plan. Please try again.</string>
+    <string name="subscription_details_payment_failed">Payment failed</string>
+    <string name="subscription_details_payment_failed_until">The renewal of your Pro subscription couldn\'t be charged. Update your payment by %1$s to keep Pro.</string>
+    <string name="subscription_details_payment_failed_keep">The renewal of your Pro subscription couldn\'t be charged. Update your payment to keep Pro.</string>
+    <string name="subscription_details_payment_failed_ended">Pro ended because the renewal couldn\'t be charged. Update your payment to get it back.</string>
+    <string name="subscription_details_update_payment">Update payment</string>
 </resources>

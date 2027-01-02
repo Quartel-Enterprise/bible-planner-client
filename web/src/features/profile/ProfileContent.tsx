@@ -80,7 +80,18 @@ function ProSection({ state, events }: SectionProps) {
           <ProfileRow
             icon={<Crown />}
             title={strings.youArePro}
-            subtitle={strings.proDescription}
+            subtitle={state.isPaymentFailed ? strings.paymentFailedKeepPro : strings.proDescription}
+            isWarning={state.isPaymentFailed}
+            onClick={() => {
+              events.handleProCardClick()
+            }}
+          />
+        ) : state.isPaymentFailed ? (
+          <ProfileRow
+            icon={<Crown />}
+            title={strings.proEnded}
+            subtitle={strings.paymentFailedGetProBack}
+            isWarning
             onClick={() => {
               events.handleProCardClick()
             }}

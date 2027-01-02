@@ -38,6 +38,7 @@ import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
 import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
+import com.quare.bibleplanner.core.model.route.PaymentFailedNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
@@ -111,6 +112,7 @@ private fun NavKey.toJsRoute(id: String): JsRoute = JsRoute(
         is LoginNavRoute -> "login"
         is LoginWarningNavRoute -> "login_warning"
         LoginSyncNudgeNavRoute -> "login_sync_nudge"
+        is PaymentFailedNavRoute -> "payment_failed"
         is PaywallNavRoute -> "paywall"
         is PaywallTeaserNavRoute -> "paywall_teaser"
         CongratsNavRoute -> "congrats"
@@ -146,6 +148,7 @@ private fun NavKey.toJsRoute(id: String): JsRoute = JsRoute(
     login = (this as? LoginNavRoute)?.let(::JsLoginRoute),
     connectionTrouble = (this as? ConnectionTroubleNavRoute)?.let(::JsConnectionTroubleRoute),
     loginWarning = (this as? LoginWarningNavRoute)?.let(::JsLoginWarningRoute),
+    paymentFailed = (this as? PaymentFailedNavRoute)?.let(::JsPaymentFailedRoute),
     paywall = (this as? PaywallNavRoute)?.let(::JsPaywallRoute),
     paywallTeaser = (this as? PaywallTeaserNavRoute)?.let(::JsPaywallTeaserRoute),
     renameDevice = (this as? RenameDeviceNavRoute)?.let(::JsRenameDeviceRoute),

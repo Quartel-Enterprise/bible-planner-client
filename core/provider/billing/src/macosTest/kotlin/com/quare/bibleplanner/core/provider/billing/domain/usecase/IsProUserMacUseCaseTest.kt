@@ -8,8 +8,10 @@ import com.quare.bibleplanner.core.provider.billing.data.storekit.createCustomer
 import com.quare.bibleplanner.core.provider.billing.data.storekit.createEntitlement
 import com.quare.bibleplanner.core.provider.billing.data.storekit.createProCustomerInfo
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
+import com.quare.bibleplanner.core.provider.billing.mapper.FailedPaymentMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
+import com.quare.bibleplanner.core.provider.billing.mapper.StoreSubscriptionMapper
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,7 +51,7 @@ internal class IsProUserMacUseCaseTest {
         // Given
         prepareScenario(
             customerInfo = createCustomerInfo(
-                activeEntitlements = listOf(createEntitlement(identifier = "Some Other Entitlement")),
+                entitlements = listOf(createEntitlement(identifier = "Some Other Entitlement")),
             ),
         )
 
@@ -94,8 +96,12 @@ internal class IsProUserMacUseCaseTest {
         useCase = IsProUserMacUseCase(
             macStoreBilling = macStoreBilling,
             subscriptionStatusMapper = MacStoreSubscriptionStatusMapper(
-                proPlanTypeMapper = ProPlanTypeMapper(),
                 managementUrlMapper = ManagementUrlMapper(),
+                storeSubscriptionMapper = StoreSubscriptionMapper(
+                    proPlanTypeMapper = ProPlanTypeMapper(),
+                    failedPaymentMapper = FailedPaymentMapper(),
+                    currentTimestampProvider = { 0L },
+                ),
             ),
         )
     }

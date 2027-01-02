@@ -22,6 +22,13 @@ sealed interface SubscriptionDetailsUiEvent : UiEvent {
         )
     }
 
+    // Why: tracked in the ViewModel, with the store of the subscription, only when its payment page opens.
+    data object OnUpdatePaymentClick : SubscriptionDetailsUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.PAYMENT_FAILED_UPDATE_CLICKED,
+        )
+    }
+
     // Why: tracked in the ViewModel, with the plan it switches to, only when there is one to switch to.
     data object OnSwitchPlanClick : SubscriptionDetailsUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Manual(

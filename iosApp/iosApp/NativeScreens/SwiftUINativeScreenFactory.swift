@@ -66,6 +66,10 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         LoginScreens.loginSyncNudge()
     }
 
+    func createPaymentFailedScreen(route: PaymentFailedNavRoute) -> any NativeSheetScreen {
+        ProScreens.paymentFailed(route: route)
+    }
+
     func createNotificationPermissionScreen() -> any NativeSheetScreen {
         NotificationPermissionScreens.notificationPermission()
     }

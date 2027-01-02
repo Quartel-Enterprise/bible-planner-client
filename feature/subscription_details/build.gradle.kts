@@ -17,6 +17,7 @@ kotlin {
             api(projects.core.presentation)
             implementation(projects.core.provider.ads)
             implementation(projects.core.provider.billing)
+            implementation(projects.core.provider.platform)
 
             // Koin
             implementation(project.dependencies.platform(libs.koin.bom))

@@ -84,4 +84,7 @@
     <string name="profile_developer_section">Desenvolvedor</string>
     <string name="profile_tester_tools_option">Depuração</string>
     <string name="profile_tester_tools_option_subtitle">Zerar ou esgotar as cotas grátis de uma conta de teste</string>
+    <string name="profile_pro_ended">Seu Pro acabou</string>
+    <string name="profile_payment_failed_keep_pro">O pagamento falhou. Atualize para continuar Pro.</string>
+    <string name="profile_payment_failed_get_pro_back">O pagamento falhou. Atualize para ter o Pro de volta.</string>
 </resources>

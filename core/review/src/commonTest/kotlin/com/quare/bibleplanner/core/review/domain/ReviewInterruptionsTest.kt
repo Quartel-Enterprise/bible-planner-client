@@ -8,6 +8,7 @@ import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.LoginSyncNudgeNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.MainNavRoute
+import com.quare.bibleplanner.core.model.route.PaymentFailedNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallEntrySource
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
@@ -32,6 +33,11 @@ internal class ReviewInterruptionsTest {
             ),
             LoginSyncNudgeNavRoute,
             LoginWarningNavRoute(reason = "notes"),
+            PaymentFailedNavRoute(
+                isProEnded = false,
+                proEndDate = null,
+                hasPaymentPage = true,
+            ),
             PaywallNavRoute(source = PaywallEntrySource.PROFILE_MENU),
             PaywallTeaserNavRoute(reason = PaywallTeaserReason.CHAPTER_STUDY_LIMIT),
             StudyUnlockNavRoute(

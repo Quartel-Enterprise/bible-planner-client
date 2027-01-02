@@ -28,6 +28,9 @@ internal class KeepSubscriptionStatusCurrentUseCase(
     // Why: RevenueCat may keep an expired subscription Pro for days, while it retries a card that failed.
     private val endedRefreshInterval: Duration = 15.minutes
 
+    // Why: the person may fix a failed payment on another device, or the store charge it at last, with the app open.
+    private val failedPaymentRefreshInterval: Duration = 5.minutes
+
     // Why: a renewal that didn't come in a day isn't late, and the app would ask about it for as long as it is open.
     private val lateRenewalLimit: Duration = 1.days
 
@@ -71,21 +74,32 @@ internal class KeepSubscriptionStatusCurrentUseCase(
             // Why: a Free that follows a renewing Pro may be a renewal later than the margin, so it is still asked about.
             lateRenewalDeadline = when (status) {
                 is SubscriptionStatus.Pro -> getLateRenewalDeadlineOrNull(status)
-                SubscriptionStatus.Free -> lateRenewalDeadline
+                SubscriptionStatus.Free, is SubscriptionStatus.EndedByFailedPayment -> lateRenewalDeadline
                 null -> null
             }
             if (status is SubscriptionStatus.Pro) unsettledFreeStatusHolder.onCheckoutEnded()
             while (status != null) {
                 val now = currentTimestampProvider.getCurrentTimestamp()
-                val isReturnRefresh = isReturnRefreshDue && !isRenewalDue(status, now)
-                val isLateRenewal = status is SubscriptionStatus.Free && isBeforeLateRenewalDeadline(now)
-                val isUnsettled = status is SubscriptionStatus.Free && unsettledFreeStatusHolder.isUnsettled()
+                // Why: a renewal that failed isn't on its way, and the person may come back from fixing it.
+                val isRenewalAwaited = isRenewalDue(status, now) && status.failedPayment == null
+                val isReturnRefresh = isReturnRefreshDue && !isRenewalAwaited
+                val isLateRenewal = status !is SubscriptionStatus.Pro && isBeforeLateRenewalDeadline(now)
+                val isUnsettled = status !is SubscriptionStatus.Pro && unsettledFreeStatusHolder.isUnsettled()
+                // Why: with Pro gone there may be weeks until the payment, so one that ended is asked about less often.
+                val isFailedPaymentRefreshDue = status.failedPayment != null &&
+                    if (status is SubscriptionStatus.Pro) {
+                        now - lastRefreshTimestamp >= failedPaymentRefreshInterval.inWholeMilliseconds
+                    } else {
+                        isRetryDue(now, lastRefreshTimestamp)
+                    }
                 val isRefreshDue = when {
                     isUnsettled -> {
                         val lastAskedTimestamp =
                             maxOf(lastRefreshTimestamp, unsettledFreeStatusHolder.lastAskedTimestamp)
                         now - lastAskedTimestamp >= unsettledFreeStatusHolder.retryInterval.inWholeMilliseconds
                     }
+
+                    isFailedPaymentRefreshDue -> true
 
                     isLateRenewal -> isRetryDue(now, lastRefreshTimestamp)
 
@@ -100,7 +114,8 @@ internal class KeepSubscriptionStatusCurrentUseCase(
                     lastRefreshTimestamp = now
                     if (isReturnRefresh) refreshOnReturn(now) else repository.refreshSubscriptionStatus()
                 }
-                if (status.expirationTimestampOrNull == null && !isLateRenewal && !isUnsettled) break
+                val isSettled = status.expirationTimestampOrNull == null && status.failedPayment == null
+                if (isSettled && !isLateRenewal && !isUnsettled) break
                 // Why: a single wait until the date would stop counting while the computer sleeps.
                 delay(expirationCheckInterval)
             }

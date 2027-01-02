@@ -76,10 +76,22 @@ internal fun SubscriptionDetailsContent(
                     CircularProgressIndicator()
                 }
 
-                is SubscriptionDetailsUiState.Free -> FreeProCard(
-                    perks = uiState.perks,
-                    onSeeProClick = { sheetCloseGuard.close { onEvent(SubscriptionDetailsUiEvent.OnSeeProClick) } },
-                )
+                is SubscriptionDetailsUiState.Free -> {
+                    uiState.failedPayment?.let { failedPayment ->
+                        PaymentFailedSection(
+                            failedPayment = failedPayment,
+                            isProEnded = true,
+                            isEnabled = true,
+                            onUpdateClick = { onEvent(SubscriptionDetailsUiEvent.OnUpdatePaymentClick) },
+                        )
+                    }
+                    FreeProCard(
+                        perks = uiState.perks,
+                        onSeeProClick = {
+                            sheetCloseGuard.close { onEvent(SubscriptionDetailsUiEvent.OnSeeProClick) }
+                        },
+                    )
+                }
 
                 is SubscriptionDetailsUiState.Loaded -> LoadedSubscriptionContent(
                     state = uiState,

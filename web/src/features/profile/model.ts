@@ -31,6 +31,8 @@ export interface ProfileState {
   readonly account: ProfileAccount
   /** "loading", "free", "pro", or "none" where the platform has no billing. */
   readonly subscription: string
+  /** Whether a renewal couldn't be charged: with "pro" it is still time to fix it, with "free" it ended Pro. */
+  readonly isPaymentFailed: boolean
   readonly isProCardVisible: boolean
   readonly shouldShowDonateOption: boolean
   readonly isInstagramLinkVisible: boolean

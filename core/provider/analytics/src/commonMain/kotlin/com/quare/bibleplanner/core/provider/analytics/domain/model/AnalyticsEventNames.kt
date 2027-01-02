@@ -161,6 +161,9 @@ object AnalyticsEventNames {
     const val SUBSCRIPTION_CANCEL_CONFIRMED = "subscription_cancel_confirmed"
     const val SUBSCRIPTION_CANCEL_KEPT = "subscription_cancel_kept"
     const val SUBSCRIPTION_CONFIRMATION_DISMISSED = "subscription_confirmation_dismissed"
+    const val PAYMENT_FAILED_WARNING_SHOWN = "payment_failed_warning_shown"
+    const val PAYMENT_FAILED_UPDATE_CLICKED = "payment_failed_update_clicked"
+    const val PAYMENT_FAILED_NOTICE_DISMISSED = "payment_failed_notice_dismissed"
     const val SUBSCRIPTION_DETAILS_SEE_PRO_CLICKED = "subscription_details_see_pro_clicked"
 
     const val LOGIN = "login"

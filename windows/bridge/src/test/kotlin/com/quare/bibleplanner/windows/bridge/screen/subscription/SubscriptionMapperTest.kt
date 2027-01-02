@@ -37,6 +37,7 @@ internal class SubscriptionMapperTest {
             timing = PlanSwitchTiming.IN_PORTAL,
         ),
         pendingChange = null,
+        failedPayment = null,
         isOffline = false,
         isBusy = false,
         dialog = null,
@@ -46,7 +47,13 @@ internal class SubscriptionMapperTest {
     @Test
     fun `GIVEN a subscription that loads and none WHEN mapping THEN has only its content and perks`() {
         // Given
-        val uiStates = listOf(SubscriptionDetailsUiState.Loading, SubscriptionDetailsUiState.Free(perks))
+        val uiStates = listOf(
+            SubscriptionDetailsUiState.Loading,
+            SubscriptionDetailsUiState.Free(
+                perks = perks,
+                failedPayment = null,
+            ),
+        )
 
         // When
         val states = uiStates.map(mapper::mapState)

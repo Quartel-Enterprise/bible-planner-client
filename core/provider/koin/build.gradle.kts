@@ -60,6 +60,7 @@ kotlin {
             implementation(projects.feature.loginWarning)
             implementation(projects.feature.connectionTrouble)
             implementation(projects.feature.loginSyncNudge)
+            implementation(projects.feature.paymentFailed)
             implementation(projects.feature.logout)
             implementation(projects.feature.bookDetails)
             implementation(projects.feature.bookFinale)

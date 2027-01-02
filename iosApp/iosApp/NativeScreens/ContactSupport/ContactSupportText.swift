@@ -33,7 +33,7 @@ struct ContactSupportText: Equatable, LocalizedStringTable {
     func subscriptionText(_ state: ContactSupportUiState) -> String {
         switch NativeLoadable.shared.valueOrNull(loadable: state.subscriptionStatus) {
         case is SubscriptionStatusPro: text("subscription_pro")
-        case is SubscriptionStatusFree: text("subscription_free")
+        case is SubscriptionStatusFree, is SubscriptionStatusEndedByFailedPayment: text("subscription_free")
         default: ""
         }
     }

@@ -27,6 +27,7 @@ import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
 import com.quare.bibleplanner.core.model.route.LogoutNavRoute
 import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.model.route.NotificationPermissionNavRoute
+import com.quare.bibleplanner.core.model.route.PaymentFailedNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
 import com.quare.bibleplanner.core.model.route.PixQrNavRoute
@@ -121,6 +122,9 @@ internal class NativeSheetEntries(
         is BookFinaleNavRoute -> { -> screenFactory.createBookFinaleScreen(key) }
 
         is DayReadingCompleteNavRoute -> { -> screenFactory.createDayReadingCompleteScreen(key) }
+
+        // Why: the shared UI draws it as a dialog; Swift shows it as a system alert.
+        is PaymentFailedNavRoute -> { -> screenFactory.createPaymentFailedScreen(key) }
 
         is InAppUpdateNavRoute -> { -> screenFactory.createInAppUpdateScreen(key) }
 

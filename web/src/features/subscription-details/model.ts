@@ -1,3 +1,9 @@
+export interface FailedPayment {
+  /** A local ISO date-time: the last day of Pro, null when the store didn't say it. */
+  readonly proEndDate: string | null | undefined
+  readonly hasPaymentPage: boolean
+}
+
 /*
  * The shape of the shared library's JsSubscriptionDetailsState that the dialog reads, so the components take plain
  * objects in tests and the real class in the app.
@@ -31,6 +37,8 @@ export interface SubscriptionDetailsState {
   /** A change waiting for the renewal, null when none. */
   readonly pendingTargetPlan: string | null | undefined
   readonly pendingEffectiveDate: string | null | undefined
+  /** A renewal that couldn't be charged; with "free", the one that ended Pro. Null while the renewals are paid. */
+  readonly failedPayment: FailedPayment | null | undefined
   readonly isOffline: boolean
   readonly isBusy: boolean
   /** The open confirmation: "confirm_plan_switch" or "confirm_cancel". */
@@ -43,6 +51,8 @@ export interface SubscriptionDetailsState {
 export interface SubscriptionDetailsEvents {
   /** Opens the page of the store or portal that manages the subscription, or reactivates a canceled one. */
   handleManageSubscription(): void
+  /** Opens the page where the store or the portal changes the payment. */
+  handleUpdatePayment(): void
   handleSwitchPlan(): void
   handleConfirmPlanSwitch(): void
   handleUndoPlanChange(): void

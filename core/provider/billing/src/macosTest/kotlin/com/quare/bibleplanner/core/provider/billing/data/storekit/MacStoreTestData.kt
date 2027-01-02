@@ -11,29 +11,37 @@ internal fun createEntitlement(
     productIdentifier: String = TEST_MONTHLY_PRODUCT_ID,
     latestPurchaseDateMillis: Long? = null,
     expirationDateMillis: Long? = null,
+    isActive: Boolean = true,
     willRenew: Boolean = true,
+    unsubscribeDetectedAtMillis: Long? = null,
+    billingIssueDetectedAtMillis: Long? = null,
     store: PurchaseStore? = PurchaseStore.APP_STORE,
 ): MacStoreEntitlement = MacStoreEntitlement(
     identifier = identifier,
     productIdentifier = productIdentifier,
     latestPurchaseDateMillis = latestPurchaseDateMillis,
     expirationDateMillis = expirationDateMillis,
+    isActive = isActive,
     willRenew = willRenew,
+    unsubscribeDetectedAtMillis = unsubscribeDetectedAtMillis,
+    billingIssueDetectedAtMillis = billingIssueDetectedAtMillis,
     store = store,
 )
 
 internal fun createCustomerInfo(
-    activeEntitlements: List<MacStoreEntitlement> = emptyList(),
+    entitlements: List<MacStoreEntitlement> = emptyList(),
     managementUrl: String? = null,
     subscriptionManagementUrls: Map<String, String> = emptyMap(),
+    gracePeriodEndsMillis: Map<String, Long> = emptyMap(),
 ): MacStoreCustomerInfo = MacStoreCustomerInfo(
-    activeEntitlements = activeEntitlements,
+    entitlements = entitlements,
     managementUrl = managementUrl,
     subscriptionManagementUrls = subscriptionManagementUrls,
+    gracePeriodEndsMillis = gracePeriodEndsMillis,
 )
 
 internal fun createProCustomerInfo(store: PurchaseStore? = PurchaseStore.APP_STORE): MacStoreCustomerInfo =
-    createCustomerInfo(activeEntitlements = listOf(createEntitlement(store = store)))
+    createCustomerInfo(entitlements = listOf(createEntitlement(store = store)))
 
 internal fun createError(
     code: MacStoreErrorCode,

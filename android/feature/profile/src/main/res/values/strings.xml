@@ -84,4 +84,7 @@
     <string name="profile_developer_section">Developer</string>
     <string name="profile_tester_tools_option">Debug</string>
     <string name="profile_tester_tools_option_subtitle">Clear or spend a test account\'s free allowances</string>
+    <string name="profile_pro_ended">Your Pro ended</string>
+    <string name="profile_payment_failed_keep_pro">Payment failed. Update it to keep Pro.</string>
+    <string name="profile_payment_failed_get_pro_back">Payment failed. Update it to get Pro back.</string>
 </resources>

@@ -45,6 +45,9 @@
 "become_pro_subtitle" = "Desbloqueie recursos exclusivos e apoie nossa missão.";
 "you_re_pro" = "Você é Pro";
 "pro_description" = "Obrigado pelo seu apoio!";
+"pro_ended" = "Seu Pro acabou";
+"payment_failed_keep_pro" = "O pagamento falhou. Atualize para continuar Pro.";
+"payment_failed_get_pro_back" = "O pagamento falhou. Atualize para ter o Pro de volta.";
 "donate_option" = "Doar";
 "donate_subtitle" = "Apoie nosso trabalho e nos ajude a manter o desenvolvimento.";
 "theme_light" = "Claro";

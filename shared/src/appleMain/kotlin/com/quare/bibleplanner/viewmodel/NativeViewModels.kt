@@ -21,6 +21,7 @@ import com.quare.bibleplanner.core.model.route.InAppUpdateNavRoute
 import com.quare.bibleplanner.core.model.route.LegalDocumentNavRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.model.route.LoginWarningNavRoute
+import com.quare.bibleplanner.core.model.route.PaymentFailedNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.ReadNavRoute
@@ -79,6 +80,7 @@ import com.quare.bibleplanner.feature.logout.presentation.viewmodel.LogoutViewMo
 import com.quare.bibleplanner.feature.main.presentation.viewmodel.MainScreenViewModel
 import com.quare.bibleplanner.feature.mobileapp.presentation.viewmodel.MobileAppViewModel
 import com.quare.bibleplanner.feature.notificationpermission.presentation.viewmodel.NotificationPermissionViewModel
+import com.quare.bibleplanner.feature.paymentfailed.presentation.viewmodel.PaymentFailedViewModel
 import com.quare.bibleplanner.feature.paywall.presentation.viewmodel.PaywallViewModel
 import com.quare.bibleplanner.feature.paywallteaser.presentation.viewmodel.PaywallTeaserViewModel
 import com.quare.bibleplanner.feature.profile.presentation.viewmodel.ProfileViewModel
@@ -394,6 +396,12 @@ object NativeViewModels {
     fun createLoginSyncNudge(): ViewModelHolder<LoginSyncNudgeViewModel> =
         ViewModelHolder(LoginSyncNudgeViewModel::class) {
             KoinPlatform.getKoin().get()
+        }
+
+    @Throws(Exception::class)
+    fun createPaymentFailed(route: PaymentFailedNavRoute): ViewModelHolder<PaymentFailedViewModel> =
+        ViewModelHolder(PaymentFailedViewModel::class) {
+            KoinPlatform.getKoin().get { parametersOf(route) }
         }
 
     @Throws(Exception::class)

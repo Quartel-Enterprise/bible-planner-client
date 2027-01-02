@@ -22,6 +22,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveStoreS
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpression
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.TrackCustomPaywallImpressionMobileUseCase
 import com.quare.bibleplanner.core.provider.billing.mapper.PackageMapper
+import com.quare.bibleplanner.core.provider.billing.mapper.StoreSubscriptionStatusMapper
 import com.revenuecat.purchases.kmp.Purchases
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -32,6 +33,7 @@ actual val billingProviderModule = module {
     includes(storeBillingModule)
     single<Purchases> { Purchases.sharedInstance }
     singleOf(::BillingCustomerInfoSource)
+    factoryOf(::StoreSubscriptionStatusMapper)
     factoryOf(::PackageMapper)
     single<AppSubscriptionCatalog> { createAppSubscriptionCatalog() }
     factoryOf(::GetPlanChangePurchaseResultMobileUseCase).bind<GetPlanChangePurchaseResultUseCase>()

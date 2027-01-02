@@ -72,6 +72,12 @@ to RevenueCat over its public REST API and delegates the checkout to a Web Purch
 | Restore | Re-fetch the subscriber for the same `app_user_id` — no separate restore flow |
 | Renewal and expiration | RevenueCat pushes nothing, so `KeepSubscriptionStatusCurrentUseCase` re-fetches the subscriber, only in the foreground: when the app or the tab comes back to it, once the subscription ends (10 minutes later for one that renews), and every 15 minutes while that end is unsettled (offline, a grace period, a late renewal) |
 
+**A renewal that couldn't be charged.** Every source (the stores' SDKs, the Mac's bridge and this REST API) maps
+RevenueCat's billing issue to `SubscriptionStatus.failedPayment` (`FailedPaymentMapper`), with the last day of Pro, extra
+days to pay included. Once those end, the status is `EndedByFailedPayment` for 60 days, as long as the stores may still
+charge it, and `Free` after. A subscriber who also canceled has no failed payment: the store stopped charging it. While a payment is failed, the apps ask RevenueCat again on every return to them and every
+5 minutes (15 on the web once Pro ended), so the warning goes away by itself.
+
 Where the values come from:
 
 - `REVENUECAT_WEB_BILLING_API_KEY`: **Project Settings > API Keys**, the public key of the *Web Billing*

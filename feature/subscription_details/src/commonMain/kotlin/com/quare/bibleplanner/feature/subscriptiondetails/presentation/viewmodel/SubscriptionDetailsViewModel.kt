@@ -16,22 +16,26 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.billing.domain.model.AppSubscriptionCatalog
 import com.quare.bibleplanner.core.provider.billing.domain.model.BillingException
+import com.quare.bibleplanner.core.provider.billing.domain.model.FailedPayment
+import com.quare.bibleplanner.core.provider.billing.domain.model.PaymentFailedSource
 import com.quare.bibleplanner.core.provider.billing.domain.model.PendingPlanChange
 import com.quare.bibleplanner.core.provider.billing.domain.model.PlanChangeOutcome
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackage
-import com.quare.bibleplanner.core.provider.billing.domain.model.store.StorePackageType
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ChangeSubscriptionPlan
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsResultUseCase
+import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPaymentPageUrl
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetSubscriptionStatusFlowUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObservePendingPlanChange
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.UndoSubscriptionPlanChange
+import com.quare.bibleplanner.core.provider.billing.mapper.buildPlaySubscriptionUrl
+import com.quare.bibleplanner.core.provider.billing.mapper.toPaymentFailedParams
+import com.quare.bibleplanner.core.provider.platform.Platform
+import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.FailedPaymentUiModel
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PendingPlanChangeUiModel
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanChangeMessage
-import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanSwitchTiming
-import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanSwitchUiModel
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.ProPerk
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsDialog
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsUiAction
@@ -49,6 +53,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -65,6 +70,8 @@ class SubscriptionDetailsViewModel(
     private val appSubscriptionCatalog: AppSubscriptionCatalog,
     private val localDateTimeProvider: LocalDateTimeProvider,
     private val currentTimestampProvider: CurrentTimestampProvider,
+    private val getPaymentPageUrl: GetPaymentPageUrl,
+    private val platform: Platform,
     getSubscriptionStatusFlow: GetSubscriptionStatusFlowUseCase?,
     getOfferings: GetOfferingsResultUseCase,
     observePendingPlanChange: ObservePendingPlanChange,
@@ -91,6 +98,10 @@ class SubscriptionDetailsViewModel(
 
     private var current: CurrentSubscription? = null
 
+    // Why: the failure whose warning was last counted as shown, so a refresh of the same one isn't another.
+    private var shownFailedPayment: FailedPayment? = null
+    private var failedPaymentStatus: SubscriptionStatus? = null
+
     /*
      * Why: the state keeps dates already converted to the device's time zone, and none of its other sources emits
      * when the zone changes, so the status is sent again to have them converted in the new zone.
@@ -98,7 +109,7 @@ class SubscriptionDetailsViewModel(
     private val statusInCurrentTimeZone: Flow<SubscriptionStatus?> = combine(
         getSubscriptionStatusFlow?.invoke() ?: flowOf(SubscriptionStatus.Free),
         observeSystemTimeZone(),
-    ) { status, _ -> status }
+    ) { status, _ -> status }.onEach(::onStatus)
 
     val uiState: StateFlow<SubscriptionDetailsUiState> = combine(
         statusInCurrentTimeZone,
@@ -150,6 +161,7 @@ class SubscriptionDetailsViewModel(
         if (hasLeft) return
         when (event) {
             SubscriptionDetailsUiEvent.OnManageSubscriptionClick -> openManagePage()
+            SubscriptionDetailsUiEvent.OnUpdatePaymentClick -> updatePayment()
             SubscriptionDetailsUiEvent.OnSwitchPlanClick -> askToSwitchPlan()
             SubscriptionDetailsUiEvent.OnConfirmPlanSwitch -> switchPlan()
             SubscriptionDetailsUiEvent.OnUndoPlanChangeClick -> undoPlanChange()
@@ -190,9 +202,13 @@ class SubscriptionDetailsViewModel(
         interaction: SubscriptionDetailsInteraction,
     ): SubscriptionDetailsUiState {
         if (status == null) return SubscriptionDetailsUiState.Loading
+        val failedPayment = toFailedPayment(status)
         if (status !is SubscriptionStatus.Pro) {
             current = null
-            return SubscriptionDetailsUiState.Free(perks = perks)
+            return SubscriptionDetailsUiState.Free(
+                perks = perks,
+                failedPayment = failedPayment,
+            )
         }
         val management = managementOf(status)
         current = CurrentSubscription(
@@ -206,7 +222,7 @@ class SubscriptionDetailsViewModel(
                 effectiveDate = localDateTimeProvider.getLocalDateTime(change.effectiveTimestamp),
             )
         }
-        val planSwitch = planSwitchOf(
+        val planSwitch = createPlanSwitchOrNull(
             status = status,
             management = management,
             hasPendingChange = pendingChange != null,
@@ -224,7 +240,7 @@ class SubscriptionDetailsViewModel(
         return SubscriptionDetailsUiState.Loaded(
             planType = status.planType,
             purchaseDate = status.purchaseTimestamp?.let(localDateTimeProvider::getLocalDateTime),
-            expirationDate = status.expirationTimestamp
+            expirationDate = (status.failedPayment?.proEndTimestamp ?: status.expirationTimestamp)
                 ?.takeUnless { isEndless }
                 ?.let(localDateTimeProvider::getLocalDateTime),
             isEndless = isEndless,
@@ -243,10 +259,32 @@ class SubscriptionDetailsViewModel(
             },
             planSwitch = planSwitch,
             pendingChange = pendingChange,
+            failedPayment = failedPayment,
             isOffline = !isOnline,
             isBusy = interaction.isBusy,
             dialog = dialog,
             perks = perks,
+        )
+    }
+
+    private fun toFailedPayment(status: SubscriptionStatus): FailedPaymentUiModel? =
+        status.failedPayment?.let { failedPayment ->
+            FailedPaymentUiModel(
+                proEndDate = failedPayment.proEndTimestamp?.let(localDateTimeProvider::getLocalDateTime),
+                hasPaymentPage = getPaymentPageUrl(status) != null,
+            )
+        }
+
+    private fun onStatus(status: SubscriptionStatus?) {
+        val failedPayment = status?.failedPayment
+        failedPaymentStatus = status.takeIf { failedPayment != null }
+        // Why: the Windows app doesn't draw the warning yet.
+        if (failedPayment == null || platform == Platform.Desktop.Windows) return
+        if (shownFailedPayment?.detectedTimestamp == failedPayment.detectedTimestamp) return
+        shownFailedPayment = failedPayment
+        trackEvent(
+            name = AnalyticsEventNames.PAYMENT_FAILED_WARNING_SHOWN,
+            params = status.toPaymentFailedParams(PaymentFailedSource.SUBSCRIPTION_DETAILS),
         )
     }
 
@@ -271,56 +309,8 @@ class SubscriptionDetailsViewModel(
         }
     }
 
-    private fun planSwitchOf(
-        status: SubscriptionStatus.Pro,
-        management: SubscriptionManagement,
-        hasPendingChange: Boolean,
-        packages: List<StorePackage>?,
-    ): PlanSwitchUiModel? {
-        val target = status.planType.toOtherPlan() ?: return null
-        val isPlay = status.store == PurchaseStore.PLAY_STORE
-        val toAnnual = target == ProPlanType.ANNUAL
-        val canSwitchHere = management == SubscriptionManagement.IN_APP || management == SubscriptionManagement.PORTAL
-        if (!canSwitchHere || !status.willRenew || hasPendingChange) return null
-        val monthly = packages?.firstOrNull { it.type == StorePackageType.MONTHLY }
-        val annual = packages?.firstOrNull { it.type == StorePackageType.ANNUAL }
-        val targetPackage = if (toAnnual) annual else monthly
-        return PlanSwitchUiModel(
-            targetPlan = target,
-            targetPriceText = targetPackage?.priceString,
-            savingsPercent = calculateAnnualSavingsPercent(
-                monthly = monthly,
-                annual = annual,
-            ).takeIf { toAnnual },
-            timing = when {
-                management == SubscriptionManagement.PORTAL -> PlanSwitchTiming.IN_PORTAL
-                isPlay && toAnnual -> PlanSwitchTiming.CHARGED_TODAY_DAYS_ADDED
-                isPlay -> PlanSwitchTiming.SWITCHED_NOW_BILLED_AT_RENEWAL
-                toAnnual -> PlanSwitchTiming.CHARGED_TODAY_REST_REFUNDED
-                else -> PlanSwitchTiming.AT_NEXT_RENEWAL
-            },
-        )
-    }
-
-    private fun calculateAnnualSavingsPercent(
-        monthly: StorePackage?,
-        annual: StorePackage?,
-    ): Int? {
-        if (monthly == null || annual == null || monthly.priceMicros <= 0) return null
-        val twelveMonths = monthly.priceMicros * MONTHS_IN_YEAR
-        // Why: rounded down like the paywall's, so both pages promise the same saving for the same prices.
-        val percent = ((twelveMonths - annual.priceMicros) * PERCENT / twelveMonths.toDouble()).toInt()
-        return percent.takeIf { it > 0 }
-    }
-
     private fun SubscriptionManagement.isManagedHere(): Boolean =
         this == SubscriptionManagement.IN_APP || this == SubscriptionManagement.PORTAL
-
-    private fun ProPlanType.toOtherPlan(): ProPlanType? = when (this) {
-        ProPlanType.MONTHLY -> ProPlanType.ANNUAL
-        ProPlanType.ANNUAL -> ProPlanType.MONTHLY
-        ProPlanType.UNKNOWN -> null
-    }
 
     private fun loadedOrNull(): SubscriptionDetailsUiState.Loaded? = uiState.value as? SubscriptionDetailsUiState.Loaded
 
@@ -513,10 +503,24 @@ class SubscriptionDetailsViewModel(
         }
     }
 
+    private fun updatePayment() {
+        val status = failedPaymentStatus ?: return
+        if (loadedOrNull()?.let(::canAct) == false) return
+        val url = getPaymentPageUrl(status) ?: return
+        openPage(SubscriptionDetailsUiAction.OpenLink(url)) {
+            trackEvent(
+                name = AnalyticsEventNames.PAYMENT_FAILED_UPDATE_CLICKED,
+                params = status.toPaymentFailedParams(PaymentFailedSource.SUBSCRIPTION_DETAILS),
+            )
+        }
+    }
+
     private fun findStoreDestinationOrNull(subscription: CurrentSubscription): SubscriptionDetailsUiAction? {
         val status = subscription.status
         return when (status.store) {
-            PurchaseStore.PLAY_STORE -> SubscriptionDetailsUiAction.OpenLink(buildPlaySubscriptionUrl(status))
+            PurchaseStore.PLAY_STORE -> SubscriptionDetailsUiAction.OpenLink(
+                buildPlaySubscriptionUrl(status.productIdentifier),
+            )
 
             PurchaseStore.APP_STORE -> SubscriptionDetailsUiAction.OpenAppleSubscriptions.takeIf {
                 subscription.management == SubscriptionManagement.IN_APP ||
@@ -527,12 +531,6 @@ class SubscriptionDetailsViewModel(
 
             null -> null
         }
-    }
-
-    // Why: with the plan's subscription ID Google Play opens that subscription's page, and its list without it.
-    private fun buildPlaySubscriptionUrl(status: SubscriptionStatus.Pro): String {
-        val subscriptionId = status.productIdentifier.substringBefore(PLAY_BASE_PLAN_SEPARATOR)
-        return "$PLAY_SUBSCRIPTIONS_URL?sku=$subscriptionId&package=$PLAY_PACKAGE_NAME"
     }
 
     // Why: the tap is tracked only when the page really opens, so a repeat inside the guard counts once.
@@ -553,11 +551,6 @@ class SubscriptionDetailsViewModel(
     private fun PurchaseStore?.toAnalyticsKey(): String = this?.name?.lowercase() ?: GRANTED_STORE
 
     private companion object {
-        const val PLAY_SUBSCRIPTIONS_URL = "https://play.google.com/store/account/subscriptions"
-        const val PLAY_PACKAGE_NAME = "com.quare.bibleplanner"
-        const val PLAY_BASE_PLAN_SEPARATOR = ':'
-        const val MONTHS_IN_YEAR = 12
-        const val PERCENT = 100
         const val RESULT_CANCELED = "canceled"
         const val RESULT_FAILED = "failed"
         const val GRANTED_STORE = "none"

@@ -12,6 +12,9 @@ internal class FakeMacStoreBilling : MacStoreBilling {
         customerInfo = null,
         error = null,
     )
+
+    // Why: a test may change the answer while the source asks from Dispatchers.Default.
+    @Volatile
     var customerInfoByPolicy: Map<MacStoreFetchPolicy, MacStoreCustomerInfo?> = emptyMap()
 
     val purchasedPackageIdentifiers = mutableListOf<String>()

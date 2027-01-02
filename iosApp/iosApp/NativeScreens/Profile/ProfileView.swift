@@ -427,11 +427,21 @@ private struct ProfileProSection: View {
             .redacted(reason: .placeholder)
         } else {
             switch NativeLoadable.shared.valueOrNull(loadable: state.subscriptionStatus) {
-            case is SubscriptionStatusPro:
+            case let pro as SubscriptionStatusPro:
+                let isPaymentFailed = pro.failedPayment != nil
                 ProfileRow(
                     title: strings.text("you_re_pro"),
                     systemImage: "crown",
-                    subtitle: strings.text("pro_description"),
+                    subtitle: strings.text(isPaymentFailed ? "payment_failed_keep_pro" : "pro_description"),
+                    isWarning: isPaymentFailed,
+                    action: { model.send(ProfileUiEventOnProCardClick.shared) }
+                )
+            case is SubscriptionStatusEndedByFailedPayment:
+                ProfileRow(
+                    title: strings.text("pro_ended"),
+                    systemImage: "crown",
+                    subtitle: strings.text("payment_failed_get_pro_back"),
+                    isWarning: true,
                     action: { model.send(ProfileUiEventOnProCardClick.shared) }
                 )
             case is SubscriptionStatusFree:

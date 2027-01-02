@@ -407,6 +407,9 @@ export interface ProfileMessages {
   becomeProSubtitle: string
   youArePro: string
   proDescription: string
+  proEnded: string
+  paymentFailedKeepPro: string
+  paymentFailedGetProBack: string
   donateOption: string
   donateSubtitle: string
   themes: Record<ThemeKey, string>
@@ -721,6 +724,7 @@ export interface Messages {
   loginWarning: LoginWarningMessages
   connection: ConnectionMessages
   loginSyncNudge: LoginSyncNudgeMessages
+  paymentFailed: PaymentFailedMessages
   paywall: PaywallMessages
   paywallTeaser: PaywallTeaserMessages
   congrats: CongratsMessages
@@ -1156,6 +1160,9 @@ export const messages: Record<Locale, Messages> = {
       becomeProSubtitle: 'Unlock exclusive features & support our mission.',
       youArePro: 'You\'re Pro',
       proDescription: 'Thank you for your support!',
+      proEnded: 'Your Pro ended',
+      paymentFailedKeepPro: 'Payment failed. Update it to keep Pro.',
+      paymentFailedGetProBack: 'Payment failed. Update it to get Pro back.',
       donateOption: 'Donate',
       donateSubtitle: 'Support our work and help us keep the development.',
       themes: { light: 'Light', dark: 'Dark', system: 'System Default' },
@@ -1455,6 +1462,15 @@ export const messages: Record<Locale, Messages> = {
       notNow: 'Not now',
       dontShowAgain: "Don't show again",
     },
+    paymentFailed: {
+      title: 'Your payment didn\'t go through',
+      until: (a: string) => `The renewal of your Pro subscription couldn't be charged. Update your payment by ${a} to keep Pro.`,
+      keep: 'The renewal of your Pro subscription couldn\'t be charged. Update your payment to keep Pro.',
+      ended: 'Pro ended because the renewal couldn\'t be charged. Update your payment to get it back.',
+      updatePayment: 'Update payment',
+      seeSubscription: 'See subscription',
+      notNow: 'Not now',
+    },
     paywall: {
       titleBecome: 'Become',
       titlePro: 'Pro',
@@ -1557,6 +1573,7 @@ export const messages: Record<Locale, Messages> = {
       button: 'Start Exploring',
     },
     subscriptionDetails: {
+      paymentFailed: 'Payment failed',
       active: 'Active',
       plans: { monthly: 'Pro / Monthly Plan', annual: 'Pro / Annual Plan', unknown: 'Pro Plan' },
       purchaseDate: 'Purchase Date',
@@ -2883,6 +2900,9 @@ export const messages: Record<Locale, Messages> = {
       becomeProSubtitle: 'Desbloqueie recursos exclusivos e apoie nossa missão.',
       youArePro: 'Você é Pro',
       proDescription: 'Obrigado pelo seu apoio!',
+      proEnded: 'Seu Pro acabou',
+      paymentFailedKeepPro: 'O pagamento falhou. Atualize para continuar Pro.',
+      paymentFailedGetProBack: 'O pagamento falhou. Atualize para ter o Pro de volta.',
       donateOption: 'Doar',
       donateSubtitle: 'Apoie nosso trabalho e nos ajude a manter o desenvolvimento.',
       themes: { light: 'Claro', dark: 'Escuro', system: 'Padrão do sistema' },
@@ -3187,6 +3207,15 @@ export const messages: Record<Locale, Messages> = {
       notNow: 'Agora não',
       dontShowAgain: 'Não mostrar novamente',
     },
+    paymentFailed: {
+      title: 'Seu pagamento não foi aprovado',
+      until: (a: string) => `Não foi possível cobrar a renovação da sua assinatura Pro. Atualize o pagamento até ${a} para continuar Pro.`,
+      keep: 'Não foi possível cobrar a renovação da sua assinatura Pro. Atualize o pagamento para continuar Pro.',
+      ended: 'O Pro acabou porque não foi possível cobrar a renovação. Atualize o pagamento para ter o Pro de volta.',
+      updatePayment: 'Atualizar pagamento',
+      seeSubscription: 'Ver assinatura',
+      notNow: 'Agora não',
+    },
     paywall: {
       titleBecome: 'Seja',
       titlePro: 'Pro',
@@ -3289,6 +3318,7 @@ export const messages: Record<Locale, Messages> = {
       button: 'Começar a explorar',
     },
     subscriptionDetails: {
+      paymentFailed: 'Em atraso',
       active: 'Ativo',
       plans: { monthly: 'Pro / Plano mensal', annual: 'Pro / Plano anual', unknown: 'Plano Pro' },
       purchaseDate: 'Data da compra',
@@ -4631,6 +4661,9 @@ export const messages: Record<Locale, Messages> = {
       becomeProSubtitle: 'Desbloquea funciones exclusivas y apoya nuestra misión.',
       youArePro: 'Eres Pro',
       proDescription: '¡Gracias por tu apoyo!',
+      proEnded: 'Tu Pro terminó',
+      paymentFailedKeepPro: 'El pago falló. Actualízalo para seguir siendo Pro.',
+      paymentFailedGetProBack: 'El pago falló. Actualízalo para recuperar Pro.',
       donateOption: 'Donar',
       donateSubtitle: 'Apoya nuestro trabajo y ayúdanos a mantener el desarrollo.',
       themes: { light: 'Claro', dark: 'Oscuro', system: 'Predeterminado del sistema' },
@@ -4936,6 +4969,15 @@ export const messages: Record<Locale, Messages> = {
       notNow: 'Ahora no',
       dontShowAgain: 'No volver a mostrar',
     },
+    paymentFailed: {
+      title: 'Tu pago no se procesó',
+      until: (a: string) => `No se pudo cobrar la renovación de tu suscripción Pro. Actualiza el pago hasta el ${a} para seguir siendo Pro.`,
+      keep: 'No se pudo cobrar la renovación de tu suscripción Pro. Actualiza el pago para seguir siendo Pro.',
+      ended: 'Pro terminó porque no se pudo cobrar la renovación. Actualiza el pago para recuperarlo.',
+      updatePayment: 'Actualizar pago',
+      seeSubscription: 'Ver suscripción',
+      notNow: 'Ahora no',
+    },
     paywall: {
       titleBecome: 'Hazte',
       titlePro: 'Pro',
@@ -5041,6 +5083,7 @@ export const messages: Record<Locale, Messages> = {
       button: 'Empezar a Explorar',
     },
     subscriptionDetails: {
+      paymentFailed: 'Pago fallido',
       active: 'Activo',
       plans: { monthly: 'Pro / Plan Mensual', annual: 'Pro / Plan Anual', unknown: 'Plan Pro' },
       purchaseDate: 'Fecha de Compra',
@@ -6682,6 +6725,18 @@ export interface LoginSyncNudgeMessages {
   dontShowAgain: string
 }
 
+/** A renewal that couldn't be charged: the alert told once about it, whose texts the subscription's page says too. */
+export interface PaymentFailedMessages {
+  title: string
+  /** Takes the last day of Pro. */
+  until: (a: string) => string
+  keep: string
+  ended: string
+  updatePayment: string
+  seeSubscription: string
+  notNow: string
+}
+
 /** A FixedPremiumFeature key, as PaywallPresenter gives it; "unlimited_notes" has its own strings. */
 export type PaywallFeatureKey =
   | 'ai_day_study'
@@ -6758,6 +6813,7 @@ export interface CongratsMessages {
 
 /** The subscription details, from android/feature/subscription_details' strings.xml. */
 export interface SubscriptionDetailsMessages {
+  paymentFailed: string
   active: string
   /** By the ProPlanType key SubscriptionDetailsPresenter gives. */
   plans: Record<'monthly' | 'annual' | 'unknown', string>

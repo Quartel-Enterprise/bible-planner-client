@@ -11,6 +11,8 @@ interface RowProps {
   /** null while isSubtitleLoading, or for a row without one. */
   subtitle?: string | null
   isSubtitleLoading?: boolean
+  /** Draws the subtitle in red, for something the person has to fix. */
+  isWarning?: boolean
   accessory?: RowAccessory
   /** A line under the subtitle in the primary color, such as what the other Bible versions hold. */
   note?: string | null
@@ -33,6 +35,7 @@ export function ProfileRow({
   title,
   subtitle,
   isSubtitleLoading = false,
+  isWarning = false,
   accessory = 'chevron',
   note = null,
   onClick,
@@ -64,7 +67,11 @@ export function ProfileRow({
           ) : (
             (subtitle || note) && (
               <span className="flex flex-col text-[13px] leading-[18px] text-muted-foreground">
-                {subtitle && <span id={subtitleId}>{subtitle}</span>}
+                {subtitle && (
+                  <span id={subtitleId} className={isWarning ? 'text-destructive' : undefined}>
+                    {subtitle}
+                  </span>
+                )}
                 {note && (
                   <span id={noteId} className="text-primary">
                     {note}

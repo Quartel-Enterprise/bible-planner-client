@@ -67,7 +67,7 @@ internal fun SubscriptionStatusCard(state: SubscriptionDetailsUiState.Loaded) {
                         )
                     }
                 }
-                StatusChip(isCanceled = isCanceled(state))
+                StatusChip(state = state)
             }
         }
         rows.forEach { row ->
@@ -95,20 +95,34 @@ internal fun SubscriptionStatusCard(state: SubscriptionDetailsUiState.Loaded) {
 }
 
 @Composable
-private fun StatusChip(isCanceled: Boolean) {
+private fun StatusChip(state: SubscriptionDetailsUiState.Loaded) {
+    val colorScheme = MaterialTheme.colorScheme
+    val (textRes, color, contentColor) = when {
+        state.failedPayment != null -> Triple(
+            first = R.string.subscription_details_payment_failed,
+            second = colorScheme.error,
+            third = colorScheme.onError,
+        )
+
+        isCanceled(state) -> Triple(
+            first = R.string.subscription_details_canceled,
+            second = colorScheme.tertiaryContainer,
+            third = colorScheme.onTertiaryContainer,
+        )
+
+        else -> Triple(
+            first = R.string.subscription_details_active,
+            second = colorScheme.primary,
+            third = colorScheme.onPrimary,
+        )
+    }
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = if (isCanceled) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primary,
-        contentColor = if (isCanceled) {
-            MaterialTheme.colorScheme.onTertiaryContainer
-        } else {
-            MaterialTheme.colorScheme.onPrimary
-        },
+        color = color,
+        contentColor = contentColor,
     ) {
         Text(
-            text = stringResource(
-                if (isCanceled) R.string.subscription_details_canceled else R.string.subscription_details_active,
-            ),
+            text = stringResource(textRes),
             modifier = Modifier.padding(
                 horizontal = 12.dp,
                 vertical = 4.dp,
@@ -119,8 +133,9 @@ private fun StatusChip(isCanceled: Boolean) {
     }
 }
 
+// Why: a failed payment says more than the renewal turned off, which a store may do because of it.
 internal fun isCanceled(state: SubscriptionDetailsUiState.Loaded): Boolean =
-    !state.willRenew && state.management != SubscriptionManagement.GRANTED
+    !state.willRenew && state.management != SubscriptionManagement.GRANTED && state.failedPayment == null
 
 private class StatusRow(
     val label: String,
@@ -142,7 +157,7 @@ private fun statusRows(state: SubscriptionDetailsUiState.Loaded): List<StatusRow
     state.expirationDate?.let { date ->
         val label = when {
             isGranted -> R.string.subscription_details_valid_until
-            isCanceled(state) -> R.string.subscription_details_pro_until
+            isCanceled(state) || state.failedPayment != null -> R.string.subscription_details_pro_until
             else -> R.string.subscription_details_renews
         }
         add(

@@ -184,3 +184,12 @@
 "subscription_message_undone_annual" = "Change undone. You stay on the annual plan.";
 "subscription_message_undone_monthly" = "Change undone. You stay on the monthly plan.";
 "subscription_message_failed" = "Couldn't change the plan. Please try again.";
+
+/* Failed payment */
+"payment_failed" = "Payment failed";
+"payment_failed_title" = "Your payment didn't go through";
+"payment_failed_until" = "The renewal of your Pro subscription couldn't be charged. Update your payment by %1$@ to keep Pro.";
+"payment_failed_keep" = "The renewal of your Pro subscription couldn't be charged. Update your payment to keep Pro.";
+"payment_failed_ended" = "Pro ended because the renewal couldn't be charged. Update your payment to get it back.";
+"payment_failed_update" = "Update payment";
+"payment_failed_see_subscription" = "See subscription";

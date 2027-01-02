@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.provider.billing.data.mapper
 
+import com.quare.bibleplanner.core.provider.billing.data.dto.EntitlementDto
+import com.quare.bibleplanner.core.provider.billing.data.dto.SubscriberResponseDto
 import com.quare.bibleplanner.core.provider.billing.data.dto.TEST_MONTHLY_PRODUCT_ID
 import com.quare.bibleplanner.core.provider.billing.data.dto.freeSubscriberResponse
 import com.quare.bibleplanner.core.provider.billing.data.dto.proSubscriberResponse
@@ -15,7 +17,7 @@ internal class ProEntitlementMapperTest {
     @Test
     fun `GIVEN an entitlement expiring in the future WHEN mapping the active entitlement THEN returns it`() {
         // When
-        val entitlement = mapper.mapActiveEntitlement(proSubscriberResponse())
+        val entitlement = getActiveEntitlement(proSubscriberResponse())
 
         // Then
         assertNotNull(entitlement)
@@ -28,7 +30,7 @@ internal class ProEntitlementMapperTest {
     @Test
     fun `GIVEN an expired entitlement WHEN mapping the active entitlement THEN returns null`() {
         // When
-        val entitlement = mapper.mapActiveEntitlement(
+        val entitlement = getActiveEntitlement(
             proSubscriberResponse(expiresDate = "2026-01-06T22:23:11Z"),
         )
 
@@ -39,7 +41,7 @@ internal class ProEntitlementMapperTest {
     @Test
     fun `GIVEN an expired entitlement in its grace period WHEN mapping the active entitlement THEN returns it`() {
         // When
-        val entitlement = mapper.mapActiveEntitlement(
+        val entitlement = getActiveEntitlement(
             proSubscriberResponse(
                 expiresDate = "2026-01-06T22:23:11Z",
                 gracePeriodExpiresDate = "2099-01-06T22:23:11Z",
@@ -53,7 +55,7 @@ internal class ProEntitlementMapperTest {
     @Test
     fun `GIVEN an entitlement without expiration date WHEN mapping the active entitlement THEN returns it`() {
         // When
-        val entitlement = mapper.mapActiveEntitlement(proSubscriberResponse(expiresDate = null))
+        val entitlement = getActiveEntitlement(proSubscriberResponse(expiresDate = null))
 
         // Then
         assertNotNull(entitlement)
@@ -62,7 +64,7 @@ internal class ProEntitlementMapperTest {
     @Test
     fun `GIVEN an unparseable expiration date WHEN mapping the active entitlement THEN returns null`() {
         // When
-        val entitlement = mapper.mapActiveEntitlement(proSubscriberResponse(expiresDate = "not-a-date"))
+        val entitlement = getActiveEntitlement(proSubscriberResponse(expiresDate = "not-a-date"))
 
         // Then
         assertNull(entitlement)
@@ -71,7 +73,7 @@ internal class ProEntitlementMapperTest {
     @Test
     fun `GIVEN a subscriber without entitlements WHEN mapping the active entitlement THEN returns null`() {
         // When
-        val entitlement = mapper.mapActiveEntitlement(freeSubscriberResponse())
+        val entitlement = getActiveEntitlement(freeSubscriberResponse())
 
         // Then
         assertNull(entitlement)
@@ -126,4 +128,13 @@ internal class ProEntitlementMapperTest {
     fun setUp() {
         mapper = ProEntitlementMapper(EpochMillisMapper())
     }
+
+    private fun getActiveEntitlement(response: SubscriberResponseDto): EntitlementDto? = mapper
+        .mapEntitlement(response)
+        ?.takeIf { entitlement ->
+            mapper.isActive(
+                entitlement = entitlement,
+                nowMillis = response.requestDateMillis,
+            )
+        }
 }

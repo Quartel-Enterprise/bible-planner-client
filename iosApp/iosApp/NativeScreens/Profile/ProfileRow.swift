@@ -27,6 +27,8 @@ struct ProfileRow: View {
     var subtitle: String? = nil
     /// Draws a placeholder where the subtitle goes while its value loads.
     var isSubtitleLoading = false
+    /// Draws the subtitle in red, for something the person has to fix.
+    var isWarning = false
     /// Marks the row whose screen is open beside the profile on a wide window.
     var isSelected = false
     var accessory = ProfileRowAccessory.chevron
@@ -65,7 +67,7 @@ struct ProfileRow: View {
             // The colors by name: inside a button, the hierarchical styles are shades of the tint.
             Text(subtitle)
                 .font(.footnote)
-                .foregroundStyle(Color.secondary)
+                .foregroundStyle(isWarning ? Color.red : Color.secondary)
         }
     }
 

@@ -352,6 +352,7 @@ internal class ContactSupportViewModelTest {
         willRenew = true,
         store = PurchaseStore.PLAY_STORE,
         managementUrl = null,
+        failedPayment = null,
     )
 
     private fun authenticated(): SessionStatus.Authenticated = SessionStatus.Authenticated(

@@ -16,7 +16,10 @@ internal fun Platform.toBundledString(): BundledString = when (this) {
 }
 
 internal fun SubscriptionStatus.toBundledString(): BundledString = when (this) {
-    SubscriptionStatus.Free -> BundledStrings.diagnostics_subscription_free
+    SubscriptionStatus.Free,
+    is SubscriptionStatus.EndedByFailedPayment,
+    -> BundledStrings.diagnostics_subscription_free
+
     is SubscriptionStatus.Pro -> BundledStrings.diagnostics_subscription_pro
 }
 

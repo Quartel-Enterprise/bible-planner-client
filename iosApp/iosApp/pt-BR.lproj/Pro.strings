@@ -184,3 +184,12 @@
 "subscription_message_undone_annual" = "Troca desfeita. Você segue no plano anual.";
 "subscription_message_undone_monthly" = "Troca desfeita. Você segue no plano mensal.";
 "subscription_message_failed" = "Não foi possível trocar o plano. Tente novamente.";
+
+/* Failed payment */
+"payment_failed" = "Em atraso";
+"payment_failed_title" = "Seu pagamento não foi aprovado";
+"payment_failed_until" = "Não foi possível cobrar a renovação da sua assinatura Pro. Atualize o pagamento até %1$@ para continuar Pro.";
+"payment_failed_keep" = "Não foi possível cobrar a renovação da sua assinatura Pro. Atualize o pagamento para continuar Pro.";
+"payment_failed_ended" = "O Pro acabou porque não foi possível cobrar a renovação. Atualize o pagamento para ter o Pro de volta.";
+"payment_failed_update" = "Atualizar pagamento";
+"payment_failed_see_subscription" = "Ver assinatura";

@@ -26,6 +26,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsR
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetSubscriptionStatusFlowUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObservePendingPlanChange
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.UndoSubscriptionPlanChange
+import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PendingPlanChangeUiModel
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanChangeMessage
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanSwitchTiming
@@ -100,6 +101,10 @@ internal class SubscriptionDetailsViewModelTest {
         description = "",
         type = StorePackageType.ANNUAL,
         originalObject = null,
+    )
+    private val freeState = SubscriptionDetailsUiState.Free(
+        perks = ProPerk.entries,
+        failedPayment = null,
     )
     private val androidCatalog = FakeAppSubscriptionCatalog(
         store = PurchaseStore.PLAY_STORE,
@@ -188,7 +193,7 @@ internal class SubscriptionDetailsViewModelTest {
         val state = viewModel.uiState.value
 
         // Then
-        assertEquals(SubscriptionDetailsUiState.Free(perks = ProPerk.entries), state)
+        assertEquals(freeState, state)
     }
 
     @Test
@@ -204,7 +209,7 @@ internal class SubscriptionDetailsViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(SubscriptionDetailsUiState.Free(perks = ProPerk.entries), state)
+            assertEquals(freeState, state)
         }
 
     @Test
@@ -247,6 +252,7 @@ internal class SubscriptionDetailsViewModelTest {
                         timing = PlanSwitchTiming.CHARGED_TODAY_DAYS_ADDED,
                     ),
                     pendingChange = null,
+                    failedPayment = null,
                     isOffline = false,
                     isBusy = false,
                     dialog = null,
@@ -266,7 +272,7 @@ internal class SubscriptionDetailsViewModelTest {
             statusFlow.value = SubscriptionStatus.Free
 
             // Then
-            assertEquals(SubscriptionDetailsUiState.Free(perks = ProPerk.entries), viewModel.uiState.value)
+            assertEquals(freeState, viewModel.uiState.value)
         }
 
     @Test
@@ -2095,6 +2101,7 @@ internal class SubscriptionDetailsViewModelTest {
         willRenew = true,
         store = store,
         managementUrl = managementUrl,
+        failedPayment = null,
     )
 
     private fun TestScope.prepareScenario(
@@ -2131,6 +2138,8 @@ internal class SubscriptionDetailsViewModelTest {
                 Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(deviceTimeZone.value)
             },
             currentTimestampProvider = { purchaseDate.toTimestampIn(TimeZone.UTC) },
+            platform = Platform.Android,
+            getPaymentPageUrl = { status -> PAYMENT_PAGE_URL.takeIf { status != SubscriptionStatus.Free } },
             rewardedAdService = FakeRewardedAdService(
                 isSupported = hasAds,
                 showResult = RewardedAdResult.Dismissed,
@@ -2150,6 +2159,7 @@ internal class SubscriptionDetailsViewModelTest {
     }
 
     private companion object {
+        const val PAYMENT_PAGE_URL = "https://example.com/payment"
         const val PLAY_MONTHLY_PRODUCT = "bibleplanner_pro:monthly"
         const val PLAY_ANNUAL_PRODUCT = "bibleplanner_pro:annual"
         const val IPHONE_MONTHLY_PRODUCT = "bibleplanner_pro_monthly"

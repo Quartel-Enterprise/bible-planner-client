@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
+import com.quare.bibleplanner.core.provider.billing.domain.model.FailedPayment
 import com.quare.bibleplanner.core.provider.billing.domain.model.ProPlanType
 import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
@@ -273,6 +274,30 @@ internal class DeleteAccountViewModelTest {
     }
 
     @Test
+    fun `GIVEN a Pro ended by a failed payment WHEN starting THEN still warns about its store`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(
+                subscriptionStatus = SubscriptionStatus.EndedByFailedPayment(
+                    productIdentifier = "premium",
+                    store = PurchaseStore.APP_STORE,
+                    managementUrl = null,
+                    failedPayment = FailedPayment(
+                        detectedTimestamp = 1L,
+                        proEndTimestamp = null,
+                    ),
+                ),
+            )
+
+            // When
+            val state = viewModel.uiState.value
+
+            // Then
+            assertFalse(state.isProUser)
+            assertEquals(PurchaseStore.APP_STORE, state.subscriptionStore)
+        }
+
+    @Test
     fun `GIVEN a promotional entitlement WHEN starting THEN shows no store warning`() = runTest(testDispatcher) {
         // Given
         prepareScenario(subscriptionStatus = proSubscription(store = null))
@@ -306,6 +331,7 @@ internal class DeleteAccountViewModelTest {
         willRenew = true,
         store = store,
         managementUrl = null,
+        failedPayment = null,
     )
 
     private fun typeKeyword() {

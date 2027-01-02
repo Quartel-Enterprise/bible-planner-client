@@ -203,6 +203,7 @@ logged once for the whole flow by `WearAccountRoot` and `WatchConnectScreen`, `w
 | `MaterialYouBottomSheetNavRoute` | `material_you` | `dialog` | — |
 | `MobileAppNavRoute` | `mobile_app` | `dialog` | — |
 | `NotificationPermissionNavRoute` | `notification_permission` | `dialog` | — |
+| `PaymentFailedNavRoute` | `payment_failed` | `dialog` | — |
 | `PaywallNavRoute` | `paywall` | `screen` | `source` |
 | `PendingBibleUpdatesNavRoute` | `pending_bible_updates` | `dialog` | — |
 | `PixQrNavRoute` | `pix_qr` | `dialog` | — |
@@ -641,6 +642,9 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [subscription_cancel_kept](events/subscription_cancel_kept.md) | P0 | Monetization |
 | [subscription_confirmation_dismissed](events/subscription_confirmation_dismissed.md) | P2 | Monetization |
 | [subscription_details_see_pro_clicked](events/subscription_details_see_pro_clicked.md) | P2 | Monetization |
+| [payment_failed_warning_shown](events/payment_failed_warning_shown.md) | P1 | Monetization |
+| [payment_failed_update_clicked](events/payment_failed_update_clicked.md) | P0 | Monetization |
+| [payment_failed_notice_dismissed](events/payment_failed_notice_dismissed.md) | P2 | Monetization |
 
 ### Auth & sync
 

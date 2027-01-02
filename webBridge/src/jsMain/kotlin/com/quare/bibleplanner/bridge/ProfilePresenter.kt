@@ -20,6 +20,8 @@ import org.koin.mp.KoinPlatform
 class JsProfileState internal constructor(
     val account: JsProfileAccount,
     val subscription: String,
+    // Why: with "pro", a renewal to fix before Pro ends; with "free", the one that ended it.
+    val isPaymentFailed: Boolean,
     val isProCardVisible: Boolean,
     val shouldShowDonateOption: Boolean,
     val isInstagramLinkVisible: Boolean,

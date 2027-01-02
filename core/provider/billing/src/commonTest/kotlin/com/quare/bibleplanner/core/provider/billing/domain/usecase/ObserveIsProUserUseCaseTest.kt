@@ -17,6 +17,7 @@ class ObserveIsProUserUseCaseTest {
         willRenew = true,
         store = null,
         managementUrl = null,
+        failedPayment = null,
     )
 
     @Test

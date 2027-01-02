@@ -43,6 +43,7 @@ import com.quare.bibleplanner.core.model.route.MaterialYouBottomSheetNavRoute
 import com.quare.bibleplanner.core.model.route.MobileAppNavRoute
 import com.quare.bibleplanner.core.model.route.NavRoute
 import com.quare.bibleplanner.core.model.route.NotificationPermissionNavRoute
+import com.quare.bibleplanner.core.model.route.PaymentFailedNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallNavRoute
 import com.quare.bibleplanner.core.model.route.PaywallTeaserNavRoute
 import com.quare.bibleplanner.core.model.route.PendingBibleUpdatesNavRoute
@@ -229,6 +230,8 @@ internal class NavRouteToDestinationMapperImpl : NavRouteToDestinationMapper {
         is MaterialYouBottomSheetNavRoute -> createDialogDestination("material_you")
 
         is NotificationPermissionNavRoute -> createDialogDestination("notification_permission")
+
+        is PaymentFailedNavRoute -> createDialogDestination("payment_failed")
 
         is PaywallNavRoute -> createScreenDestination(
             name = "paywall",

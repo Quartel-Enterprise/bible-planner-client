@@ -7,11 +7,9 @@ import com.quare.bibleplanner.core.provider.billing.domain.model.PRO_ENTITLEMENT
 internal class ProEntitlementMapper(
     private val epochMillisMapper: EpochMillisMapper,
 ) {
-    fun mapActiveEntitlement(response: SubscriberResponseDto): EntitlementDto? = response.subscriber
+    // Why: RevenueCat keeps the entitlement of a subscription that ended.
+    fun mapEntitlement(response: SubscriberResponseDto): EntitlementDto? = response.subscriber
         .entitlements[PRO_ENTITLEMENT_ID]
-        ?.takeIf { entitlement ->
-            entitlement.isActiveAt(response.requestDateMillis)
-        }
 
     fun mapWillRenew(
         response: SubscriberResponseDto,
@@ -20,8 +18,11 @@ internal class ProEntitlementMapper(
         .subscriptions[productIdentifier]
         ?.unsubscribeDetectedAt == null
 
-    private fun EntitlementDto.isActiveAt(nowMillis: Long): Boolean {
-        val expirationDates = listOfNotNull(expiresDate, gracePeriodExpiresDate)
+    fun isActive(
+        entitlement: EntitlementDto,
+        nowMillis: Long,
+    ): Boolean {
+        val expirationDates = listOfNotNull(entitlement.expiresDate, entitlement.gracePeriodExpiresDate)
         if (expirationDates.isEmpty()) return true
         val expirationMillis = expirationDates
             .mapNotNull(epochMillisMapper::map)

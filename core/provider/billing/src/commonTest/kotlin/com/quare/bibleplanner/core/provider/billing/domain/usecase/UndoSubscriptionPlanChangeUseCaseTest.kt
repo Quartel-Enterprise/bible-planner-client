@@ -204,6 +204,7 @@ internal class UndoSubscriptionPlanChangeUseCaseTest {
         willRenew = true,
         store = PurchaseStore.APP_STORE,
         managementUrl = null,
+        failedPayment = null,
     )
 
     private fun keptChange(): PendingPlanChange = PendingPlanChange(

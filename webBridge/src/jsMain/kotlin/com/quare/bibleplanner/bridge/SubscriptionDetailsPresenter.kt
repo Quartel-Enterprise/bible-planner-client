@@ -17,7 +17,8 @@ import org.koin.mp.KoinPlatform
  * "confirm_plan_switch", "confirm_cancel") and the dates as local ISO date-times ("2026-01-31T07:05"), each null when
  * unknown or while it isn't "loaded"; isEndless is true for an access granted for life, which has no expirationDate.
  * The switch* values are null when there is no plan to switch to, and pending*
- * when no change waits for the renewal. perks has the ProPerk keys ("day_study", "chat", "listening", "ad_free") of
+ * when no change waits for the renewal. failedPayment is set while a renewal couldn't be charged, and with "free" when
+ * that ended Pro. perks has the ProPerk keys ("day_study", "chat", "listening", "ad_free") of
  * what the Pro gives in this app, empty while "loading".
  */
 class JsSubscriptionDetailsState internal constructor(
@@ -36,10 +37,17 @@ class JsSubscriptionDetailsState internal constructor(
     val switchTiming: String?,
     val pendingTargetPlan: String?,
     val pendingEffectiveDate: String?,
+    val failedPayment: JsFailedPayment?,
     val isOffline: Boolean,
     val isBusy: Boolean,
     val dialog: String?,
     val perks: Array<String>,
+)
+
+// Why: proEndDate is the last day of Pro, null when the store didn't say it.
+class JsFailedPayment internal constructor(
+    val proEndDate: String?,
+    val hasPaymentPage: Boolean,
 )
 
 /*
@@ -97,6 +105,10 @@ class SubscriptionDetailsPresenter {
 
     fun handleManageSubscription() {
         send(SubscriptionDetailsUiEvent.OnManageSubscriptionClick)
+    }
+
+    fun handleUpdatePayment() {
+        send(SubscriptionDetailsUiEvent.OnUpdatePaymentClick)
     }
 
     fun handleSwitchPlan() {
