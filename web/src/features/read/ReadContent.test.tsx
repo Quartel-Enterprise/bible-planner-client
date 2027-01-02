@@ -118,6 +118,15 @@ describe('ReadContent', () => {
 
       expect(line.hasAttribute('data-hovered')).toBe(false)
     })
+
+    it('stays marked under a mouse when a finger lifts from it', () => {
+      const line = firstVerseLine()
+      pointer('pointerOver', line, 'mouse')
+
+      pointer('pointerOut', line, 'touch')
+
+      expect(line.hasAttribute('data-hovered')).toBe(true)
+    })
   })
 
   describe('header', () => {

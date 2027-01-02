@@ -1,5 +1,5 @@
 import { Check, ChevronRight, CircleCheck, NotebookPen, Sparkles } from 'lucide-react'
-import { memo, type CSSProperties } from 'react'
+import { memo, type CSSProperties, type PointerEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { HandwritingIcon } from '@/components/note-drawing/HandwritingIcon'
@@ -96,6 +96,15 @@ interface VerseProps {
   events: ReadEvents
 }
 
+// Why: a finger never marks the verse, so its lift must not unmark the one a mouse or a pen is still over.
+function markHovered(event: PointerEvent<HTMLElement>) {
+  if (event.pointerType !== 'touch') event.currentTarget.dataset.hovered = ''
+}
+
+function unmarkHovered(event: PointerEvent<HTMLElement>) {
+  if (event.pointerType !== 'touch') delete event.currentTarget.dataset.hovered
+}
+
 /*
  * Why: a click (or Enter or Space) on a verse adds it to the selection the verse selection panel acts on, or takes it
  * out, as a tap does on the other UIs; selected verses get the dotted underline the apps draw. A click on its words says
@@ -146,12 +155,8 @@ const VerseRow = memo(function VerseRow({
           isFlashing && 'bg-primary/20 duration-300',
         )}
         // Why: not :hover, which a finger's tap also sets where the primary pointer is a mouse, and leaves set.
-        onPointerEnter={(event) => {
-          if (event.pointerType !== 'touch') event.currentTarget.dataset.hovered = ''
-        }}
-        onPointerLeave={(event) => {
-          delete event.currentTarget.dataset.hovered
-        }}
+        onPointerEnter={markHovered}
+        onPointerLeave={unmarkHovered}
       >
         <span
           role="button"
