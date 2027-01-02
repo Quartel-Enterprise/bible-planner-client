@@ -33,7 +33,9 @@ public sealed class ListeningModelTests
         Speeds: [0.75, 1, 1.25],
         new SleepTimerState(SleepTimerOption.OFF, null),
         IsAutoNextOn: true,
-        IsWordHighlightOn: false);
+        IsWordHighlightOn: false,
+        CanSkip: true,
+        SkipKeys: [new("left", -5), new("l", 10)]);
 
     private readonly Recorder _shared = new();
     private readonly MiniPlayerModel _bar = new();
@@ -128,6 +130,29 @@ public sealed class ListeningModelTests
         await _bar.ActAsync();
         await _player.ActAsync();
         Assert.Equal(["""{"type":"unlock"}""", """{"type":"unlock"}"""], _shared.Sent);
+    }
+
+    [Fact]
+    public async Task Skips_with_the_keys_of_the_shared_code()
+    {
+        Assert.Null(_player.FindSkip("left"));
+
+        _player.Update(Player);
+        Assert.Equal((-5, 10, null), (_player.FindSkip("left"), _player.FindSkip("l"), _player.FindSkip("shift+l")));
+        await _player.SkipByAsync(-5, isRepeat: true);
+
+        Assert.Equal(["""{"type":"skipBy","seconds":-5,"isRepeat":true}"""], _shared.Sent);
+    }
+
+    [Fact]
+    public async Task Skips_nothing_without_a_position()
+    {
+        _player.Update(Player with { CanSkip = false });
+        await _player.SkipByAsync(-5, isRepeat: false);
+
+        // Still the player's key, so the slider in focus doesn't take it.
+        Assert.Equal((false, -5), (_player.CanSkip, _player.FindSkip("left")));
+        Assert.Empty(_shared.Sent);
     }
 
     [Fact]

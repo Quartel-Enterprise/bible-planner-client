@@ -23,9 +23,12 @@ public static class PlayerShortcuts
     public static string NameOf(char character, bool isShiftHeld) => character switch
     {
         ' ' => "space",
-        _ when char.IsLetter(character) => (isShiftHeld ? Shift : "") + char.ToLowerInvariant(character),
+        _ when char.IsLetter(character) => NameOf(char.ToLowerInvariant(character).ToString(), isShiftHeld),
         _ => character.ToString(),
     };
+
+    /// <summary>The same for a key that types nothing.</summary>
+    public static string NameOf(string key, bool isShiftHeld) => (isShiftHeld ? Shift : "") + key;
 
     public static IReadOnlyList<ShortcutRow> RowsOf(IReadOnlyList<PlayerShortcutState> shortcuts, AppStrings strings) =>
     [

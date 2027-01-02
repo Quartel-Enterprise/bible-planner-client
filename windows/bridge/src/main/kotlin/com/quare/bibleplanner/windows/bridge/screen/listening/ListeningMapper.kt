@@ -6,11 +6,20 @@ import com.quare.bibleplanner.feature.read.presentation.listening.miniplayer.Lis
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningEntrySource
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningMiniPlayerUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningPlayerUiModel
+import com.quare.bibleplanner.feature.read.presentation.listening.model.ListeningSkipKey
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.model.ReadListeningUiState
 import com.quare.bibleplanner.feature.read.presentation.listening.player.ChapterListeningPlayerUiEvent
 import com.quare.bibleplanner.feature.read.presentation.listening.player.ChapterListeningPlayerUiState
 import com.quare.bibleplanner.windows.bridge.screen.reader.ChapterLinkState
+
+// Why: the same for every state, which comes with each step of the voice.
+private val skipKeys: List<SkipKeyState> = ListeningSkipKey.entries.map { skipKey ->
+    SkipKeyState(
+        key = skipKey.key,
+        seconds = skipKey.seconds,
+    )
+}
 
 internal class ListeningMapper {
     fun mapMiniPlayer(state: ListeningMiniPlayerUiState): MiniPlayerState = MiniPlayerState(
@@ -42,21 +51,40 @@ internal class ListeningMapper {
         ),
         isAutoNextOn = state.isAutoNextEnabled,
         isWordHighlightOn = state.isWordHighlightEnabled,
+        canSkip = state.player?.canSkip == true,
+        skipKeys = skipKeys,
     )
 
     fun mapPlayerEvent(event: PlayerEvent): ChapterListeningPlayerUiEvent = when (event) {
         PlayerEvent.PlayPause -> ChapterListeningPlayerUiEvent.OnPlayPauseClick
+
         PlayerEvent.PreviousVerse -> ChapterListeningPlayerUiEvent.OnPreviousVerseClick
+
         PlayerEvent.NextVerse -> ChapterListeningPlayerUiEvent.OnNextVerseClick
+
         PlayerEvent.PreviousChapter -> ChapterListeningPlayerUiEvent.OnPreviousChapterClick
+
         PlayerEvent.NextChapter -> ChapterListeningPlayerUiEvent.OnNextChapterClick
+
         is PlayerEvent.Seek -> ChapterListeningPlayerUiEvent.OnSeek(event.fraction)
+
+        is PlayerEvent.SkipBy -> ChapterListeningPlayerUiEvent.OnSkipBy(
+            seconds = event.seconds,
+            isRepeat = event.isRepeat,
+        )
+
         is PlayerEvent.SetSpeed -> ChapterListeningPlayerUiEvent.OnSpeedClick(event.speed)
+
         is PlayerEvent.SetSleepTimer -> ChapterListeningPlayerUiEvent.OnSleepTimerClick(event.option)
+
         is PlayerEvent.SetAutoNext -> ChapterListeningPlayerUiEvent.OnAutoNextToggle(event.isOn)
+
         is PlayerEvent.SetWordHighlight -> ChapterListeningPlayerUiEvent.OnWordHighlightToggle(event.isOn)
+
         PlayerEvent.Solve -> ChapterListeningPlayerUiEvent.OnUnavailableActionClick
+
         PlayerEvent.Unlock -> ChapterListeningPlayerUiEvent.OnUnlockClick
+
         PlayerEvent.Back -> ChapterListeningPlayerUiEvent.OnDismiss
     }
 

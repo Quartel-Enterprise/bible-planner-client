@@ -95,6 +95,12 @@ internal class EpisodePlayerStateTest {
                     PlayerShortcutState(
                         shortcut = EpisodePlayerShortcut.PLAY_PAUSE,
                         keys = listOf("space", "k"),
+                        skippedSeconds = null,
+                    ),
+                    PlayerShortcutState(
+                        shortcut = EpisodePlayerShortcut.SKIP_BACKWARD_SHORT,
+                        keys = listOf("left"),
+                        skippedSeconds = -5,
                     ),
                 ),
                 isShortcutListOpen = true,

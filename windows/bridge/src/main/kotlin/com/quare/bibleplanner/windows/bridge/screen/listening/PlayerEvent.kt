@@ -33,6 +33,14 @@ internal sealed interface PlayerEvent {
         val fraction: Float,
     ) : PlayerEvent
 
+    // Why: a key's skip, back when negative; isRepeat is a held key's.
+    @Serializable
+    @SerialName("skipBy")
+    data class SkipBy(
+        val seconds: Int,
+        val isRepeat: Boolean,
+    ) : PlayerEvent
+
     @Serializable
     @SerialName("setSpeed")
     data class SetSpeed(

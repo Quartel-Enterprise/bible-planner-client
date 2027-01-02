@@ -1,15 +1,11 @@
 using BiblePlanner.App.Dialogs;
 using BiblePlanner.Client.App;
 using BiblePlanner.Client.Episodes;
-using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Windows.System;
-using Windows.UI.Core;
 
 namespace BiblePlanner.App.Episodes;
 
@@ -50,6 +46,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
         InitializeComponent();
         StageHost.Child = _stage = new EpisodeStage(Model, texts);
         _seek = new SeekSlider(ProgressSlider, Model.SeekAsync);
+        Skipped.Attach(ProgressSlider);
         _timeMargin = TimeText.Margin;
         ApplyTexts(texts);
         SideBar.SelectedItem = EpisodesItem;
@@ -103,6 +100,7 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
     public void Leave()
     {
         _seek.Stop();
+        Skipped.Stop();
         _own.Close();
         if (_root is not null) _root.Changed -= OnRootChanged;
         SetFullScreen(false);
@@ -300,38 +298,19 @@ public sealed partial class EpisodePlayerPage : UserControl, IRoutePage
 
     private async void OnKey(object sender, KeyRoutedEventArgs e)
     {
-        // The slider and the lists have their own use for them.
-        if (FocusManager.GetFocusedElement(XamlRoot) is Slider or ListViewItem or SelectorBarItem) return;
-        var key = e.Key switch
-        {
-            VirtualKey.Left => "left",
-            VirtualKey.Right => "right",
-            VirtualKey.Home => "home",
-            VirtualKey.End => "end",
-            _ => null,
-        };
-        // Alt and Left go back.
-        if (key is null || e.KeyStatus.IsMenuKeyDown || Model.FindShortcut(key) is null) return;
+        if (PlayerKeys.FindNamed(XamlRoot, e) is not { } key || Model.FindShortcut(key) is null) return;
         e.Handled = true;
         await PressAsync(key, e.KeyStatus.WasKeyDown);
     }
 
-    // The keys go by what they type, so they are the same ones on any keyboard.
     private async void OnCharacter(UIElement sender, CharacterReceivedRoutedEventArgs args)
     {
-        if (char.IsControl(args.Character)) return;
-        // Alt opens menus, but with Control it is the AltGr some keyboards type a symbol like "?" with.
-        if (args.KeyStatus.IsMenuKeyDown && (char.IsLetter(args.Character) || !IsHeld(VirtualKey.Control))) return;
-        // The space bar presses the button in focus.
-        if (args.Character == ' ' && FocusManager.GetFocusedElement(XamlRoot) is ButtonBase or ListViewItem or SelectorBarItem) return;
-        await PressAsync(PlayerShortcuts.NameOf(args.Character, IsHeld(VirtualKey.Shift)), args.KeyStatus.WasKeyDown);
+        if (PlayerKeys.FindTyped(XamlRoot, args) is { } key) await PressAsync(key, args.KeyStatus.WasKeyDown);
     }
-
-    private static bool IsHeld(VirtualKey key) =>
-        InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
 
     private async Task PressAsync(string key, bool isRepeat)
     {
+        if (Model.FindSkip(key) is { } seconds) Skipped.Add(seconds);
         switch (await Model.PressAsync(key, isRepeat))
         {
             case PlayerShortcut.FULL_SCREEN:

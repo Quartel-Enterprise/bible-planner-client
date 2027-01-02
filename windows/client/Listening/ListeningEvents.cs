@@ -30,6 +30,10 @@ public static class ListeningEvents
     /// <param name="fraction">From 0 to 1.</param>
     public static object Seek(double fraction) => new { type = "seek", fraction };
 
+    /// <param name="seconds">Back when negative.</param>
+    /// <param name="isRepeat">Whether the key is being held.</param>
+    public static object SkipBy(int seconds, bool isRepeat) => new { type = "skipBy", seconds, isRepeat };
+
     public static object SetSpeed(double speed) => new { type = "setSpeed", speed };
 
     public static object SetSleepTimer(SleepTimerOption option) => new { type = "setSleepTimer", option };

@@ -29,6 +29,13 @@ internal class PlayerStateTest {
             ),
             isAutoNextOn = true,
             isWordHighlightOn = false,
+            canSkip = true,
+            skipKeys = listOf(
+                SkipKeyState(
+                    key = "left",
+                    seconds = -5,
+                ),
+            ),
         )
 
         // When

@@ -267,6 +267,14 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
 
     public PlayerShortcut? FindShortcut(string key) => PlayerShortcuts.Find(OfferedShortcuts, key);
 
+    /// <summary>The seconds a key skips now, back when negative, or null for one that doesn't or with nowhere to skip to.</summary>
+    public int? FindSkip(string key) =>
+        _state?.Loaded?.Status is null or EpisodePlayerStatus.LOADING or EpisodePlayerStatus.FAILED
+            ? null
+            : FindShortcut(key) is { } found
+                ? OfferedShortcuts.FirstOrDefault(shortcut => shortcut.Shortcut == found)?.SkippedSeconds
+                : null;
+
     public Task DismissShortcutListAsync() => send(EpisodePlayerEvents.DismissShortcutList);
 
     public Task FinishCelebrationAsync(int episodeCount) => send(EpisodePlayerEvents.Celebrated(episodeCount));

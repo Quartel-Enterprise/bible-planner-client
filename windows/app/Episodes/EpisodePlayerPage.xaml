@@ -54,13 +54,16 @@
                 <Border x:Name="StageHost" HorizontalAlignment="Center" CornerRadius="8" />
 
                 <StackPanel x:Name="Controls">
-                    <Slider
-                        x:Name="ProgressSlider"
-                        IsEnabled="{x:Bind Model.CanPlay, Mode=OneWay}"
-                        IsThumbToolTipEnabled="False"
-                        LargeChange="30"
-                        SmallChange="5"
-                        StepFrequency="0.1" />
+                    <Grid>
+                        <Slider
+                            x:Name="ProgressSlider"
+                            IsEnabled="{x:Bind Model.CanPlay, Mode=OneWay}"
+                            IsThumbToolTipEnabled="False"
+                            LargeChange="30"
+                            SmallChange="5"
+                            StepFrequency="0.1" />
+                        <app:SkipBubble x:Name="Skipped" />
+                    </Grid>
                     <!-- Where the time goes when it has no room beside the buttons. -->
                     <Border x:Name="TimeUnderSlider" />
                     <Grid>

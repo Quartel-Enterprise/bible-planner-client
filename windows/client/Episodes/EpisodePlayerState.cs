@@ -71,7 +71,8 @@ public sealed record PlayerSettingsState(
 /// Each by the character it types, a letter with "shift+" before it when Shift is held, or by its name: "space", "left",
 /// "right", "up", "down", "home" or "end".
 /// </param>
-public sealed record PlayerShortcutState(PlayerShortcut Shortcut, IReadOnlyList<string> Keys);
+/// <param name="SkippedSeconds">How far it skips, back when negative, or null for one that doesn't.</param>
+public sealed record PlayerShortcutState(PlayerShortcut Shortcut, IReadOnlyList<string> Keys, int? SkippedSeconds = null);
 
 public enum PlayerShortcut
 {

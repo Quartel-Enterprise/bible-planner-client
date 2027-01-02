@@ -237,6 +237,18 @@ internal class ListeningMapperTest {
                 ),
                 isAutoNextOn = true,
                 isWordHighlightOn = false,
+                canSkip = true,
+                skipKeys = listOf(
+                    "left" to -5,
+                    "right" to 5,
+                    "j" to -10,
+                    "l" to 10,
+                ).map { (key, seconds) ->
+                    SkipKeyState(
+                        key = key,
+                        seconds = seconds,
+                    )
+                },
             ),
             mapped,
         )
@@ -258,6 +270,21 @@ internal class ListeningMapperTest {
         assertNull(mapped.session)
         assertNull(mapped.previous)
         assertNull(mapped.next)
+    }
+
+    @Test
+    fun `GIVEN no position to skip from WHEN mapping the player THEN skips nothing`() {
+        // Given
+        val states = listOf(
+            playerState(player = null),
+            playerState(player = player(status = ListeningStatusModel.PREPARING)),
+        )
+
+        // When
+        val canSkip = states.map { state -> mapper.mapPlayer(state).canSkip }
+
+        // Then
+        assertEquals(listOf(false, false), canSkip)
     }
 
     @Test
@@ -307,6 +334,10 @@ internal class ListeningMapperTest {
             PlayerEvent.PreviousChapter,
             PlayerEvent.NextChapter,
             PlayerEvent.Seek(fraction = 0.5f),
+            PlayerEvent.SkipBy(
+                seconds = -10,
+                isRepeat = true,
+            ),
             PlayerEvent.SetSpeed(speed = 1.25f),
             PlayerEvent.SetSleepTimer(option = ListeningSleepTimerOption.THIRTY_MINUTES),
             PlayerEvent.SetAutoNext(isOn = true),
@@ -328,6 +359,10 @@ internal class ListeningMapperTest {
                 ChapterListeningPlayerUiEvent.OnPreviousChapterClick,
                 ChapterListeningPlayerUiEvent.OnNextChapterClick,
                 ChapterListeningPlayerUiEvent.OnSeek(fraction = 0.5f),
+                ChapterListeningPlayerUiEvent.OnSkipBy(
+                    seconds = -10,
+                    isRepeat = true,
+                ),
                 ChapterListeningPlayerUiEvent.OnSpeedClick(speed = 1.25f),
                 ChapterListeningPlayerUiEvent.OnSleepTimerClick(option = ListeningSleepTimerOption.THIRTY_MINUTES),
                 ChapterListeningPlayerUiEvent.OnAutoNextToggle(isEnabled = true),
