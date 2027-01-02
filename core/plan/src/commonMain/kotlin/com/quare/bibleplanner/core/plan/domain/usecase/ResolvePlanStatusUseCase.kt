@@ -5,12 +5,16 @@ import com.quare.bibleplanner.core.model.plan.PlanDayRef
 import com.quare.bibleplanner.core.model.plan.PlanMode
 import com.quare.bibleplanner.core.model.plan.PlanStatus
 import com.quare.bibleplanner.core.model.plan.WeekPlanModel
+import com.quare.bibleplanner.core.plan.domain.findTodayGlobalDayIndexOrNull
 import com.quare.bibleplanner.core.plan.domain.getGlobalDayIndex
 import com.quare.bibleplanner.core.plan.domain.readingStreak
-import com.quare.bibleplanner.core.plan.domain.shownReadingStreak
+import kotlinx.datetime.LocalDate
 
 class ResolvePlanStatusUseCase : ResolvePlanStatus {
-    override fun invoke(weeks: List<WeekPlanModel>): PlanStatus {
+    override fun invoke(
+        weeks: List<WeekPlanModel>,
+        today: LocalDate,
+    ): PlanStatus {
         val indexedDays = weeks.flatMap { week ->
             week.days.map { day ->
                 IndexedDay(
@@ -24,26 +28,26 @@ class ResolvePlanStatusUseCase : ResolvePlanStatus {
             }
         }
         val nextDay = indexedDays.firstOrNull { !it.day.isRead }
-        val todayDay = indexedDays.firstOrNull { it.day.isToday }
+        val todayGlobalIndex = weeks.findTodayGlobalDayIndexOrNull(today)
+        val todayDay = indexedDays.firstOrNull { it.globalIndex == todayGlobalIndex }
         val readDays = indexedDays.count { it.day.isRead }
         val lastReadGlobalIndex = indexedDays
             .filter { it.day.isRead }
             .maxOfOrNull { it.globalIndex }
-            ?: 0
-        val todayGlobalIndex = todayDay?.globalIndex
-        val days = indexedDays.map { it.day }
+        val mode = resolveMode(
+            nextDay = nextDay,
+            todayGlobalIndex = todayGlobalIndex,
+            readDays = readDays,
+        )
+        val streakDays = indexedDays.map { it.day }.readingStreak
         return PlanStatus(
-            mode = resolveMode(
-                nextDay = nextDay,
-                todayGlobalIndex = todayGlobalIndex,
-                readDays = readDays,
-            ),
+            mode = mode,
             nextDay = nextDay?.toRef(),
             todayDay = todayDay?.toRef(),
             totalDays = indexedDays.size,
             readDays = readDays,
-            streakDays = days.readingStreak,
-            shownStreakDays = days.shownReadingStreak,
+            streakDays = streakDays,
+            shownStreakDays = if (mode == PlanMode.Done || mode == PlanMode.Behind) 0 else streakDays,
             daysAhead = getDiffOrZero(todayGlobalIndex, lastReadGlobalIndex),
             daysBehind = getDiffOrZero(
                 todayGlobalIndex = todayGlobalIndex,

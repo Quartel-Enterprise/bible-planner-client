@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.map
 internal class ObserveUnreadPlanBooksUseCase(
     private val planRepository: PlanRepository,
     private val getPlansByWeek: GetPlansByWeekUseCase,
-    private val resolvePlanStatus: ResolvePlanStatus,
 ) : ObserveUnreadPlanBooks {
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun invoke(): Flow<List<BookId>> = planRepository
@@ -20,9 +19,10 @@ internal class ObserveUnreadPlanBooksUseCase(
         .distinctUntilChanged()
         .flatMapLatest { readingPlanType -> getPlansByWeek(readingPlanType) }
         .map { weeks ->
-            val status = resolvePlanStatus(weeks)
-            status.nextDay
-                ?.takeIf { status.readDays > 0 }
+            val days = weeks.flatMap { it.days }
+            days
+                .firstOrNull { !it.isRead }
+                ?.takeIf { days.any { it.isRead } }
                 ?.passages
                 .orEmpty()
                 .filterNot(PassageModel::isRead)
