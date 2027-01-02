@@ -1,1 +1,1 @@
-{"time":"08:30","planned":[{"date":"2026-12-27","plan":"BOOKS","weekNumber":1,"dayNumber":3,"passages":[{"bookId":"GEN","chapterRanges":"7-9"}],"dayIndex":3,"dayCount":364}],"unreadDates":["2026-12-26","2026-12-27"]}
+{"time":"08:30","planned":[{"date":"2026-12-27","plan":"BOOKS","weekNumber":1,"dayNumber":3,"passages":[{"bookId":"GEN","chapterRanges":"7-9"}],"dayIndex":3,"dayCount":364,"message":"KEEP_STREAK","streakDays":2}],"unreadDates":["2026-12-26","2026-12-27"]}

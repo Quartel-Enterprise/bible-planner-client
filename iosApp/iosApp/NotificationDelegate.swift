@@ -18,17 +18,23 @@ class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        #if os(iOS)
-        // The daily reading reminder has buttons of its own; only iPhone and iPad have it.
+        // The daily reading reminder has buttons of its own.
         if ReadingReminderResponses.shared.isReadingReminder(response: response) {
+            #if os(macOS)
+            if ReadingReminderResponses.shared.isOpeningApp(response: response) { MacAppDelegate.showMainWindow() }
+            #endif
             ReadingReminderResponses.shared.handle(response: response, onComplete: completionHandler)
             return
         }
+        #if os(iOS)
         if WatchConnectedResponses.shared.isWatchConnected(response: response) {
             WatchConnectedResponses.shared.handle()
             completionHandler()
             return
         }
+        #else
+        // A download's notification opens the Bible versions, which need the window back if it was closed.
+        MacAppDelegate.showMainWindow()
         #endif
         NotificationTapRouter.shared.routeToBibleVersions(notificationId: response.notification.request.identifier)
         completionHandler()

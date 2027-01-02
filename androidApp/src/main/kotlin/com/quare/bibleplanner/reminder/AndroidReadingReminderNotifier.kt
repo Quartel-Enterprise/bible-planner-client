@@ -12,6 +12,7 @@ import com.quare.bibleplanner.MainActivity
 import com.quare.bibleplanner.R
 import com.quare.bibleplanner.core.books.util.toReadingLabel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderMessage
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.ReadingReminderNotifier
 import com.quare.bibleplanner.notification.READING_REMINDER_NOTIFICATION_ID
@@ -39,7 +40,7 @@ internal class AndroidReadingReminderNotifier(
         val notification = NotificationCompat
             .Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_reading_reminder_notification)
-            .setContentTitle(localizedContext.getString(R.string.notification_reading_reminder_title))
+            .setContentTitle(localizedContext.getTitle(reminder.message))
             .setContentText(text)
             // Why: a day with passages of several books doesn't fit in one line.
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -56,6 +57,19 @@ internal class AndroidReadingReminderNotifier(
                 readNowIntent,
             ).build()
         notificationManager.notify(READING_REMINDER_NOTIFICATION_ID, notification)
+    }
+
+    private fun Context.getTitle(message: ReadingReminderMessage): String = when (message) {
+        ReadingReminderMessage.Today -> getString(R.string.notification_reading_reminder_title)
+
+        is ReadingReminderMessage.KeepStreak -> getString(
+            R.string.notification_reading_reminder_title_streak,
+            message.days,
+        )
+
+        ReadingReminderMessage.CatchUp -> getString(R.string.notification_reading_reminder_title_catch_up)
+
+        ReadingReminderMessage.ComeBack -> getString(R.string.notification_reading_reminder_title_come_back)
     }
 
     fun dismiss() {

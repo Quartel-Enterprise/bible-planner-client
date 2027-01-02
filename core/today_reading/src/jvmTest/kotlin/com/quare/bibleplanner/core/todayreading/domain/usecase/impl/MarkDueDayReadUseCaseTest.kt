@@ -381,6 +381,7 @@ internal class MarkDueDayReadUseCaseTest {
                 planRepository = planRepository,
                 getPlansByWeek = getPlansByWeek,
                 resolvePlanStatus = ResolvePlanStatusUseCase(),
+                getToday = { today },
             ),
             updateDayReadStatus = UpdateDayReadStatusUseCase(
                 dayRepository = dayRepository,

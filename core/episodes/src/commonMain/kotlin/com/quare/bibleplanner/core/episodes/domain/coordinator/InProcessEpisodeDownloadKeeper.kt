@@ -8,7 +8,7 @@ internal class InProcessEpisodeDownloadKeeper : EpisodeDownloadKeeper {
     override fun keep(
         key: EpisodeDownloadKeyModel,
         download: Job,
-        onExpired: () -> Unit,
+        onExpired: suspend () -> Unit,
     ) {
         // Why: nothing suspends the app, so the download needs no extra time.
     }

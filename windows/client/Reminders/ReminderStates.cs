@@ -2,7 +2,17 @@ using BiblePlanner.Client.ReadingPlan;
 
 namespace BiblePlanner.Client.Reminders;
 
+/// <summary>What the notification says besides the reading.</summary>
+public enum ReminderMessageKind
+{
+    TODAY,
+    KEEP_STREAK,
+    CATCH_UP,
+    COME_BACK,
+}
+
 /// <param name="DayIndex">Which day of the plan it is, from 1.</param>
+/// <param name="StreakDays">Null for every message but the streak's.</param>
 public sealed record PlannedReminderState(
     DateOnly Date,
     ReadingPlanType Plan,
@@ -10,7 +20,9 @@ public sealed record PlannedReminderState(
     int DayNumber,
     IReadOnlyList<PassageState> Passages,
     int DayIndex,
-    int DayCount);
+    int DayCount,
+    ReminderMessageKind Message,
+    int? StreakDays);
 
 /// <summary>The notifications Windows has to have planned, in place of any other.</summary>
 /// <param name="UnreadDates">Of the ones already shown, the only ones that stay; null leaves them all.</param>

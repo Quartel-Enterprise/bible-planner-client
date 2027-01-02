@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
+import com.quare.bibleplanner.core.episodes.domain.model.toAnalyticsParams
 import com.quare.bibleplanner.core.episodes.domain.usecase.CancelEpisodeDownload
 import com.quare.bibleplanner.core.episodes.domain.usecase.DeleteAllEpisodeDownloads
 import com.quare.bibleplanner.core.episodes.domain.usecase.DeleteEpisodeDownload
@@ -8,7 +9,6 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.StartEpisodeDownload
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
-import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 
 /*
  * Why: the series' rows, the player and the series' downloads list start, stop and remove downloads alike, and track
@@ -35,16 +35,20 @@ internal class EpisodeDownloadActions(
         if (!isAllowed || !startEpisodeDownload(key)) return
         trackEvent(
             name = AnalyticsEventNames.EPISODE_DOWNLOAD_STARTED,
-            params = key.toParams(),
+            params = key.toAnalyticsParams(),
         )
     }
 
     fun cancel(key: EpisodeDownloadKeyModel) {
+        trackCancelled(key)
+        cancelEpisodeDownload(key)
+    }
+
+    private fun trackCancelled(key: EpisodeDownloadKeyModel) {
         trackEvent(
             name = AnalyticsEventNames.EPISODE_DOWNLOAD_CANCELLED,
-            params = key.toParams(),
+            params = key.toAnalyticsParams(),
         )
-        cancelEpisodeDownload(key)
     }
 
     // Why: source is the screen whose row or player removed it: the series or the player.
@@ -54,7 +58,7 @@ internal class EpisodeDownloadActions(
     ) {
         trackEvent(
             name = AnalyticsEventNames.EPISODE_DOWNLOAD_DELETED,
-            params = key.toParams() + (AnalyticsParams.SOURCE to source),
+            params = key.toAnalyticsParams() + (AnalyticsParams.SOURCE to source),
         )
         deleteEpisodeDownload(key)
     }
@@ -67,21 +71,10 @@ internal class EpisodeDownloadActions(
     // Why: the downloads under way are removed too, each counted as cancelled and in the total.
     suspend fun deleteAll(downloadedCount: Int) {
         val cancelled = deleteAllEpisodeDownloads()
-        cancelled.forEach { key ->
-            trackEvent(
-                name = AnalyticsEventNames.EPISODE_DOWNLOAD_CANCELLED,
-                params = key.toParams(),
-            )
-        }
+        cancelled.forEach(::trackCancelled)
         trackEvent(
             name = AnalyticsEventNames.EPISODE_DOWNLOADS_DELETED_ALL,
             params = mapOf(AnalyticsParams.COUNT to downloadedCount + cancelled.size),
         )
     }
-
-    private fun EpisodeDownloadKeyModel.toParams(): Map<String, Any> = mapOf(
-        AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
-        AnalyticsParams.EPISODE_NUMBER to episode,
-        AnalyticsParams.LANGUAGE to language.toLocaleTag(),
-    )
 }

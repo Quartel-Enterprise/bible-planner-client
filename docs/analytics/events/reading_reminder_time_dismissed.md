@@ -18,4 +18,5 @@ None beyond the standard context.
 
 ## Notes
 
+- Never on the Mac, which has no picker.
 - Pairs with [reading_reminder_time_changed](reading_reminder_time_changed.md), the confirmed outcome.

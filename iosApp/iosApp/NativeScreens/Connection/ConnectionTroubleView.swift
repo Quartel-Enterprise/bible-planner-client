@@ -87,12 +87,7 @@ struct ConnectionTroubleView: View {
     private func container(@ViewBuilder content: () -> some View) -> some View {
         #if os(iOS)
         ScrollView(content: content)
-            .scrollBounceBehavior(.basedOnSize)
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                (geometry.contentSize.height + geometry.contentInsets.top).rounded(.up)
-            } action: { _, height in
-                presentation.contentHeight = height
-            }
+            .reportsSheetContentHeight(to: presentation)
         #else
         content().frame(width: 420)
         #endif

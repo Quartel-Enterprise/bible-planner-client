@@ -515,7 +515,7 @@ it, the page says so.
 Windows shows a planned notification with the app closed, so the shared `PlannedReadingReminderScheduler` of iOS plans the next
 60 days here too. `reminders` is open while the app is: its state is every notification there has to be, and
 `ReminderNotifications` puts them in the place of the ones planned before. The app writes their words, which come from Android's
-`strings.xml`. A click opens the app by an address of its own (`bibleplanner-windows://reminder/...`, see `ReminderLink`), closed
+`strings.xml`; the shared code says which title fits the person that day (`ReminderMessageKind`). A click opens the app by an address of its own (`bibleplanner-windows://reminder/...`, see `ReminderLink`), closed
 or not. A day read on another device keeps its notification until the app opens, as on the iPhone.
 
 A run without the package names itself to Windows in the registry, every time it starts (`AppUserModelId` and the address). The

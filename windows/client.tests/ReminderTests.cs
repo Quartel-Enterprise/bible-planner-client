@@ -44,6 +44,20 @@ public sealed class ReminderTests
     }
 
     [Theory]
+    [InlineData(ReminderMessageKind.TODAY, null, "Today’s reading")]
+    [InlineData(ReminderMessageKind.KEEP_STREAK, 12, "Keep your 12-day streak going")]
+    [InlineData(ReminderMessageKind.CATCH_UP, null, "Today’s reading, at your own pace")]
+    [InlineData(ReminderMessageKind.COME_BACK, null, "How about picking up your reading today?")]
+    public void Says_what_fits_the_person_that_day(ReminderMessageKind message, int? streakDays, string title)
+    {
+        var state = State with { Planned = [Planned(0, message, streakDays)] };
+
+        var content = ReminderNotification.From(state, Recorder.Texts(), DateTimeOffset.MinValue)[0].Content;
+
+        Assert.Equal(title, XElement.Parse(content).Descendants("text").First().Value);
+    }
+
+    [Theory]
     [InlineData("bibleplanner://reminder/BOOKS/1/3")]
     [InlineData("https://reminder/BOOKS/1/3")]
     [InlineData("bibleplanner-windows://login/BOOKS/1/3")]
@@ -73,14 +87,19 @@ public sealed class ReminderTests
         }
     }
 
-    private static PlannedReminderState Planned(int daysAhead) => new(
+    private static PlannedReminderState Planned(
+        int daysAhead,
+        ReminderMessageKind message = ReminderMessageKind.TODAY,
+        int? streakDays = null) => new(
         Today.AddDays(daysAhead),
         ReadingPlanType.BOOKS,
         WeekNumber: 1,
         DayNumber: 3 + daysAhead,
         [new PassageState("GEN", "7-9")],
         DayIndex: 3 + daysAhead,
-        DayCount: 364);
+        DayCount: 364,
+        Message: message,
+        StreakDays: streakDays);
 
     private static DateTimeOffset AtLocal(DateOnly date, TimeOnly time) => new(date.ToDateTime(time, DateTimeKind.Local));
 }

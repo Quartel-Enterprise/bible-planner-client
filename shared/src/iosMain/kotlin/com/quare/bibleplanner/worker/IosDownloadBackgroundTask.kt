@@ -45,6 +45,14 @@ internal class IosDownloadBackgroundTask {
         }
     }
 
+    /*
+     * Why: a button of a Live Activity wakes the app up only until it answers, so a download it resumes has its own time
+     * before that. The requests are made on the main thread in the order they were asked for.
+     */
+    suspend fun awaitRequested() {
+        scope.launch {}.join()
+    }
+
     private companion object {
         const val TASK_NAME = "bible_version_download"
     }

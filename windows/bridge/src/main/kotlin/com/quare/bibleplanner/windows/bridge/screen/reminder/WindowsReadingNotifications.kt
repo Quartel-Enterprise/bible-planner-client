@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.screen.reminder
 
 import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderMessage
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.PlannedReadingNotifications
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.windows.bridge.screen.readingplan.toState
@@ -48,6 +49,15 @@ internal class WindowsReadingNotifications : PlannedReadingNotifications {
             passages = reminder.passages.map(PassageModel::toState),
             dayIndex = reminder.dayIndex,
             dayCount = reminder.totalDays,
+            message = reminder.message.toKind(),
+            streakDays = (reminder.message as? ReadingReminderMessage.KeepStreak)?.days,
         )
+    }
+
+    private fun ReadingReminderMessage.toKind(): ReminderMessageKind = when (this) {
+        ReadingReminderMessage.Today -> ReminderMessageKind.TODAY
+        is ReadingReminderMessage.KeepStreak -> ReminderMessageKind.KEEP_STREAK
+        ReadingReminderMessage.CatchUp -> ReminderMessageKind.CATCH_UP
+        ReadingReminderMessage.ComeBack -> ReminderMessageKind.COME_BACK
     }
 }

@@ -18,6 +18,7 @@ import com.quare.bibleplanner.di.initializeInProcessKoin
 import com.quare.bibleplanner.feature.applanguage.di.appleAppLanguageModule
 import com.quare.bibleplanner.feature.login.di.appleLoginModule
 import com.quare.bibleplanner.notification.MacosBibleVersionDownloadNotifier
+import com.quare.bibleplanner.notification.appleReadingReminderModule
 import com.quare.bibleplanner.review.AppleReviewRequester
 import com.quare.bibleplanner.review.createAppleReviewModule
 import com.quare.bibleplanner.storescreenshots.createStoreScreenshotsModules
@@ -57,6 +58,7 @@ fun initializeKoinForMacos(
             appleLanguageProviderModule,
             appleLoginModule,
             appleDevSignInModule,
+            appleReadingReminderModule,
             languageProviderModule,
             createAppleReviewModule(reviewRequester),
             module {

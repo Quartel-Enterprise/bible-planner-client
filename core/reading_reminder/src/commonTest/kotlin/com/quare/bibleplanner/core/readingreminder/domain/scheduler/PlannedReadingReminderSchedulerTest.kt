@@ -8,10 +8,12 @@ import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.provider.datastore.testing.FakePreferencesDataStore
 import com.quare.bibleplanner.core.readingreminder.data.repository.ReadingReminderRepositoryImpl
 import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderMessage
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.fake.passage
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -33,6 +35,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /*
@@ -328,6 +331,24 @@ internal class PlannedReadingReminderSchedulerTest {
     }
 
     @Test
+    fun `GIVEN the app open WHEN only what a day says changes THEN plans it again`() = runTest {
+        // Given
+        prepareScenario(unreadDates = listOf(today))
+        openApp()
+        val catchUp = plannedReminder(
+            date = today,
+            message = ReadingReminderMessage.CatchUp,
+        )
+
+        // When
+        unreadReminders.emit(listOf(catchUp))
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(catchUp), notifications.plans.last().reminders)
+    }
+
+    @Test
     fun `GIVEN the reminder off WHEN the app opens THEN removes what was planned without following the plan`() =
         runTest {
             // Given
@@ -448,6 +469,34 @@ internal class PlannedReadingReminderSchedulerTest {
         )
         assertEquals(0, unreadReminders.subscriptionCount.value)
     }
+
+    @Test
+    fun `GIVEN a time still being saved WHEN waiting for the changes THEN returns once its days are planned`() =
+        runTest {
+            // Given
+            prepareScenario(unreadDates = listOf(today))
+            backgroundScope.launch {
+                scheduler.changeSettings {
+                    delay(1.seconds)
+                    repository.setTime(evening)
+                }
+            }
+            runCurrent()
+
+            // When
+            scheduler.awaitChanges()
+
+            // Then
+            assertEquals(
+                listOf(
+                    planOf(
+                        today,
+                        time = evening,
+                    ),
+                ),
+                notifications.plans,
+            )
+        }
 
     @Test
     fun `GIVEN no app open WHEN the reminder is turned off THEN removes what was planned`() = runTest {
@@ -693,6 +742,7 @@ internal class PlannedReadingReminderSchedulerTest {
         date: LocalDate,
         readingPlanType: ReadingPlanType = ReadingPlanType.CHRONOLOGICAL,
         isFirstPassageRead: Boolean = false,
+        message: ReadingReminderMessage = ReadingReminderMessage.Today,
     ): PlannedReadingReminderModel = PlannedReadingReminderModel(
         date = date,
         reminder = ReadingReminderModel(
@@ -714,6 +764,7 @@ internal class PlannedReadingReminderSchedulerTest {
             ),
             dayIndex = 1,
             totalDays = 364,
+            message = message,
         ),
     )
 

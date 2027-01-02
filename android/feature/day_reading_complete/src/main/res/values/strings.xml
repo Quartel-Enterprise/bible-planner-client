@@ -33,4 +33,12 @@
         <item quantity="other">Your %1$d free analyses are used up</item>
     </plurals>
     <string name="day_reading_complete_never_show">Don\'t show again</string>
+    <string name="day_reading_complete_reminder_title">Want a daily reminder?</string>
+    <string name="day_reading_complete_reminder_description">At %1$s, only if the day\u2019s reading isn\u2019t marked yet.</string>
+    <string name="day_reading_complete_reminder_accept">Turn on reminder</string>
+    <string name="day_reading_complete_reminder_decline">No, thanks</string>
+    <string name="day_reading_complete_reminder_on_title">Reminder on, every day at %1$s</string>
+    <string name="day_reading_complete_reminder_on_description">You can change the time in Profile › Preferences › Reading reminder.</string>
+    <string name="day_reading_complete_reminder_not_allowed_title">The reminder wasn\u2019t turned on</string>
+    <string name="day_reading_complete_reminder_not_allowed_description">It needs permission to send notifications. You can turn it on in Profile › Preferences › Reading reminder.</string>
 </resources>

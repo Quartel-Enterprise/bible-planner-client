@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "When your reading plan's last day passes with readings left, the app now invites you to pick up where you left off instead of showing them as today's reading.",
+        "pt": "Quando o último dia do seu plano de leitura passa e ainda há leituras pendentes, o app agora convida você a continuar de onde parou, em vez de mostrá-las como a leitura de hoje.",
+        "es": "Cuando pasa el último día de tu plan de lectura y aún quedan lecturas pendientes, la app ahora te invita a continuar donde lo dejaste, en lugar de mostrarlas como la lectura de hoy."
+      }
+    }
+  ]
+}

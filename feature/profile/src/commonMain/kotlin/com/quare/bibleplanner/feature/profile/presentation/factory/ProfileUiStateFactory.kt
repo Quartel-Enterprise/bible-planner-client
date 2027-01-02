@@ -18,6 +18,8 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetSubscripti
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObserveInstagramLinkVisible
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
 import com.quare.bibleplanner.core.provider.platform.Platform
+import com.quare.bibleplanner.core.provider.platform.isAndroid
+import com.quare.bibleplanner.core.provider.platform.isApple
 import com.quare.bibleplanner.core.provider.platform.isMobile
 import com.quare.bibleplanner.core.provider.platform.isMobileAppOffered
 import com.quare.bibleplanner.core.provider.room.dao.BibleVersionDao
@@ -87,7 +89,7 @@ internal class ProfileUiStateFactory(
         bibleDownloadProgress = Loadable.Loading,
         planStartDate = Loadable.Loading,
         readingReminder = Loadable.Loading,
-        isReadingReminderRowVisible = platform.isMobile(),
+        isReadingReminderRowVisible = platform.isAndroid() || platform.isApple(),
         studySuggestion = Loadable.Loading,
         annotationsSummary = Loadable.Loading,
         currentDate = getToday(),

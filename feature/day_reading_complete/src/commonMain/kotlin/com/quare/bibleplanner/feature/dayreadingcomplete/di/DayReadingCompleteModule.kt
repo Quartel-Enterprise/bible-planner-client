@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.dayreadingcomplete.di
 import com.quare.bibleplanner.feature.dayreadingcomplete.domain.usecase.ResolveStudyCtaStateUseCase
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.factory.DayReadingCompleteCtaResolver
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.factory.DayReadingCompleteStateLoader
+import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.reminder.ReadingReminderOffer
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.viewmodel.DayReadingCompleteBannerViewModel
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.viewmodel.DayReadingCompleteViewModel
 import org.koin.core.module.dsl.factoryOf
@@ -13,6 +14,7 @@ val dayReadingCompleteModule = module {
     factoryOf(::ResolveStudyCtaStateUseCase)
     factoryOf(::DayReadingCompleteStateLoader)
     factoryOf(::DayReadingCompleteCtaResolver)
+    factoryOf(::ReadingReminderOffer)
     viewModelOf(::DayReadingCompleteViewModel)
     viewModelOf(::DayReadingCompleteBannerViewModel)
 }

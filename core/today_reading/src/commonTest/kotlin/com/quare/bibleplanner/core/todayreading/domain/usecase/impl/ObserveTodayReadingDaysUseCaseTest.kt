@@ -62,8 +62,8 @@ internal class ObserveTodayReadingDaysUseCaseTest {
                     TodayReadingDayModel(
                         date = firstDate.plus(DatePeriod(days = index)),
                         reading = TodayReadingModel.Due(
-                            // The plan ends on the second date, and after it no day is today, so none counts as late.
-                            mode = if (index == 1) PlanMode.Behind else PlanMode.New,
+                            // The plan ends on the second date, and its unread days stay late after it.
+                            mode = if (index == 0) PlanMode.New else PlanMode.Behind,
                             day = PlanDayLocationModel(
                                 weekNumber = 1,
                                 dayNumber = 1,
@@ -256,6 +256,7 @@ internal class ObserveTodayReadingDaysUseCaseTest {
                 scoringDispatcher = testDispatcher,
             ),
             resolvePlanStatus = resolvePlanStatus,
+            getToday = { today.value },
         )
         val todayReadingDaysMapper = TodayReadingDaysMapper(
             resolvePlanStatus = resolvePlanStatus,

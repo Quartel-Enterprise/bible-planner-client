@@ -220,8 +220,8 @@ internal class ProfileUiStateFactoryTest {
     }
 
     @Test
-    fun `GIVEN a phone WHEN creating the initial state THEN shows the reading reminder row`() = runTest {
-        listOf(Platform.Android, Platform.Ios).forEach { platform ->
+    fun `GIVEN a phone or a Mac WHEN creating the initial state THEN shows the reading reminder row`() = runTest {
+        listOf(Platform.Android, Platform.Ios, Platform.Desktop.MacOs).forEach { platform ->
             // Given
             prepareScenario(platform = platform)
 
@@ -235,7 +235,7 @@ internal class ProfileUiStateFactoryTest {
 
     @Test
     fun `GIVEN a platform with no reminder WHEN creating the initial state THEN hides its row`() = runTest {
-        listOf(Platform.Web, Platform.Desktop.MacOs).forEach { platform ->
+        listOf(Platform.Web, Platform.Desktop.Linux).forEach { platform ->
             // Given
             prepareScenario(platform = platform)
 

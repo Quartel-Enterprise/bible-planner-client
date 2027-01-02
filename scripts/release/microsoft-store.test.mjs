@@ -4,7 +4,8 @@
 // (no test reaches the Store), and the listing's texts are the repository's.
 
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, afterEach, beforeEach, describe, test } from "node:test";
@@ -248,4 +249,21 @@ describe("sending a version", () => {
     store.statuses = ["CommitStarted"];
     await assert.rejects(send, /still reading/);
   });
+});
+
+test("a version left to be sent by hand ends well and says so to the job, for the owner's message", () => {
+  const folder = mkdtempSync(join(tmpdir(), "microsoft-store-test-"));
+  try {
+    writeFileSync(join(folder, packageOf("2.18.0")), "");
+    const output = join(folder, "output");
+    const script = join(ROOT, "scripts", "release", "microsoft-store.mjs");
+    const printed = execFileSync(process.execPath, [script, "2.18.0", folder], {
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, GITHUB_OUTPUT: output },
+    });
+    assert.match(printed, /^::warning .*2\.18\.0 wasn't sent/);
+    assert.equal(readFileSync(output, "utf8"), "unsubmitted=true\n");
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });

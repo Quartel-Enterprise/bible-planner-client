@@ -195,7 +195,7 @@ of its fragment, as they are: `["all"]`, or some of `android`, `ios`, `mac` and 
 writes those files in a checkout of the site, from the same fragments the release folded, and leaves the bundled
 files alone. [`scripts/release/send-release-notes-to-site.sh`](../scripts/release/send-release-notes-to-site.sh)
 runs it, then the site's own check (`scripts/build-release-notes.mjs --check`, when the site has it), and opens and
-merges a pull request from `release-notes/<version>` there. The release's last job, `site-release-notes`, runs the
+merges a pull request from `release-notes/<version>` there. The release's `site-release-notes` job runs the
 script once `finalize` tagged the version ([release-process.md](release-process.md#the-sites-release-notes)).
 
 - **Only stable versions are sent.** A beta tells every note of its version so far under the plain `X.Y.Z`

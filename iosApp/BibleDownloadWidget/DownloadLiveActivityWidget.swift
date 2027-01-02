@@ -5,19 +5,20 @@ import WidgetKit
 
 // MARK: - Widget Declaration
 
-struct BibleDownloadWidgetLiveActivity: Widget {
+/// The Live Activity of one kind of download: the same for all, but for how each names what it downloads.
+struct DownloadLiveActivityWidget<Attributes: DownloadActivityPresentation>: Widget {
     var body: some WidgetConfiguration {
-        ActivityConfiguration(for: BibleDownloadAttributes.self) { context in
+        ActivityConfiguration(for: Attributes.self) { context in
             LockScreenLiveActivityView(context: context)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Link(destination: bibleVersionsURL) {
+                    Link(destination: context.attributes.destination) {
                         DynamicIslandLeadingView(context: context)
                     }
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Link(destination: bibleVersionsURL) {
+                    Link(destination: context.attributes.destination) {
                         DynamicIslandCenterView(context: context)
                     }
                 }
@@ -25,7 +26,16 @@ struct BibleDownloadWidgetLiveActivity: Widget {
                     DynamicIslandTrailingButtons(context: context)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    EmptyView()
+                    if let title = context.attributes.islandTitle {
+                        Link(destination: context.attributes.destination) {
+                            Text(title)
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(.white)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 4)
+                        }
+                    }
                 }
             } compactLeading: {
                 CompactLeadingView(context: context)
@@ -40,21 +50,20 @@ struct BibleDownloadWidgetLiveActivity: Widget {
 
 // MARK: - Shared Constants
 
-private let bibleVersionsURL = URL(string: "bibleplanner://navigate/bible-versions")!
 /// The accent's dark value: the Live Activity draws on its own dark surface in every appearance.
 private let accentOnDarkSurface = Color(hex: "6D88FF")
 
 // MARK: - Extensions
 
 /// The app sends the text in its own language; a state an older build left behind has none and shows English.
-@available(iOS 16.2, *)
-private extension BibleDownloadAttributes.ContentState {
+private extension DownloadActivityState {
     var stateText: String {
         if let stateLabel { return stateLabel }
         switch downloadState {
         case .downloading: return "Downloading…"
         case .paused:      return "Paused"
         case .complete:    return "Ready!"
+        case .failed:      return "Couldn't download"
         }
     }
 
@@ -67,58 +76,114 @@ private extension BibleDownloadAttributes.ContentState {
     }
 }
 
-@available(iOS 16.2, *)
-private extension BibleDownloadAttributes {
-    func pauseIntent() -> PauseDownloadIntent {
-        var i = PauseDownloadIntent()
-        i.versionId = versionId
-        return i
+private extension DownloadActivityAttributes {
+    func intent(_ action: DownloadAction) -> DownloadActionIntent {
+        DownloadActionIntent(kind: Self.kind, action: action, downloadId: downloadId)
+    }
+}
+
+// MARK: - What each kind of download shows
+
+/// How a kind of download names what it downloads, and where a tap leads.
+protocol DownloadActivityPresentation: DownloadActivityAttributes {
+    associatedtype Heading: View
+    associatedtype Mark: View
+
+    /// Whether the person can pause it; one the system stopped resumes either way.
+    static var canPause: Bool { get }
+    var destination: URL { get }
+    /// A line of its own in the expanded Dynamic Island, when the download has a title.
+    var islandTitle: String? { get }
+    /// What downloads, on the Lock Screen.
+    func heading(_ state: DownloadActivityState) -> Heading
+    /// What downloads, in the little room the Dynamic Island has.
+    func mark(size: CGFloat) -> Mark
+}
+
+extension BibleDownloadAttributes: DownloadActivityPresentation {
+    static var canPause: Bool { true }
+
+    var destination: URL { URL(string: "bibleplanner://navigate/bible-versions")! }
+
+    var islandTitle: String? { nil }
+
+    func heading(_ state: DownloadActivityState) -> some View {
+        Text(versionId.uppercased())
+            .font(.system(size: 34, weight: .black))
+            .foregroundColor(.white)
+            .lineLimit(1)
     }
 
-    func resumeIntent() -> ResumeDownloadIntent {
-        var i = ResumeDownloadIntent()
-        i.versionId = versionId
-        return i
+    func mark(size: CGFloat) -> some View {
+        Text(versionId.uppercased())
+            .font(.system(size: size, weight: .black))
+            .foregroundColor(.white)
+            .lineLimit(1)
+    }
+}
+
+extension EpisodeDownloadAttributes: DownloadActivityPresentation {
+    static var canPause: Bool { false }
+
+    var destination: URL { URL(string: "bibleplanner://navigate/episode-download/\(downloadId)")! }
+
+    var islandTitle: String? { title }
+
+    func heading(_ state: DownloadActivityState) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let title {
+                Text(title)
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+            }
+            if let name = state.nameLabel {
+                Text(name)
+                    .font(.system(size: title == nil ? 20 : 15, weight: .semibold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+            }
+        }
     }
 
-    func cancelIntent() -> CancelDownloadIntent {
-        var i = CancelDownloadIntent()
-        i.versionId = versionId
-        return i
+    /// The Episodes tab's symbol.
+    func mark(size: CGFloat) -> some View {
+        Image(systemName: "play.tv.fill")
+            .font(.system(size: size + 1, weight: .bold))
+            .foregroundColor(.white)
     }
 }
 
 // MARK: - Shared Action Buttons
 
-@available(iOS 16.2, *)
-private struct DownloadActionButtons: View {
-    let context: ActivityViewContext<BibleDownloadAttributes>
+private struct DownloadActionButtons<Attributes: DownloadActivityPresentation>: View {
+    let context: ActivityViewContext<Attributes>
     var buttonSize: CGFloat = 16
 
     private var spacing: CGFloat { buttonSize < 16 ? 6 : 10 }
 
     var body: some View {
         HStack(spacing: spacing) {
-            if context.state.downloadState == .downloading {
+            if context.state.downloadState == .downloading, Attributes.canPause {
                 LiveActivityButton(
                     systemImage: "pause.fill",
                     tint: accentOnDarkSurface,
                     size: buttonSize,
-                    intent: context.attributes.pauseIntent()
+                    intent: context.attributes.intent(.pause)
                 )
             } else if context.state.downloadState == .paused {
                 LiveActivityButton(
                     systemImage: "play.fill",
                     tint: accentOnDarkSurface,
                     size: buttonSize,
-                    intent: context.attributes.resumeIntent()
+                    intent: context.attributes.intent(.resume)
                 )
             }
             LiveActivityButton(
                 systemImage: "xmark",
                 tint: Color(hex: "FF453A"),
                 size: buttonSize,
-                intent: context.attributes.cancelIntent()
+                intent: context.attributes.intent(.cancel)
             )
         }
     }
@@ -126,25 +191,21 @@ private struct DownloadActionButtons: View {
 
 // MARK: - Lock Screen View
 
-@available(iOS 16.2, *)
-struct LockScreenLiveActivityView: View {
-    let context: ActivityViewContext<BibleDownloadAttributes>
+struct LockScreenLiveActivityView<Attributes: DownloadActivityPresentation>: View {
+    let context: ActivityViewContext<Attributes>
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(context.attributes.versionId.uppercased())
-                        .font(.system(size: 34, weight: .black))
-                        .foregroundColor(.white)
-                        .lineLimit(1)
+                    context.attributes.heading(context.state)
                     Text(context.state.stateText)
                         .font(.system(size: 13, weight: .medium))
                         .foregroundColor(Color(hex: "C6C6D0"))
                         .kerning(0.3)
                 }
                 Spacer()
-                if context.state.downloadState != .complete {
+                if context.state.downloadState.isUnfinished {
                     DownloadActionButtons(context: context)
                 }
             }
@@ -169,15 +230,14 @@ struct LockScreenLiveActivityView: View {
         }
         .padding(20)
         .background(Color(hex: "1E1F25"))
-        .widgetURL(bibleVersionsURL)
+        .widgetURL(context.attributes.destination)
     }
 }
 
 // MARK: - Dynamic Island: Expanded Leading
 
-@available(iOS 16.2, *)
-struct DynamicIslandLeadingView: View {
-    let context: ActivityViewContext<BibleDownloadAttributes>
+struct DynamicIslandLeadingView<Attributes: DownloadActivityPresentation>: View {
+    let context: ActivityViewContext<Attributes>
 
     var body: some View {
         ZStack {
@@ -192,10 +252,7 @@ struct DynamicIslandLeadingView: View {
                 )
                 .frame(width: 44, height: 44)
                 .rotationEffect(.degrees(-90))
-            Text(context.attributes.versionId.uppercased())
-                .font(.system(size: 9, weight: .black))
-                .foregroundColor(.white)
-                .lineLimit(1)
+            context.attributes.mark(size: 9)
         }
         .padding(.leading, 4)
     }
@@ -203,12 +260,17 @@ struct DynamicIslandLeadingView: View {
 
 // MARK: - Dynamic Island: Expanded Center
 
-@available(iOS 16.2, *)
-struct DynamicIslandCenterView: View {
-    let context: ActivityViewContext<BibleDownloadAttributes>
+struct DynamicIslandCenterView<Attributes: DownloadActivityPresentation>: View {
+    let context: ActivityViewContext<Attributes>
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
+            if let name = context.state.nameLabel {
+                Text(name)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+            }
             Text(context.state.progressText)
                 .font(.system(size: 13, weight: .bold))
                 .foregroundColor(accentOnDarkSurface)
@@ -223,12 +285,11 @@ struct DynamicIslandCenterView: View {
 
 // MARK: - Dynamic Island: Expanded Trailing Buttons
 
-@available(iOS 16.2, *)
-struct DynamicIslandTrailingButtons: View {
-    let context: ActivityViewContext<BibleDownloadAttributes>
+struct DynamicIslandTrailingButtons<Attributes: DownloadActivityPresentation>: View {
+    let context: ActivityViewContext<Attributes>
 
     var body: some View {
-        if context.state.downloadState != .complete {
+        if context.state.downloadState.isUnfinished {
             DownloadActionButtons(context: context, buttonSize: 13)
                 .padding(.trailing, 4)
         }
@@ -237,9 +298,8 @@ struct DynamicIslandTrailingButtons: View {
 
 // MARK: - Dynamic Island: Compact Leading
 
-@available(iOS 16.2, *)
-struct CompactLeadingView: View {
-    let context: ActivityViewContext<BibleDownloadAttributes>
+struct CompactLeadingView<Attributes: DownloadActivityPresentation>: View {
+    let context: ActivityViewContext<Attributes>
 
     var body: some View {
         HStack(spacing: 4) {
@@ -256,36 +316,31 @@ struct CompactLeadingView: View {
                     .frame(width: 20, height: 20)
                     .rotationEffect(.degrees(-90))
             }
-            Text(context.attributes.versionId.uppercased())
-                .font(.system(size: 11, weight: .black))
-                .foregroundColor(.white)
-                .lineLimit(1)
+            context.attributes.mark(size: 11)
         }
         .padding(.leading, 4)
-        .widgetURL(bibleVersionsURL)
+        .widgetURL(context.attributes.destination)
     }
 }
 
 // MARK: - Dynamic Island: Compact Trailing
 
-@available(iOS 16.2, *)
-struct CompactTrailingView: View {
-    let context: ActivityViewContext<BibleDownloadAttributes>
+struct CompactTrailingView<Attributes: DownloadActivityPresentation>: View {
+    let context: ActivityViewContext<Attributes>
 
     var body: some View {
         Text(context.state.percentText)
             .font(.system(size: 11, weight: .bold))
             .foregroundColor(accentOnDarkSurface)
             .padding(.trailing, 4)
-            .widgetURL(bibleVersionsURL)
+            .widgetURL(context.attributes.destination)
     }
 }
 
 // MARK: - Dynamic Island: Minimal
 
-@available(iOS 16.2, *)
-struct MinimalView: View {
-    let context: ActivityViewContext<BibleDownloadAttributes>
+struct MinimalView<Attributes: DownloadActivityPresentation>: View {
+    let context: ActivityViewContext<Attributes>
 
     var body: some View {
         ZStack {
@@ -300,7 +355,7 @@ struct MinimalView: View {
                 .rotationEffect(.degrees(-90))
         }
         .padding(3)
-        .widgetURL(bibleVersionsURL)
+        .widgetURL(context.attributes.destination)
     }
 }
 

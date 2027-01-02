@@ -9,7 +9,9 @@ import com.quare.bibleplanner.core.model.plan.WeekPlanModel
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlannedReadDateForDayUseCase
 import com.quare.bibleplanner.core.plan.domain.usecase.GetPlansByWeekUseCase
 import com.quare.bibleplanner.core.plan.testing.FakePlanRepository
+import com.quare.bibleplanner.core.readingreminder.domain.mapper.UnreadReadingRemindersMapper
 import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderMessage
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
 import com.quare.bibleplanner.core.readingreminder.fake.book
 import com.quare.bibleplanner.core.readingreminder.fake.day
@@ -23,8 +25,11 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 /*
  * Each plan has two weeks of seven days, from December 1 to 14, 2026 unless the test says otherwise. Day N of the
@@ -83,6 +88,7 @@ internal class ObserveUnreadReadingRemindersUseCaseTest {
                         ),
                         dayIndex = 9,
                         totalDays = 14,
+                        message = ReadingReminderMessage.KeepStreak(days = 8),
                     ),
                 ),
             ),
@@ -218,6 +224,7 @@ internal class ObserveUnreadReadingRemindersUseCaseTest {
                 ),
                 dayIndex = 1,
                 totalDays = 14,
+                message = ReadingReminderMessage.Today,
             ),
             reminders.first().reminder,
         )
@@ -294,6 +301,7 @@ internal class ObserveUnreadReadingRemindersUseCaseTest {
         )
         useCase = ObserveUnreadReadingRemindersUseCase(
             planRepository = planRepository,
+            booksRepository = booksRepository,
             getPlansByWeek = GetPlansByWeekUseCase(
                 planRepository = planRepository,
                 booksRepository = booksRepository,
@@ -301,6 +309,12 @@ internal class ObserveUnreadReadingRemindersUseCaseTest {
                 observeToday = { flowOf(today) },
                 scoringDispatcher = StandardTestDispatcher(testScheduler),
             ),
+            unreadReadingRemindersMapper = UnreadReadingRemindersMapper(
+                localDateTimeProvider = { timestamp ->
+                    Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(TimeZone.UTC)
+                },
+            ),
+            mappingDispatcher = StandardTestDispatcher(testScheduler),
         )
     }
 
