@@ -69,10 +69,13 @@ internal class PushAllPendingUseCaseTest {
         )
 
         // When
-        val result = runCatching { useCase() }
+        val error = assertFailsWith<IllegalStateException> { useCase() }
 
         // Then
-        assertTrue(result.isFailure)
+        assertEquals(
+            expected = NO_SESSION_MESSAGE,
+            actual = error.message,
+        )
         assertFalse(synchronizer.hasPushed)
     }
 
@@ -88,18 +91,25 @@ internal class PushAllPendingUseCaseTest {
             backgroundSession = backgroundSession,
             synchronizers = listOf(synchronizer),
         )
-        val flush = async { runCatching { useCase() } }
+        val flush = async { assertFailsWith<IllegalStateException> { useCase() } }
         runCurrent()
 
         // When
         backgroundSession.isSessionHeld.value = false
         runCurrent()
         synchronizer.isPushGateOpen.value = true
-        val result = flush.await()
+        val error = flush.await()
 
         // Then
-        assertTrue(result.isFailure)
+        assertEquals(
+            expected = NO_SESSION_MESSAGE,
+            actual = error.message,
+        )
         assertEquals(listOf("change"), synchronizer.pending.value)
+    }
+
+    private companion object {
+        const val NO_SESSION_MESSAGE = "The client holds no session to push with"
     }
 }
 
