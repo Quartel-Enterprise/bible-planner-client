@@ -66,6 +66,13 @@ Proxy specifics: values refresh every 15 minutes (there is no realtime push), on
 Room is the source of truth the UI observes; `OfflineFirstSynchronizer` (`core/sync`) reconciles it with Supabase,
 **Last-Write-Wins** by timestamp. Every synced row carries an `updatedAt`-style timestamp and a pending flag.
 
+Nothing here talks to the server unless the Supabase client holds the session. On Android and iOS it drops the session
+in the background, and the app's session status hides that on purpose, so the account doesn't flicker on resume: a
+request would go out as anonymous, which the server refuses, answers with an empty list, or accepts without changing
+anything. So `SyncCoordinator`, `SyncOnce` and `PushAllPending` watch `BackgroundSession.observeIsHeld` (`core/user`) and
+cancel what is under way when the session drops. `SyncCoordinator` starts the push loops, Realtime and an interrupted
+pull again when it is back; the other two fail. A `Synchronizer` doesn't check it itself.
+
 - **Push** — `runPushLoop` upserts pending rows while the OS reports connectivity. The pending flag is cleared only
   if the row was not touched again while the push was in flight (`SyncLocalStore.markSynced`).
   The flags of a push are cleared 500 to a transaction (`DatabaseTransactionRunner`), in a step nothing can cancel:
@@ -90,12 +97,11 @@ Room is the source of truth the UI observes; `OfflineFirstSynchronizer` (`core/s
   snackbar's place.
 - **One shot** — `SyncOnce` pushes what is pending and then pulls every registered `Synchronizer` once, without
   realtime, for a process that is only awake for a moment (a watch's Tile, a background refresh). It returns
-  `COMPLETED`, `FAILED` (worth a retry: a push or a pull failed, the session couldn't load or refresh, or the account
-  changed halfway) or `NOT_SIGNED_IN`. It doesn't seed, change `InitialSyncStatus` or check the network: whoever
+  `COMPLETED`, `FAILED` (worth a retry: a push or a pull failed, the session couldn't load or refresh, or the session
+  dropped or the account changed halfway) or `NOT_SIGNED_IN`. It doesn't seed, change `InitialSyncStatus` or check the network: whoever
   schedules it asks for a connection. Note drawings go up but don't come down (`NoteDrawingSynchronizer` downloads
-  them in its push loop), and an avatar that fails to upload stays pending without failing the call. The Supabase
-  client drops its session in the background, where a request would go out as anonymous and get an empty list, so it
-  prepares the session first (`BackgroundSession` in `core/user`).
+  them in its push loop), and an avatar that fails to upload stays pending without failing the call. It usually runs in the
+  background, so it loads the session first (`BackgroundSession.prepare`).
 - **Realtime** — `observeRealtime` applies live inserts and updates.
   Remote stores take the injected `Realtime`, never `supabaseClient.realtime`: Koin binds it to
   `SerializedRemovalRealtime`, which removes channels one at a time to work around supabase-kt#1414 (concurrent

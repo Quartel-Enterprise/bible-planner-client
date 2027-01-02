@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["android", "ios"],
+      "text": {
+        "en": "Fixed a problem that could make your changes take a while to sync after you came back to the app.",
+        "pt": "Corrigimos um problema que podia fazer suas mudanças demorarem para sincronizar depois que você voltava ao app.",
+        "es": "Corregimos un problema que podía hacer que tus cambios tardaran en sincronizarse después de volver a la app."
+      }
+    }
+  ]
+}
