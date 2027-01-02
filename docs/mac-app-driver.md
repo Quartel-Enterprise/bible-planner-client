@@ -57,6 +57,7 @@ Run `prepare` again after every build, with the copies quit. `mac.sh` alone prin
 | Accounts | `free` and `pro` start signed in to the [test accounts](getting-started.md#test-accounts), which takes a build made with the `DEV_SIGN_IN_SECRET` of `local.properties`; `out` starts signed out |
 | Preferences | An app with no sandbox writes its preferences to the real `~/Library/Preferences` whatever its home folder is, and the account's session is kept there. So the driver gives every preferences file the copy opens a name of its own, ending in `.driver-<account>-<checkout>`: the copies never share a sign-in, a language or a setting, and a worktree's copies never share one with another checkout's. The window's size and place, StoreKit's and Firebase's bookkeeping are in the copy's file too. Only what a framework would read or write below `NSUserDefaults` can't be renamed, and would land in `com.quare.bibleplanner.BiblePlanner.plist`, the file of every Debug build launched without the sandbox: a run of a copy was seen to leave that file untouched, and `clean` leaves it alone |
 | The user's app | The installed app is sandboxed and keeps its data, preferences and account in its container, which the copies never read or write. One thing is shared: the copies keep the app's keychain group, since App Check needs it, so Firebase's installation id and App Check token in the keychain are the same for the three copies and the installed app, and a copy can renew them. Nothing of the account is in the keychain |
+| Notifications | macOS keeps the notifications of an app by its bundle id, which the copies share with the installed app. So each copy has a notification center of its own inside the driver (`notifications.m`): nothing it plans reaches the system, nor replaces what the installed app planned, and nothing shows by itself. The app's request for the permission is answered yes with no prompt. The planned ones and the permission last from one launch to the next, until `reset` |
 | Signing | The copies are signed again with no sandbox and no hardened runtime, which is what lets the app load the driver. The certificate and the team are read from the build's own signature, so nothing of the kind is written in the script. They keep the build's keychain group, which App Check needs (the episodes). A build signed ad hoc gives ad hoc copies: they run, but the episodes don't open |
 | `reset <account>` | Quits the copy and deletes its home folder and its preferences: the next launch is a first launch |
 | `clean` | Quits the three copies and deletes them, `iosApp/build/mac-app-driver` and their preferences. The preferences are the one thing outside the checkout, so `finish-task` runs it before it removes a worktree |
@@ -93,6 +94,8 @@ the window's top left, as in `tree`.
 | `togglesidebar` | Shows or hides the sidebar |
 | `appearance light\|dark\|system` | The app's appearance, whatever the Mac's is |
 | `menu`, `domenu <Title > Item>` | The menu bar with its shortcuts, and choosing one of its items |
+| `notifications [granted\|denied\|ask]` | The planned and the shown notifications (id, time, title, text), the buttons of each category and the permission, which the word sets; the app reads a new permission when it is back in front (`reopen`) or opens again |
+| `notify <id> [open\|<action id>]` | Shows a planned notification, or presses it: `open` is the notification itself, and a button goes by the id `notifications` lists |
 | `closewindow <win>` | Closes the window, as its red button does. The app quits with its main window, so after that `launch` again |
 | `open <url>` | Hands the app a link, as a click on one outside it does |
 | `audio` | Each player's rate, position and length |
@@ -152,8 +155,8 @@ use.
 - Nothing that leaves the app or needs the user: the Google and Apple sign-in buttons, the buy, subscribe and
   donate buttons (open the Pro screen and read it, never press a purchase), a share destination (opening the share
   menu is fine, picking where to send is not), links that open the browser, Mail or the App Store (Instagram, the
-  privacy policy, the terms, rate the app, contact support), turning on a reminder or anything else that makes
-  macOS ask for a permission.
+  privacy policy, the terms, rate the app, contact support), anything that makes macOS ask for a
+  permission (notifications don't: see [The copies](#the-copies)).
 - Never "Delete account". On `free` and `pro`, never "Delete all progress", and don't change the name or the photo.
 - Undo whatever you create in an account (a note, a highlight, a saved verse, a reading marked, a setting) before
   you finish, and say what you could not undo.

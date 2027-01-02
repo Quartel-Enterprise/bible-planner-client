@@ -36,7 +36,7 @@ struct ReadingReminderText: Equatable, LocalizedStringTable {
 @Observable
 final class ReadingReminderScreenModel {
     private(set) var state: ReadingReminderUiState? = nil
-    /// The time on the wheel, nil until it moves. It stays once saved, which takes a moment to reach the state.
+    /// The time on the wheel, or typed on the Mac, nil until it changes. It stays once saved, which takes a moment to reach the state.
     private(set) var pickedTime: ReadingReminderTime? = nil
     private(set) var isPickerOpen = false
 
@@ -79,7 +79,7 @@ final class ReadingReminderScreenModel {
     }
 
     /// The wheel reports every hour it goes by, so the time is saved when the picker or the sheet closes, or the app is
-    /// left with it open. Closing the sheet closes the picker first, so the same time isn't sent twice.
+    /// left with it open; on the Mac also once the typing pauses. Closing the sheet closes the picker first, so the same time isn't sent twice.
     func savePickedTime() {
         guard let time = pickedTime, time != (sentTime ?? savedTime) else { return }
         sentTime = time
