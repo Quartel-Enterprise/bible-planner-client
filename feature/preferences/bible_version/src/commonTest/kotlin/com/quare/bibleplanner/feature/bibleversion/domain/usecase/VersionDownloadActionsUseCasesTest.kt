@@ -3,9 +3,9 @@ package com.quare.bibleplanner.feature.bibleversion.domain.usecase
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionDownloaderFacade
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
 import com.quare.bibleplanner.core.provider.room.entity.BibleVersionEntity
+import com.quare.bibleplanner.core.provider.room.testing.ThrowingVerseDao
 import com.quare.bibleplanner.feature.bibleversion.fake.InMemoryBibleVersionDao
 import com.quare.bibleplanner.feature.bibleversion.fake.RecordingDownloadNotifier
-import com.quare.bibleplanner.feature.bibleversion.fake.ThrowingVerseDao
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

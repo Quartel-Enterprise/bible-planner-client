@@ -3,12 +3,12 @@ package com.quare.bibleplanner.core.books.domain.usecase
 import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
 import com.quare.bibleplanner.core.books.fake.ThrowingBookDao
 import com.quare.bibleplanner.core.books.fake.ThrowingChapterDao
-import com.quare.bibleplanner.core.books.fake.ThrowingVerseDao
 import com.quare.bibleplanner.core.books.testing.FakeOwnReadingMarks
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
+import com.quare.bibleplanner.core.provider.room.testing.ThrowingVerseDao
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope

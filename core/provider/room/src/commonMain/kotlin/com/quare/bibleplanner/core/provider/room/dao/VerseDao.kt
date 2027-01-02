@@ -6,6 +6,7 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Update
 import androidx.room3.Upsert
+import com.quare.bibleplanner.core.provider.room.entity.OutdatedChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
 import com.quare.bibleplanner.core.provider.room.relation.PendingVerseRead
@@ -237,6 +238,12 @@ interface VerseDao {
     )
     suspend fun markChaptersOutdated(versionId: String)
 
+    @Query("SELECT * FROM outdated_chapters WHERE bibleVersionId = :versionId AND chapterId IN (:chapterIds)")
+    suspend fun getOutdatedChapters(
+        versionId: String,
+        chapterIds: List<Long>,
+    ): List<OutdatedChapterEntity>
+
     // Why: one statement for the whole batch, where @Delete would run one per chapter on every save.
     @Query("DELETE FROM outdated_chapters WHERE bibleVersionId = :versionId AND chapterId IN (:chapterIds)")
     suspend fun unmarkOutdatedChapters(
@@ -263,15 +270,22 @@ interface VerseDao {
         chapterIds: List<Long>,
         verseTexts: List<VerseTextEntity>,
     ) {
-        deleteVerseTextsByChapters(
+        val outdatedChapterIds = getOutdatedChapters(
             versionId = versionId,
             chapterIds = chapterIds,
-        )
+        ).map { it.chapterId }
+        // Why: a first download has nothing to replace, and pays for no deletion.
+        if (outdatedChapterIds.isNotEmpty()) {
+            deleteVerseTextsByChapters(
+                versionId = versionId,
+                chapterIds = outdatedChapterIds,
+            )
+            unmarkOutdatedChapters(
+                versionId = versionId,
+                chapterIds = outdatedChapterIds,
+            )
+        }
         upsertVerseTexts(verseTexts)
-        unmarkOutdatedChapters(
-            versionId = versionId,
-            chapterIds = chapterIds,
-        )
     }
 
     @Query("DELETE FROM verse_texts WHERE bibleVersionId = :versionId")

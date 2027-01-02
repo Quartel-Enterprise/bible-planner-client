@@ -1,7 +1,9 @@
 package com.quare.bibleplanner.feature.bibleversion.fake
 
+import com.quare.bibleplanner.core.provider.room.entity.OutdatedChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
+import com.quare.bibleplanner.core.provider.room.testing.ThrowingVerseDao
 
 internal class InMemoryVerseDao(
     private val verses: List<VerseEntity> = emptyList(),
@@ -37,6 +39,16 @@ internal class InMemoryVerseDao(
         versionId: String,
         chapterIds: List<Long>,
     ) {}
+
+    override suspend fun getOutdatedChapters(
+        versionId: String,
+        chapterIds: List<Long>,
+    ): List<OutdatedChapterEntity> = chapterIds.filter { it in outdatedChapterIds }.map { chapterId ->
+        OutdatedChapterEntity(
+            bibleVersionId = versionId,
+            chapterId = chapterId,
+        )
+    }
 
     override suspend fun unmarkOutdatedChapters(
         versionId: String,

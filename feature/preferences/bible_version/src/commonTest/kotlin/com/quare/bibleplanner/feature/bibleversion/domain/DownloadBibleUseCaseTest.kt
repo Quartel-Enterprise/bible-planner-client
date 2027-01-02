@@ -128,6 +128,29 @@ internal class DownloadBibleUseCaseTest {
     }
 
     @Test
+    fun `GIVEN chapters of an older content version WHEN resuming THEN downloads them again`() = runTest {
+        // Given
+        prepareScenario(
+            status = DownloadStatus.PAUSED,
+            downloadedChapterIds = otherBooksChapters.map { it.id } + GENESIS_CHAPTER_ID,
+        )
+
+        // When
+        val result = useCase(VERSION_ID)
+
+        // Then
+        assertTrue(result.isSuccess)
+        assertEquals(
+            expected = listOf(GENESIS_BOOK_PATH),
+            actual = server.requestedPaths,
+        )
+        assertEquals(
+            expected = REMOTE_CONTENT_VERSION,
+            actual = bibleVersionDao.versions[VERSION_ID]?.contentVersion,
+        )
+    }
+
+    @Test
     fun `GIVEN an unknown version WHEN downloading it THEN fails and tracks the reason`() = runTest {
         // Given
         prepareScenario(status = DownloadStatus.IN_PROGRESS)

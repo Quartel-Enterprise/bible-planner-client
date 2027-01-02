@@ -29,6 +29,17 @@ class DownloadBibleUseCase(
         }
 
         val remoteContentVersion = getRemoteContentVersion(versionId)
+        /*
+         * Why: the stored content version is the one of every chapter not marked outdated. When the server moved on,
+         * even between two attempts, they all become outdated, or the version would end up mixing two texts as done.
+         */
+        if (remoteContentVersion.isNotEmpty() && version.contentVersion != remoteContentVersion) {
+            verseDao.markChaptersOutdated(versionId)
+            bibleVersionDao.updateContentVersion(
+                id = versionId,
+                contentVersion = remoteContentVersion,
+            )
+        }
         downloadBooksInParallel(
             versionId = versionId,
             contentVersion = remoteContentVersion,
@@ -43,12 +54,6 @@ class DownloadBibleUseCase(
                 versionId = versionId,
                 missingChapters = missingChapters,
                 totalChapters = version.totalChapters,
-            )
-        }
-        if (remoteContentVersion.isNotEmpty()) {
-            bibleVersionDao.updateContentVersion(
-                id = versionId,
-                contentVersion = remoteContentVersion,
             )
         }
         bibleVersionDao.updateStatus(versionId, DownloadStatus.DONE)

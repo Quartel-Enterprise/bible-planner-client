@@ -36,10 +36,7 @@ class BibleTextRemoteDataSource(
         contentVersion: String,
     ): SyncBookDto {
         val fileName = "${getVersionPath(versionId)}/books/$contentVersion/${getBookDirectory(bookId)}.json"
-        val bytes = downloadBytes(
-            fileName = fileName,
-            semaphore = wholeVersionSemaphore,
-        )
+        val bytes = downloadForWholeVersion(fileName)
         return json.decodeFromString(bytes.decodeToString())
     }
 
@@ -50,10 +47,7 @@ class BibleTextRemoteDataSource(
         isWholeVersion: Boolean,
     ): SyncChapterDto {
         val fileName = "${getVersionPath(versionId)}/${getBookDirectory(bookId)}/$chapterNumber.json"
-        val bytes = downloadBytes(
-            fileName = fileName,
-            semaphore = if (isWholeVersion) wholeVersionSemaphore else singleChapterSemaphore,
-        )
+        val bytes = if (isWholeVersion) downloadForWholeVersion(fileName) else downloadForSingleChapter(fileName)
         return json.decodeFromString(bytes.decodeToString())
     }
 
@@ -62,14 +56,23 @@ class BibleTextRemoteDataSource(
     private fun getBookDirectory(bookId: BookId): String = supabaseBookAbbreviationMapper.map(bookId)
 
     // Why: waits with its permit, so a server in trouble gets fewer requests instead of the ones queued behind.
-    private suspend fun downloadBytes(
+    private suspend fun downloadForWholeVersion(fileName: String): ByteArray = wholeVersionSemaphore.withPermit {
+        downloadWithRetries(fileName) { bucketApi.downloadPublic(fileName) }
+    }
+
+    // Why: waits without its permit, so the few retrying don't hold back the chapter someone just opened.
+    private suspend fun downloadForSingleChapter(fileName: String): ByteArray = downloadWithRetries(fileName) {
+        singleChapterSemaphore.withPermit { bucketApi.downloadPublic(fileName) }
+    }
+
+    private suspend fun downloadWithRetries(
         fileName: String,
-        semaphore: Semaphore,
-    ): ByteArray = semaphore.withPermit {
+        download: suspend () -> ByteArray,
+    ): ByteArray {
         var retryDelay = firstRetryDelay
         repeat(MAX_DOWNLOAD_ATTEMPTS - 1) {
-            suspendRunCatching { bucketApi.downloadPublic(fileName) }
-                .onSuccess { bytes -> return@withPermit bytes }
+            suspendRunCatching { download() }
+                .onSuccess { bytes -> return bytes }
                 .onFailure { throwable ->
                     // Why: asking again for a missing file only delays the fallback to the chapter files.
                     if (!throwable.isServerUnavailable()) throw throwable
@@ -78,7 +81,7 @@ class BibleTextRemoteDataSource(
             delay(retryDelay)
             retryDelay *= RETRY_DELAY_FACTOR
         }
-        bucketApi.downloadPublic(fileName)
+        return download()
     }
 
     private companion object {

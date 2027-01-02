@@ -290,6 +290,30 @@ internal class BibleTextRemoteDataSourceTest {
             )
         }
 
+    @Test
+    fun `GIVEN single chapters waiting to retry WHEN opening another one THEN asks for it without waiting`() = runTest {
+        // Given
+        val bucketApi = DroppingBucketApi(failuresBeforeSuccess = MAX_SINGLE_CHAPTER_REQUESTS)
+        prepareScenario(bucketApi)
+        repeat(MAX_SINGLE_CHAPTER_REQUESTS) {
+            backgroundScope.launch { fetchChapter() }
+        }
+        runCurrent()
+
+        // When
+        val chapter = fetchChapter()
+
+        // Then
+        assertEquals(
+            expected = chapterText,
+            actual = chapter,
+        )
+        assertEquals(
+            expected = 0L,
+            actual = currentTime,
+        )
+    }
+
     private suspend fun fetchChapter(isWholeVersion: Boolean = false): SyncChapterDto = dataSource.fetchChapter(
         versionId = VERSION_ID,
         bookId = BookId.GEN,
@@ -329,6 +353,7 @@ internal class BibleTextRemoteDataSourceTest {
         const val CONTENT_VERSION = "1.1.0"
         const val BURST_SIZE = 40
         const val MAX_WHOLE_VERSION_REQUESTS = 20
+        const val MAX_SINGLE_CHAPTER_REQUESTS = 4
         const val MAX_DOWNLOAD_ATTEMPTS = 3
     }
 }
