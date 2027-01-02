@@ -25,7 +25,7 @@ internal class GetTodayReadingReminderUseCase(
         return unreadReadingRemindersMapper
             .map(
                 weeks = weeks,
-                books = booksRepository.getBooksFlow().first(),
+                lastReadDate = unreadReadingRemindersMapper.getLastReadDate(booksRepository.getBooks()),
                 readingPlanType = readingPlanType,
             ).find { planned -> planned.date == today.plannedReadDate }
             ?.reminder
