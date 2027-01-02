@@ -81,14 +81,20 @@ internal fun ListeningPlayerContent(
         sheetGesturesEnabled = !sheetCloseGuard.isClosing,
     ) {
         shownPlayer?.let { player ->
-            ListeningPlayerColumn(
-                modifier = Modifier
-                    .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
-                    .verticalScroll(rememberScrollState()),
-                uiState = uiState,
-                player = player,
+            ListeningPlayerKeysBox(
+                canSkip = player.canSkip && !sheetCloseGuard.isClosing,
+                isFocusKept = !sheetCloseGuard.isClosing,
                 onEvent = onEvent,
-            )
+            ) {
+                ListeningPlayerColumn(
+                    modifier = Modifier
+                        .blockPointerInput(isBlocked = sheetCloseGuard.isClosing)
+                        .verticalScroll(rememberScrollState()),
+                    uiState = uiState,
+                    player = player,
+                    onEvent = onEvent,
+                )
+            }
             // Why: a sheet with nothing in it has no height to slide in with.
         } ?: Spacer(modifier = Modifier.height(bottomPadding))
     }

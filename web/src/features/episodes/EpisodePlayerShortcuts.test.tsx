@@ -57,7 +57,7 @@ describe("the player's keys", () => {
     expect(events.handleShortcutPress).not.toHaveBeenCalled()
   })
 
-  it('shows the seconds a run of keys skipped on their side of the video', () => {
+  it('adds up the seconds a run of keys skipped, and starts over the other way', () => {
     renderLoaded()
 
     fireEvent.keyDown(document.body, { key: 'ArrowRight' })
@@ -66,6 +66,16 @@ describe("the player's keys", () => {
 
     fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
     expect(screen.getByText('-5')).toBeTruthy()
+  })
+
+  it('skips seconds with an arrow pressed on the position slider, rather than step it', () => {
+    const { events } = renderLoaded()
+
+    const isLeftToTheSlider = fireEvent.keyDown(screen.getByRole('slider', { name: 'Position' }), { key: 'ArrowRight' })
+
+    expect(isLeftToTheSlider).toBe(false)
+    expect(events.handleShortcutPress).toHaveBeenCalledExactlyOnceWith('skip_forward_short', false)
+    expect(screen.getByText('+5')).toBeTruthy()
   })
 
   it('changes the volume with Up and Down on the video, and counts it once the key is let go', () => {

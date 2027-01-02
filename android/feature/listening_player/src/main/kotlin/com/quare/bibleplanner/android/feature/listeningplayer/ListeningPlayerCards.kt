@@ -174,7 +174,11 @@ internal fun SpeedCard(
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .arrowsMoveFocus()
+                .horizontalScroll(rememberScrollState())
+                .padding(top = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             speedOptions.forEach { option ->
@@ -227,7 +231,11 @@ internal fun SleepTimerCard(
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .arrowsMoveFocus()
+                .horizontalScroll(rememberScrollState())
+                .padding(top = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             sleepTimerOptions.forEach { option ->

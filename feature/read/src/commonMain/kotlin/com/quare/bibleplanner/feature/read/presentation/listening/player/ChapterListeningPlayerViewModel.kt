@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlin.time.Duration.Companion.seconds
 
 /*
  * Why: isEmbedded marks the player drawn inside the panel beside the reader instead of as a sheet of its own. That
@@ -109,6 +110,8 @@ class ChapterListeningPlayerViewModel internal constructor(
 
             is ChapterListeningPlayerUiEvent.OnSeek -> seek(event.fraction)
 
+            is ChapterListeningPlayerUiEvent.OnSkipBy -> skipBy(event.seconds)
+
             is ChapterListeningPlayerUiEvent.OnSpeedClick -> controller.setSpeed(event.speed)
 
             ChapterListeningPlayerUiEvent.OnUnavailableActionClick -> playbackActions.handleUnavailableAction(
@@ -147,6 +150,10 @@ class ChapterListeningPlayerViewModel internal constructor(
         if (verseCount == 0) return
         val maxIndex = verseCount - 1
         controller.skipToVerse((fraction * maxIndex).toInt().coerceIn(0, maxIndex))
+    }
+
+    private fun skipBy(seconds: Int) {
+        if (uiState.value.player?.canSkip == true) controller.skipBy(seconds.seconds)
     }
 
     /*

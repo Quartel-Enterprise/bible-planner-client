@@ -6,10 +6,17 @@
 
 import type { ListeningChapter, ListeningPlayer } from '@/components/listening/model'
 
+/** A key that skips, named as pressedKey names it, and its seconds, back when negative. */
+export interface ListeningSkipKey {
+  readonly key: string
+  readonly seconds: number
+}
+
 export interface ListeningPlayerState {
   readonly player: ListeningPlayer | null | undefined
   readonly previousChapter: ListeningChapter | null | undefined
   readonly nextChapter: ListeningChapter | null | undefined
+  readonly skipKeys: readonly ListeningSkipKey[]
   readonly speed: number
   readonly speedOptions: readonly number[]
   /** The selected ListeningSleepTimerOption's key ("fifteen_minutes"). */
@@ -30,6 +37,8 @@ export interface ListeningPlayerEvents {
   handleNextChapterClick(): void
   /** A fraction of the chapter, from 0 to 1. */
   handleSeek(fraction: number): void
+  /** isRepeat is a held key's. */
+  handleSkipBy(seconds: number, isRepeat: boolean): void
   handleSpeedClick(speed: number): void
   handleSleepTimerClick(option: string): void
   handleAutoNextToggle(isEnabled: boolean): void

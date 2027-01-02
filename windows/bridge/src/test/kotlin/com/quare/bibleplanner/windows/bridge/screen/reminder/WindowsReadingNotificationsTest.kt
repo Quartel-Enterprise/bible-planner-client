@@ -220,6 +220,7 @@ internal class WindowsReadingNotificationsTest {
     ) {
         notifications.replacePlanned(
             reminders = reminders,
+            snoozed = null,
             time = time,
             language = Language.ENGLISH,
         )

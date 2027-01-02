@@ -142,6 +142,8 @@ private struct ListeningPlayerList: View {
     /// The slider's position while the person drags it, so playback doesn't pull it back mid-drag.
     @State private var draggedFraction: Double?
     @State private var isDragging = false
+    /// What the keys are skipping, shown over the slider until they stop.
+    @State private var keySkipRun: KeySkipRun?
 
     var body: some View {
         let status = ListeningStatusKind(player.status)
@@ -174,6 +176,11 @@ private struct ListeningPlayerList: View {
             settings
         }
         .groupedList()
+        .showsKeySkips($keySkipRun)
+        .listeningSkipKeys(canSkip: player.canSkip, isEmbedded: showsTitle) { seconds, isRepeat in
+            keySkipRun = .adding(seconds, to: keySkipRun)
+            onEvent(ChapterListeningPlayerUiEventOnSkipBy(seconds: Int32(seconds), isRepeat: isRepeat))
+        }
     }
 
     // MARK: Now reading
@@ -286,6 +293,11 @@ private struct ListeningPlayerList: View {
                 }
             }
             .disabled(player.verseCount == 0)
+            .overlay {
+                if let keySkipRun {
+                    KeySkipBubble(run: keySkipRun, fraction: Double(player.progress))
+                }
+            }
             .accessibilityLabel(strings.text("position"))
             .accessibilityValue(verseOfText)
             HStack {

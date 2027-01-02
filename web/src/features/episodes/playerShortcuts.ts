@@ -1,55 +1,8 @@
 import type { EpisodePlayerMessages, EpisodePlayerShortcutKey } from '@/i18n/messages'
+import { NAMED_KEYS } from '@/lib/playerKeys'
 import type { EpisodePlayerShortcut } from './model'
 
-/** The keys that type nothing, by the names the shared shortcuts give them. */
-const NAMED_KEYS: Readonly<Record<string, string>> = {
-  ' ': 'space',
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-  ArrowUp: 'up',
-  ArrowDown: 'down',
-  Home: 'home',
-  End: 'end',
-}
-
 const DIGITS_KEY_TEXT = '0–9'
-
-/** Where Space keeps its own meaning (pressing a button, typing), so it doesn't play or pause. */
-const SPACE_OWNERS =
-  'input, textarea, select, button, a[href], [role="button"], [role="option"], [role="switch"], [role="radio"], [role="tab"], [contenteditable="true"]'
-
-/** Where the arrows, Home and End keep their own meaning (the position slider, a list's focus, a segmented switch). */
-const ARROW_OWNERS =
-  'input, textarea, select, [role="option"], [role="radio"], [role="slider"], [role="tab"], [contenteditable="true"]'
-
-/**
- * Where a character is typed rather than a command. Why: the position slider, a range input, keeps the focus after a
- * drag and takes no characters, so the letters still work from it.
- */
-const TYPING_OWNERS = 'input:not([type="range"]), textarea, select, [contenteditable="true"]'
-
-/**
- * The key pressed, as the shared shortcuts name it ("k", "shift+n", "?", "left"), or null for one that is never the
- * player's. It goes by the character typed, not by the key's place, so "?" and "<" work on any keyboard.
- */
-export function pressedKey(event: KeyboardEvent): string | null {
-  if (event.isComposing || event.metaKey) return null
-  const hasCommand = event.ctrlKey || event.altKey
-  const named = NAMED_KEYS[event.key]
-  if (named !== undefined) return hasCommand ? null : event.shiftKey ? `shift+${named}` : named
-  // Why: AltGr, which Windows reports as Ctrl and Alt together, types some of the characters ("?" on ABNT2 laptops).
-  if ((hasCommand && !event.getModifierState('AltGraph')) || event.key.length !== 1) return null
-  if (!/\p{L}/u.test(event.key)) return event.key
-  const letter = event.key.toLowerCase()
-  return event.shiftKey ? `shift+${letter}` : letter
-}
-
-/** Whether the focused control does something of its own with the key, so it isn't the player's. */
-export function isKeyOwned(key: string, target: Element | null): boolean {
-  const name = key.replace(/^shift\+/, '')
-  const owners = name === 'space' ? SPACE_OWNERS : Object.values(NAMED_KEYS).includes(name) ? ARROW_OWNERS : TYPING_OWNERS
-  return target?.closest(owners) != null
-}
 
 /** What this page can do with the player in the layout on screen. */
 export interface ShortcutSupport {

@@ -46,6 +46,19 @@ class ListeningPlayerPresenter {
         send(ChapterListeningPlayerUiEvent.OnSeek(fraction.toFloat().coerceIn(0f, 1f)))
     }
 
+    // Why: seconds as JsListeningSkipKey gives them, back when negative; isRepeat is a held key's.
+    fun handleSkipBy(
+        seconds: Int,
+        isRepeat: Boolean,
+    ) {
+        send(
+            ChapterListeningPlayerUiEvent.OnSkipBy(
+                seconds = seconds,
+                isRepeat = isRepeat,
+            ),
+        )
+    }
+
     fun handleSpeedClick(speed: Double) {
         send(ChapterListeningPlayerUiEvent.OnSpeedClick(speed.toFloat()))
     }

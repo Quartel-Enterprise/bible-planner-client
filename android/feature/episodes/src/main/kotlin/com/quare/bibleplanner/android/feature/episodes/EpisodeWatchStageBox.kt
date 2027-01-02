@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.player.LocalKeySkipRun
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerStatus
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiEvent
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodePlayerUiState
@@ -62,7 +63,6 @@ import com.quare.bibleplanner.feature.episodes.presentation.model.canSkip
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -82,7 +82,7 @@ private val fullScreenBarInset = 16.dp
  * Why: the watch page's stage, the episode's picture with its controls over it. One tap shows or hides them, and they
  * hide by themselves a moment after the last touch while it plays; a double tap on the left or right third skips 10
  * seconds, with "-10" or "+10" on its side, adding up while the taps go on. Full screen shows the bar only with the
- * controls, lifted off the screen's edge. A
+ * controls or while a key skips, lifted off the screen's edge. A
  * card over the stage (loading, a failure, the end) brings its own buttons, so the controls and the bar step aside.
  * overlayModifier keeps what is touched or read clear of the cutout and the bars in full screen, while the scrims
  * still cover the whole picture. onPanelClick adds the episodes and transcript button, and onPanelDismiss, while that
@@ -148,30 +148,21 @@ internal fun EpisodeWatchStageBox(
     val tapScope = rememberCoroutineScope()
     var tapRun by remember { mutableStateOf<StageTapRun?>(null) }
     var pendingToggle by remember { mutableStateOf<Job?>(null) }
-    val showSkip = { isForward: Boolean, seconds: Int ->
+    val skip = { isForward: Boolean ->
         val previous = skipFeedback?.takeIf { it.isForward == isForward }?.seconds ?: 0
-        lastTouch++
         skipFeedback = StageSkipFeedback(
             isForward = isForward,
-            seconds = previous + seconds,
+            seconds = previous + SKIP_SECONDS,
             id = (skipFeedback?.id ?: 0) + 1,
         )
-    }
-    val skip = { isForward: Boolean ->
-        showSkip(isForward, SKIP_SECONDS)
         onControlEvent(
             if (isForward) EpisodePlayerUiEvent.OnSkipForwardClick else EpisodePlayerUiEvent.OnSkipBackwardClick,
         )
     }
     val currentSkip by rememberUpdatedState(skip)
-    val keySkip = LocalStageKeySkip.current
-    // Why: only a key pressed while this stage shows, not the last one again when full screen or theater mode brings it.
-    var shownKeySkip by remember { mutableStateOf(keySkip) }
-    LaunchedEffect(keySkip) {
-        if (keySkip != null && keySkip != shownKeySkip) {
-            shownKeySkip = keySkip
-            showSkip(keySkip.seconds > 0, abs(keySkip.seconds))
-        }
+    val keySkipRun = LocalKeySkipRun.current
+    LaunchedEffect(keySkipRun) {
+        if (keySkipRun != null) lastTouch++
     }
     val showControlsLabel = stringResource(R.string.episode_player_show_controls)
     val closePanelLabel = stringResource(R.string.episode_player_close_panel)
@@ -325,36 +316,40 @@ internal fun EpisodeWatchStageBox(
                 }
             }
             AnimatedVisibility(
-                visible = !isFullScreen || areControlsVisible,
+                visible = !isFullScreen || areControlsVisible || keySkipRun != null,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier.align(Alignment.BottomStart),
             ) {
-                EpisodeStageProgressBar(
-                    state = state,
-                    isExpanded = areControlsVisible,
-                    onEvent = onControlEvent,
-                    onScrub = { fraction ->
-                        scrubFraction = fraction
-                        lastTouch++
-                    },
-                    modifier = if (isFullScreen) {
-                        // Why: with the panel open the stage no longer reaches the window's end, the panel does.
-                        val sides = if (onPanelDismiss != null) {
-                            WindowInsetsSides.Start + WindowInsetsSides.Bottom
+                // Why: a stage without controls (tabletop) has the page's own slider, which shows the key's skip.
+                CompositionLocalProvider(LocalKeySkipRun provides keySkipRun.takeIf { hasControls }) {
+                    EpisodeStageProgressBar(
+                        state = state,
+                        isExpanded = areControlsVisible,
+                        hasRoomBelow = isFullScreen,
+                        onEvent = onControlEvent,
+                        onScrub = { fraction ->
+                            scrubFraction = fraction
+                            lastTouch++
+                        },
+                        modifier = if (isFullScreen) {
+                            // Why: with the panel open the stage no longer reaches the window's end, the panel does.
+                            val sides = if (onPanelDismiss != null) {
+                                WindowInsetsSides.Start + WindowInsetsSides.Bottom
+                            } else {
+                                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+                            }
+                            Modifier
+                                .windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
+                                .padding(
+                                    horizontal = fullScreenBarInset,
+                                    vertical = fullScreenBarInset,
+                                )
                         } else {
-                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-                        }
-                        Modifier
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
-                            .padding(
-                                horizontal = fullScreenBarInset,
-                                vertical = fullScreenBarInset,
-                            )
-                    } else {
-                        Modifier
-                    },
-                )
+                            Modifier
+                        },
+                    )
+                }
             }
             skipFeedback?.let { feedback ->
                 StageSkipFeedbackLabel(

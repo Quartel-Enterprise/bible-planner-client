@@ -526,9 +526,9 @@ describe('EpisodePlayerContent', () => {
     ])
   })
 
-  it('leaves the keys to the slider, and to an open sheet', () => {
+  it('leaves Home to the slider, and the keys to an open sheet', () => {
     const { events, view } = renderPlayer(aPlayerState())
-    fireEvent.keyDown(screen.getByRole('slider', { name: 'Position' }), { key: 'ArrowRight' })
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Position' }), { key: 'Home' })
     expect(events.handleShortcutPress).not.toHaveBeenCalled()
 
     view.rerender(<EpisodePlayerContent state={aPlayerState(aPlayer({ openSheet: 'speed' }))} events={events} />)

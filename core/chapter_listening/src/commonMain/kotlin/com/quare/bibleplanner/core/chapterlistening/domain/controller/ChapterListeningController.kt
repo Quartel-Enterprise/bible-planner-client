@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.chapterlistening.domain.model.ListeningSleepT
 import com.quare.bibleplanner.core.model.book.ChapterLocationModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.time.Duration
 
 interface ChapterListeningController {
     val isSupported: Boolean
@@ -47,6 +48,9 @@ interface ChapterListeningController {
     fun previousVerse()
 
     fun skipToVerse(verseIndex: Int)
+
+    // Why: in the time the player shows, which the speed shortens; back when negative.
+    fun skipBy(offset: Duration)
 
     fun nextChapter()
 

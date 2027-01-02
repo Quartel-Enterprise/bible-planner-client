@@ -135,7 +135,12 @@ internal class AppleChapterAudioPlayer : ChapterAudioPlayer {
     }
 
     override fun seekTo(position: Duration) {
-        if (loadedItem?.status == AVPlayerItemStatusReadyToPlay) seek(position)
+        if (loadedItem?.status == AVPlayerItemStatusReadyToPlay) {
+            seek(position)
+        } else if (pendingStartSpeed != null) {
+            // Why: an item still loading starts from here once it is ready.
+            seekTarget = position
+        }
     }
 
     /*

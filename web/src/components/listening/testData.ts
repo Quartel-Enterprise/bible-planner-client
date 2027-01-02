@@ -12,6 +12,7 @@ export function aPlayer(overrides: Partial<ListeningPlayer> = {}): ListeningPlay
     verseIndex: 1,
     verseCount: 31,
     status: 'playing',
+    canSkip: true,
     progress: 0.25,
     elapsedText: '1:05',
     remainingText: '3:15',

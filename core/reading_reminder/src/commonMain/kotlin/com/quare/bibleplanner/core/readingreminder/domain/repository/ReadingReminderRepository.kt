@@ -22,4 +22,9 @@ interface ReadingReminderRepository {
     suspend fun getChangedAt(): LocalDateTime?
 
     suspend fun setChangedAt(dateTime: LocalDateTime)
+
+    // Why: when the reminder the person put off comes back, by the clock on the wall too; null with none put off.
+    suspend fun getSnoozedUntil(): LocalDateTime?
+
+    suspend fun setSnoozedUntil(dateTime: LocalDateTime?)
 }
