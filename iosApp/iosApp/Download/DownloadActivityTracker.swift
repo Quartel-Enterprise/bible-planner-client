@@ -16,6 +16,8 @@ final class DownloadActivityTracker<Attributes: DownloadActivityAttributes> {
     private let nameLabel: NameLabel
     private let lock = NSLock()
     private var entries: [String: Entry] = [:]
+    /// The downloads that started and didn't stop since. The last progress of a stopped one may still arrive.
+    private var running = Set<String>()
     /// The first progress each run of a download made, to estimate the time left. Not where it starts: one that goes on
     /// reports nothing of what it already has until its server answers.
     private var runStarts: [String: (time: Date, progress: Double)] = [:]
@@ -39,13 +41,15 @@ final class DownloadActivityTracker<Attributes: DownloadActivityAttributes> {
     /// Starts the download's Live Activity on its first progress, then updates it. A paused one always switches back
     /// to downloading, and keeps the progress it had until the download gets past it; otherwise changes below 1% are
     /// skipped.
-    func show(_ attributes: Attributes, progress: Double) {
+    func show(_ attributes: Attributes, progress: Double, isStarting: Bool) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let id = attributes.downloadId
         // Resolved before the lock: it reads the defaults and may look a bundle up.
         let text = DownloadActivityText.current()
         lock.lock()
         defer { lock.unlock() }
+        if isStarting { running.insert(id) }
+        guard running.contains(id) else { return }
         // One the person swiped away stays away until the download stops.
         if entries[id]?.activity.activityState == .dismissed { return }
         if let entry = entries[id], !entry.activity.isLive { entries.removeValue(forKey: id) }
@@ -77,7 +81,7 @@ final class DownloadActivityTracker<Attributes: DownloadActivityAttributes> {
         let text = DownloadActivityText.current()
         lock.lock()
         defer { lock.unlock() }
-        runStarts.removeValue(forKey: id)
+        forgetRunLocked(id)
         guard var entry = entries[id], entry.activity.isLive else {
             entries.removeValue(forKey: id)
             completion()
@@ -104,7 +108,7 @@ final class DownloadActivityTracker<Attributes: DownloadActivityAttributes> {
         let text = DownloadActivityText.current()
         lock.lock()
         defer { lock.unlock() }
-        runStarts.removeValue(forKey: id)
+        forgetRunLocked(id)
         guard let entry = entries.removeValue(forKey: id) else {
             completion()
             return
@@ -130,20 +134,32 @@ final class DownloadActivityTracker<Attributes: DownloadActivityAttributes> {
     func dismiss(_ id: String, completion: @escaping () -> Void) {
         lock.lock()
         defer { lock.unlock() }
-        runStarts.removeValue(forKey: id)
+        forgetRunLocked(id)
         entries.removeValue(forKey: id)
         dlog("dismiss — \(id)", tag: "LIVE_ACTIVITY")
         dismissAllLocked(id, completion: completion)
     }
 
-    /// Takes away the others, the ones that only still tell how their download ended too.
+    /// Takes away the others, but for the ones that only still tell how their download ended: the app may have been
+    /// launched in the background, and those go by themselves.
     func keepOnly(_ ids: [String]) {
-        Set(Activity<Attributes>.activities.map(\.attributes.downloadId))
-            .subtracting(ids)
-            .forEach { dismiss($0) {} }
+        lock.lock()
+        let leftover = Set(entries.keys).subtracting(ids)
+        lock.unlock()
+        leftover.forEach { dismiss($0) {} }
+    }
+
+    func dismissAll() {
+        Set(Activity<Attributes>.activities.map(\.attributes.downloadId)).forEach { dismiss($0) {} }
     }
 
     // MARK: - Helpers
+
+    /// Must be called with `lock` held.
+    private func forgetRunLocked(_ id: String) {
+        runStarts.removeValue(forKey: id)
+        running.remove(id)
+    }
 
     /// Must be called with `lock` held.
     private func dismissAllLocked(_ id: String, completion: @escaping () -> Void) {

@@ -9,10 +9,14 @@ internal class FakeEpisodeDownloadNotifier(
 ) : EpisodeDownloadNotifier {
     val kept = mutableListOf<Set<EpisodeDownloadKeyModel>>()
 
+    // As the interface promises, only showStarted shows a dismissed download again.
+    private val started = mutableSetOf<EpisodeDownloadKeyModel>()
+
     // Runs before the end of a download, or its dismissal, counts as shown, so a test can hold it back.
     var beforeEndShown: suspend () -> Unit = {}
 
     override suspend fun showStarted(key: EpisodeDownloadKeyModel) {
+        started += key
         shown += "started ${key.toText()}"
     }
 
@@ -20,12 +24,12 @@ internal class FakeEpisodeDownloadNotifier(
         key: EpisodeDownloadKeyModel,
         progress: Float,
     ) {
-        shown += "progress ${key.toText()} $progress"
+        if (key in started) shown += "progress ${key.toText()} $progress"
     }
 
     override suspend fun showPaused(key: EpisodeDownloadKeyModel) {
         beforeEndShown()
-        shown += "paused ${key.toText()}"
+        if (key in started) shown += "paused ${key.toText()}"
     }
 
     override suspend fun showComplete(key: EpisodeDownloadKeyModel) {
@@ -40,7 +44,12 @@ internal class FakeEpisodeDownloadNotifier(
 
     override suspend fun dismiss(key: EpisodeDownloadKeyModel) {
         beforeEndShown()
+        started -= key
         shown += "dismissed ${key.toText()}"
+    }
+
+    override suspend fun dismissAll() {
+        shown += "dismissAll"
     }
 
     override suspend fun keepOnly(keys: Set<EpisodeDownloadKeyModel>) {

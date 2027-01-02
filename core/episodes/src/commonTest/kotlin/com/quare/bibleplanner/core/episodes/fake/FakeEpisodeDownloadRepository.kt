@@ -32,7 +32,12 @@ internal class FakeEpisodeDownloadRepository(
         onProgress: (Float) -> Unit,
     ): EpisodeDownloadResultModel {
         downloadRequests += key
-        return downloadBehavior(key, onProgress)
+        // As the real one: pending until it succeeds, or fails for more than a lost connection.
+        interrupted.value = (interrupted.value + key).distinct()
+        val result = downloadBehavior(key, onProgress)
+        val isStillPending = result is EpisodeDownloadResultModel.Failed && result.failure.isConnectionLost
+        if (!isStillPending) interrupted.value -= key
+        return result
     }
 
     override suspend fun delete(key: EpisodeDownloadKeyModel) {

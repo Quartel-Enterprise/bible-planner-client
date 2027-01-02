@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.episodes.presentation.helper
 
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
+import com.quare.bibleplanner.core.episodes.domain.model.toAnalyticsParams
 import com.quare.bibleplanner.core.episodes.domain.usecase.CancelEpisodeDownload
 import com.quare.bibleplanner.core.episodes.domain.usecase.DeleteAllEpisodeDownloads
 import com.quare.bibleplanner.core.episodes.domain.usecase.DeleteEpisodeDownload
@@ -8,13 +9,12 @@ import com.quare.bibleplanner.core.episodes.domain.usecase.StartEpisodeDownload
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
-import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 
 /*
  * Why: the series' rows, the player and the series' downloads list start, stop and remove downloads alike, and track
- * them alike, and so does the cancel button iOS shows outside the app.
+ * them alike.
  */
-class EpisodeDownloadActions internal constructor(
+internal class EpisodeDownloadActions(
     private val accessGate: EpisodeAccessGate,
     private val startEpisodeDownload: StartEpisodeDownload,
     private val cancelEpisodeDownload: CancelEpisodeDownload,
@@ -35,7 +35,7 @@ class EpisodeDownloadActions internal constructor(
         if (!isAllowed || !startEpisodeDownload(key)) return
         trackEvent(
             name = AnalyticsEventNames.EPISODE_DOWNLOAD_STARTED,
-            params = key.toParams(),
+            params = key.toAnalyticsParams(),
         )
     }
 
@@ -44,11 +44,10 @@ class EpisodeDownloadActions internal constructor(
         cancelEpisodeDownload(key)
     }
 
-    // Why: for who cancels it another way, such as the Live Activity's button on iOS, which waits for the cancel.
-    fun trackCancelled(key: EpisodeDownloadKeyModel) {
+    private fun trackCancelled(key: EpisodeDownloadKeyModel) {
         trackEvent(
             name = AnalyticsEventNames.EPISODE_DOWNLOAD_CANCELLED,
-            params = key.toParams(),
+            params = key.toAnalyticsParams(),
         )
     }
 
@@ -59,7 +58,7 @@ class EpisodeDownloadActions internal constructor(
     ) {
         trackEvent(
             name = AnalyticsEventNames.EPISODE_DOWNLOAD_DELETED,
-            params = key.toParams() + (AnalyticsParams.SOURCE to source),
+            params = key.toAnalyticsParams() + (AnalyticsParams.SOURCE to source),
         )
         deleteEpisodeDownload(key)
     }
@@ -78,10 +77,4 @@ class EpisodeDownloadActions internal constructor(
             params = mapOf(AnalyticsParams.COUNT to downloadedCount + cancelled.size),
         )
     }
-
-    private fun EpisodeDownloadKeyModel.toParams(): Map<String, Any> = mapOf(
-        AnalyticsParams.BOOK_ID to bookId.name.lowercase(),
-        AnalyticsParams.EPISODE_NUMBER to episode,
-        AnalyticsParams.LANGUAGE to language.toLocaleTag(),
-    )
 }

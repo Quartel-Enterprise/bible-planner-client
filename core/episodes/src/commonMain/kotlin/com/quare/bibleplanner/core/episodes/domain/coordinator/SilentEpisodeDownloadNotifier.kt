@@ -31,6 +31,10 @@ internal class SilentEpisodeDownloadNotifier : EpisodeDownloadNotifier {
         // Why: nothing to show.
     }
 
+    override suspend fun dismissAll() {
+        // Why: nothing to show.
+    }
+
     override suspend fun keepOnly(keys: Set<EpisodeDownloadKeyModel>) {
         // Why: nothing to show.
     }

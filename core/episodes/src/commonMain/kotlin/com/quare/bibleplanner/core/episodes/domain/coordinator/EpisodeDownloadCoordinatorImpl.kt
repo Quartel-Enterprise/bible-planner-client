@@ -5,16 +5,17 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadEventMod
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import com.quare.bibleplanner.core.episodes.domain.model.toAnalyticsParams
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeDownloadRepository
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
-import com.quare.bibleplanner.core.utils.locale.toLocaleTag
 import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -122,11 +124,8 @@ internal class EpisodeDownloadCoordinatorImpl(
             // Why: stopping can take seconds (a request the launch just made), which the person shouldn't wait to see.
             notifier.dismiss(key)
             job?.join()
-            // Why: a pause being shown ends first, so it can't bring back what the dismissal takes away.
             previous?.join()
             repository.discardInterrupted(key)
-            // Why: again once the download stopped, whose last progress or pause may have brought it back.
-            notifier.dismiss(key)
         }
         previous = lastJobs.getAndUpdate { current -> current + (key to discard) }[key]
         discard.invokeOnCompletion {
@@ -200,8 +199,8 @@ internal class EpisodeDownloadCoordinatorImpl(
             val ownJob = currentCoroutineContext().job
             // Why: the stopped download writes out its bytes before the system suspends the app; short, as time is up.
             withTimeoutOrNull(stopTimeout) { job.join() }
-            // Why: one started again or cancelled meanwhile isn't paused.
-            if (lastJobs.value[key] === ownJob) notifier.showPaused(key)
+            // Why: one started again or cancelled meanwhile isn't paused, nor is one that had just finished.
+            if (repository.isInterrupted(key) && lastJobs.value[key] === ownJob) notifier.showPaused(key)
             isShown.complete(Unit)
             job.join()
         }
@@ -243,7 +242,9 @@ internal class EpisodeDownloadCoordinatorImpl(
                     )
                 }
             }
-            if (jobs.value[key] !== ownJob) return
+            // Why: out of background time right after the last byte, the download is still complete.
+            val isFinished = result is EpisodeDownloadResultModel.Success && ownJob !in cancelledJobs.value
+            if (jobs.value[key] !== ownJob && !isFinished) return
             val isConnectionLost = result is EpisodeDownloadResultModel.Failed && result.failure.isConnectionLost
             // Why: a download the app resumed on its own waits for the connection quietly, keeping its bytes.
             if (!isResumed || !isConnectionLost) {
@@ -258,7 +259,7 @@ internal class EpisodeDownloadCoordinatorImpl(
                 job = ownJob,
             )
             when {
-                result is EpisodeDownloadResultModel.Success -> notifier.showComplete(key)
+                isFinished -> withContext(NonCancellable) { notifier.showComplete(key) }
                 isConnectionLost -> notifier.showPaused(key)
                 else -> notifier.showFailed(key)
             }
@@ -288,11 +289,7 @@ internal class EpisodeDownloadCoordinatorImpl(
         key: EpisodeDownloadKeyModel,
         result: EpisodeDownloadResultModel,
     ) {
-        val params = mapOf(
-            AnalyticsParams.BOOK_ID to key.bookId.name.lowercase(),
-            AnalyticsParams.EPISODE_NUMBER to key.episode,
-            AnalyticsParams.LANGUAGE to key.language.toLocaleTag(),
-        )
+        val params = key.toAnalyticsParams()
         when (result) {
             is EpisodeDownloadResultModel.Success -> {
                 val sizeMegabytes = (result.download.sizeBytes / BYTES_PER_MEGABYTE).toInt()

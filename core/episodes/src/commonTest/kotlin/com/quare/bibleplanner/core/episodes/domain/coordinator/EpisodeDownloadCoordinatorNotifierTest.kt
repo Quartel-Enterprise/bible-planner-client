@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.episodes.fake.FakeEpisodeDownloadRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
@@ -102,7 +103,6 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
                     "stopped",
                     "dismissed GEN 3",
                     "discardInterrupted $key",
-                    "dismissed GEN 3",
                     "started GEN 3",
                 ),
                 log,
@@ -440,30 +440,51 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
         }
 
     @Test
-    fun `GIVEN a pause still being shown WHEN cancelling the download THEN dismisses it only after the pause`() =
+    fun `GIVEN a pause still being shown WHEN cancelling the download THEN nothing shows it afterwards`() = runTest {
+        // Given
+        prepareScenario()
+        val isPauseShown = CompletableDeferred<Unit>()
+        notifier.beforeEndShown = { isPauseShown.await() }
+        coordinator.start(key)
+        runCurrent()
+        backgroundScope.launch { keeper.expire(key) }
+        runCurrent()
+
+        // When
+        coordinator.cancel(key)
+        runCurrent()
+        isPauseShown.complete(Unit)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf("dismissed GEN 3", "discardInterrupted $key"), log.takeLast(2))
+    }
+
+    @Test
+    fun `GIVEN a download that just got its last byte WHEN the background time expires THEN shows it complete`() =
         runTest {
             // Given
-            prepareScenario()
-            val isPauseShown = CompletableDeferred<Unit>()
-            notifier.beforeEndShown = { isPauseShown.await() }
+            prepareScenario(
+                download = { downloadKey, _ ->
+                    try {
+                        awaitCancellation()
+                    } catch (_: CancellationException) {
+                        // As one that ends right when it is stopped, too late for the stop to change anything.
+                        success(downloadKey)
+                    }
+                },
+            )
             coordinator.start(key)
-            runCurrent()
-            backgroundScope.launch { keeper.expire(key) }
             runCurrent()
 
             // When
-            coordinator.cancel(key)
-            runCurrent()
-            val shownMeanwhile = log.toList()
-            isPauseShown.complete(Unit)
+            backgroundScope.launch { keeper.expire(key) }
             runCurrent()
 
             // Then
-            assertFalse(shownMeanwhile.any { entry -> entry.startsWith("dismissed") })
-            assertEquals(
-                listOf("paused GEN 3", "dismissed GEN 3", "discardInterrupted $key", "dismissed GEN 3"),
-                log.takeLast(4),
-            )
+            assertEquals("complete GEN 3", log.last())
+            assertFalse(log.any { entry -> entry.startsWith("paused") })
+            assertEquals(listOf("episode_download_completed"), tracked)
         }
 
     @Test
@@ -536,7 +557,6 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
                 "stopped",
                 "dismissed GEN 3",
                 "discardInterrupted $key",
-                "dismissed GEN 3",
             ),
             log,
         )
@@ -571,7 +591,6 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
                 "started GEN 3",
                 "dismissed GEN 3",
                 "discardInterrupted $key",
-                "dismissed GEN 3",
             ),
             log,
         )
@@ -598,7 +617,6 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
                 "paused GEN 3",
                 "dismissed GEN 3",
                 "discardInterrupted $key",
-                "dismissed GEN 3",
             ),
             log,
         )
@@ -734,7 +752,6 @@ internal class EpisodeDownloadCoordinatorNotifierTest {
                     "stopped",
                     "dismissed GEN 3",
                     "discardInterrupted $key",
-                    "dismissed GEN 3",
                 ),
                 log,
             )

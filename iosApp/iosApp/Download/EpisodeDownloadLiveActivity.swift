@@ -16,7 +16,19 @@ final class EpisodeDownloadLiveActivity: DownloadLiveActivity, IosEpisodeDownloa
         super.init(ending: tracker)
     }
 
+    func showStarted(episode: IosEpisodeDownloadModel) {
+        show(episode, progress: 0, isStarting: true)
+    }
+
     func showProgress(episode: IosEpisodeDownloadModel, progress: Float) {
+        show(episode, progress: progress, isStarting: false)
+    }
+
+    func dismissAll() {
+        tracker.dismissAll()
+    }
+
+    private func show(_ episode: IosEpisodeDownloadModel, progress: Float, isStarting: Bool) {
         tracker.show(
             EpisodeDownloadAttributes(
                 downloadId: episode.downloadId,
@@ -24,7 +36,8 @@ final class EpisodeDownloadLiveActivity: DownloadLiveActivity, IosEpisodeDownloa
                 episodeNumber: Int(episode.episodeNumber),
                 title: episode.title
             ),
-            progress: Double(progress)
+            progress: Double(progress),
+            isStarting: isStarting
         )
     }
 }

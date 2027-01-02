@@ -169,7 +169,7 @@ internal class DeleteAllEpisodeDownloadsUseCaseTest {
         useCase()
 
         // Then
-        assertEquals(listOf(emptySet()), notifier.kept)
+        assertEquals(listOf("dismissAll"), notifier.shown)
     }
 
     private fun prepareScenario(

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.episodes.domain.usecase.impl
 
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadCoordinator
 import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadNotifier
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
@@ -21,11 +22,13 @@ internal class DeleteAllEpisodeDownloadsUseCase(
         val underWay = coordinator.progressByKey.value.keys
             .toList()
         // Why: a disk that can't be read must not keep a logout from removing the rest.
-        val interrupted = suspendRunCatching { repository.fetchInterrupted() }.getOrDefault(emptyList())
+        val interrupted = suspendRunCatching { repository.fetchInterrupted() }
+            .onFailure { throwable -> Logger.w(throwable) { "Could not find the stopped downloads to cancel" } }
+            .getOrDefault(emptyList())
         (underWay + interrupted).distinct().forEach { key -> coordinator.cancelAndWait(key) }
         repository.deleteAll()
         // Why: how a finished download ended may still be shown, for an episode that is no longer on the device.
-        notifier.keepOnly(emptySet())
+        notifier.dismissAll()
         return underWay
     }
 }

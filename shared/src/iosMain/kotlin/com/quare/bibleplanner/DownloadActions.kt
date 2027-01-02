@@ -3,6 +3,7 @@ package com.quare.bibleplanner
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
 import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadCoordinator
+import com.quare.bibleplanner.core.episodes.domain.model.toAnalyticsParams
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeDownloadRepository
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.EpisodeSeriesNavRoute
@@ -11,7 +12,6 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.suspendRunCatching
-import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeDownloadActions
 import com.quare.bibleplanner.notification.NotificationAnalyticsType
 import com.quare.bibleplanner.notification.toEpisodeDownloadKeyOrNull
 import com.quare.bibleplanner.worker.IosDownloadBackgroundTask
@@ -53,7 +53,10 @@ object DownloadActions {
     suspend fun cancelEpisode(downloadId: String) {
         val key = downloadId.toEpisodeDownloadKeyOrNull() ?: return
         perform {
-            get<EpisodeDownloadActions>().trackCancelled(key)
+            get<TrackEvent>()(
+                name = AnalyticsEventNames.EPISODE_DOWNLOAD_CANCELLED,
+                params = key.toAnalyticsParams(),
+            )
             get<EpisodeDownloadCoordinator>().cancelAndWait(key)
         }
     }
@@ -73,10 +76,12 @@ object DownloadActions {
         // Why: a button can wake the app up, and it may reach this before Koin starts.
         val koin = KoinPlatform.getKoinOrNull() ?: return
         // Why: the application's scope has no handler, and an exception nobody catches ends the app on iOS.
-        koin.get<ApplicationScope>().launch {
-            suspendRunCatching { koin.action() }
-                .onFailure { throwable -> Logger.w(throwable) { "Could not carry out a Live Activity's button" } }
-        }.join()
+        koin
+            .get<ApplicationScope>()
+            .launch {
+                suspendRunCatching { koin.action() }
+                    .onFailure { throwable -> Logger.w(throwable) { "Could not carry out a Live Activity's button" } }
+            }.join()
     }
 
     private fun Koin.getBibleDownloader(): BibleVersionDownloaderFacade = get()

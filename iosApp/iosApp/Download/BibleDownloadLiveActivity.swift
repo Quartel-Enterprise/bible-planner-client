@@ -13,7 +13,8 @@ final class BibleDownloadLiveActivity: DownloadLiveActivity, IosBibleDownloadLiv
     func showProgress(versionId: String, versionName: String, progress: Float) {
         tracker.show(
             BibleDownloadAttributes(versionId: versionId, versionName: versionName),
-            progress: Double(progress)
+            progress: Double(progress),
+            isStarting: true
         )
     }
 }

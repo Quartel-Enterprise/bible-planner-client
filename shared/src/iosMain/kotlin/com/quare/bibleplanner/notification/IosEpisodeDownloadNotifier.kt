@@ -23,10 +23,7 @@ internal class IosEpisodeDownloadNotifier(
 
     override suspend fun showStarted(key: EpisodeDownloadKeyModel) {
         findTitleOrNull(key)?.let { title -> titles.update { current -> current + (key to title) } }
-        showProgress(
-            key = key,
-            progress = 0f,
-        )
+        liveActivity.showStarted(createEpisode(key))
     }
 
     override fun showProgress(
@@ -34,12 +31,7 @@ internal class IosEpisodeDownloadNotifier(
         progress: Float,
     ) {
         liveActivity.showProgress(
-            episode = IosEpisodeDownloadModel(
-                downloadId = key.toDownloadId(),
-                bookId = key.bookId.name,
-                episodeNumber = key.episode,
-                title = titles.value[key],
-            ),
+            episode = createEpisode(key),
             progress = progress,
         )
     }
@@ -80,6 +72,17 @@ internal class IosEpisodeDownloadNotifier(
     override suspend fun keepOnly(keys: Set<EpisodeDownloadKeyModel>) {
         liveActivity.keepOnly(keys.map(EpisodeDownloadKeyModel::toDownloadId))
     }
+
+    override suspend fun dismissAll() {
+        liveActivity.dismissAll()
+    }
+
+    private fun createEpisode(key: EpisodeDownloadKeyModel): IosEpisodeDownloadModel = IosEpisodeDownloadModel(
+        downloadId = key.toDownloadId(),
+        bookId = key.bookId.name,
+        episodeNumber = key.episode,
+        title = titles.value[key],
+    )
 
     // Why: no system notification tells the end of an episode, so a person outside the app finds it on the Lock Screen.
     private suspend fun showResult(
