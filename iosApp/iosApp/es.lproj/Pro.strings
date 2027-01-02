@@ -7,10 +7,10 @@
 "subtitle" = "Profundiza tu estudio sin límites.";
 "choose_your_plan" = "Elige tu plan";
 "what_you_unlock" = "Lo que desbloqueas";
-"feature_ai_day_study" = "Estudio del día ilimitado con IA";
+"feature_ai_day_study" = "Estudio del día ilimitado";
 "feature_ai_day_study_subtext" = "Visión general, contexto histórico y preguntas guiadas para cada lectura.";
-"feature_ai_chapter_study" = "Estudio de capítulo ilimitado con IA";
-"feature_ai_chapter_study_subtext" = "Estudia cualquier capítulo de la Biblia con IA, cuantas veces quieras.";
+"feature_ai_chapter_study" = "Estudio de capítulo ilimitado";
+"feature_ai_chapter_study_subtext" = "Estudia cualquier capítulo de la Biblia, cuantas veces quieras.";
 "feature_ai_chat" = "Chat con IA ilimitado";
 "feature_ai_chat_subtext" = "Pregunta lo que quieras sobre la Biblia y sigue la conversación.";
 "feature_chapter_listening" = "Escucha ilimitada de capítulos";
@@ -59,7 +59,7 @@
 "teaser_highlight_custom_color_body" = "Los primeros colores siguen siendo gratis. Con Pro puedes usar toda la paleta y crear tus propios colores para diferenciar temas, promesas y oraciones.";
 "teaser_highlight_custom_color_dismiss" = "Usar los colores gratis";
 "teaser_chapter_study_limit_title" = "Tus estudios gratis se acabaron";
-"teaser_chapter_study_limit_body" = "Ya usaste tus estudios de capítulo gratis. Con Pro puedes estudiar cualquier capítulo con IA, cuantas veces quieras — además del estudio del día y el chat sin límites.";
+"teaser_chapter_study_limit_body" = "Ya usaste tus estudios de capítulo gratis. Con Pro puedes estudiar cualquier capítulo, cuantas veces quieras — además del estudio del día y el chat sin límites.";
 "teaser_chapter_listening_limit_title" = "Ya usaste la escucha gratis de hoy";
 "teaser_chapter_listening_limit_body" = "Cada día puedes desbloquear capítulos para escuchar con un video corto. Con Pro escuchas cualquier capítulo, todos los que quieras — y sigue al siguiente solo.";
 "teaser_chapter_listening_limit_body_free" = "La escucha gratis vuelve mañana. Con Pro escuchas cualquier capítulo, todos los que quieras — y sigue al siguiente solo.";
@@ -77,7 +77,7 @@
 
 /* Study unlock; the videos left today are in Pro.stringsdict */
 "study_unlock_title" = "Desbloquear este estudio";
-"study_unlock_body" = "Ya usaste tus estudios gratis. Suscríbete a Pro para tener estudios con IA sin límites, o mira un video corto para desbloquear este.";
+"study_unlock_body" = "Ya usaste tus estudios gratis. Suscríbete a Pro para tener estudios sin límites, o mira un video corto para desbloquear este.";
 "study_unlock_listening_title" = "Escuchar este capítulo";
 "study_unlock_listening_body" = "Suscríbete a Pro para escuchar todos los capítulos que quieras, o mira un video corto para desbloquear este hoy.";
 "study_unlock_watch_video" = "Ver un video corto";
@@ -150,7 +150,7 @@
 "subscription_free_kicker" = "PLAN GRATUITO";
 "subscription_free_title" = "Hazte Pro";
 "subscription_free_subtitle" = "Profundiza tu estudio sin límites.";
-"subscription_perk_day_study" = "Estudio del día ilimitado con IA";
+"subscription_perk_day_study" = "Estudio del día ilimitado";
 "subscription_perk_chat" = "Chat con IA ilimitado";
 "subscription_perk_listening" = "Escuchar capítulos sin límite";
 "subscription_perk_ad_free" = "Sin anuncios";

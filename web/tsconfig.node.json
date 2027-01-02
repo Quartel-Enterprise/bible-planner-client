@@ -16,5 +16,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts"]
+  "include": ["vite.config.ts", "sqlite-worker-plugin.ts", "sqlite-worker-plugin.test.ts"]
 }

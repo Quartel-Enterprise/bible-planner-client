@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="study_unlock_title">Desbloquear este estudo</string>
-    <string name="study_unlock_body">Você já usou seus estudos grátis. Assine o Pro para ter estudos com IA sem limites, ou assista a um vídeo curto para desbloquear este.</string>
+    <string name="study_unlock_body">Você já usou seus estudos grátis. Assine o Pro para ter estudos sem limites, ou assista a um vídeo curto para desbloquear este.</string>
     <string name="study_unlock_listening_title">Ouvir este capítulo</string>
     <string name="study_unlock_listening_body">Assine o Pro para ouvir quantos capítulos quiser, ou assista a um vídeo curto para liberar este hoje.</string>
     <string name="study_unlock_subscribe">Assinar o Pro</string>

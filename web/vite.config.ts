@@ -2,51 +2,17 @@ import fs from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { loadEnv, searchForWorkspaceRoot, type Connect, type Plugin } from 'vite'
+import { loadEnv, normalizePath, searchForWorkspaceRoot, type Connect, type Plugin } from 'vite'
 import { defineConfig, type ViteUserConfig } from 'vitest/config'
 
 import { readAppVersion } from './app-version.mjs'
+import { splitQuery, sqliteWorker } from './sqlite-worker-plugin.ts'
 
-const sqliteWorkerSpecifier = 'bibleplanner-sqlite-worker/worker.js'
 const sqliteWorkerDirectory = path.resolve(import.meta.dirname, '../core/provider/room/web-worker')
 // Why: :webBridge builds the library the app imports as bibleplanner-shared (see package.json).
 const sharedLibraryDirectory = path.resolve(import.meta.dirname, '../webBridge/build/dist/js/productionLibrary')
 // Why: the share card imports its logo from the module the native apps bundle it in.
 const shareCardLogoDirectory = path.resolve(import.meta.dirname, '../feature/verse/share/src/commonMain/bundledFiles')
-
-const splitQuery = (url: string): [string, string] => {
-  const queryStart = url.indexOf('?')
-  return queryStart === -1 ? [url, ''] : [url.slice(0, queryStart), url.slice(queryStart)]
-}
-
-/*
- * Why: :core:provider:room starts its SQLite worker with new URL("bibleplanner-sqlite-worker/worker.js",
- * import.meta.url), a local npm package of that module. Vite reads that URL as a file next to the library, which
- * isn't there (the library's package.json leaves local npm packages out), so this points it at the worker's source
- * in the module.
- */
-function sqliteWorker(): Plugin {
-  const worker = path.join(sqliteWorkerDirectory, 'worker.js')
-  // Why: Vite asks for the worker as worker.js?worker_file&type=module, a query it still needs, so it is kept.
-  const redirect = (id: string): string | null => {
-    const [file, query] = splitQuery(id)
-    return file.endsWith(sqliteWorkerSpecifier) ? worker + query : null
-  }
-  return {
-    name: 'bibleplanner-sqlite-worker',
-    // The production build resolves the worker entry through the plugins.
-    resolveId: redirect,
-    // The dev server rewrites the URL to /@fs/<library>/bibleplanner-sqlite-worker/worker.js and serves it as a file,
-    // without asking the plugins, so the request is pointed at the worker's source before Vite looks it up.
-    configureServer(server) {
-      server.middlewares.use((request, _response, next) => {
-        const target = request.url === undefined ? null : redirect(request.url)
-        if (target !== null) request.url = `/@fs${target}`
-        next()
-      })
-    },
-  }
-}
 
 /*
  * Why: Cloudflare Pages answers a folder of public/ with its index.html, while the dev and preview servers answer it
@@ -90,13 +56,15 @@ function publicFolderPages(): Plugin {
  * files.
  */
 function sharedLibrarySourceMaps(): Plugin {
+  // Why: Vite hands over the module ids with forward slashes, a Windows path included.
+  const directory = normalizePath(sharedLibraryDirectory)
   return {
     name: 'bibleplanner-shared-library-source-maps',
     apply: 'build',
     load(id) {
       const [file] = splitQuery(id)
       const map = `${file}.map`
-      if (!file.startsWith(sharedLibraryDirectory) || !file.endsWith('.mjs') || !fs.existsSync(map)) return null
+      if (!file.startsWith(directory) || !file.endsWith('.mjs') || !fs.existsSync(map)) return null
       return { code: fs.readFileSync(file, 'utf8'), map: fs.readFileSync(map, 'utf8') }
     },
   }
@@ -177,7 +145,7 @@ const config: ViteUserConfig = {
   plugins: [
     react(),
     tailwindcss(),
-    sqliteWorker(),
+    sqliteWorker(sqliteWorkerDirectory),
     sharedLibrarySourceMaps(),
     publicFolderPages(),
     versionFile(appVersion),
@@ -213,7 +181,7 @@ const config: ViteUserConfig = {
   },
   worker: {
     format: 'es',
-    plugins: () => [sqliteWorker()],
+    plugins: () => [sqliteWorker(sqliteWorkerDirectory)],
   },
   test: {
     projects: [
@@ -230,6 +198,10 @@ const config: ViteUserConfig = {
       {
         // Why: the ESLint rule's tests need no page, and the app's setup file, which reads `Element`, has none in Node.
         test: { name: 'eslint-rules', environment: 'node', include: ['eslint-rules/**/*.test.js'] },
+      },
+      {
+        // Why: the helpers of this config run in Node too.
+        test: { name: 'config', environment: 'node', include: ['*.test.{js,mjs,ts}'] },
       },
     ],
   },
