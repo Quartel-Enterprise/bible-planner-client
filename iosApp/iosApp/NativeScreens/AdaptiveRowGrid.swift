@@ -43,7 +43,7 @@ struct AdaptiveRowGrid: Layout {
 
     private func columns(width: CGFloat?) -> Columns {
         // SwiftUI also asks with no width and with an infinite one, which no number of columns fills.
-        guard let width, width.isFinite, width > 0 else {
+        guard let width, width.isFinite, width >= 0 else {
             return Columns(count: 1, width: minimumColumnWidth, totalWidth: minimumColumnWidth)
         }
         let count = max(Int((width + spacing) / (minimumColumnWidth + spacing)), 1)
