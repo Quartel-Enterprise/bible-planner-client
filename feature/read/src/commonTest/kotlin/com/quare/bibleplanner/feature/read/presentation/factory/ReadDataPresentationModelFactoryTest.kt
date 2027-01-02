@@ -20,6 +20,7 @@ import com.quare.bibleplanner.core.provider.room.entity.ChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseEntity
 import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
 import com.quare.bibleplanner.core.provider.room.relation.VerseWithTexts
+import com.quare.bibleplanner.core.provider.room.testing.ThrowingVerseDao
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.verseannotations.domain.model.ChapterAnnotations
 import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestionModel
@@ -27,7 +28,6 @@ import com.quare.bibleplanner.feature.read.domain.model.ReadNavigationSuggestion
 import com.quare.bibleplanner.feature.read.domain.usecase.GetReadNavigationSuggestionsModelUseCase
 import com.quare.bibleplanner.feature.read.domain.usecase.impl.ObserveReadingBibleUseCase
 import com.quare.bibleplanner.feature.read.fake.ThrowingChapterDao
-import com.quare.bibleplanner.feature.read.fake.ThrowingVerseDao
 import com.quare.bibleplanner.feature.read.fake.passage
 import com.quare.bibleplanner.feature.read.fake.singleWeek
 import com.quare.bibleplanner.feature.read.presentation.mapper.ChapterVersesUiModelMapper

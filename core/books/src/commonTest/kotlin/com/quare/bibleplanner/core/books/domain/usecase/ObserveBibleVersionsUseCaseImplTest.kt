@@ -3,7 +3,7 @@ package com.quare.bibleplanner.core.books.domain.usecase
 import com.quare.bibleplanner.core.books.domain.model.VersionModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepository
 import com.quare.bibleplanner.core.books.fake.RecordingBibleVersionDao
-import com.quare.bibleplanner.core.books.fake.ThrowingVerseDao
+import com.quare.bibleplanner.core.provider.room.testing.ThrowingVerseDao
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf

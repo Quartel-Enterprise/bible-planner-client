@@ -27,7 +27,8 @@ class BibleTextLocalDataSource(
     /*
      * Why: takes every chapter at hand in one write, because every write wakes every screen observing the
      * Bible tables and saving chapter by chapter made the app stutter during downloads. The verses the app
-     * doesn't know are left out, so it returns how many texts it stored.
+     * doesn't know are left out, so it returns how many texts it stored. A chapter with none of them keeps the text
+     * it had.
      */
     suspend fun saveChapters(
         versionId: String,
@@ -37,21 +38,29 @@ class BibleTextLocalDataSource(
         val versesByChapter = verseDao
             .getVersesByChapterIds(chaptersById.keys.toList())
             .groupBy { it.chapterId }
-        val verseTextEntities = chaptersById.flatMap { (chapterId, chapterDto) ->
-            val existingVerses = versesByChapter[chapterId].orEmpty().associateBy { it.number }
-            chapterDto.verses.mapNotNull { verseDto ->
-                existingVerses[verseDto.number]?.let { verseEntity ->
-                    VerseTextEntity(
-                        verseId = verseEntity.id,
-                        bibleVersionId = versionId,
-                        text = verseDto.text,
-                        heading = verseDto.heading,
-                        id = 0,
-                    )
+        val verseTextsByChapter = chaptersById
+            .mapValues { (chapterId, chapterDto) ->
+                val existingVerses = versesByChapter[chapterId].orEmpty().associateBy { it.number }
+                chapterDto.verses.mapNotNull { verseDto ->
+                    existingVerses[verseDto.number]?.let { verseEntity ->
+                        VerseTextEntity(
+                            verseId = verseEntity.id,
+                            bibleVersionId = versionId,
+                            text = verseDto.text,
+                            heading = verseDto.heading,
+                            id = 0,
+                        )
+                    }
                 }
-            }
+            }.filterValues { verseTexts -> verseTexts.isNotEmpty() }
+        val verseTextEntities = verseTextsByChapter.values.flatten()
+        if (verseTextEntities.isNotEmpty()) {
+            verseDao.replaceChapterTexts(
+                versionId = versionId,
+                chapterIds = verseTextsByChapter.keys.toList(),
+                verseTexts = verseTextEntities,
+            )
         }
-        if (verseTextEntities.isNotEmpty()) verseDao.upsertVerseTexts(verseTextEntities)
         return verseTextEntities.size
     }
 }

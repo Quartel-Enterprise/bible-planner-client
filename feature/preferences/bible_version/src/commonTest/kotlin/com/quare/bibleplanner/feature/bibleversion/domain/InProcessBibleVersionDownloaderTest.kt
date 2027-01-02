@@ -239,7 +239,14 @@ internal class InProcessBibleVersionDownloaderTest {
                 verseDao = verseDao,
                 initializeBooksIfNeeded = InitializeBooksIfNeededUseCase(FakeBooksRepository(emptyList())),
                 getRemoteContentVersion = GetRemoteContentVersionUseCase(
-                    FakeBibleVersionRepository(Result.success(emptyList())),
+                    FakeBibleVersionRepository(
+                        // Without a content version, so its books come from the chapter files.
+                        Result.success(
+                            listOf(VERSION_ID, OTHER_VERSION_ID).map { id ->
+                                bibleModel(id = id).version.copy(version = "")
+                            },
+                        ),
+                    ),
                 ),
                 downloadBooksInParallel = DownloadBooksInParallelUseCase(
                     getPrioritizedBookIds = GetPrioritizedBookIdsUseCase(

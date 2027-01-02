@@ -33,25 +33,25 @@ internal class GetRemoteContentVersionUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a version not listed remotely WHEN reading it THEN returns an empty version`() = runTest {
+    fun `GIVEN a version not listed remotely WHEN reading it THEN fails`() = runTest {
         // Given
         val useCase = GetRemoteContentVersionUseCase(FakeBibleVersionRepository(Result.success(listOf(remoteVersion))))
 
         // When
-        val contentVersion = useCase("kjv")
+        val result = runCatching { useCase("kjv") }
 
         // Then
         assertEquals(
-            expected = "",
-            actual = contentVersion,
+            expected = "kjv is not in the remote list of versions",
+            actual = result.exceptionOrNull()?.message,
         )
     }
 
     @Test
-    fun `GIVEN a remote list that cannot be loaded WHEN reading a version THEN returns an empty version`() = runTest {
+    fun `GIVEN a version listed without a content version WHEN reading it THEN returns an empty version`() = runTest {
         // Given
         val useCase = GetRemoteContentVersionUseCase(
-            FakeBibleVersionRepository(Result.failure(IllegalStateException("offline"))),
+            FakeBibleVersionRepository(Result.success(listOf(remoteVersion.copy(version = "")))),
         )
 
         // When
@@ -61,6 +61,23 @@ internal class GetRemoteContentVersionUseCaseTest {
         assertEquals(
             expected = "",
             actual = contentVersion,
+        )
+    }
+
+    @Test
+    fun `GIVEN a remote list that cannot be loaded WHEN reading a version THEN fails with its error`() = runTest {
+        // Given
+        val useCase = GetRemoteContentVersionUseCase(
+            FakeBibleVersionRepository(Result.failure(IllegalStateException("offline"))),
+        )
+
+        // When
+        val result = runCatching { useCase("acf") }
+
+        // Then
+        assertEquals(
+            expected = "offline",
+            actual = result.exceptionOrNull()?.message,
         )
     }
 }

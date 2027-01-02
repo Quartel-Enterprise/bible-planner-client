@@ -4,7 +4,6 @@ import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionDownloaderFacade
-import com.quare.bibleplanner.core.books.testing.FakeDeletedVersionRepository
 import com.quare.bibleplanner.core.books.testing.bibleModel
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -14,7 +13,6 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsPara
 import com.quare.bibleplanner.core.provider.platform.domain.usecase.RequestDownloadNotificationPermissionUseCase
 import com.quare.bibleplanner.core.provider.room.entity.BibleVersionEntity
 import com.quare.bibleplanner.feature.bibleversion.domain.BibleUpdatePromptPreferences
-import com.quare.bibleplanner.feature.bibleversion.domain.usecase.DeleteBibleVersionDownloadUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.DismissBibleUpdatePromptUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetPendingBibleUpdatesUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.UpdateBibleVersionUseCase
@@ -271,12 +269,9 @@ internal class PendingBibleUpdatesViewModelTest {
         )
         return PendingBibleUpdatesViewModel(
             updateBibleVersion = UpdateBibleVersionUseCase(
-                deleteBibleVersionDownload = DeleteBibleVersionDownloadUseCase(
-                    bibleVersionDao = bibleVersionDao,
-                    verseDao = NoOpDeleteVerseDao(),
-                    notifier = RecordingDownloadNotifier(),
-                    deletedVersionRepository = FakeDeletedVersionRepository(hasDeletedVersion = false),
-                ),
+                bibleVersionDao = bibleVersionDao,
+                verseDao = NoOpDeleteVerseDao(),
+                notifier = RecordingDownloadNotifier(),
                 downloaderFacade = downloaderFacade,
             ),
             dismissBibleUpdatePrompt = DismissBibleUpdatePromptUseCase(
