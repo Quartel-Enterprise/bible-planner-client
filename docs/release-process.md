@@ -506,12 +506,12 @@ What only the builds installed from Google Play can prove, since Play signs them
 
 The widget with the day's reading ([home-widgets.md](architecture/home-widgets.md#iphone-and-ipad)) reads a file the app
 leaves in the App Group `group.com.quare.bibleplanner.BiblePlanner`. `ios-build` signs with the profiles match keeps and never
-changes them, so the release **fails to sign** until the group is in the account and in the two profiles that carry it. To be
-done once, by an admin of the team, before the first release with the widget:
+changes them, so the release **fails to sign** when the group isn't in the account and in the two profiles that carry it.
+This was done on January 2, 2027, and is only needed again if the group is lost. An admin of the team does it:
 
 1. In [Identifiers](https://developer.apple.com/account/resources/identifiers/list/applicationGroup), **+** › **App Groups**:
-   description `Bible Planner`, identifier `group.com.quare.bibleplanner.BiblePlanner`. The watch's group, which ends in
-   `.watchkitapp`, is another one and stays as it is.
+   description `Bible Planner`, identifier `com.quare.bibleplanner.BiblePlanner`. Apple adds the `group.` in front, so don't
+   type it. The watch's group, which ends in `.watchkitapp`, is another one and stays as it is.
 2. In [the App IDs](https://developer.apple.com/account/resources/identifiers/list), for
    `com.quare.bibleplanner.BiblePlanner` and for `com.quare.bibleplanner.BiblePlanner.BibleDownloadWidget`: turn **App Groups**
    on, **Configure**, pick that group, **Continue** and **Save**. Apple warns that this invalidates the profiles of each.
