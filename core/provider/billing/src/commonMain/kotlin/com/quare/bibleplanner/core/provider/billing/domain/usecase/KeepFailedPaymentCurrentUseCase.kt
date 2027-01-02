@@ -26,12 +26,16 @@ internal class KeepFailedPaymentCurrentUseCase(
             hasFailedPayment.distinctUntilChanged(),
             appForegroundStateHolder.isForeground,
             appForegroundStateHolder.returnCount,
-        ) { isFailed, isForeground, returnCount -> Pair(isFailed && isForeground, returnCount) }
-            .collectLatest { (isRefreshing, _) ->
-                while (isRefreshing) {
-                    refresh()
-                    delay(refreshInterval)
-                }
+        ) { isFailed, isForeground, returnCount ->
+            Pair(
+                first = isFailed && isForeground,
+                second = returnCount,
+            )
+        }.collectLatest { (isRefreshing, _) ->
+            while (isRefreshing) {
+                refresh()
+                delay(refreshInterval)
             }
+        }
     }
 }
