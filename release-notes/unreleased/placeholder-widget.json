@@ -4,8 +4,8 @@
       "kind": "fixed",
       "platforms": ["ios"],
       "text": {
-        "en": "A sample widget and a sample timer control, which did nothing, no longer show up in the widget gallery and in Control Center.",
-        "pt": "Um widget de exemplo e um controle de timer de exemplo, que não faziam nada, não aparecem mais na galeria de widgets e na Central de Controle.",
+        "en": "A sample widget and a sample timer control, which did nothing, no longer show up in the widget gallery or in Control Center.",
+        "pt": "Um widget de exemplo e um controle de timer de exemplo, que não faziam nada, não aparecem mais na galeria de widgets nem na Central de Controle.",
         "es": "Un widget de ejemplo y un control de temporizador de ejemplo, que no hacían nada, ya no aparecen en la galería de widgets ni en el Centro de control."
       }
     }
