@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["ios"],
+      "text": {
+        "en": "A sample widget and a sample timer control, left there by mistake, are gone from the widget gallery and Control Center, and from the Home Screen of anyone who had added them.",
+        "pt": "Um widget de exemplo e um controle de timer de exemplo, que estavam ali por engano, saíram da galeria de widgets e da Central de Controle, e da Tela de Início de quem os tinha adicionado.",
+        "es": "Un widget de ejemplo y un control de temporizador de ejemplo, que estaban ahí por error, desaparecen de la galería de widgets y del Centro de control, y de la pantalla de inicio de quien los había añadido."
+      }
+    }
+  ]
+}
