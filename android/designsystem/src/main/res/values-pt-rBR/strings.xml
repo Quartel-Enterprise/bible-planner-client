@@ -108,4 +108,9 @@
     <string name="connection_auto_retry_on_return">O app tenta de novo quando você voltar.</string>
     <string name="connection_understand">Entenda o que está acontecendo</string>
     <string name="connection_study_subject">O estudo não abriu.</string>
+    <string name="connection_server_chapter_message">Não é a sua internet. Quando o servidor voltar, você consegue baixar e ler.</string>
+    <string name="connection_read_downloaded">Ler em uma versão baixada</string>
+    <string name="connection_storage_title">Falta espaço neste aparelho</string>
+    <string name="connection_storage_message">Este capítulo não coube. Libere espaço e tente de novo.</string>
+    <string name="connection_free_space">Liberar espaço</string>
 </resources>

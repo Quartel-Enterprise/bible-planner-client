@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.bridge
 
+import com.quare.bibleplanner.core.books.domain.model.BibleDownloadProblemModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyBadgeModel
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
@@ -191,6 +192,12 @@ private fun ReadContentUiState.Error.ChapterNotFound.toJs(): JsReadMissingChapte
     },
     progress = (downloadStatus as? DownloadStatusModel.InProgress)?.progress?.toDouble() ?: 0.0,
     versionSizeInBytes = versionSizeInBytes?.toDouble(),
+    problem = when (val problem = problem) {
+        is BibleDownloadProblemModel.Connection -> problem.cause.toJsKey()
+        BibleDownloadProblemModel.NoStorage -> NO_STORAGE_KEY
+        null -> null
+    },
+    isReadableInAnotherVersion = readableVersionId != null,
 )
 
 private fun ReaderSettingsModel.toJs(): JsReaderSettings = JsReaderSettings(

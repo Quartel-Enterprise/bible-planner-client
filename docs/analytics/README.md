@@ -669,6 +669,7 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [sync_failed](events/sync_failed.md) | P2 | Auth |
 | [initial_sync_completed](events/initial_sync_completed.md) | P2 | Auth |
 | [session_lost](events/session_lost.md) | P1 | Auth |
+| [session_lost_login_clicked](events/session_lost_login_clicked.md) | P1 | Auth |
 | [current_device_revoked](events/current_device_revoked.md) | P1 | Auth |
 | [rename_device_clicked](events/rename_device_clicked.md) | P2 | Auth |
 | [device_signed_out](events/device_signed_out.md) | P1 | Auth |

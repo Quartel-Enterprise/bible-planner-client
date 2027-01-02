@@ -6,7 +6,7 @@ Captures the user switching the active Bible version. Version popularity guides 
 
 ## When it fires
 
-The user taps a version in the Bible version selector, or in the watch's list of versions, making it the active reading version.
+The user taps a version in the Bible version selector, or in the watch's list of versions, making it the active reading version, or reads a chapter the selected version is missing in another one already downloaded.
 
 ## Trigger source
 
@@ -14,12 +14,14 @@ The user taps a version in the Bible version selector, or in the watch's list of
 
 `core/watch/.../presentation/version/WatchBibleVersionPresenter.kt` — `WatchBibleVersionUiEvent.OnVersionClick(versionId)` (`source=watch_bible_version`)
 
+`feature/read/.../presentation/download/ReadVersionDownloader.kt` — `ReadUiEvent.OnReadInDownloadedVersionClick` (`source=reader`)
+
 ## Parameters
 
 | Name | Type | Example | Description |
 |---|---|---|---|
 | `version_id` | string | `nvi` | Bible version identifier |
-| `source` | string | `watch_bible_version` | Only on the watch |
+| `source` | string | `watch_bible_version` | `watch_bible_version` on the watch, `reader` from a missing chapter's "Read in a downloaded version"; absent in the selector |
 
 ## Notes
 

@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.books.data.mapper.SupabaseBookAbbreviationMap
 import com.quare.bibleplanner.core.books.data.repository.BibleTextRepositoryImpl
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBooksIfNeededUseCase
+import com.quare.bibleplanner.core.books.testing.FakeBibleDownloadFailureRepository
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionRepository
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
@@ -248,6 +249,7 @@ internal class InProcessBibleVersionDownloaderTest {
                         ),
                     ),
                 ),
+                failureRepository = FakeBibleDownloadFailureRepository(),
                 downloadBooksInParallel = DownloadBooksInParallelUseCase(
                     getPrioritizedBookIds = GetPrioritizedBookIdsUseCase(
                         getPentateuchIds = GetPentateuchIdsUseCase(),

@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.user.domain.service.IntentionalLogoutMarker
+import com.quare.bibleplanner.core.user.domain.service.SessionLossRecorder
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.status.RefreshFailureCause
 import io.github.jan.supabase.auth.status.SessionSource
@@ -18,6 +19,8 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -28,6 +31,7 @@ class ObserveSessionLossUseCaseTest {
     private lateinit var sessionStatus: MutableStateFlow<SessionStatus>
     private lateinit var intentionalLogoutMarker: IntentionalLogoutMarker
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
+    private val sessionLossRecorder = FakeSessionLossRecorder()
     private lateinit var useCase: ObserveSessionLossUseCase
 
     @BeforeTest
@@ -38,9 +42,45 @@ class ObserveSessionLossUseCaseTest {
         useCase = ObserveSessionLossUseCase(
             sessionStatus = sessionStatus,
             intentionalLogoutMarker = intentionalLogoutMarker,
+            sessionLossRecorder = sessionLossRecorder,
             currentTimestampProvider = CurrentTimestampProvider { NOW_MILLIS },
             trackEvent = TrackEvent { name, params -> trackedEvents += name to params },
         )
+    }
+
+    @Test
+    fun `GIVEN a session that ended by itself WHEN signing in again THEN it is lost only until then`() = runTest {
+        // Given
+        backgroundScope.launch { useCase() }
+        sessionStatus.value = authenticated(expiresAtMillis = NOW_MILLIS)
+        runCurrent()
+        sessionStatus.value = SessionStatus.NotAuthenticated()
+        runCurrent()
+        val wasLost = sessionLossRecorder.isSessionLost.value
+
+        // When
+        sessionStatus.value = authenticated(expiresAtMillis = NOW_MILLIS)
+        runCurrent()
+
+        // Then
+        assertTrue(wasLost)
+        assertFalse(sessionLossRecorder.isSessionLost.value)
+    }
+
+    @Test
+    fun `GIVEN a logout the person asked for WHEN the session ends THEN it is not lost`() = runTest {
+        // Given
+        backgroundScope.launch { useCase() }
+        sessionStatus.value = authenticated(expiresAtMillis = NOW_MILLIS)
+        runCurrent()
+        intentionalLogoutMarker.mark()
+
+        // When
+        sessionStatus.value = SessionStatus.NotAuthenticated()
+        runCurrent()
+
+        // Then
+        assertFalse(sessionLossRecorder.isSessionLost.value)
     }
 
     @Test
@@ -239,5 +279,17 @@ class ObserveSessionLossUseCaseTest {
 
     private companion object {
         const val NOW_MILLIS = 1_000_000L
+    }
+}
+
+private class FakeSessionLossRecorder : SessionLossRecorder {
+    override val isSessionLost = MutableStateFlow(false)
+
+    override fun recordLost() {
+        isSessionLost.value = true
+    }
+
+    override fun recordSignedIn() {
+        isSessionLost.value = false
     }
 }

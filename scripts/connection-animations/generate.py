@@ -90,8 +90,6 @@ def make(kind,t):
     if kind=='no_storage':
         add('full',[group([{'ty':'rc','p':K([160,44]),'s':K([76,16]),'r':K(4)},fill(t['gold'])])],p=anim([(c*75+d,[0,y,0]) for c in range(4) for d,y in((0,0),(37,-6))]+[(OP,[0,0,0])]))
         add('box',[group([{'ty':'rc','p':K([160,y]),'s':K([76,16]),'r':K(4)},fill(t['p'])]) for y in(64,84)]+[group([{'ty':'rc','p':K([160,63]),'s':K([96,78]),'r':K(12)},stroke(t['p'],5),fill(t['cloud'])])])
-    if kind=='session_ended':
-        add('key',[group([ell(134,60,38,38),stroke(t['p'],7),fill(t['cloud'])]),group(sh('M153 60h51v15M189 60v11')+[stroke(t['p'],7)])],p=K([160,60,0]),a=(160,60),r=anim(swing(8,75)))
     if kind=='offline':
         for d,off in(('M140 126q20 -17 40 0',0),('M129 113q31 -27 62 0',10)):
             kf=[(0,100-0)]; kf=[x for c in range(4) for x in((c*75+off,25),(c*75+off+37,100))]
@@ -107,7 +105,7 @@ def make(kind,t):
             pos=[k for k in pos if k[0]<=OP];op=[k for k in op if k[0]<=OP]
             add('dot',[group([ell(140+j*20,104,11,11),fill(t['p'])])],p=anim(pos,False),o=anim(op,False))
     c=([group(sh(SHADE)+[fill(t['shade'])]),group(sh(CLOUD)+[fill(t['cloud'])])] if kind!='offline' else [group(sh(CLOUD)+[stroke(t['off'],3,(7,8))])])
-    if kind not in('wrong_clock','no_storage','session_ended'): L.append(layer(CL,'cloud',c,p=anim([(0,[0,0,0]),(75,[0,5,0]),(150,[0,0,0]),(225,[0,5,0]),(300,[0,0,0])])))
+    if kind not in('wrong_clock','no_storage'): L.append(layer(CL,'cloud',c,p=anim([(0,[0,0,0]),(75,[0,5,0]),(150,[0,0,0]),(225,[0,5,0]),(300,[0,0,0])])))
     n[0]=CL
     add('book',[group(sh('M208 141l17 -2v37l-9 -7 -8 8z')+[fill(t['gold'])]),
       group(sh('M82 152q32 -4 62 9M82 165q32 -4 62 9M82 178q20 -3 38 2M176 161q30 -13 62 -9M176 174q30 -13 62 -9')+[stroke(t['ln'],3.5)]),
@@ -117,5 +115,5 @@ def make(kind,t):
 # the app's own colours (Color.kt), not the canvas's
 T={'light':dict(p='#264DD9',cloud='#DDE1FF',shade='#C9D1FF',off='#747686',pg='#FFFFFF',pg2='#F3F2FE',ln='#C4C5D7',gold='#DAA520'),
  'dark':dict(p='#B8C3FF',cloud='#3A4578',shade='#2A3463',off='#8E90A0',pg='#282932',pg2='#33343D',ln='#8E90A0',gold='#FFD700')}
-for k in('server','offline','unconfirmed','slow_network','captive_portal','wrong_clock','no_storage','session_ended'):
+for k in('server','offline','unconfirmed','slow_network','captive_portal','wrong_clock','no_storage'):
     for m in T: json.dump(make(k,T[m]),open(f'connection_{k}_{m}.json','w'),separators=(',',':'))

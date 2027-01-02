@@ -165,6 +165,7 @@ internal class ReadViewModelTest {
     )
 
     private val testDispatcher = UnconfinedTestDispatcher()
+    private val selectedVersions = mutableSetOf<String>()
     private lateinit var viewModel: ReadViewModel
     private lateinit var observeReadData: FakeObserveReadData
     private val navigator = Navigator()
@@ -1545,6 +1546,8 @@ internal class ReadViewModelTest {
                     downloadStatus = DownloadStatusModel.InProgress.Paused(progress = 0.5f),
                     versionSizeInBytes = null,
                     isDownloadStalled = false,
+                    problem = null,
+                    readableVersionId = null,
                 ),
                 downloaderFacade = downloader,
                 getSelectedVersionIdFlow = { flowOf("ACF") },
@@ -1577,6 +1580,8 @@ internal class ReadViewModelTest {
                     downloadStatus = DownloadStatusModel.InProgress.Downloading(progress = 0f),
                     versionSizeInBytes = null,
                     isDownloadStalled = true,
+                    problem = null,
+                    readableVersionId = null,
                 ),
                 downloaderFacade = FakeBibleVersionDownloaderFacade(),
                 getSelectedVersionIdFlow = { flowOf("ACF") },
@@ -1604,6 +1609,8 @@ internal class ReadViewModelTest {
                     downloadStatus = DownloadStatusModel.InProgress.Downloading(progress = 0f),
                     versionSizeInBytes = null,
                     isDownloadStalled = false,
+                    problem = null,
+                    readableVersionId = null,
                 ),
                 downloaderFacade = downloader,
                 getSelectedVersionIdFlow = { flowOf("ACF") },
@@ -3488,11 +3495,13 @@ internal class ReadViewModelTest {
                                     ReadingBibleModel(
                                         bible = null,
                                         isFirstReadingDownload = isFirstReading,
+                                        readableVersionId = null,
                                     )
                                 }
                             },
                             observeInitialSyncStatus = { MutableStateFlow(InitialSyncStatus.IDLE) },
                             requestDownloadNotificationPermission = { notificationPermissionRequests++ },
+                            setSelectedVersion = { versionId -> selectedVersions.add(versionId) },
                             trackEvent = trackEvent,
                         ),
                         observeReaderSettings = { readerSettings },

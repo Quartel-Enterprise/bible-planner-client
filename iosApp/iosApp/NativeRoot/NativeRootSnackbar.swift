@@ -27,6 +27,8 @@ final class NativeRootSnackbarModel {
         case failed
         /// Not of the sync: the connection's trouble, told in the same room with a way to the page about it.
         case connection(ConnectionFailureCause)
+        /// The session ended without the person asking, with a way to log in again.
+        case sessionLost
     }
 
     /// Material's short duration, which the Compose root uses for every message.
@@ -50,8 +52,8 @@ final class NativeRootSnackbarModel {
     @ObservationIgnored private var syncStatusExit: Task<Void, Never>?
     /// The bar's height in points, kept while it slides away.
     @ObservationIgnored private(set) var height: CGFloat = 0
-    /// Opens the page about the connection.
-    @ObservationIgnored var onUnderstand: (() -> Void)?
+    /// Runs the button of a status that has one: the page about the connection, or the login.
+    @ObservationIgnored var onStatusAction: ((SyncStatus) -> Void)?
     /// Runs when `isHosted` or `height` changes, so the root lays the view out again.
     @ObservationIgnored var onLayoutChange: (() -> Void)?
 
@@ -168,7 +170,7 @@ struct NativeRootSnackbarView: View {
                     .id(shown.id)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             } else if !model.isShowingMessages, let status = model.syncStatus {
-                SyncStatusBar(status: status, strings: strings, onUnderstand: { model.onUnderstand?() })
+                SyncStatusBar(status: status, strings: strings, onAction: { model.onStatusAction?(status) })
                     .fixedSize(horizontal: false, vertical: true)
                     .onGeometryChange(for: CGFloat.self) { proxy in
                         proxy.size.height
@@ -207,10 +209,15 @@ struct NativeRootSnackbarView: View {
 private struct SyncStatusBar: View {
     let status: NativeRootSnackbarModel.SyncStatus
     let strings: NativeRootText
-    let onUnderstand: () -> Void
+    let onAction: () -> Void
 
-    private var isAboutConnection: Bool {
-        if case .connection = status { true } else { false }
+    private var actionTitle: String? {
+        let connection = ConnectionText(localization: strings.localization)
+        return switch status {
+        case .connection: connection.text("notice_understand")
+        case .sessionLost: connection.text("session_lost_login")
+        default: nil
+        }
     }
 
     static func text(of status: NativeRootSnackbarModel.SyncStatus, strings: NativeRootText) -> String {
@@ -220,6 +227,8 @@ private struct SyncStatusBar: View {
         case .failed: strings.text("sync_status_failed")
         case let .connection(cause):
             ConnectionText(localization: strings.localization).notice(cause)
+        case .sessionLost:
+            ConnectionText(localization: strings.localization).withDevice("session_lost")
         }
     }
 
@@ -232,8 +241,8 @@ private struct SyncStatusBar: View {
                 .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentTransition(.opacity)
-            if isAboutConnection {
-                Button(ConnectionText(localization: strings.localization).text("notice_understand"), action: onUnderstand)
+            if let actionTitle {
+                Button(actionTitle, action: onAction)
                     .font(.subheadline.weight(.semibold))
                     .buttonStyle(.borderless)
             }
@@ -241,9 +250,9 @@ private struct SyncStatusBar: View {
         .padding(.vertical, 14)
         .padding(.horizontal, 16)
         .floatingBarBackground(cornerRadius: 14)
-        .accessibilityElement(children: isAboutConnection ? .contain : .combine)
+        .accessibilityElement(children: actionTitle == nil ? .combine : .contain)
         // The sync's has no button: taps go to what lies under it.
-        .allowsHitTesting(isAboutConnection)
+        .allowsHitTesting(actionTitle != nil)
     }
 
     @ViewBuilder
@@ -258,6 +267,10 @@ private struct SyncStatusBar: View {
                 .accessibilityHidden(true)
         case .failed, .connection:
             Image(systemName: "exclamationmark.icloud")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        case .sessionLost:
+            Image(systemName: "person.crop.circle.badge.exclamationmark")
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
         }

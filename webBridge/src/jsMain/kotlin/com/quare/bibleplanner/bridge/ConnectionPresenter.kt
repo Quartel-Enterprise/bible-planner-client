@@ -3,6 +3,7 @@
 package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.connection.data.ConnectionAnimations
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionIllustration
 import com.quare.bibleplanner.core.connection.domain.model.toIllustration
 import com.quare.bibleplanner.core.connection.domain.usecase.ObserveConnectionFixed
 import com.quare.bibleplanner.core.model.Navigator
@@ -24,8 +25,14 @@ class ConnectionPresenter {
     private val holder = ViewModelHolder(ConnectionNoticeViewModel::class) { KoinPlatform.getKoin().get() }
     private val scope = MainScope()
 
-    fun observeNotice(onChange: (String?) -> Unit): JsWatch =
-        holder.viewModel.stateWatcher.observeJs { state -> onChange(state.cause?.toJsKey()) }
+    // Why: "session_lost" when the session ended without the person asking, which comes before any cause.
+    fun observeNotice(onChange: (String?) -> Unit): JsWatch = holder.viewModel.stateWatcher.observeJs { state ->
+        onChange(if (state.isSessionLost) SESSION_LOST_KEY else state.cause?.toJsKey())
+    }
+
+    fun handleNoticeLoginClick() {
+        holder.viewModel.onEvent(ConnectionNoticeUiEvent.OnLoginClick)
+    }
 
     fun handleNoticeUnderstandClick() {
         holder.viewModel.onEvent(ConnectionNoticeUiEvent.OnUnderstandClick)
@@ -49,7 +56,11 @@ class ConnectionPresenter {
         cause: String,
         isDark: Boolean,
     ): String = ConnectionAnimations.readJson(
-        illustration = cause.toConnectionFailureCause().toIllustration(),
+        illustration = if (cause == NO_STORAGE_KEY) {
+            ConnectionIllustration.NO_STORAGE
+        } else {
+            cause.toConnectionFailureCause().toIllustration()
+        },
         isDark = isDark,
     )
 

@@ -2,7 +2,10 @@ package com.quare.bibleplanner.feature.connectiontrouble.presentation.viewmodel
 
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionTrouble
+import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.core.model.route.LoginNavRoute
+import com.quare.bibleplanner.core.user.domain.service.SessionLossRecorder
 import com.quare.bibleplanner.feature.connectiontrouble.presentation.model.ConnectionNoticeUiEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,7 +22,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -30,6 +35,7 @@ internal class ConnectionNoticeViewModelTest {
     private val trackedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
     private val commands = mutableListOf<Any>()
     private lateinit var navigator: Navigator
+    private val sessionLossRecorder = FakeSessionLossRecorder()
     private lateinit var viewModel: ConnectionNoticeViewModel
 
     @BeforeTest
@@ -118,6 +124,28 @@ internal class ConnectionNoticeViewModelTest {
             assertEquals(1, commands.size)
         }
 
+    @Test
+    fun `GIVEN a session that ended by itself WHEN logging in from the notice THEN hides it and opens the login`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            sessionLossRecorder.recordLost()
+            runCurrent()
+            val wasShown = viewModel.uiState.value.isSessionLost
+
+            // When
+            viewModel.onEvent(ConnectionNoticeUiEvent.OnLoginClick)
+            runCurrent()
+
+            // Then
+            assertTrue(wasShown)
+            assertFalse(viewModel.uiState.value.isSessionLost)
+            assertEquals(
+                listOf<Any>(NavigationCommand.Navigate(LoginNavRoute(notifyResultViaSnackbar = true))),
+                commands,
+            )
+        }
+
     private fun createTrouble(cause: ConnectionFailureCause): ConnectionTrouble = ConnectionTrouble(
         cause = cause,
         lastAttemptAtMillis = 0L,
@@ -130,7 +158,20 @@ internal class ConnectionNoticeViewModelTest {
             memory = memory,
             navigator = navigator,
             observeConnectionTrouble = { trouble },
+            sessionLossRecorder = sessionLossRecorder,
             trackEvent = { name, params -> trackedEvents += name to params },
         )
+    }
+}
+
+private class FakeSessionLossRecorder : SessionLossRecorder {
+    override val isSessionLost = MutableStateFlow(false)
+
+    override fun recordLost() {
+        isSessionLost.value = true
+    }
+
+    override fun recordSignedIn() {
+        isSessionLost.value = false
     }
 }

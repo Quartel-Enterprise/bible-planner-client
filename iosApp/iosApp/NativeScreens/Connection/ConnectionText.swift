@@ -14,7 +14,11 @@ struct ConnectionText: Equatable, LocalizedStringTable {
         withDevice("\(cause.textKey)_title")
     }
 
-    func message(_ cause: ConnectionFailureCause) -> String {
+    /// Every other screen can say that reading goes on; a chapter that is missing can't.
+    func message(_ cause: ConnectionFailureCause, isAboutChapter: Bool = false) -> String {
+        if isAboutChapter, cause == .server {
+            return text("server_chapter_message")
+        }
         #if os(iOS)
         // iOS opens no settings but the app's own, so the text tells the way there.
         if cause == .offline || cause == .wrongClock {

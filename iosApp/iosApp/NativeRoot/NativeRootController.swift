@@ -74,6 +74,7 @@ final class NativeRootController: PlatformViewController {
     private var connectionNotice: ViewModelConnection<ConnectionNoticeViewModel>?
     private var shownSyncStatus: NativeRootSnackbarModel.SyncStatus?
     private var shownConnectionCause: ConnectionFailureCause?
+    private var isSessionLost = false
     private var snackbarController: PlatformViewController?
     /// Built with the main page, so a root torn down before its first page never builds the main ViewModel nor
     /// tracks a tab.
@@ -195,10 +196,16 @@ final class NativeRootController: PlatformViewController {
         connection.watch { viewModel in
             [viewModel.stateWatcher.observe { [weak self] state in
                 self?.shownConnectionCause = state.cause
+                self?.isSessionLost = state.isSessionLost
                 self?.updateRootStatus()
             }]
         }
-        snackbar.onUnderstand = { connection.viewModel?.onEvent(event: ConnectionNoticeUiEventOnUnderstandClick.shared) }
+        snackbar.onStatusAction = { status in
+            let event: any ConnectionNoticeUiEvent = status == .sessionLost
+                ? ConnectionNoticeUiEventOnLoginClick.shared
+                : ConnectionNoticeUiEventOnUnderstandClick.shared
+            connection.viewModel?.onEvent(event: event)
+        }
         connectionNotice = connection
         observeConnectionFailures()
     }
@@ -218,7 +225,8 @@ final class NativeRootController: PlatformViewController {
 
     private func updateRootStatus() {
         let cause = ConnectionFailurePresence.shared.isShown ? nil : shownConnectionCause
-        snackbar.setSyncStatus(shownSyncStatus ?? cause.map { .connection($0) })
+        let notice: NativeRootSnackbarModel.SyncStatus? = isSessionLost ? .sessionLost : cause.map { .connection($0) }
+        snackbar.setSyncStatus(shownSyncStatus ?? notice)
     }
 
     #if os(iOS)

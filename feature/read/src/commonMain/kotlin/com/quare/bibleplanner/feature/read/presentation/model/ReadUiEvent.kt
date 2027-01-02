@@ -54,6 +54,12 @@ sealed interface ReadUiEvent : UiEvent {
         )
     }
 
+    data object OnReadInDownloadedVersionClick : ReadUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.BIBLE_VERSION_SELECTED,
+        )
+    }
+
     data object ManageBibleVersions : ReadUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.BIBLE_VERSION_MANAGE_CLICKED,

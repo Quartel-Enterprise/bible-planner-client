@@ -9,6 +9,43 @@ struct ReadErrorView: View {
     let onEvent: (any ReadUiEvent) -> Void
 
     var body: some View {
+        if let notFound = error as? ReadContentUiStateErrorChapterNotFound, let problem = notFound.problem {
+            problemView(problem, notFound: notFound)
+        } else {
+            plainError
+        }
+    }
+
+    /// What keeps the version from downloading: offering the download again would only fail again.
+    @ViewBuilder
+    private func problemView(
+        _ problem: any BibleDownloadProblemModel,
+        notFound: ReadContentUiStateErrorChapterNotFound
+    ) -> some View {
+        let onDownload = { onEvent(ReadUiEventOnDownloadSelectedVersionClick.shared) }
+        let onReadDownloaded: (() -> Void)? = notFound.readableVersionId == nil
+            ? nil
+            : { onEvent(ReadUiEventOnReadInDownloadedVersionClick.shared) }
+        if let connection = problem as? BibleDownloadProblemModelConnection {
+            ConnectionFailureView(
+                cause: connection.cause,
+                subject: \.chapter,
+                onRetry: onDownload,
+                // Only a download the person already asked for goes on by itself.
+                retriesByItself: notFound.downloadStatus is any DownloadStatusModelInProgress,
+                onReadDownloaded: onReadDownloaded
+            )
+            .id(connection.cause)
+        } else {
+            StorageFailureView(
+                onManageVersions: { onEvent(ReadUiEventManageBibleVersions.shared) },
+                onRetry: onDownload,
+                onReadDownloaded: onReadDownloaded
+            )
+        }
+    }
+
+    private var plainError: some View {
         // Centered while it fits, and scrollable once Dynamic Type makes it taller than the screen.
         GeometryReader { proxy in
             ScrollView {

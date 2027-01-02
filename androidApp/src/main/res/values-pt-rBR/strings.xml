@@ -25,4 +25,6 @@
     <string name="connection_notice_understand">Entenda</string>
     <string name="connection_notice_slow">%1$s. Algumas telas podem demorar.</string>
     <string name="connection_notice_saved">%1$s. O que você marcou está salvo neste aparelho.</string>
+    <string name="connection_notice_session_lost">Sua sessão terminou. O que você marcou está salvo neste aparelho.</string>
+    <string name="connection_notice_session_lost_login">Entrar</string>
 </resources>

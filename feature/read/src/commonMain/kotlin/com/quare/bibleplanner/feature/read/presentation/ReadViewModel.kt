@@ -365,6 +365,10 @@ class ReadViewModel internal constructor(
 
             ReadUiEvent.OnDownloadSelectedVersionClick -> downloadSelectedVersion()
 
+            ReadUiEvent.OnReadInDownloadedVersionClick -> viewModelScope.launch {
+                versionDownloader.readInDownloadedVersion(uiState.value.content)
+            }
+
             ReadUiEvent.ManageBibleVersions -> navigator.navigate(BibleVersionSelectorRoute)
 
             is ReadUiEvent.OnNavigationSuggestionClick -> navigateToSuggestion(event.suggestion)
@@ -579,12 +583,8 @@ class ReadViewModel internal constructor(
 
     private fun downloadSelectedVersion() {
         viewModelScope.launch {
-            val content = uiState.value.content
-            versionDownloader.download(content)
-            // Why: the new attempt starts from the same progress, so only reading again gives it its own time to move.
-            if ((content as? ReadContentUiState.Error.ChapterNotFound)?.isDownloadStalled == true) {
-                retryCount.update { it + 1 }
-            }
+            val wasStalled = versionDownloader.download(uiState.value.content)
+            if (wasStalled) retryCount.update { it + 1 }
         }
     }
 

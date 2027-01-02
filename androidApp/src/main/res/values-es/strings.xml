@@ -24,4 +24,6 @@
     <string name="connection_notice_understand">Saber más</string>
     <string name="connection_notice_slow">%1$s. Algunas pantallas pueden tardar.</string>
     <string name="connection_notice_saved">%1$s. Lo que marcaste está guardado en este dispositivo.</string>
+    <string name="connection_notice_session_lost">Tu sesión terminó. Lo que marcaste está guardado en este dispositivo.</string>
+    <string name="connection_notice_session_lost_login">Iniciar sesión</string>
 </resources>

@@ -42,6 +42,16 @@ internal fun ReadErrorContent(
     onEvent: (ReadUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val missing = content as? ReadContentUiState.Error.ChapterNotFound
+    missing?.problem?.let { problem ->
+        MissingChapterProblemContent(
+            content = missing,
+            problem = problem,
+            onEvent = onEvent,
+            modifier = modifier,
+        )
+        return
+    }
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,

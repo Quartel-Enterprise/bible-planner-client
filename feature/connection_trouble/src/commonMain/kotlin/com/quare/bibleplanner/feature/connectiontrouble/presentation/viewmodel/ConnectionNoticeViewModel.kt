@@ -5,11 +5,13 @@ import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCaus
 import com.quare.bibleplanner.core.connection.domain.usecase.ObserveConnectionTrouble
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.ConnectionTroubleNavRoute
+import com.quare.bibleplanner.core.model.route.LoginNavRoute
 import com.quare.bibleplanner.core.presentation.TrackedViewModel
 import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
+import com.quare.bibleplanner.core.user.domain.service.SessionLossRecorder
 import com.quare.bibleplanner.feature.connectiontrouble.presentation.model.ConnectionNoticeUiEvent
 import com.quare.bibleplanner.feature.connectiontrouble.presentation.model.ConnectionNoticeUiState
 import kotlinx.coroutines.delay
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -30,12 +33,18 @@ class ConnectionNoticeViewModel internal constructor(
     private val memory: ConnectionNoticeMemory,
     private val navigator: Navigator,
     observeConnectionTrouble: ObserveConnectionTrouble,
+    sessionLossRecorder: SessionLossRecorder,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<ConnectionNoticeUiEvent>(trackEvent) {
     private val shownDuration: Duration = 10.seconds
 
     val uiState: StateFlow<ConnectionNoticeUiState>
-        field = MutableStateFlow<ConnectionNoticeUiState>(ConnectionNoticeUiState(cause = null))
+        field = MutableStateFlow<ConnectionNoticeUiState>(
+            ConnectionNoticeUiState(
+                cause = null,
+                isSessionLost = false,
+            ),
+        )
 
     val stateWatcher: FlowWatcher<ConnectionNoticeUiState> by lazy { FlowWatcher(uiState, viewModelScope) }
 
@@ -46,11 +55,13 @@ class ConnectionNoticeViewModel internal constructor(
                 .distinctUntilChanged()
                 .collectLatest(::onCauseChanged)
         }
+        viewModelScope.launch { sessionLossRecorder.isSessionLost.collectLatest(::onSessionLostChanged) }
     }
 
     override fun handleEvent(event: ConnectionNoticeUiEvent) {
         when (event) {
             ConnectionNoticeUiEvent.OnUnderstandClick -> openPage()
+            ConnectionNoticeUiEvent.OnLoginClick -> openLogin()
         }
     }
 
@@ -68,6 +79,18 @@ class ConnectionNoticeViewModel internal constructor(
         show(null)
     }
 
+    private suspend fun onSessionLostChanged(isSessionLost: Boolean) {
+        showSessionLost(isSessionLost)
+        if (!isSessionLost) return
+        delay(shownDuration)
+        showSessionLost(false)
+    }
+
+    private fun openLogin() {
+        showSessionLost(false)
+        navigator.navigate(LoginNavRoute(notifyResultViaSnackbar = true))
+    }
+
     private fun openPage() {
         val cause = uiState.value.cause ?: return
         track(
@@ -79,7 +102,11 @@ class ConnectionNoticeViewModel internal constructor(
     }
 
     private fun show(cause: ConnectionFailureCause?) {
-        uiState.value = ConnectionNoticeUiState(cause = cause)
+        uiState.update { it.copy(cause = cause) }
+    }
+
+    private fun showSessionLost(isSessionLost: Boolean) {
+        uiState.update { it.copy(isSessionLost = isSessionLost) }
     }
 
     private fun track(

@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.read.presentation.model
 
+import com.quare.bibleplanner.core.books.domain.model.BibleDownloadProblemModel
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 
 sealed interface ReadContentUiState {
@@ -23,6 +24,9 @@ sealed interface ReadContentUiState {
             val versionSizeInBytes: Long?,
             // Why: a download without a connection keeps trying for minutes before it stops, with nothing to show for it.
             val isDownloadStalled: Boolean,
+            // Why: null while nothing keeps the version from downloading, or while it does download.
+            val problem: BibleDownloadProblemModel?,
+            val readableVersionId: String?,
         ) : Error
     }
 }

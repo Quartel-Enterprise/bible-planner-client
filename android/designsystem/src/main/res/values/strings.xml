@@ -108,4 +108,9 @@
     <string name="connection_auto_retry_on_return">The app tries again when you come back.</string>
     <string name="connection_understand">What\'s going on</string>
     <string name="connection_study_subject">The study didn\'t load.</string>
+    <string name="connection_server_chapter_message">It isn\'t your internet. You can download and read it once the server is back.</string>
+    <string name="connection_read_downloaded">Read in a downloaded version</string>
+    <string name="connection_storage_title">This device is out of space</string>
+    <string name="connection_storage_message">This chapter didn\'t fit. Free up space and try again.</string>
+    <string name="connection_free_space">Free up space</string>
 </resources>

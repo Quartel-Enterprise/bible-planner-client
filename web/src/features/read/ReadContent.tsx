@@ -1,6 +1,8 @@
 import { ChevronLeft, ChevronRight, Download, LoaderCircle, Play, Sparkles } from 'lucide-react'
 import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
 
+import { ConnectionFailure } from '@/components/connection/ConnectionFailure'
+import { StorageFailure } from '@/components/connection/StorageFailure'
 import { FrameHeader } from '@/components/FrameHeader'
 import { LoadingState } from '@/components/LoadingState'
 import { ScreenBreadcrumb } from '@/components/ScreenBreadcrumb'
@@ -57,6 +59,37 @@ function ErrorContent({ state, bookNames, events }: { state: ReadState; bookName
           {strings.retry}
         </Button>
       </div>
+    )
+  }
+  const readDownloaded = missing.isReadableInAnotherVersion
+    ? () => {
+        events.handleReadInDownloadedVersionClick()
+      }
+    : undefined
+  const download = () => {
+    events.handleDownloadClick()
+  }
+  if (missing.problem === 'no_storage') {
+    return (
+      <StorageFailure
+        onManageVersions={() => {
+          events.handleBibleVersionClick()
+        }}
+        onRetry={download}
+        onReadDownloaded={readDownloaded}
+      />
+    )
+  }
+  if (missing.problem != null) {
+    return (
+      <ConnectionFailure
+        cause={missing.problem}
+        subject="chapter"
+        onRetry={download}
+        // Why: only a download the person already asked for goes on by itself.
+        retriesByItself={missing.downloadStatus === 'paused' || missing.downloadStatus === 'downloading'}
+        onReadDownloaded={readDownloaded}
+      />
     )
   }
   return (

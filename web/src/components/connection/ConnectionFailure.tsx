@@ -16,10 +16,16 @@ export function ConnectionFailure({
   cause,
   subject,
   onRetry,
+  retriesByItself = true,
+  onReadDownloaded,
 }: {
   cause: string
   subject: ConnectionSubjectKey
   onRetry: () => void
+  /** False where trying again alone would start a download nobody asked for. */
+  retriesByItself?: boolean
+  /** Shows the text in a version already here, in place of the page about the connection. */
+  onReadDownloaded?: (() => void) | undefined
 }) {
   const { connection: strings } = useMessages()
   const actions = useConnectionActions()
@@ -29,26 +35,33 @@ export function ConnectionFailure({
   })
   useEffect(() => actions?.addShownFailure(), [actions])
   useEffect(() => {
+    if (!retriesByItself) return
     const watch = actions?.observeFixed(cause, () => {
       onRetryRef.current()
     })
     return () => {
       watch?.cancel()
     }
-  }, [actions, cause])
+  }, [actions, cause, retriesByItself])
   const text = connectionCauseText(cause, strings)
+  const message = subject === 'chapter' && cause === 'server' ? strings.serverChapterMessage : text.message
   return (
     <section role="status" className="mx-auto flex max-w-sm flex-col items-center gap-3 px-6 py-10 text-center">
       <ConnectionAnimation cause={cause} className="max-w-65" />
       <h2 className="text-xl font-semibold">{text.title}</h2>
       <p className="text-sm text-muted-foreground">
-        {strings.subjects[subject]} {text.message}
+        {strings.subjects[subject]} {message}
       </p>
       <Button size="lg" className="mt-3" onClick={onRetry}>
         <RefreshCw aria-hidden />
         {strings.retry}
       </Button>
-      {actions && (
+      {onReadDownloaded && (
+        <Button variant="ghost" onClick={onReadDownloaded}>
+          {strings.readDownloaded}
+        </Button>
+      )}
+      {actions && !onReadDownloaded && (
         <Button
           variant="ghost"
           onClick={() => {
@@ -58,7 +71,7 @@ export function ConnectionFailure({
           {strings.understand}
         </Button>
       )}
-      {cause === 'offline' && <p className="text-xs text-muted-foreground">{strings.autoRetry}</p>}
+      {cause === 'offline' && retriesByItself && <p className="text-xs text-muted-foreground">{strings.autoRetry}</p>}
     </section>
   )
 }

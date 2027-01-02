@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.read.domain.usecase.impl
 
+import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import com.quare.bibleplanner.core.books.domain.repository.DeletedVersionRepository
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
@@ -29,6 +30,13 @@ internal class ObserveReadingBibleUseCase(
                 !hasDeletedVersion &&
                 selectedBible != null &&
                 bibles.all { bible -> bible.downloadStatus == DownloadStatusModel.NotStarted },
+            readableVersionId = bibles.findReadableVersionIdOrNull(selectedBible),
         )
+    }
+
+    private fun List<BibleModel>.findReadableVersionIdOrNull(selectedBible: BibleModel?): String? {
+        val readable = filter { bible -> !bible.isSelected && bible.downloadStatus == DownloadStatusModel.Downloaded }
+        val preferred = readable.firstOrNull { bible -> bible.version.language == selectedBible?.version?.language }
+        return (preferred ?: readable.firstOrNull())?.version?.id
     }
 }

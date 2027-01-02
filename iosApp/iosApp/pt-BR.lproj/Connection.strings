@@ -40,3 +40,12 @@
 "wrong_clock_message_ios" = "No app Ajustes, toque em Geral, depois em Data e Hora, e ligue Automaticamente. A conexão só funciona com a hora certa.";
 "open_wifi" = "Abrir Wi-Fi";
 "notice_understand" = "Entenda";
+"subject_chapter" = "Este capítulo ainda não foi baixado.";
+"server_chapter_message" = "Não é a sua internet. Quando o servidor voltar, você consegue baixar e ler.";
+"read_downloaded" = "Ler em uma versão baixada";
+"storage_title" = "Falta espaço neste %@";
+"storage_message" = "Este capítulo não coube. Libere espaço e tente de novo.";
+"free_space" = "Liberar espaço";
+"manage_versions" = "Gerenciar versões baixadas";
+"session_lost" = "Sua sessão terminou. O que você marcou está salvo neste %@.";
+"session_lost_login" = "Entrar";

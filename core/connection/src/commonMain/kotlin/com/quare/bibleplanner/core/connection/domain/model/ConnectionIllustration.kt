@@ -11,7 +11,6 @@ enum class ConnectionIllustration(
     CAPTIVE_PORTAL(fileKey = "captive_portal"),
     WRONG_CLOCK(fileKey = "wrong_clock"),
     NO_STORAGE(fileKey = "no_storage"),
-    SESSION_ENDED(fileKey = "session_ended"),
 }
 
 fun ConnectionFailureCause.toIllustration(): ConnectionIllustration = when (this) {

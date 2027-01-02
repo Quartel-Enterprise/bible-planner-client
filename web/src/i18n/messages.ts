@@ -1432,7 +1432,15 @@ export const messages: Record<Locale, Messages> = {
       lastAttempt: (time) => `Last try: ${time}`,
       noticeSaved: 'What you marked is saved in this browser.',
       noticeSlow: 'Some screens may take a while.',
+      serverChapterMessage: "It isn't your internet. You can download and read it once the server is back.",
+      readDownloaded: 'Read in a downloaded version',
+      storageTitle: 'This browser is out of space',
+      storageMessage: "This chapter didn't fit. Free up space and try again.",
+      manageVersions: 'Manage downloaded versions',
+      sessionLost: 'Your session ended. What you marked is saved in this browser.',
+      sessionLostLogin: 'Log in',
       subjects: {
+        chapter: "This chapter isn't downloaded yet.",
         study: "The study didn't load.",
         episodes: "The episodes didn't load.",
         versions: "The Bible versions didn't load.",
@@ -3155,7 +3163,15 @@ export const messages: Record<Locale, Messages> = {
       lastAttempt: (time) => `Última tentativa: ${time}`,
       noticeSaved: 'O que você marcou está salvo neste navegador.',
       noticeSlow: 'Algumas telas podem demorar.',
+      serverChapterMessage: 'Não é a sua internet. Quando o servidor voltar, você consegue baixar e ler.',
+      readDownloaded: 'Ler em uma versão baixada',
+      storageTitle: 'Falta espaço neste navegador',
+      storageMessage: 'Este capítulo não coube. Libere espaço e tente de novo.',
+      manageVersions: 'Gerenciar versões baixadas',
+      sessionLost: 'Sua sessão terminou. O que você marcou está salvo neste navegador.',
+      sessionLostLogin: 'Entrar',
       subjects: {
+        chapter: 'Este capítulo ainda não foi baixado.',
         study: 'O estudo não abriu.',
         episodes: 'Os episódios não carregaram.',
         versions: 'As versões da Bíblia não carregaram.',
@@ -4895,7 +4911,15 @@ export const messages: Record<Locale, Messages> = {
       lastAttempt: (time) => `Último intento: ${time}`,
       noticeSaved: 'Lo que marcaste está guardado en este navegador.',
       noticeSlow: 'Algunas pantallas pueden tardar.',
+      serverChapterMessage: 'No es tu internet. Cuando el servidor vuelva, podrás descargarlo y leerlo.',
+      readDownloaded: 'Leer en una versión descargada',
+      storageTitle: 'Falta espacio en este navegador',
+      storageMessage: 'Este capítulo no cupo. Libera espacio e inténtalo de nuevo.',
+      manageVersions: 'Administrar versiones descargadas',
+      sessionLost: 'Tu sesión terminó. Lo que marcaste está guardado en este navegador.',
+      sessionLostLogin: 'Iniciar sesión',
       subjects: {
+        chapter: 'Este capítulo aún no se ha descargado.',
         study: 'El estudio no se cargó.',
         episodes: 'Los episodios no se cargaron.',
         versions: 'Las versiones de la Biblia no se cargaron.',
@@ -6567,7 +6591,7 @@ export type TestAccountKey = 'free' | 'pro'
 export type ConnectionCauseKey = 'server' | 'offline' | 'unconfirmed' | 'slow_network'
 
 /** What the connection kept from loading. */
-export type ConnectionSubjectKey = 'study' | 'episodes' | 'versions'
+export type ConnectionSubjectKey = 'study' | 'episodes' | 'versions' | 'chapter'
 
 export interface ConnectionCauseText {
   title: string
@@ -6596,6 +6620,13 @@ export interface ConnectionMessages {
   /** After the cause's title, in the notice of an outage. */
   noticeSaved: string
   noticeSlow: string
+  serverChapterMessage: string
+  readDownloaded: string
+  storageTitle: string
+  storageMessage: string
+  manageVersions: string
+  sessionLost: string
+  sessionLostLogin: string
   subjects: Record<ConnectionSubjectKey, string>
 }
 

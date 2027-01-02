@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.read.presentation.download
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloaderFacade
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBibleVersionsUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.SetSelectedVersion
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
@@ -33,6 +34,7 @@ internal class ReadVersionDownloader(
     private val observeReadingBible: ObserveReadingBible,
     private val observeInitialSyncStatus: ObserveInitialSyncStatus,
     private val requestDownloadNotificationPermission: RequestDownloadNotificationPermission,
+    private val setSelectedVersion: SetSelectedVersion,
     private val trackEvent: TrackEvent,
 ) {
     private val versionsArrivalTimeout: Duration = 3.seconds
@@ -40,7 +42,21 @@ internal class ReadVersionDownloader(
     private val downloadStartTimeout: Duration = 3.seconds
     private val firstReadingMutex = Mutex()
 
-    suspend fun download(content: ReadContentUiState) {
+    // Why: the chapter shows by itself once the version that has it is the selected one.
+    suspend fun readInDownloadedVersion(content: ReadContentUiState) {
+        val versionId = (content as? ReadContentUiState.Error.ChapterNotFound)?.readableVersionId ?: return
+        if (!setSelectedVersion(versionId)) return
+        trackEvent(
+            name = AnalyticsEventNames.BIBLE_VERSION_SELECTED,
+            params = mapOf(
+                AnalyticsParams.VERSION_ID to versionId,
+                AnalyticsParams.SOURCE to SOURCE_READER,
+            ),
+        )
+    }
+
+    // Why: true when the download was stalled, which the reader has to read again to give the new one its own time.
+    suspend fun download(content: ReadContentUiState): Boolean {
         val missing = content as? ReadContentUiState.Error.ChapterNotFound
         /*
          * Why: a first run without a connection has no list of versions, and none can be downloaded before it. Only where
@@ -48,7 +64,7 @@ internal class ReadVersionDownloader(
          */
         val shouldLoadVersions = isFirstReadingDownloadAutomatic() &&
             missing?.selectedBibleVersionName?.isEmpty() == true
-        if (shouldLoadVersions && !loadVersions()) return
+        if (shouldLoadVersions && !loadVersions()) return false
         val versionId = getSelectedVersionIdFlow().first()
         val isStalled = missing?.isDownloadStalled == true
         // Why: asking for a download that is still trying changes nothing, so the stalled one makes room for a new one.
@@ -59,6 +75,7 @@ internal class ReadVersionDownloader(
             source = SOURCE_READER,
         )
         requestDownloadNotificationPermission()
+        return isStalled
     }
 
     private suspend fun loadVersions(): Boolean {

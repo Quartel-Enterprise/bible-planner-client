@@ -1,7 +1,6 @@
 import { CircleCheck, CloudOff, Loader2 } from 'lucide-react'
 import { useEffect } from 'react'
 
-import { connectionNoticeText } from '@/components/connection/format'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 import { FLOATING_BOTTOM_LAYER } from '@/lib/floatingBottomLayer'
@@ -18,10 +17,11 @@ export interface SnackbarMessage {
 /** The first sync after a sign-in, which the app's snackbar shows between messages. */
 export type SyncStatus = 'bringingData' | 'allSet' | 'failed'
 
-/** An outage, told once in the same room while there is no sync to tell about, with the way to the page about it. */
+/** An outage or a session that ended by itself, told once in the same room while there is no sync to tell about. */
 export interface ConnectionNotice {
-  readonly cause: string
-  readonly onUnderstand: () => void
+  readonly text: string
+  readonly actionLabel: string
+  readonly onAction: () => void
 }
 
 interface Props {
@@ -96,18 +96,17 @@ export function Snackbar({ message, dismissLabel, onDismiss, syncStatus = null, 
 }
 
 function ConnectionNoticeBar({ notice }: { notice: ConnectionNotice }) {
-  const { connection: strings } = useMessages()
   return (
     <div className="pointer-events-auto flex max-w-lg items-center gap-3 rounded-lg bg-foreground py-2 pr-2 pl-4 text-sm text-background shadow-lg">
       <CloudOff aria-hidden className="size-4 shrink-0" />
-      <span>{connectionNoticeText(notice.cause, strings)}</span>
+      <span>{notice.text}</span>
       <Button
         variant="ghost"
         size="sm"
         className="text-background hover:bg-background/15 hover:text-background"
-        onClick={notice.onUnderstand}
+        onClick={notice.onAction}
       >
-        {strings.noticeUnderstand}
+        {notice.actionLabel}
       </Button>
     </div>
   )

@@ -42,11 +42,16 @@ internal class FindConnectionFailureCauseUseCase(
         return expiresAt.toEpochMilliseconds() > currentTimestampProvider.getCurrentTimestamp()
     }
 
-    private fun Throwable.findStatusCodeOrNull(): Int? = when (this) {
-        is RestException -> statusCode
-        is SSEClientException -> response?.status?.value
-        else -> null
-    }
+    // Why: a caller may wrap the server's answer in an exception of its own.
+    private fun Throwable.findStatusCodeOrNull(): Int? = generateSequence(this) { it.cause }
+        .take(MAX_CAUSES)
+        .firstNotNullOfOrNull { cause ->
+            when (cause) {
+                is RestException -> cause.statusCode
+                is SSEClientException -> cause.response?.status?.value
+                else -> null
+            }
+        }
 
     // Why: a stream that stalls is rethrown around its timeout, so the answer that never came is a cause further in.
     private fun Throwable.isMissingAnswer(): Boolean = generateSequence(this) { it.cause }

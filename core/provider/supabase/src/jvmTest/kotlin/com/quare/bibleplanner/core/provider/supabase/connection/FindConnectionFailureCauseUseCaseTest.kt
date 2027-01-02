@@ -56,6 +56,18 @@ internal class FindConnectionFailureCauseUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a server error inside another failure WHEN asking THEN the server is the cause`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        val cause = findCause(IllegalStateException("The download stopped", createRestException(504)))
+
+        // Then
+        assertEquals(ConnectionFailureCause.SERVER, cause)
+    }
+
+    @Test
     fun `GIVEN a live session WHEN it is refused THEN the server is the cause`() = runTest {
         // Given
         prepareScenario(sessionExpiresIn = 1.hours)

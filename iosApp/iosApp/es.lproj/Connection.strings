@@ -40,3 +40,12 @@
 "wrong_clock_message_ios" = "En la app Configuración, abre General, luego Fecha y hora, y activa Ajuste automático. La conexión solo funciona con la hora correcta.";
 "open_wifi" = "Abrir Wi-Fi";
 "notice_understand" = "Saber más";
+"subject_chapter" = "Este capítulo aún no se ha descargado.";
+"server_chapter_message" = "No es tu internet. Cuando el servidor vuelva, podrás descargarlo y leerlo.";
+"read_downloaded" = "Leer en una versión descargada";
+"storage_title" = "Falta espacio en este %@";
+"storage_message" = "Este capítulo no cupo. Libera espacio e inténtalo de nuevo.";
+"free_space" = "Liberar espacio";
+"manage_versions" = "Administrar versiones descargadas";
+"session_lost" = "Tu sesión terminó. Lo que marcaste está guardado en este %@.";
+"session_lost_login" = "Iniciar sesión";

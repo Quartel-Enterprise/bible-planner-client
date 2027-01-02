@@ -43,10 +43,12 @@ internal fun BoxScope.ConnectionNoticeOverlay(bottomInsetPx: () -> Float) {
     val viewModel = koinViewModel<ConnectionNoticeViewModel>()
     val uiState by viewModel.uiState.collectAsState()
     val cause = uiState.cause
-    var lastCause by remember { mutableStateOf<ConnectionFailureCause?>(null) }
-    SideEffect { if (cause != null) lastCause = cause }
+    val isFailureShown = LocalConnectionActions.current?.isFailureShown == true
+    val isVisible = uiState.isSessionLost || (cause != null && !isFailureShown)
+    var lastState by remember { mutableStateOf(uiState) }
+    SideEffect { if (isVisible) lastState = uiState }
     AnimatedVisibility(
-        visible = cause != null && LocalConnectionActions.current?.isFailureShown != true,
+        visible = isVisible,
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .bottomPadding(heightPx = bottomInsetPx)
@@ -54,30 +56,51 @@ internal fun BoxScope.ConnectionNoticeOverlay(bottomInsetPx: () -> Float) {
         enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
         exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
     ) {
-        val shownCause = cause ?: lastCause ?: return@AnimatedVisibility
+        val shownState = if (isVisible) uiState else lastState
+        val isSessionLost = shownState.isSessionLost
         Snackbar(
             modifier = Modifier
                 .widthIn(max = noticeMaxWidth)
                 .semantics { liveRegion = LiveRegionMode.Polite },
             action = {
-                TextButton(onClick = { viewModel.onEvent(ConnectionNoticeUiEvent.OnUnderstandClick) }) {
+                TextButton(
+                    onClick = {
+                        viewModel.onEvent(
+                            if (isSessionLost) {
+                                ConnectionNoticeUiEvent.OnLoginClick
+                            } else {
+                                ConnectionNoticeUiEvent.OnUnderstandClick
+                            },
+                        )
+                    },
+                ) {
                     Text(
-                        text = stringResource(R.string.connection_notice_understand),
+                        text = stringResource(
+                            if (isSessionLost) {
+                                R.string.connection_notice_session_lost_login
+                            } else {
+                                R.string.connection_notice_understand
+                            },
+                        ),
                         color = MaterialTheme.colorScheme.inversePrimary,
                     )
                 }
             },
         ) {
             Text(
-                text = stringResource(
-                    if (shownCause == ConnectionFailureCause.SLOW_NETWORK) {
-                        R.string.connection_notice_slow
-                    } else {
-                        R.string.connection_notice_saved
-                    },
-                    stringResource(shownCause.titleRes),
-                ),
+                text = shownState.cause.takeUnless { isSessionLost }?.let { connectionNoticeText(it) }
+                    ?: stringResource(R.string.connection_notice_session_lost),
             )
         }
     }
 }
+
+@Composable
+private fun connectionNoticeText(cause: ConnectionFailureCause): String = stringResource(
+    if (cause == ConnectionFailureCause.SLOW_NETWORK) {
+        R.string.connection_notice_slow
+    } else {
+        R.string.connection_notice_saved
+    },
+    stringResource(cause.titleRes),
+)

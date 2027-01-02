@@ -3,8 +3,13 @@ import { useMemo, useState, type ReactNode } from 'react'
 
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
 import { ConnectionActionsContext, type ConnectionActions } from '@/components/connection/connectionActions'
+import { connectionNoticeText } from '@/components/connection/format'
 import { RootSnackbarProvider } from '@/components/RootSnackbar'
 import type { SyncStatus } from '@/components/Snackbar'
+import { useMessages } from '@/i18n/I18nProvider'
+
+/** The notice's key when the session ended without the person asking. */
+const SESSION_LOST = 'session_lost'
 
 /**
  * Gives every screen what its connection failure needs, and the app's snackbar the notice of an outage, which a screen
@@ -33,18 +38,27 @@ export function ConnectionProvider({ syncStatus, children }: { syncStatus: SyncS
       },
     [presenter],
   )
-  const notice = useMemo(
-    () =>
-      presenter && cause != null && shownFailures === 0
-        ? {
-            cause,
-            onUnderstand: () => {
-              presenter.handleNoticeUnderstandClick()
-            },
-          }
-        : null,
-    [presenter, cause, shownFailures],
-  )
+  const { connection: strings } = useMessages()
+  const notice = useMemo(() => {
+    if (!presenter || cause == null) return null
+    if (cause === SESSION_LOST) {
+      return {
+        text: strings.sessionLost,
+        actionLabel: strings.sessionLostLogin,
+        onAction: () => {
+          presenter.handleNoticeLoginClick()
+        },
+      }
+    }
+    if (shownFailures > 0) return null
+    return {
+      text: connectionNoticeText(cause, strings),
+      actionLabel: strings.noticeUnderstand,
+      onAction: () => {
+        presenter.handleNoticeUnderstandClick()
+      },
+    }
+  }, [presenter, cause, shownFailures, strings])
   return (
     <ConnectionActionsContext value={actions}>
       <RootSnackbarProvider syncStatus={syncStatus} connectionNotice={notice}>

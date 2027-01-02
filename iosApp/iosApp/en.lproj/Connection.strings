@@ -40,3 +40,12 @@
 "wrong_clock_message_ios" = "In the Settings app, open General, then Date & Time, and turn on Set Automatically. The connection only works with the right time.";
 "open_wifi" = "Open Wi-Fi settings";
 "notice_understand" = "Learn more";
+"subject_chapter" = "This chapter isn't downloaded yet.";
+"server_chapter_message" = "It isn't your internet. You can download and read it once the server is back.";
+"read_downloaded" = "Read in a downloaded version";
+"storage_title" = "This %@ is out of space";
+"storage_message" = "This chapter didn't fit. Free up space and try again.";
+"free_space" = "Free up space";
+"manage_versions" = "Manage downloaded versions";
+"session_lost" = "Your session ended. What you marked is saved on this %@.";
+"session_lost_login" = "Log in";

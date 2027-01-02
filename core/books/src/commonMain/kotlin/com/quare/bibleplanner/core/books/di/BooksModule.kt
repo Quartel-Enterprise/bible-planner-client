@@ -18,6 +18,7 @@ import com.quare.bibleplanner.core.books.data.mapper.SupabaseBookAbbreviationMap
 import com.quare.bibleplanner.core.books.data.mapper.VerseReadMapper
 import com.quare.bibleplanner.core.books.data.mapper.VersionMapper
 import com.quare.bibleplanner.core.books.data.provider.BookMapsProvider
+import com.quare.bibleplanner.core.books.data.repository.BibleDownloadFailureRepositoryImpl
 import com.quare.bibleplanner.core.books.data.repository.BibleRepositoryImpl
 import com.quare.bibleplanner.core.books.data.repository.BibleTextRepositoryImpl
 import com.quare.bibleplanner.core.books.data.repository.BibleVersionRepositoryImpl
@@ -31,6 +32,7 @@ import com.quare.bibleplanner.core.books.data.sync.VerseReadLocalStore
 import com.quare.bibleplanner.core.books.data.sync.VerseReadRemoteStore
 import com.quare.bibleplanner.core.books.domain.BookCompletionNotifier
 import com.quare.bibleplanner.core.books.domain.OwnReadingMarks
+import com.quare.bibleplanner.core.books.domain.repository.BibleDownloadFailureRepository
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
 import com.quare.bibleplanner.core.books.domain.repository.BibleTextRepository
 import com.quare.bibleplanner.core.books.domain.repository.BibleVersionRepository
@@ -65,6 +67,8 @@ import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterRead
 import com.quare.bibleplanner.core.books.domain.usecase.IsWholeChapterReadUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveAccountVersionId
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveAccountVersionIdUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleDownloadProblem
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleDownloadProblemUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionDownloadProgress
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionDownloadProgressUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionSyncEnabled
@@ -189,6 +193,8 @@ val booksModule = module {
     factoryOf(::SyncBibleVersionsUseCase)
     factoryOf(::InitializeBibleVersionsUseCaseImpl).bind<InitializeBibleVersionsUseCase>()
     factoryOf(::ObserveBibleVersionsFailureUseCase).bind<ObserveBibleVersionsFailure>()
+    singleOf(::BibleDownloadFailureRepositoryImpl).bind<BibleDownloadFailureRepository>()
+    factoryOf(::ObserveBibleDownloadProblemUseCase).bind<ObserveBibleDownloadProblem>()
     factoryOf(::ObserveBibleVersionsUseCaseImpl).bind<ObserveBibleVersionsUseCase>()
     factoryOf(::InitializeBooksIfNeededUseCase)
     factoryOf(::DownloadChapterUseCase).bind<DownloadChapter>()
