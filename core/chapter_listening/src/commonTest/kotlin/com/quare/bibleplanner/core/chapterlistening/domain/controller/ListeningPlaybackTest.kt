@@ -430,7 +430,7 @@ internal class ListeningPlaybackTest {
 
             // Then
             assertEquals(ListeningStatusModel.PLAYING, session?.status)
-            assertEquals(8.seconds, audioPlayer.plays.last().position)
+            assertEquals(8.seconds, audioPlayer.seeks.last())
             assertEquals(1, session?.verseIndex)
         }
 
@@ -445,9 +445,25 @@ internal class ListeningPlaybackTest {
 
         // Then
         assertEquals(ListeningStatusModel.PLAYING, session?.status)
-        assertEquals(2.seconds, audioPlayer.plays.last().position)
+        assertEquals(2.seconds, audioPlayer.seeks.last())
         assertEquals(0, session?.verseIndex)
     }
+
+    @Test
+    fun `GIVEN audio ahead of the last tick WHEN skipping THEN moves from where the audio is`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            playback.playFrom(3.seconds)
+            runCurrent()
+            audioPlayer.position = 3.15.seconds
+
+            // When
+            playback.skipBy(5.seconds)
+
+            // Then
+            assertEquals(8.15.seconds, audioPlayer.seeks.last())
+        }
 
     @Test
     fun `GIVEN a chapter at double speed WHEN skipping 5 seconds THEN moves 10 seconds of the recording`() =
@@ -460,7 +476,7 @@ internal class ListeningPlaybackTest {
             playback.skipBy(5.seconds)
 
             // Then
-            assertEquals(11.seconds, audioPlayer.plays.last().position)
+            assertEquals(11.seconds, audioPlayer.seeks.last())
         }
 
     @Test
@@ -469,6 +485,7 @@ internal class ListeningPlaybackTest {
             // Given
             prepareScenario()
             playback.playFrom(1.seconds)
+            runCurrent()
 
             // When
             playback.skipBy(5.seconds)
@@ -476,7 +493,8 @@ internal class ListeningPlaybackTest {
             playback.skipBy(-3.seconds)
 
             // Then
-            assertEquals(8.seconds, audioPlayer.plays.last().position)
+            assertEquals(8.seconds, audioPlayer.seeks.last())
+            assertEquals(1, audioPlayer.plays.size)
         }
 
     @Test
@@ -529,7 +547,7 @@ internal class ListeningPlaybackTest {
             playback.skipBy(-5.seconds)
 
             // Then
-            assertEquals(6.seconds, audioPlayer.plays.last().position)
+            assertEquals(6.seconds, audioPlayer.seeks.last())
             assertEquals(ListeningStatusModel.PLAYING, session?.status)
         }
 
@@ -546,7 +564,7 @@ internal class ListeningPlaybackTest {
             playback.skipBy(5.seconds)
 
             // Then
-            assertEquals(10.seconds, audioPlayer.plays.last().position)
+            assertEquals(10.seconds, audioPlayer.seeks.last())
             assertEquals(1, segmentEndCount)
         }
 

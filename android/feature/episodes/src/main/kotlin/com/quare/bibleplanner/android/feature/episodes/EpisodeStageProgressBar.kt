@@ -189,8 +189,10 @@ internal fun EpisodeStageProgressBar(
         val bubbleDrop = if (isExpanded) 4.dp else 9.dp
         LocalKeySkipRun.current?.let { run ->
             SkipBubble(
-                // Why: large text makes it taller than the bar, and then it grows over the picture rather than lose its
-                // edges.
+                /*
+                 * Why: large text makes it taller than the bar, and then it grows over the picture rather than lose its
+                 * edges.
+                 */
                 modifier = Modifier
                     .wrapContentHeight(
                         align = Alignment.Bottom,

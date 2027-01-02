@@ -12,6 +12,11 @@ import com.quare.bibleplanner.feature.read.presentation.listening.player.Chapter
 
 // Why: the listening presenters' mapping, in a file that isn't @JsExport so its helpers stay out of the library's exports.
 
+// Why: the same on every playback tick, so it is made once.
+private val skipKeys: Array<JsListeningSkipKey> = ListeningSkipKey.entries
+    .map { skipKey -> skipKey.toJs() }
+    .toTypedArray()
+
 /*
  * Why: the mini player's controls, which the reader's and the root's mini players send alike, by the key React gives:
  * "open", "play_pause", "next_verse", "close", "unavailable_action" or "unlock_next". One this app doesn't know (a
@@ -43,7 +48,7 @@ internal fun ChapterListeningPlayerUiState.toJs(): JsListeningPlayerState = JsLi
     previousChapter = previousChapter?.toJs(),
     nextChapter = nextChapter?.toJs(),
     speed = speed.toDouble(),
-    skipKeys = ListeningSkipKey.entries.map { skipKey -> skipKey.toJs() }.toTypedArray(),
+    skipKeys = skipKeys,
     speedOptions = speedOptions.map(Float::toDouble).toTypedArray(),
     sleepTimerOption = sleepTimer.selectedOption.key,
     sleepTimerOptions = ListeningSleepTimerOption.entries.map(ListeningSleepTimerOption::key).toTypedArray(),

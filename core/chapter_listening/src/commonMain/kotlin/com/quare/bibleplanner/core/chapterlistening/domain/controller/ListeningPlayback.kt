@@ -149,8 +149,29 @@ internal class ListeningPlayback(
         // Why: a finished chapter shows its end, though the position already waits at the start for the next play.
         val isFinished = current.status == ListeningStatusModel.FINISHED
         if (isFinished && offset.isPositive()) return
-        val shownPosition = if (isFinished) current.verses.lastOrNull()?.end ?: return else position
-        seekTo(shownPosition + offset * store.settings.speed.toDouble())
+        val isStarted = current.status == ListeningStatusModel.PLAYING && startedPlaybackId == playbackId
+        val shownPosition = when {
+            isFinished -> current.verses.lastOrNull()?.end ?: return
+
+            // Why: the position kept here is the last tick's, so up to a fifth of a second behind.
+            isStarted -> audioPlayer.position
+
+            else -> position
+        }
+        val target = shownPosition + offset * store.settings.speed.toDouble()
+        if (isStarted) seekPlaying(target) else seekTo(target)
+    }
+
+    // Why: a held key skips many times a second, and starting the playback over each time would make the audio stutter.
+    private fun seekPlaying(target: Duration) {
+        val verses = store.session?.verses.orEmpty()
+        val first = verses.firstOrNull() ?: return
+        val end = verses.last().end
+        position = target.coerceIn(first.start, end)
+        audioPlayer.seekTo(position)
+        showPosition(position)
+        // Why: left to the next tick, a segment that ends mid-chapter would play a bit of what follows it.
+        if (position == end) reachEnd(playbackId)
     }
 
     fun seekPaused(start: Duration) {

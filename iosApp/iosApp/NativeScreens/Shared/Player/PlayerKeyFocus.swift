@@ -13,6 +13,9 @@ private struct PlayerKeyFocusModifier: ViewModifier {
     let isEnabled: Bool
     let isKept: Bool
     let isFocused: FocusState<Bool>.Binding
+    #if os(iOS)
+    @State private var place = PlayerPlace()
+    #endif
 
     func body(content: Content) -> some View {
         content
@@ -25,6 +28,7 @@ private struct PlayerKeyFocusModifier: ViewModifier {
                 if canFocus { isFocused.wrappedValue = true }
             }
             #if os(iOS)
+            .background(PlayerPlaceReader(place: place))
             // The Mac reads the window's key events. Here a key needs the focus, so the page takes it back once nothing
             // has it: a touch cleared it, or the button that had it left with the controls.
             .onReceive(NotificationCenter.default.publisher(for: UIFocusSystem.didUpdateNotification)) { _ in
@@ -41,7 +45,33 @@ private struct PlayerKeyFocusModifier: ViewModifier {
         let isFocusElsewhere = UIApplication.shared.connectedScenes
             .compactMap { ($0 as? UIWindowScene)?.focusSystem?.focusedItem }
             .contains { _ in true }
-        if isEnabled, isKept, !isFocused.wrappedValue, !isFocusElsewhere { isFocused.wrappedValue = true }
+        if isEnabled, isKept, !place.isCovered, !isFocused.wrappedValue, !isFocusElsewhere { isFocused.wrappedValue = true }
     }
     #endif
 }
+
+#if os(iOS)
+/// Where the player is, to leave the focus to a sheet presented over it, which may have nothing focused itself.
+private final class PlayerPlace {
+    weak var view: UIView?
+
+    var isCovered: Bool {
+        guard let view, var top = view.window?.rootViewController else { return false }
+        while let presented = top.presentedViewController, !presented.isBeingDismissed { top = presented }
+        return !view.isDescendant(of: top.view)
+    }
+}
+
+private struct PlayerPlaceReader: UIViewRepresentable {
+    let place: PlayerPlace
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        place.view = view
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {}
+}
+#endif

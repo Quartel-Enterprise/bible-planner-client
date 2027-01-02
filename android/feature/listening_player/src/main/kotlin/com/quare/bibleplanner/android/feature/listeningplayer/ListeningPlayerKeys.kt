@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
@@ -23,6 +24,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
@@ -80,6 +82,21 @@ internal fun ListeningPlayerKeysBox(
             LocalSkipKeyHandler provides onKey,
             content = content,
         )
+    }
+}
+
+// Why: in a row of choices the arrows go from one to the next, so they don't reach the player as skips.
+@Composable
+internal fun Modifier.arrowsMoveFocus(): Modifier {
+    val focusManager = LocalFocusManager.current
+    return onKeyEvent { event ->
+        val direction = when (event.key) {
+            Key.DirectionLeft -> FocusDirection.Left
+            Key.DirectionRight -> FocusDirection.Right
+            else -> null
+        }
+        if (direction != null && event.type == KeyEventType.KeyDown) focusManager.moveFocus(direction)
+        direction != null
     }
 }
 
