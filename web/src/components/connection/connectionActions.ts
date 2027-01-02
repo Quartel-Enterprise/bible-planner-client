@@ -6,8 +6,11 @@ import type { Watch } from '@/bridge/usePresenter'
 export interface ConnectionActions {
   /** Opens the page that explains what is happening. */
   openTrouble(cause: string): void
-  /** Calls onFixed once what failed works again. */
-  observeFixed(cause: string, onFixed: () => void): Watch
+  /**
+   * Calls onFixed each time it is worth trying again. A costly retry (an AI request) waits until the connection was
+   * seen to fail and come back.
+   */
+  observeFixed(cause: string, isCostly: boolean, onFixed: () => void): Watch
   /** The Lottie file that draws the cause. */
   readAnimation(cause: string, isDark: boolean): string
   /** A screen tells the failure itself, so the notice steps aside until the returned function runs. */

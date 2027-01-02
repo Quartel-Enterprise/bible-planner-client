@@ -1,5 +1,5 @@
 import { RefreshCw } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
@@ -7,6 +7,7 @@ import type { ConnectionSubjectKey } from '@/i18n/messages'
 import { ConnectionAnimation } from './ConnectionAnimation'
 import { useConnectionActions } from './connectionActions'
 import { connectionCauseText } from './format'
+import { useRetryWhenFixed } from './useRetryWhenFixed'
 
 /**
  * What a screen shows when the connection kept it from loading: subject says what is missing and the cause explains
@@ -29,20 +30,8 @@ export function ConnectionFailure({
 }) {
   const { connection: strings } = useMessages()
   const actions = useConnectionActions()
-  const onRetryRef = useRef(onRetry)
-  useEffect(() => {
-    onRetryRef.current = onRetry
-  })
   useEffect(() => actions?.addShownFailure(), [actions])
-  useEffect(() => {
-    if (!retriesByItself) return
-    const watch = actions?.observeFixed(cause, () => {
-      onRetryRef.current()
-    })
-    return () => {
-      watch?.cancel()
-    }
-  }, [actions, cause, retriesByItself])
+  useRetryWhenFixed(retriesByItself ? cause : null, subject === 'study', onRetry)
   const text = connectionCauseText(cause, strings)
   const message = subject === 'chapter' && cause === 'server' ? strings.serverChapterMessage : text.message
   return (
@@ -71,7 +60,9 @@ export function ConnectionFailure({
           {strings.understand}
         </Button>
       )}
-      {cause === 'offline' && retriesByItself && <p className="text-xs text-muted-foreground">{strings.autoRetry}</p>}
+      {retriesByItself && (
+        <p className="text-xs text-muted-foreground">{cause === 'offline' ? strings.autoRetry : strings.autoRetryAlone}</p>
+      )}
     </section>
   )
 }

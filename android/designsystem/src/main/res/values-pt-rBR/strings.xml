@@ -105,6 +105,7 @@
     <string name="connection_retrying">Tentando…</string>
     <string name="connection_retry_now">Tentar agora</string>
     <string name="connection_auto_retry">O app tenta de novo quando a internet voltar.</string>
+    <string name="connection_auto_retry_alone">O app tenta de novo sozinho.</string>
     <string name="connection_auto_retry_on_return">O app tenta de novo quando você voltar.</string>
     <string name="connection_understand">Entenda o que está acontecendo</string>
     <string name="connection_study_subject">O estudo não abriu.</string>

@@ -25,6 +25,7 @@ fun ConnectionFailureContent(
     modifier: Modifier = Modifier,
     message: String = stringResource(cause.messageRes),
     onFixed: (() -> Unit)? = onRetryClick,
+    isRetryCostly: Boolean = false,
     onReadDownloadedClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -33,6 +34,7 @@ fun ConnectionFailureContent(
     onFixed?.let { retry ->
         RetryWhenFixedEffect(
             cause = cause,
+            isRetryCostly = isRetryCostly,
             onRetry = retry,
         )
     }
@@ -56,10 +58,10 @@ fun ConnectionFailureContent(
                 }
             }
         }
-        if (fixLabelRes != null && onFixed != null) {
+        if (onFixed != null) {
             ConnectionAutoRetryRow(
                 cause = cause,
-                onRetryClick = onRetryClick,
+                onRetryClick = onRetryClick.takeIf { fixLabelRes != null },
             )
         }
     }

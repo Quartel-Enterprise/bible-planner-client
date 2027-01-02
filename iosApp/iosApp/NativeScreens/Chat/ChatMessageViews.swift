@@ -110,6 +110,10 @@ struct ChatFailureCard: View {
     let strings: ChatText
     let onRetry: () -> Void
 
+    private var connectionCause: ConnectionFailureCause? {
+        if case let .connection(cause) = kind { cause } else { nil }
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: kind == .rateLimited ? "clock" : "exclamationmark.icloud")
@@ -156,6 +160,7 @@ struct ChatFailureCard: View {
         .onDisappear {
             if case .connection = kind { ConnectionFailurePresence.shared.disappear() }
         }
+        .retryingWhenFixed(connectionCause, isCostly: true, onRetry: onRetry)
     }
 }
 

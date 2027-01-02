@@ -18,6 +18,7 @@
 "retrying" = "Tentando…";
 "retry_now" = "Tentar agora";
 "auto_retry" = "O app tenta de novo quando a internet voltar.";
+"auto_retry_alone" = "O app tenta de novo sozinho.";
 "understand" = "Entenda o que está acontecendo";
 "works_title" = "Continua funcionando";
 "works" = "Ler as versões baixadas, marcar leituras e escrever notas.";

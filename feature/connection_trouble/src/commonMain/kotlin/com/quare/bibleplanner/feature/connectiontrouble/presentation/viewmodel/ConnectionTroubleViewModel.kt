@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionTrouble
 import com.quare.bibleplanner.core.connection.domain.usecase.CheckConnection
+import com.quare.bibleplanner.core.connection.domain.usecase.ObserveConnectionFixed
 import com.quare.bibleplanner.core.connection.domain.usecase.ObserveConnectionTrouble
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.route.ConnectionTroubleNavRoute
@@ -29,6 +30,7 @@ class ConnectionTroubleViewModel internal constructor(
     private val navigator: Navigator,
     isSignedOut: IsSignedOut,
     observeConnectionTrouble: ObserveConnectionTrouble,
+    observeConnectionFixed: ObserveConnectionFixed,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<ConnectionTroubleUiEvent>(trackEvent) {
     val uiState: StateFlow<ConnectionTroubleUiState>
@@ -57,6 +59,14 @@ class ConnectionTroubleViewModel internal constructor(
             uiState.update { it.copy(isSignedIn = isSignedIn) }
         }
         viewModelScope.launch { observeConnectionTrouble().collect(::onTroubleChanged) }
+        uiState.value.cause?.let { cause ->
+            viewModelScope.launch {
+                observeConnectionFixed(
+                    cause = cause,
+                    isRetryCostly = false,
+                ).collect { uiState.update { it.copy(cause = null) } }
+            }
+        }
     }
 
     override fun handleEvent(event: ConnectionTroubleUiEvent) {

@@ -1416,6 +1416,7 @@ export const messages: Record<Locale, Messages> = {
       retry: 'Try again',
       retrying: 'Trying…',
       autoRetry: 'The app tries again when the internet is back.',
+      autoRetryAlone: 'The app tries again by itself.',
       understand: "What's going on",
       worksTitle: 'Still working',
       works: 'Reading the versions you downloaded, marking readings and writing notes.',
@@ -3147,6 +3148,7 @@ export const messages: Record<Locale, Messages> = {
       retry: 'Tentar novamente',
       retrying: 'Tentando…',
       autoRetry: 'O app tenta de novo quando a internet voltar.',
+      autoRetryAlone: 'O app tenta de novo sozinho.',
       understand: 'Entenda o que está acontecendo',
       worksTitle: 'Continua funcionando',
       works: 'Ler as versões baixadas, marcar leituras e escrever notas.',
@@ -4895,6 +4897,7 @@ export const messages: Record<Locale, Messages> = {
       retry: 'Intentar de nuevo',
       retrying: 'Intentando…',
       autoRetry: 'La app lo intenta de nuevo cuando vuelva el internet.',
+      autoRetryAlone: 'La app lo intenta de nuevo por sí sola.',
       understand: 'Qué está pasando',
       worksTitle: 'Sigue funcionando',
       works: 'Leer las versiones descargadas, marcar lecturas y escribir notas.',
@@ -6603,6 +6606,7 @@ export interface ConnectionMessages {
   retry: string
   retrying: string
   autoRetry: string
+  autoRetryAlone: string
   understand: string
   worksTitle: string
   works: string

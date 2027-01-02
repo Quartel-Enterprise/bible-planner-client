@@ -16,8 +16,14 @@ object NativeConnection {
         KoinPlatform.getKoin().get<Navigator>().navigate(ConnectionTroubleNavRoute(causeName = cause.name))
     }
 
-    fun createFixedWatcher(cause: ConnectionFailureCause): FlowWatcher<Unit> = FlowWatcher(
-        flow = KoinPlatform.getKoin().get<ObserveConnectionFixed>()(cause),
+    fun createFixedWatcher(
+        cause: ConnectionFailureCause,
+        isRetryCostly: Boolean,
+    ): FlowWatcher<Unit> = FlowWatcher(
+        flow = KoinPlatform.getKoin().get<ObserveConnectionFixed>()(
+            cause = cause,
+            isRetryCostly = isRetryCostly,
+        ),
         scope = scope,
     )
 }

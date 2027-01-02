@@ -128,7 +128,7 @@ struct ConnectionTroubleView: View {
                 onFix: { model.send(ConnectionTroubleUiEventOnFixClick.shared) }
             )
             if cause.fix != nil {
-                ConnectionAutoRetryLabel(strings: strings, showsButton: true) {
+                ConnectionAutoRetryLabel(cause: cause, strings: strings, showsButton: true) {
                     model.send(ConnectionTroubleUiEventOnRetryClick.shared)
                 }
             } else if let lastAttempt = state.lastAttemptAtMillis?.doubleValue {

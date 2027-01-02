@@ -27,7 +27,7 @@ export function ConnectionProvider({ syncStatus, children }: { syncStatus: SyncS
         openTrouble: (failure) => {
           presenter.openTrouble(failure)
         },
-        observeFixed: (failure, onFixed) => presenter.observeFixed(failure, onFixed),
+        observeFixed: (failure, isCostly, onFixed) => presenter.observeFixed(failure, isCostly, onFixed),
         readAnimation: (failure, isDark) => presenter.readAnimation(failure, isDark),
         addShownFailure: () => {
           setShownFailures((count) => count + 1)

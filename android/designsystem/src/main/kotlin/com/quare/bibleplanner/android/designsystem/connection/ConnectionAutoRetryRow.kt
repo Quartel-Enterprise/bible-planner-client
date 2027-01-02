@@ -16,7 +16,8 @@ import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCaus
 @Composable
 fun ConnectionAutoRetryRow(
     cause: ConnectionFailureCause,
-    onRetryClick: () -> Unit,
+    // Why: null where the filled button already tries again.
+    onRetryClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     FlowRow(
@@ -26,21 +27,30 @@ fun ConnectionAutoRetryRow(
     ) {
         Text(
             text = stringResource(
-                if (cause == ConnectionFailureCause.WRONG_CLOCK) {
-                    R.string.connection_auto_retry_on_return
-                } else {
-                    R.string.connection_auto_retry
+                when (cause) {
+                    ConnectionFailureCause.WRONG_CLOCK -> R.string.connection_auto_retry_on_return
+
+                    ConnectionFailureCause.OFFLINE,
+                    ConnectionFailureCause.CAPTIVE_PORTAL,
+                    -> R.string.connection_auto_retry
+
+                    ConnectionFailureCause.SERVER,
+                    ConnectionFailureCause.UNCONFIRMED,
+                    ConnectionFailureCause.SLOW_NETWORK,
+                    -> R.string.connection_auto_retry_alone
                 },
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        TextButton(onClick = onRetryClick) {
-            Text(
-                text = stringResource(R.string.connection_retry_now),
-                style = MaterialTheme.typography.labelMedium,
-            )
+        onRetryClick?.let { retry ->
+            TextButton(onClick = retry) {
+                Text(
+                    text = stringResource(R.string.connection_retry_now),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
         }
     }
 }

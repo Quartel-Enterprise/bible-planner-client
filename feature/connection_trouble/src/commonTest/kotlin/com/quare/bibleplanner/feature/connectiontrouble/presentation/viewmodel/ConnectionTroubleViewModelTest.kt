@@ -9,6 +9,7 @@ import com.quare.bibleplanner.feature.connectiontrouble.presentation.model.Conne
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -30,6 +31,7 @@ internal class ConnectionTroubleViewModelTest {
     private val trouble = MutableStateFlow<ConnectionTrouble?>(null)
     private val actions = mutableListOf<ConnectionTroubleUiAction>()
     private val navigator = Navigator()
+    private val fixed = MutableSharedFlow<Unit>()
     private val trackedEvents = mutableListOf<String>()
     private lateinit var checkResult: CompletableDeferred<Result<Unit>>
     private lateinit var viewModel: ConnectionTroubleViewModel
@@ -74,6 +76,19 @@ internal class ConnectionTroubleViewModelTest {
         assertNull(viewModel.uiState.value.cause)
         assertEquals(42L, viewModel.uiState.value.lastAttemptAtMillis)
     }
+
+    @Test
+    fun `GIVEN a page standing still WHEN the connection is found working THEN says everything works again`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(cause = ConnectionFailureCause.SERVER)
+
+            // When
+            fixed.emit(Unit)
+
+            // Then
+            assertNull(viewModel.uiState.value.cause)
+        }
 
     @Test
     fun `GIVEN a server still down WHEN trying again THEN waits for the answer and keeps the cause`() =
@@ -143,6 +158,7 @@ internal class ConnectionTroubleViewModelTest {
             navigator = navigator,
             isSignedOut = { false },
             observeConnectionTrouble = { trouble },
+            observeConnectionFixed = { _, _ -> fixed },
             trackEvent = { name, _ -> trackedEvents += name },
         )
         backgroundScope.launch { viewModel.uiAction.collect { actions += it } }

@@ -119,6 +119,7 @@ fun AiStudyErrorContent(
             subject = stringResource(R.string.connection_study_subject),
             onRetryClick = onRetryClick,
             modifier = modifier,
+            isRetryCostly = true,
         )
         return
     }

@@ -3,6 +3,7 @@ import { ArrowUpRight, Clock, Hourglass, LoaderCircle, RefreshCw, CloudOff } fro
 
 import { useConnectionActions } from '@/components/connection/connectionActions'
 import { connectionCauseText } from '@/components/connection/format'
+import { useRetryWhenFixed } from '@/components/connection/useRetryWhenFixed'
 import { Button } from '@/components/ui/button'
 import { displayFont, readerFontFamily } from '@/lib/readerFonts'
 import { useMessages } from '@/i18n/I18nProvider'
@@ -89,6 +90,7 @@ export function ChatFailureCard({ kind, cooldownSeconds, onRetry }: FailureProps
   const isRateLimited = kind === 'rate_limited'
   const isConnection = !isRateLimited && kind !== 'generic'
   useEffect(() => (isConnection ? actions?.addShownFailure() : undefined), [actions, isConnection])
+  useRetryWhenFixed(isConnection ? kind : null, true, onRetry)
   const text = isRateLimited
     ? { title: strings.rateLimitTitle, message: strings.rateLimitMessage }
     : isConnection

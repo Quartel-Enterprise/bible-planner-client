@@ -9,17 +9,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
-import kotlinx.coroutines.flow.dropWhile
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 
 /*
- * Why: the failure says the app tries again by itself. The network coming back is heard, and a clock set right only
- * shows when the person returns from the settings.
+ * Why: the failure says the app tries again by itself. The connection coming back is heard, and a clock set right
+ * also shows at once when the person returns from the settings.
  */
 @Composable
-internal fun RetryWhenFixedEffect(
+fun RetryWhenFixedEffect(
     cause: ConnectionFailureCause,
+    isRetryCostly: Boolean,
     onRetry: () -> Unit,
 ) {
     val latestOnRetry by rememberUpdatedState(onRetry)
@@ -31,13 +29,11 @@ internal fun RetryWhenFixedEffect(
             onPauseOrDispose { hasLeft = true }
         }
     }
-    LaunchedEffect(actions, cause) {
-        actions ?: return@LaunchedEffect
-        val isWorking = if (cause.isNetworkMissing()) actions.isOnline else actions.hasTrouble.map { !it }
-        isWorking.dropWhile { it }.first { it }
-        latestOnRetry()
+    LaunchedEffect(actions, cause, isRetryCostly) {
+        actions
+            ?.observeFixed(
+                cause = cause,
+                isRetryCostly = isRetryCostly,
+            )?.collect { latestOnRetry() }
     }
 }
-
-private fun ConnectionFailureCause.isNetworkMissing(): Boolean =
-    this == ConnectionFailureCause.OFFLINE || this == ConnectionFailureCause.CAPTIVE_PORTAL

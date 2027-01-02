@@ -46,9 +46,13 @@ class ConnectionPresenter {
 
     fun observeFixed(
         cause: String,
+        isRetryCostly: Boolean,
         onFixed: () -> Unit,
     ): JsWatch = FlowWatcher(
-        flow = KoinPlatform.getKoin().get<ObserveConnectionFixed>()(cause.toConnectionFailureCause()),
+        flow = KoinPlatform.getKoin().get<ObserveConnectionFixed>()(
+            cause = cause.toConnectionFailureCause(),
+            isRetryCostly = isRetryCostly,
+        ),
         scope = scope,
     ).observeJs { onFixed() }
 

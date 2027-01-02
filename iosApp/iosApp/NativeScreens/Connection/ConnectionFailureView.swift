@@ -12,7 +12,6 @@ struct ConnectionFailureView: View {
     /// Shows the text in a version already here, in place of the page about the connection.
     var onReadDownloaded: (() -> Void)?
     @State private var localization = NativeLocalization.current()
-    @State private var watch: (any Watch)?
 
     var body: some View {
         let strings = ConnectionText(localization: localization)
@@ -43,8 +42,13 @@ struct ConnectionFailureView: View {
                             }
                         }
                     }
-                    if retriesByItself, cause.fix != nil || cause == .offline {
-                        ConnectionAutoRetryLabel(strings: strings, showsButton: cause.fix != nil, onRetry: onRetry)
+                    if retriesByItself {
+                        ConnectionAutoRetryLabel(
+                            cause: cause,
+                            strings: strings,
+                            showsButton: cause.fix != nil,
+                            onRetry: onRetry
+                        )
                     }
                 }
                 .multilineTextAlignment(.center)
@@ -57,18 +61,11 @@ struct ConnectionFailureView: View {
         .followingAppLanguage($localization)
         .onAppear {
             ConnectionFailurePresence.shared.appear()
-            guard retriesByItself else { return }
-            watch = NativeConnection.shared.createFixedWatcher(cause: cause).observe { _ in onRetry() }
         }
         .onDisappear {
             ConnectionFailurePresence.shared.disappear()
-            watch?.cancel()
-            watch = nil
         }
-        .onReceive(NotificationCenter.default.publisher(for: AppActivity.didBecomeActive)) { _ in
-            // A clock set right only shows when the person is back from the settings.
-            if retriesByItself, cause == .wrongClock { onRetry() }
-        }
+        .retryingWhenFixed(retriesByItself ? cause : nil, isCostly: subject == \.study, onRetry: onRetry)
     }
 }
 
@@ -118,13 +115,14 @@ struct ConnectionFilledButton: View {
 
 /// Says the app tries again by itself, with a small way to do it now.
 struct ConnectionAutoRetryLabel: View {
+    let cause: ConnectionFailureCause
     let strings: ConnectionText
     let showsButton: Bool
     let onRetry: () -> Void
 
     var body: some View {
         VStack(spacing: 2) {
-            Text(strings.text("auto_retry"))
+            Text(strings.text(cause == .offline || cause == .captivePortal ? "auto_retry" : "auto_retry_alone"))
                 .foregroundStyle(.secondary)
             if showsButton {
                 Button(strings.text("retry_now"), action: onRetry)
