@@ -88,6 +88,11 @@ Room is the source of truth the UI observes; `OfflineFirstSynchronizer` (`core/s
   sets it back to `IDLE`. `SyncStatusViewModel` (`feature/sync_status`) turns it into the root's discreet note
   ("Bringing your data…", then "All set"), shown only once it has lasted a second, which each UI draws in its root
   snackbar's place.
+  A remote store reads its table with `fetchAllUserRows` (`core/provider/supabase`), never with a `select` of its own:
+  the server cuts an answer at a limit (`max-rows` of the project's API settings) without an error, so a plain `select`
+  loses the rows past it. It asks for the count with the rows, goes on after the last primary key received until none is
+  left, whatever the limit is, and throws when a page fails or comes back empty too soon, so a part is never applied as
+  the whole. A table that fits one answer costs one request. Only `user_data`, a single row, does without it.
 - **One shot** — `SyncOnce` pushes what is pending and then pulls every registered `Synchronizer` once, without
   realtime, for a process that is only awake for a moment (a watch's Tile, a background refresh). It returns
   `COMPLETED`, `FAILED` (worth a retry: a push or a pull failed, the session couldn't load or refresh, or the account

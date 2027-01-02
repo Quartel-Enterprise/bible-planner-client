@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.core.books.data.sync
 
 import com.quare.bibleplanner.core.books.data.dto.ChapterReadDto
-import com.quare.bibleplanner.core.provider.supabase.USER_ID_COLUMN
+import com.quare.bibleplanner.core.provider.supabase.fetchAllUserRows
 import com.quare.bibleplanner.core.provider.supabase.observeUserUpserts
 import com.quare.bibleplanner.core.sync.domain.SyncRemoteStore
 import io.github.jan.supabase.SupabaseClient
@@ -15,15 +15,15 @@ internal class ChapterReadRemoteStore(
 ) : SyncRemoteStore<ChapterReadDto> {
     override suspend fun upsert(dtos: List<ChapterReadDto>) {
         supabaseClient.from(TABLE).upsert(dtos) {
-            onConflict = "user_id,book_id,chapter_number"
+            onConflict = PRIMARY_KEY
         }
     }
 
-    override suspend fun fetch(userId: String): List<ChapterReadDto> = supabaseClient
-        .from(TABLE)
-        .select {
-            filter { eq(USER_ID_COLUMN, userId) }
-        }.decodeList()
+    override suspend fun fetch(userId: String): List<ChapterReadDto> = supabaseClient.fetchAllUserRows(
+        table = TABLE,
+        userId = userId,
+        primaryKey = PRIMARY_KEY,
+    )
 
     override fun observeRemote(userId: String): Flow<ChapterReadDto> = realtime.observeUserUpserts(
         table = TABLE,
@@ -32,5 +32,6 @@ internal class ChapterReadRemoteStore(
 
     private companion object {
         const val TABLE = "chapter_reads"
+        const val PRIMARY_KEY = "user_id,book_id,chapter_number"
     }
 }
