@@ -9,9 +9,9 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
-import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.todayreading.domain.usecase.MarkTodayWidgetDay
 import com.quare.bibleplanner.core.utils.suspendRunCatching
+import com.quare.bibleplanner.notification.createPlanDayOrNull
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -40,16 +40,11 @@ internal class MarkTodayReadAction :
         context.updateTodayWidgets()
     }
 
-    private fun ActionParameters.toDayOrNull(): PlanDayLocationModel? {
-        val weekNumber = this[weekNumberKey] ?: return null
-        val dayNumber = this[dayNumberKey] ?: return null
-        val readingPlanType = ReadingPlanType.entries.find { type -> type.name == this[planTypeKey] } ?: return null
-        return PlanDayLocationModel(
-            weekNumber = weekNumber,
-            dayNumber = dayNumber,
-            readingPlanType = readingPlanType,
-        )
-    }
+    private fun ActionParameters.toDayOrNull(): PlanDayLocationModel? = createPlanDayOrNull(
+        weekNumber = this[weekNumberKey],
+        dayNumber = this[dayNumberKey],
+        planTypeName = this[planTypeKey],
+    )
 }
 
 internal fun PlanDayLocationModel.toMarkAsReadAction(): Action = actionRunCallback<MarkTodayReadAction>(

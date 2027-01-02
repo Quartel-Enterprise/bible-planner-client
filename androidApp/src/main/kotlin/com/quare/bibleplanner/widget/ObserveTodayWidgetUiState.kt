@@ -4,7 +4,7 @@ import com.quare.bibleplanner.core.preferences.materialyou.domain.usecase.GetIsD
 import com.quare.bibleplanner.core.preferences.themeselection.domain.usecase.GetContrastTypeFlow
 import com.quare.bibleplanner.core.preferences.themeselection.domain.usecase.GetThemeOptionFlow
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
-import com.quare.bibleplanner.core.todayreading.domain.usecase.ObserveTodayReadingDays
+import com.quare.bibleplanner.core.todayreading.domain.usecase.ObserveTodayReading
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.update
 
 // Why: everything the widget draws, so that what redraws it and what it draws can't disagree.
 internal class ObserveTodayWidgetUiState(
-    private val observeTodayReadingDays: ObserveTodayReadingDays,
+    private val observeTodayReading: ObserveTodayReading,
     private val getThemeOptionFlow: GetThemeOptionFlow,
     private val getContrastTypeFlow: GetContrastTypeFlow,
     private val getIsDynamicColorsEnabledFlow: GetIsDynamicColorsEnabledFlow,
@@ -36,13 +36,13 @@ internal class ObserveTodayWidgetUiState(
     operator fun invoke(): Flow<TodayWidgetUiState> = dateChanges
         .flatMapLatest {
             combine(
-                observeTodayReadingDays(),
+                observeTodayReading(),
                 getAppLanguageFlow(),
                 observeLook(),
-            ) { days, language, look ->
+            ) { day, language, look ->
                 TodayWidgetUiState(
                     content = contentMapper.map(
-                        day = days.first(),
+                        day = day,
                         language = language,
                     ),
                     look = look,

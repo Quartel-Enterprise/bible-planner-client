@@ -50,19 +50,14 @@ internal class ObserveTodayWidgetUiStateTest {
     @BeforeTest
     fun setUp() {
         observeTodayWidgetUiState = ObserveTodayWidgetUiState(
-            observeTodayReadingDays = {
+            observeTodayReading = {
                 val isOverdue = isPastMidnight
                 reading.map { due ->
                     val readingOfDate = if (isOverdue) due.copy(mode = PlanMode.Behind) else due
-                    val today = readingDay(
+                    readingDay(
                         reading = readingOfDate,
                         planProgress = 0.25,
                     )
-                    val tomorrow = readingDay(
-                        reading = due.copy(mode = PlanMode.Behind),
-                        planProgress = 0.25,
-                    )
-                    listOf(today, tomorrow)
                 }
             },
             getThemeOptionFlow = { theme },

@@ -41,7 +41,7 @@ private val markCircleSize = 40.dp
 @Composable
 internal fun TodayWidgetLayout(content: TodayWidgetContent) {
     val context = LocalContext.current
-    val size = TodayWidgetSize.entries.first { size -> size.minSize == LocalSize.current }
+    val size = LocalSize.current.toTodayWidgetSize()
     Box(
         modifier = GlanceModifier
             .fillMaxSize()

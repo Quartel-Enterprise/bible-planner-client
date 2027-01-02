@@ -21,15 +21,12 @@ internal class KeepTodayWidgetCurrent(
 ) {
     private var job: Job? = null
 
+    // Why: asked for as the process starts, so even the questions to the system wait off the main thread.
     @Synchronized
     fun start() {
-        if (!isTodayWidgetPlaced()) return
-        // Why: each time the process starts, since Android drops the alarms of an app the person force stopped.
-        midnightAlarm.set()
         if (job?.isActive == true) return
         job = coroutineScope.launch {
-            // Why: a sync changes the reading in bursts, and only the last one is worth drawing.
-            suspendRunCatching { observeTodayWidgetUiState().conflate().collect { context.updateTodayWidgets() } }
+            suspendRunCatching { if (isTodayWidgetPlaced()) keepCurrent() }
                 .onFailure { throwable -> Logger.e(throwable) { "Failed to keep the widget current" } }
         }
     }
@@ -39,5 +36,12 @@ internal class KeepTodayWidgetCurrent(
         midnightAlarm.cancel()
         job?.cancel()
         job = null
+    }
+
+    private suspend fun keepCurrent() {
+        // Why: each time the process starts, since Android drops the alarms of an app the person force stopped.
+        midnightAlarm.set()
+        // Why: a sync changes the reading in bursts, and only the last one is worth drawing.
+        observeTodayWidgetUiState().conflate().collect { context.updateTodayWidgets() }
     }
 }

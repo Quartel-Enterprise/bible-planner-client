@@ -9,6 +9,7 @@ once, in `:core:today_reading`, which the watches' tiles and complications share
 | In `:core:today_reading` | What it answers |
 |---|---|
 | `ObserveTodayReadingDays` | Today and the six days after it, as if nothing else were read: what is due (`Due`, the first unread day, late or not), what comes next (`UpToDate`) or that the plan is over (`PlanDone`), with the plan's progress |
+| `ObserveTodayReading` | The same for today alone, for a platform that can draw again at midnight |
 | `MarkTodayWidgetDay` | Marks the drawn day, only while it is still the one to read, and says whether it did |
 | `OpenTodayWidget` | The tap: the reader on the day's first unread chapter, as the reading reminder opens it |
 | `PrepareReadingData` | The books and the plan's start date, which the app writes when it opens, for a widget placed before that |

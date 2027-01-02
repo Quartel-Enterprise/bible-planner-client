@@ -29,7 +29,7 @@ internal class TodayWidgetExtrasTest {
         }
 
         // When
-        val clicks = intents.map { intent -> intent.getTodayWidgetStateOrNull() to intent.getReminderDayOrNull() }
+        val clicks = intents.map { intent -> intent.getTodayWidgetStateOrNull() to intent.getTodayWidgetDayOrNull() }
 
         // Then
         assertEquals(
@@ -47,7 +47,7 @@ internal class TodayWidgetExtrasTest {
         )
 
         // When
-        val click = intent.getTodayWidgetStateOrNull() to intent.getReminderDayOrNull()
+        val click = intent.getTodayWidgetStateOrNull() to intent.getTodayWidgetDayOrNull()
 
         // Then
         assertEquals(
@@ -68,9 +68,8 @@ internal class TodayWidgetExtrasTest {
         assertNull(state)
     }
 
-    // The reminder's day travels in the same extras, so only the state tells the two taps apart.
     @Test
-    fun `GIVEN the intent of a reading reminder WHEN reading it THEN has no state`() {
+    fun `GIVEN the intent of a reading reminder WHEN reading it THEN is no tap on the widget`() {
         // Given
         val intent = Intent().withReminderDay(widgetDay)
 
@@ -79,5 +78,20 @@ internal class TodayWidgetExtrasTest {
 
         // Then
         assertNull(state)
+    }
+
+    @Test
+    fun `GIVEN the intent of a tap WHEN reading it as a reading reminder THEN is not one`() {
+        // Given
+        val intent = Intent().withTodayWidgetClick(
+            state = TodayReadingState.DUE,
+            day = widgetDay,
+        )
+
+        // When
+        val reminderDay = intent.getReminderDayOrNull()
+
+        // Then
+        assertNull(reminderDay)
     }
 }

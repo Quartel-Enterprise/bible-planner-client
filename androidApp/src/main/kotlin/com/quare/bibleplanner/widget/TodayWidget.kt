@@ -21,6 +21,7 @@ internal class TodayWidget :
     KoinComponent {
     private val prepareReadingData: PrepareReadingData by inject()
     private val observeTodayWidgetUiState: ObserveTodayWidgetUiState by inject()
+    private val midnightAlarm: TodayWidgetMidnightAlarm by inject()
 
     override val sizeMode: SizeMode = SizeMode.Responsive(TodayWidgetSize.entries.map { size -> size.minSize }.toSet())
 
@@ -34,6 +35,11 @@ internal class TodayWidget :
         coroutineScope {
             // Why: read once for the whole drawing, since each reading scores the plan against the whole Bible.
             val uiStates = observeTodayWidgetUiState().stateIn(this)
+            /*
+             * Why: a process that just started has no trusted time yet, so an alarm set then counts on the phone's clock.
+             * Set again once the date drawn is known, it can't wait for a midnight later than that date's.
+             */
+            midnightAlarm.set()
             provideContent {
                 val uiState by uiStates.collectAsState()
                 GlanceTheme(colors = uiState.look.toColorProviders(context)) {

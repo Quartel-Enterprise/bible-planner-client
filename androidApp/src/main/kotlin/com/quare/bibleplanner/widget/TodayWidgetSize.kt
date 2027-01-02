@@ -35,3 +35,7 @@ internal enum class TodayWidgetSize(
         ),
     ),
 }
+
+internal fun DpSize.toTodayWidgetSize(): TodayWidgetSize = TodayWidgetSize.entries.lastOrNull { size ->
+    size.minSize.width <= width && size.minSize.height <= height
+} ?: TodayWidgetSize.STRIP

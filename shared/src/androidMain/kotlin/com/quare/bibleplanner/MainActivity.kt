@@ -41,6 +41,7 @@ import com.quare.bibleplanner.notification.READING_REMINDER_NOTIFICATION_ID
 import com.quare.bibleplanner.notification.getReminderDayOrNull
 import com.quare.bibleplanner.watch.WatchConnectedNotice
 import com.quare.bibleplanner.watch.WatchPhoneLinkOpener
+import com.quare.bibleplanner.widget.getTodayWidgetDayOrNull
 import com.quare.bibleplanner.widget.getTodayWidgetStateOrNull
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -133,8 +134,6 @@ class MainActivity : ComponentActivity() {
 
     private fun handleReadingReminder(intent: Intent?) {
         if (intent == null || intent.isReopenedFromRecents()) return
-        // Why: a tap on the widget carries its day the same way.
-        if (intent.getTodayWidgetStateOrNull() != null) return
         intent.getReminderDayOrNull()?.let { location ->
             NotificationManagerCompat.from(this).cancel(READING_REMINDER_NOTIFICATION_ID)
             lifecycleScope.launch { openReminderDay(location) }
@@ -147,7 +146,7 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch {
                 openTodayWidget(
                     state = state,
-                    day = intent.getReminderDayOrNull(),
+                    day = intent.getTodayWidgetDayOrNull(),
                 )
             }
         }
