@@ -271,7 +271,9 @@ public sealed class EpisodePlayerModel(Func<object, Task> send) : Observable
     public int? FindSkip(string key) =>
         _state?.Loaded?.Status is null or EpisodePlayerStatus.LOADING or EpisodePlayerStatus.FAILED
             ? null
-            : OfferedShortcuts.FirstOrDefault(shortcut => shortcut.Shortcut == FindShortcut(key))?.SkippedSeconds;
+            : FindShortcut(key) is { } found
+                ? OfferedShortcuts.FirstOrDefault(shortcut => shortcut.Shortcut == found)?.SkippedSeconds
+                : null;
 
     public Task DismissShortcutListAsync() => send(EpisodePlayerEvents.DismissShortcutList);
 

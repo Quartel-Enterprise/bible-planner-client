@@ -1,11 +1,9 @@
 using BiblePlanner.Client.Episodes;
-using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
-using Windows.UI.Core;
 
 namespace BiblePlanner.App;
 
@@ -32,7 +30,8 @@ internal static class PlayerKeys
         {
             // A position bar's arrows skip, as a video site's do.
             Slider => key is "home" or "end",
-            ListViewItem or SelectorBarItem => true,
+            // A switch turns off and on with them.
+            ListViewItem or SelectorBarItem or ToggleSwitch => true,
             var focused => TakesText(focused),
         };
         return isOwned ? null : PlayerShortcuts.NameOf(key, IsHeld(VirtualKey.Shift));
@@ -45,8 +44,8 @@ internal static class PlayerKeys
         // Alt opens menus, but with Control it is the AltGr some keyboards type a symbol like "?" with.
         if (e.KeyStatus.IsMenuKeyDown && (char.IsLetter(e.Character) || !IsHeld(VirtualKey.Control))) return null;
         var focused = FocusManager.GetFocusedElement(root);
-        // The space bar presses the button in focus.
-        if (e.Character == ' ' && focused is ButtonBase or ListViewItem or SelectorBarItem) return null;
+        // The space bar presses the button in focus, or flips the switch.
+        if (e.Character == ' ' && focused is ButtonBase or ListViewItem or SelectorBarItem or ToggleSwitch) return null;
         return TakesText(focused) ? null : PlayerShortcuts.NameOf(e.Character, IsHeld(VirtualKey.Shift));
     }
 
@@ -55,6 +54,5 @@ internal static class PlayerKeys
 
     private static bool IsWindowsHeld() => IsHeld(VirtualKey.LeftWindows) || IsHeld(VirtualKey.RightWindows);
 
-    private static bool IsHeld(VirtualKey key) =>
-        InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
+    private static bool IsHeld(VirtualKey key) => TextFocus.IsHeld(key);
 }

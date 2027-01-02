@@ -13,6 +13,14 @@ import com.quare.bibleplanner.feature.read.presentation.listening.player.Chapter
 import com.quare.bibleplanner.feature.read.presentation.listening.player.ChapterListeningPlayerUiState
 import com.quare.bibleplanner.windows.bridge.screen.reader.ChapterLinkState
 
+// Why: the same for every state, which comes with each step of the voice.
+private val skipKeys: List<SkipKeyState> = ListeningSkipKey.entries.map { skipKey ->
+    SkipKeyState(
+        key = skipKey.key,
+        seconds = skipKey.seconds,
+    )
+}
+
 internal class ListeningMapper {
     fun mapMiniPlayer(state: ListeningMiniPlayerUiState): MiniPlayerState = MiniPlayerState(
         session = state.player?.let(::mapSession),
@@ -44,12 +52,7 @@ internal class ListeningMapper {
         isAutoNextOn = state.isAutoNextEnabled,
         isWordHighlightOn = state.isWordHighlightEnabled,
         canSkip = state.player?.canSkip == true,
-        skipKeys = ListeningSkipKey.entries.map { skipKey ->
-            SkipKeyState(
-                key = skipKey.key,
-                seconds = skipKey.seconds,
-            )
-        },
+        skipKeys = skipKeys,
     )
 
     fun mapPlayerEvent(event: PlayerEvent): ChapterListeningPlayerUiEvent = when (event) {

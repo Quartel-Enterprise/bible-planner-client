@@ -39,6 +39,7 @@ public sealed partial class SkipBubble : UserControl
         Opacity = 1;
         _hide.Stop();
         _hide.Start();
+        Follow();
     }
 
     public void Stop()
@@ -48,9 +49,10 @@ public sealed partial class SkipBubble : UserControl
         Opacity = 0;
     }
 
+    // Not while hidden, when the timer that hides it is off: the position moves under it all the time.
     private void Follow()
     {
-        if (_bar is not { } bar || bar.Maximum <= bar.Minimum) return;
+        if (!_hide.IsEnabled || _bar is not { } bar || bar.Maximum <= bar.Minimum) return;
         var fraction = (bar.Value - bar.Minimum) / (bar.Maximum - bar.Minimum);
         Place.X = SkipRun.LeftOf(fraction, bar.ActualWidth, ThumbWidth, ActualWidth);
     }

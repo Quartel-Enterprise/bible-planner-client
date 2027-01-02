@@ -124,8 +124,10 @@ public sealed partial class PlayerPage : UserControl, IRoutePage
     // The voice only starts from a verse, so a step of the slider's own could land on the same one again.
     private async void OnProgressKey(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key is not (VirtualKey.Down or VirtualKey.Up)) return;
+        if (e.Key is not (VirtualKey.Down or VirtualKey.Up or VirtualKey.Left or VirtualKey.Right)) return;
         e.Handled = true;
+        // The page skips with them, and with Shift or Ctrl they do nothing here either.
+        if (e.Key is VirtualKey.Left or VirtualKey.Right) return;
         if (e.Key is VirtualKey.Down) await Model.PreviousVerseAsync();
         else await Model.NextVerseAsync();
     }
