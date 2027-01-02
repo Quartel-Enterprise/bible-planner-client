@@ -16,7 +16,8 @@ final class DownloadActivityTracker<Attributes: DownloadActivityAttributes> {
     private let nameLabel: NameLabel
     private let lock = NSLock()
     private var entries: [String: Entry] = [:]
-    /// Where this run of each download started, to estimate the time left.
+    /// The first progress each run of a download made, to estimate the time left. Not where it starts: one that goes on
+    /// reports nothing of what it already has until its server answers.
     private var runStarts: [String: (time: Date, progress: Double)] = [:]
     /// The last change sent to each Live Activity, which the next one waits for, so they arrive in order.
     private var lastChanges: [String: Task<Void, Never>] = [:]
@@ -36,7 +37,8 @@ final class DownloadActivityTracker<Attributes: DownloadActivityAttributes> {
     // MARK: - Lifecycle
 
     /// Starts the download's Live Activity on its first progress, then updates it. A paused one always switches back
-    /// to downloading; otherwise changes below 1% are skipped.
+    /// to downloading, and keeps the progress it had until the download gets past it; otherwise changes below 1% are
+    /// skipped.
     func show(_ attributes: Attributes, progress: Double) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let id = attributes.downloadId
@@ -44,8 +46,6 @@ final class DownloadActivityTracker<Attributes: DownloadActivityAttributes> {
         let text = DownloadActivityText.current()
         lock.lock()
         defer { lock.unlock() }
-        let runStart = runStarts[id] ?? (time: Date(), progress: progress)
-        runStarts[id] = runStart
         // One the person swiped away stays away until the download stops.
         if entries[id]?.activity.activityState == .dismissed { return }
         if let entry = entries[id], !entry.activity.isLive { entries.removeValue(forKey: id) }
@@ -54,7 +54,10 @@ final class DownloadActivityTracker<Attributes: DownloadActivityAttributes> {
             startLocked(attributes, progress: progress, text: text)
             return
         }
-        guard entry.isPaused || abs(progress - entry.progress) >= 0.01 else { return }
+        let progress = max(progress, entry.progress)
+        let isAdvancing = progress - entry.progress >= 0.01
+        guard entry.isPaused || isAdvancing else { return }
+        if isAdvancing, runStarts[id] == nil { runStarts[id] = (time: Date(), progress: progress) }
         entry.isPaused = false
         entry.progress = progress
         entries[id] = entry
@@ -63,7 +66,7 @@ final class DownloadActivityTracker<Attributes: DownloadActivityAttributes> {
             text: text,
             progress: progress,
             downloadState: .downloading,
-            estimatedSecondsLeft: estimatedSecondsLeft(progress: progress, runStart: runStart)
+            estimatedSecondsLeft: runStarts[id].flatMap { estimatedSecondsLeft(progress: progress, runStart: $0) }
         )
         sendLocked(id) { await entry.activity.update(.init(state: state, staleDate: nil)) }
     }
@@ -98,36 +101,6 @@ final class DownloadActivityTracker<Attributes: DownloadActivityAttributes> {
     /// Shows how the download ended, then dismisses it after a few seconds, or minutes when it's kept.
     func finish(_ id: String, isSuccess: Bool, isKept: Bool, completion: @escaping () -> Void) {
         let text = DownloadActivityText.current()
-        end(id, completion: completion) { [self] entry in
-            let state = makeState(
-                of: entry.activity.attributes,
-                text: text,
-                progress: isSuccess ? 1.0 : entry.progress,
-                downloadState: isSuccess ? .complete : .failed,
-                estimatedSecondsLeft: nil
-            )
-            return (.init(state: state, staleDate: nil), .after(.now + (isKept ? 600 : 5)))
-        }
-    }
-
-    func dismiss(_ id: String, completion: @escaping () -> Void) {
-        end(id, completion: completion) { _ in (nil, .immediate) }
-    }
-
-    func keepOnly(_ ids: [String]) {
-        lock.lock()
-        let leftover = Set(entries.keys).subtracting(ids)
-        lock.unlock()
-        leftover.forEach { dismiss($0) {} }
-    }
-
-    // MARK: - Helpers
-
-    private func end(
-        _ id: String,
-        completion: @escaping () -> Void,
-        with ending: (Entry) -> (ActivityContent<DownloadActivityState>?, ActivityUIDismissalPolicy)
-    ) {
         lock.lock()
         defer { lock.unlock() }
         runStarts.removeValue(forKey: id)
@@ -135,10 +108,51 @@ final class DownloadActivityTracker<Attributes: DownloadActivityAttributes> {
             completion()
             return
         }
-        let (content, dismissalPolicy) = ending(entry)
-        dlog("end — \(id), \(content?.state.downloadState.rawValue ?? "dismissed")", tag: "LIVE_ACTIVITY")
+        dlog("finish — \(id), isSuccess: \(isSuccess), isKept: \(isKept)", tag: "LIVE_ACTIVITY")
+        let state = makeState(
+            of: entry.activity.attributes,
+            text: text,
+            progress: isSuccess ? 1.0 : entry.progress,
+            downloadState: isSuccess ? .complete : .failed,
+            estimatedSecondsLeft: nil
+        )
         sendLocked(id) {
-            await entry.activity.end(content, dismissalPolicy: dismissalPolicy)
+            await entry.activity.end(
+                .init(state: state, staleDate: nil),
+                dismissalPolicy: .after(.now + (isKept ? 600 : 5))
+            )
+            completion()
+        }
+    }
+
+    /// Takes the download's Live Activity away, also one that only still tells how the download ended.
+    func dismiss(_ id: String, completion: @escaping () -> Void) {
+        lock.lock()
+        defer { lock.unlock() }
+        runStarts.removeValue(forKey: id)
+        entries.removeValue(forKey: id)
+        dlog("dismiss — \(id)", tag: "LIVE_ACTIVITY")
+        dismissAllLocked(id, completion: completion)
+    }
+
+    /// Takes away the others, the ones that only still tell how their download ended too.
+    func keepOnly(_ ids: [String]) {
+        Set(Activity<Attributes>.activities.map(\.attributes.downloadId))
+            .subtracting(ids)
+            .forEach { dismiss($0) {} }
+    }
+
+    // MARK: - Helpers
+
+    /// Must be called with `lock` held.
+    private func dismissAllLocked(_ id: String, completion: @escaping () -> Void) {
+        let shown = Activity<Attributes>.activities.filter { $0.attributes.downloadId == id }
+        guard !shown.isEmpty else {
+            completion()
+            return
+        }
+        sendLocked(id) {
+            for activity in shown { await activity.end(nil, dismissalPolicy: .immediate) }
             completion()
         }
     }
@@ -164,9 +178,7 @@ final class DownloadActivityTracker<Attributes: DownloadActivityAttributes> {
     private func startLocked(_ attributes: Attributes, progress: Double, text: DownloadActivityText) {
         let id = attributes.downloadId
         // How the download ended before may still be on the Lock Screen.
-        for ended in Activity<Attributes>.activities where ended.attributes.downloadId == id {
-            sendLocked(id) { await ended.end(nil, dismissalPolicy: .immediate) }
-        }
+        dismissAllLocked(id) {}
         let state = makeState(
             of: attributes,
             text: text,

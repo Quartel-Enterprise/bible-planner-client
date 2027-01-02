@@ -26,7 +26,16 @@ struct DownloadLiveActivityWidget<Attributes: DownloadActivityPresentation>: Wid
                     DynamicIslandTrailingButtons(context: context)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    EmptyView()
+                    if let title = context.attributes.islandTitle {
+                        Link(destination: context.attributes.destination) {
+                            Text(title)
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(.white)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 4)
+                        }
+                    }
                 }
             } compactLeading: {
                 CompactLeadingView(context: context)
@@ -83,6 +92,8 @@ protocol DownloadActivityPresentation: DownloadActivityAttributes {
     /// Whether the person can pause it; one the system stopped resumes either way.
     static var canPause: Bool { get }
     var destination: URL { get }
+    /// A line of its own in the expanded Dynamic Island, when the download has a title.
+    var islandTitle: String? { get }
     /// What downloads, on the Lock Screen.
     func heading(_ state: DownloadActivityState) -> Heading
     /// What downloads, in the little room the Dynamic Island has.
@@ -93,6 +104,8 @@ extension BibleDownloadAttributes: DownloadActivityPresentation {
     static var canPause: Bool { true }
 
     var destination: URL { URL(string: "bibleplanner://navigate/bible-versions")! }
+
+    var islandTitle: String? { nil }
 
     func heading(_ state: DownloadActivityState) -> some View {
         Text(versionId.uppercased())
@@ -113,6 +126,8 @@ extension EpisodeDownloadAttributes: DownloadActivityPresentation {
     static var canPause: Bool { false }
 
     var destination: URL { URL(string: "bibleplanner://navigate/episode-download/\(downloadId)")! }
+
+    var islandTitle: String? { title }
 
     func heading(_ state: DownloadActivityState) -> some View {
         VStack(alignment: .leading, spacing: 2) {

@@ -162,6 +162,7 @@
 				Download/DownloadActivityAttributes.swift,
 				Download/DownloadActivityText.swift,
 				Download/DownloadActivityTracker.swift,
+				Download/DownloadLiveActivity.swift,
 				Download/EpisodeDownloadLiveActivity.swift,
 				Download/LegacyBibleDownloadSession.swift,
 				"GoogleService-Info.plist",

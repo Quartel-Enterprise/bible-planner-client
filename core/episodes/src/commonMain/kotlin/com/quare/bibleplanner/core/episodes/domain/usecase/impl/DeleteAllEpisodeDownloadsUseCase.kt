@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.episodes.domain.usecase.impl
 
 import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadCoordinator
+import com.quare.bibleplanner.core.episodes.domain.coordinator.EpisodeDownloadNotifier
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeDownloadRepository
 import com.quare.bibleplanner.core.episodes.domain.usecase.DeleteAllEpisodeDownloads
@@ -14,6 +15,7 @@ import com.quare.bibleplanner.core.utils.suspendRunCatching
 internal class DeleteAllEpisodeDownloadsUseCase(
     private val repository: EpisodeDownloadRepository,
     private val coordinator: EpisodeDownloadCoordinator,
+    private val notifier: EpisodeDownloadNotifier,
 ) : DeleteAllEpisodeDownloads {
     override suspend fun invoke(): List<EpisodeDownloadKeyModel> {
         val underWay = coordinator.progressByKey.value.keys
@@ -22,6 +24,8 @@ internal class DeleteAllEpisodeDownloadsUseCase(
         val interrupted = suspendRunCatching { repository.fetchInterrupted() }.getOrDefault(emptyList())
         (underWay + interrupted).distinct().forEach { key -> coordinator.cancelAndWait(key) }
         repository.deleteAll()
+        // Why: how a finished download ended may still be shown, for an episode that is no longer on the device.
+        notifier.keepOnly(emptySet())
         return underWay
     }
 }

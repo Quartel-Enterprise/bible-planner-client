@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.episodes.domain.usecase.impl
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadKeyModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeDownloadRepository
 import com.quare.bibleplanner.core.episodes.fake.FakeEpisodeDownloadCoordinator
+import com.quare.bibleplanner.core.episodes.fake.FakeEpisodeDownloadNotifier
 import com.quare.bibleplanner.core.episodes.fake.FakeEpisodeDownloadRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.locale.Language
@@ -23,6 +24,7 @@ internal class DeleteAllEpisodeDownloadsUseCaseTest {
     )
     private lateinit var useCase: DeleteAllEpisodeDownloadsUseCase
     private lateinit var calls: MutableList<String>
+    private lateinit var notifier: FakeEpisodeDownloadNotifier
 
     @Test
     fun `GIVEN two downloads under way WHEN deleting all THEN cancels both before deleting everything`() = runTest {
@@ -158,11 +160,24 @@ internal class DeleteAllEpisodeDownloadsUseCaseTest {
         )
     }
 
+    @Test
+    fun `GIVEN a finished download still shown outside the app WHEN deleting all THEN nothing stays shown`() = runTest {
+        // Given
+        prepareScenario(progress = emptyMap())
+
+        // When
+        useCase()
+
+        // Then
+        assertEquals(listOf(emptySet()), notifier.kept)
+    }
+
     private fun prepareScenario(
         progress: Map<EpisodeDownloadKeyModel, Float>,
         fetchInterrupted: suspend () -> List<EpisodeDownloadKeyModel> = { emptyList() },
     ) {
         calls = mutableListOf()
+        notifier = FakeEpisodeDownloadNotifier()
         val coordinator = FakeEpisodeDownloadCoordinator(
             isSupported = true,
             calls = calls,
@@ -177,6 +192,7 @@ internal class DeleteAllEpisodeDownloadsUseCaseTest {
                 override suspend fun fetchInterrupted(): List<EpisodeDownloadKeyModel> = fetchInterrupted()
             },
             coordinator = coordinator,
+            notifier = notifier,
         )
     }
 }
