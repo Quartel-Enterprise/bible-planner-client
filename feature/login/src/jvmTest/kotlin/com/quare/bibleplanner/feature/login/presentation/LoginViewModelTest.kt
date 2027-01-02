@@ -219,6 +219,23 @@ internal class LoginViewModelTest {
         }
 
     @Test
+    fun `GIVEN a browser sign in WHEN its session comes to the open sheet THEN tracks the login once`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario(signInResult = Result.success(SignInStart.STARTED))
+            viewModel.onEvent(LoginUiEvent.SocialLoginClick(LoginProvider.GOOGLE))
+
+            // When
+            authenticatedUserId.value = "user-1"
+
+            // Then
+            assertEquals(
+                listOf(AnalyticsEventNames.LOGIN_STARTED, AnalyticsEventNames.LOGIN),
+                trackedEvents.map { (name, _) -> name },
+            )
+        }
+
+    @Test
     fun `GIVEN a browser sign in WHEN clicking a provider THEN asks the sheet for nothing`() = runTest(testDispatcher) {
         // Given
         prepareScenario(signInResult = Result.success(SignInStart.STARTED))

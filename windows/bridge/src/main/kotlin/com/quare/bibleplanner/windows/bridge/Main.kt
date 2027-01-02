@@ -32,6 +32,7 @@ import com.quare.bibleplanner.windows.bridge.di.windowsRemindersModule
 import com.quare.bibleplanner.windows.bridge.di.windowsStoreModule
 import com.quare.bibleplanner.windows.bridge.network.trustWindowsCertificates
 import com.quare.bibleplanner.windows.bridge.protocol.BridgeMessage
+import com.quare.bibleplanner.windows.bridge.reporting.BridgeStoppedException
 import com.quare.bibleplanner.windows.bridge.reporting.WindowsAppException
 import com.quare.bibleplanner.windows.bridge.samplereading.createSampleReadingOrNull
 import com.quare.bibleplanner.windows.bridge.session.BridgeSession
@@ -62,7 +63,7 @@ fun main() {
         runBridge()
         0
     } catch (error: Throwable) {
-        Logger.e(error) { "The bridge stopped after a failure" }
+        Logger.e(BridgeStoppedException(error)) { "The bridge stopped after a failure" }
         1
     }
     exitProcess(exitCode)

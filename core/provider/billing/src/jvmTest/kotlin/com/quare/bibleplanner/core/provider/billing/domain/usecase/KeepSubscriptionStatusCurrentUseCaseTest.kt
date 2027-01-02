@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -756,7 +757,7 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
                 untilExpiration = null,
             ),
         )
-        unsettledFreeStatusHolder.isUnanswered = true
+        unsettledFreeStatusHolder.onUnanswered()
         repository.subscriptionStatus.value = SubscriptionStatus.Free
         runCurrent()
 
@@ -773,6 +774,67 @@ internal class KeepSubscriptionStatusCurrentUseCaseTest {
             actual = repository.subscriptionStatus.value,
         )
     }
+
+    @Test
+    fun `GIVEN a read that keeps failing WHEN an hour passes THEN asks less and less often`() = runTest {
+        // Given
+        prepareScenario(
+            status = null,
+            answer = SubscriptionStatus.Free,
+        )
+        repeat(5) { unsettledFreeStatusHolder.onUnanswered() }
+        repository.subscriptionStatus.value = SubscriptionStatus.Free
+        runCurrent()
+
+        // When
+        advance(1.hours)
+
+        // Then
+        assertEquals(4, repository.refreshTimestamps.size)
+    }
+
+    @Test
+    fun `GIVEN a paywall that is asking by itself WHEN its checkout is open THEN asks nothing more`() = runTest {
+        // Given
+        prepareScenario(
+            status = SubscriptionStatus.Free,
+            answer = SubscriptionStatus.Free,
+        )
+        appForegroundStateHolder.onReturned()
+        unsettledFreeStatusHolder.onCheckoutOpened()
+        appForegroundStateHolder.onReturned()
+        runCurrent()
+        val refreshes = repository.refreshTimestamps.size
+
+        // When
+        repeat(10) {
+            advance(30.seconds)
+            unsettledFreeStatusHolder.onAsked()
+        }
+
+        // Then
+        assertEquals(refreshes, repository.refreshTimestamps.size)
+    }
+
+    @Test
+    fun `GIVEN an ended subscription WHEN the person keeps switching windows THEN the next retry is not put off`() =
+        runTest {
+            // Given
+            prepareScenario(
+                status = pro(willRenew = true),
+                answer = null,
+            )
+            advance(untilExpiration + 1.minutes)
+
+            // When
+            repeat(30) {
+                appForegroundStateHolder.onReturned()
+                advance(checkInterval)
+            }
+
+            // Then
+            assertTrue(repository.refreshTimestamps.isNotEmpty())
+        }
 
     private fun TestScope.advanceUntil(elapsed: Duration) {
         advance(elapsed - currentTime.milliseconds)

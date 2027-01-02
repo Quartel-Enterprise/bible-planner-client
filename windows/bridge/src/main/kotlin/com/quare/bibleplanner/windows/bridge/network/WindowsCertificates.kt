@@ -10,6 +10,7 @@ import javax.net.ssl.TrustManager
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.TrustManagerFactorySpi
 import javax.net.ssl.X509TrustManager
+import kotlin.concurrent.thread
 
 private const val ALGORITHM = "BiblePlannerWindows"
 private const val JAVA_ALGORITHM = "PKIX"
@@ -23,7 +24,10 @@ private const val JAVA_ALGORITHM = "PKIX"
 internal fun trustWindowsCertificates() {
     Security.addProvider(WindowsCertificatesProvider())
     Security.setProperty("ssl.TrustManagerFactory.algorithm", ALGORITHM)
-    SSLContext.setDefault(SSLContext.getInstance("TLS").apply { init(null, null, null) })
+    // Why: aside, since reading the certificates would hold the first screen, and nothing of Java's own connects before it.
+    thread(isDaemon = true) {
+        SSLContext.setDefault(SSLContext.getInstance("TLS").apply { init(null, null, null) })
+    }
 }
 
 internal class WindowsCertificatesProvider : Provider("BiblePlanner", "1", "Java's certificates and Windows' own") {

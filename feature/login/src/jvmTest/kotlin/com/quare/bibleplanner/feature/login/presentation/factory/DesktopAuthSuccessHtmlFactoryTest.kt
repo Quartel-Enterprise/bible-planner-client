@@ -27,6 +27,7 @@ internal class DesktopAuthSuccessHtmlFactoryTest {
             .create(
                 theme = Theme.LIGHT,
                 language = Language.SPANISH,
+                isSignedIn = true,
             ).getOrThrow()
 
         // Then
@@ -43,6 +44,7 @@ internal class DesktopAuthSuccessHtmlFactoryTest {
             .create(
                 theme = Theme.LIGHT,
                 language = Language.ENGLISH,
+                isSignedIn = true,
             ).getOrThrow()
 
         // Then
@@ -58,6 +60,7 @@ internal class DesktopAuthSuccessHtmlFactoryTest {
             .create(
                 theme = Theme.DARK,
                 language = Language.ENGLISH,
+                isSignedIn = true,
             ).getOrThrow()
 
         // Then
@@ -72,6 +75,7 @@ internal class DesktopAuthSuccessHtmlFactoryTest {
             .create(
                 theme = Theme.SYSTEM,
                 language = Language.ENGLISH,
+                isSignedIn = true,
             ).getOrThrow()
 
         // Then

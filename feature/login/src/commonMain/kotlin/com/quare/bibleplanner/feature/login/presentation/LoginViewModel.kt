@@ -56,13 +56,17 @@ class LoginViewModel internal constructor(
 
     val actionWatcher: FlowWatcher<LoginUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
+    /*
+     * Why: the session is the result of a sign-in in the browser. On the web it comes back as a new page that restores
+     * this sheet; on the desktop the sheet waits for it.
+     */
+    private var browserProvider: LoginProvider? = pendingRedirectSignIn.take()
+
     init {
-        // Why: a web sign-in comes back as a new page that restores this sheet; its session is that provider's result.
-        var pendingRedirectProvider = pendingRedirectSignIn.take()
         observe(observeAuthenticatedUserId()) { userId ->
             if (userId != null) {
-                pendingRedirectProvider?.let(::trackSignInSuccess)
-                pendingRedirectProvider = null
+                browserProvider?.let(::trackSignInSuccess)
+                browserProvider = null
                 // Why: a legal text opened from the sheet may cover it, and stays open.
                 navigator.close(route)
             }
@@ -81,16 +85,20 @@ class LoginViewModel internal constructor(
                         error = null,
                     )
                 }
+                browserProvider = uiEvent.provider
                 viewModelScope.launch {
                     signInStarter(uiEvent.provider)
                         .onSuccess { start ->
                             when (start) {
                                 SignInStart.STARTED -> Unit
 
-                                SignInStart.IN_UI ->
+                                SignInStart.IN_UI -> {
+                                    browserProvider = null
                                     uiAction.emit(LoginUiAction.StartNativeSignIn(uiEvent.provider))
+                                }
 
                                 SignInStart.CANCELED -> {
+                                    browserProvider = null
                                     trackLoginEvent(
                                         name = AnalyticsEventNames.LOGIN_CANCELLED,
                                         provider = uiEvent.provider,
@@ -99,6 +107,7 @@ class LoginViewModel internal constructor(
                                 }
                             }
                         }.onFailure { throwable ->
+                            browserProvider = null
                             val error = throwableToLoginErrorMapper(throwable)
                             trackLoginFailed(
                                 provider = uiEvent.provider,

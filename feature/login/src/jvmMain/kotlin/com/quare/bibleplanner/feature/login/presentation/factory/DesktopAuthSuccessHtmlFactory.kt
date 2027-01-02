@@ -12,7 +12,7 @@ internal class DesktopAuthSuccessHtmlFactory(
     fun create(
         theme: Theme,
         language: Language,
-        isSignedIn: Boolean = true,
+        isSignedIn: Boolean,
     ): Result<String> = runCatching {
         val template = loadOrThrow("$AUTH_RESOURCE_PREFIX/desktop_auth_success.html")
         val script = loadOrThrow("$AUTH_RESOURCE_PREFIX/desktop_auth_success.js")

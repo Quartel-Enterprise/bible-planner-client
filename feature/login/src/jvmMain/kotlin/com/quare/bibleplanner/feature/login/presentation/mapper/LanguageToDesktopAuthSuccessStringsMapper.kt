@@ -10,7 +10,7 @@ import com.quare.bibleplanner.feature.login.presentation.model.DesktopAuthSucces
 internal class LanguageToDesktopAuthSuccessStringsMapper {
     fun map(
         language: Language,
-        isSignedIn: Boolean = true,
+        isSignedIn: Boolean,
     ): DesktopAuthSuccessStrings = if (isSignedIn) mapSignedIn(language) else mapNotSignedIn(language)
 
     private fun mapSignedIn(language: Language): DesktopAuthSuccessStrings = when (language) {

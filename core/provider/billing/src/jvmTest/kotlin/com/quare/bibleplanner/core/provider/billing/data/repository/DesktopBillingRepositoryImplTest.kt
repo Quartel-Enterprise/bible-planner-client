@@ -280,6 +280,20 @@ internal class DesktopBillingRepositoryImplTest {
         assertFalse(unsettledFreeStatusHolder.isUnsettled())
     }
 
+    @Test
+    fun `GIVEN a request on its way WHEN the person signs out THEN its late answer is dropped`() = runTest {
+        // Given
+        prepareScenario(subscriber = null)
+        revenueCatRestDataSource.onRequest = repository::clearSubscriptionStatus
+
+        // When
+        repository.refreshSubscriptionStatus()
+
+        // Then
+        assertNull(repository.subscriptionStatus.value)
+        assertFalse(unsettledFreeStatusHolder.isUnsettled())
+    }
+
     private fun prepareScenario(
         currentOfferingId: String = "default",
         availableProductIds: List<String> = listOf(MONTHLY_PRODUCT_ID, ANNUAL_PRODUCT_ID),
@@ -338,8 +352,12 @@ private class FakeRevenueCatRestDataSource(
     var subscriber: SubscriberResponseDto?,
     private val otherOfferings: List<OfferingDto>,
 ) : RevenueCatRestDataSource {
-    override suspend fun getSubscriber(): SubscriberResponseDto = subscriber
-        ?: error("subscriber unavailable")
+    var onRequest: () -> Unit = {}
+
+    override suspend fun getSubscriber(): SubscriberResponseDto {
+        onRequest()
+        return subscriber ?: error("subscriber unavailable")
+    }
 
     override suspend fun getOfferings(): OfferingsResponseDto = OfferingsResponseDto(
         currentOfferingId = currentOfferingId,

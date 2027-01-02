@@ -4,22 +4,30 @@ import com.quare.bibleplanner.core.provider.crashlytics.domain.service.CrashRepo
 import io.sentry.Sentry
 import io.sentry.SentryEvent
 import io.sentry.SentryOptions
+import java.util.concurrent.atomic.AtomicBoolean
 
 // Why: Crashlytics has no SDK for Windows and takes no report by any other way.
 internal class SentryCrashReporter(
     private val config: ReportingConfig,
     private val hideHomeFolder: HideHomeFolder,
 ) : CrashReporter {
+    private val hasReportedCertificate = AtomicBoolean(false)
+
     override fun setCollectionEnabled(enabled: Boolean) {
         if (enabled) start() else Sentry.close()
     }
 
     override fun recordException(throwable: Throwable) {
         /*
-         * Why: the shared code logs each request that fails offline as an error, which would bury the real ones. What ends
-         * the process reaches Sentry by itself, whatever it is.
+         * Why: the shared code logs each request that fails as an error, which offline would bury the real ones. A
+         * certificate Java doesn't trust fails them all, and is worth knowing once.
          */
-        if (throwable.isNetworkFailure()) return
+        val isLeftOut = if (throwable.isCertificateFailure()) {
+            hasReportedCertificate.getAndSet(true)
+        } else {
+            throwable.isNetworkFailure()
+        }
+        if (isLeftOut) return
         Sentry.captureException(throwable)
     }
 

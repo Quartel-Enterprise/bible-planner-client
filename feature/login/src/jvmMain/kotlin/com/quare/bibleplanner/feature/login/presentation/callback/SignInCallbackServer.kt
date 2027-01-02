@@ -6,7 +6,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
-import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.URLDecoder
 
@@ -16,10 +15,12 @@ import java.net.URLDecoder
  */
 internal class SignInCallbackServer : AutoCloseable {
     private val callback = CompletableDeferred<SignInCallback>()
-    private val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
-        createContext("/", ::handle)
-        start()
-    }
+    private val server = startServer(InetSocketAddress(IPV4_LOOPBACK, 0))
+
+    // Why: the browser may try localhost's IPv6 address first. A computer without one only has the other.
+    private val ipv6Server = runCatching {
+        startServer(InetSocketAddress(IPV6_LOOPBACK, server.address.port))
+    }.getOrNull()
 
     // Why: a name, since the addresses Supabase may come back to are listed as http://localhost:**.
     val address: String = "http://localhost:${server.address.port}"
@@ -28,6 +29,12 @@ internal class SignInCallbackServer : AutoCloseable {
 
     override fun close() {
         server.stop(0)
+        ipv6Server?.stop(0)
+    }
+
+    private fun startServer(address: InetSocketAddress): HttpServer = HttpServer.create(address, 0).apply {
+        createContext("/", ::handle)
+        start()
     }
 
     private fun handle(exchange: HttpExchange) {
@@ -100,6 +107,8 @@ internal class SignInCallbackServer : AutoCloseable {
     }
 
     private companion object {
+        const val IPV4_LOOPBACK = "127.0.0.1"
+        const val IPV6_LOOPBACK = "::1"
         const val NO_BODY = -1L
         const val ACCESS_DENIED = "access_denied"
         const val APPLE_CANCELED = "user_cancelled_authorize"

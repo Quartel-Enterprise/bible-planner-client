@@ -13,6 +13,14 @@ public sealed class SystemProxyTests
     public void Reads_the_one_for_https(string server, string host, int port) =>
         Assert.Equal(new SystemProxy(host, port), SystemProxy.Parse(server));
 
+    [Fact]
+    public void Goes_straight_to_the_hosts_windows_does()
+    {
+        var proxy = SystemProxy.Parse("proxy.example:8080", "*.example;https://10.*;<local>;<-loopback>");
+
+        Assert.Equal("localhost|127.*|[::1]|*.example|10.*", proxy?.DirectHosts);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

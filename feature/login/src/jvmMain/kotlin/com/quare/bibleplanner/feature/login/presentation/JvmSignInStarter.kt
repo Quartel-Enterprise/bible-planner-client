@@ -10,7 +10,6 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Apple
 import io.github.jan.supabase.auth.providers.Google
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
@@ -18,7 +17,7 @@ import kotlin.time.Duration.Companion.minutes
 
 internal class JvmSignInStarter(
     private val supabaseClient: SupabaseClient,
-    private val getDesktopAuthSuccessHtmlFlow: GetDesktopAuthSuccessHtmlFlow,
+    private val getDesktopAuthPageHtmlResult: GetDesktopAuthPageHtmlResult,
 ) : SignInStarter {
     // Why: a password, a second factor and an account to recover take minutes.
     private val callbackTimeout: Duration = 10.minutes
@@ -50,7 +49,7 @@ internal class JvmSignInStarter(
         val isSignedIn = result.getOrNull() == SignInStart.STARTED
         // Why: the page is only a courtesy, so a browser that is gone doesn't undo the sign-in.
         suspendRunCatching {
-            callback.respond(getDesktopAuthSuccessHtmlFlow(isSignedIn).first().getOrElse { PLAIN_PAGE })
+            callback.respond(getDesktopAuthPageHtmlResult(isSignedIn).getOrElse { PLAIN_PAGE })
         }
         return result.getOrThrow()
     }

@@ -38,6 +38,10 @@ internal class KeepSubscriptionStatusCurrentUseCase(
     private var lateRenewalDeadline: Long? = null
     private var lastReturnRefreshTimestamp: Long = 0L
 
+    // Why: coming back to the window starts the checks over, which would put the next retry off each time.
+    private var lastStatus: SubscriptionStatus? = null
+    private var lastRefreshTimestamp: Long = 0L
+
     suspend operator fun invoke() {
         // Why: on Windows an app behind the browser is still in the foreground, so coming back to it is told apart.
         combine(
@@ -52,7 +56,6 @@ internal class KeepSubscriptionStatusCurrentUseCase(
     private suspend fun keepCurrentInForeground() {
         // Why: with no status yet, the sign-in or the first screen that needs it asks for it.
         var isReturnRefreshDue = repository.subscriptionStatus.value != null && isReturnRefreshAllowed()
-        var lastRefreshTimestamp = 0L
         // Why: it refreshes in here, so a sign-out cancels the request and its late answer can't bring the old Pro back.
         repository.subscriptionStatus.collectLatest { status ->
             /*
@@ -61,9 +64,10 @@ internal class KeepSubscriptionStatusCurrentUseCase(
              */
             if (status == null) {
                 isReturnRefreshDue = false
-            } else {
+            } else if (status != lastStatus) {
                 lastRefreshTimestamp = currentTimestampProvider.getCurrentTimestamp()
             }
+            lastStatus = status
             // Why: a Free that follows a renewing Pro may be a renewal later than the margin, so it is still asked about.
             lateRenewalDeadline = when (status) {
                 is SubscriptionStatus.Pro -> getLateRenewalDeadlineOrNull(status)
@@ -77,7 +81,11 @@ internal class KeepSubscriptionStatusCurrentUseCase(
                 val isLateRenewal = status is SubscriptionStatus.Free && isBeforeLateRenewalDeadline(now)
                 val isUnsettled = status is SubscriptionStatus.Free && unsettledFreeStatusHolder.isUnsettled()
                 val isRefreshDue = when {
-                    isUnsettled -> now - lastRefreshTimestamp >= expirationCheckInterval.inWholeMilliseconds
+                    isUnsettled -> {
+                        val lastAskedTimestamp =
+                            maxOf(lastRefreshTimestamp, unsettledFreeStatusHolder.lastAskedTimestamp)
+                        now - lastAskedTimestamp >= unsettledFreeStatusHolder.retryInterval.inWholeMilliseconds
+                    }
 
                     isLateRenewal -> isRetryDue(now, lastRefreshTimestamp)
 

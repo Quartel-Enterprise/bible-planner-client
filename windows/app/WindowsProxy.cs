@@ -13,7 +13,9 @@ internal static class WindowsProxy
         try
         {
             using var settings = Registry.CurrentUser.OpenSubKey(Settings);
-            return settings?.GetValue("ProxyEnable") is 1 ? SystemProxy.Parse(settings.GetValue("ProxyServer") as string) : null;
+            return settings?.GetValue("ProxyEnable") is 1
+                ? SystemProxy.Parse(settings.GetValue("ProxyServer") as string, settings.GetValue("ProxyOverride") as string)
+                : null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {

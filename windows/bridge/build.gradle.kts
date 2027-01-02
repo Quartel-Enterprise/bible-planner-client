@@ -51,7 +51,7 @@ configurations.runtimeClasspath {
 val sqliteLibrary = configurations.runtimeClasspath.map { classpath ->
     classpath
         .filter { jar -> jar.name.startsWith("sqlite-bundled-jvm") }
-        .map { jar -> zipTree(jar).matching { include("natives/windows_x64/sqliteJni.dll") }.singleFile }
+        .map(::zipTree)
 }
 
 dependencies {
@@ -225,7 +225,11 @@ tasks.register<Sync>("bridgeRuntime") {
     description = "Collects the jars the Windows app starts the bridge with into build/bridge-runtime."
     val jars = files(tasks.jar, configurations.runtimeClasspath)
     from(jars)
-    from(sqliteLibrary)
+    from(sqliteLibrary) {
+        include("natives/windows_x64/sqliteJni.dll")
+        eachFile { path = name }
+        includeEmptyDirs = false
+    }
     into(layout.buildDirectory.dir("bridge-runtime"))
     duplicatesStrategy = DuplicatesStrategy.FAIL
     val duplicatedNames = jars.elements.map { elements ->

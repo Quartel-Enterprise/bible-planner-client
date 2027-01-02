@@ -55,7 +55,7 @@ internal class JvmSignInStarterTest {
         supabaseClient = createClient()
         starter = JvmSignInStarter(
             supabaseClient = supabaseClient,
-            getDesktopAuthSuccessHtmlFlow = GetDesktopAuthSuccessHtmlFlow(
+            getDesktopAuthPageHtmlResult = GetDesktopAuthPageHtmlResult(
                 getThemeOptionFlow = { MutableStateFlow(Theme.SYSTEM) },
                 getAppLanguageFlow = { MutableStateFlow(Language.ENGLISH) },
                 desktopAuthSuccessHtmlFactory = DesktopAuthSuccessHtmlFactory(

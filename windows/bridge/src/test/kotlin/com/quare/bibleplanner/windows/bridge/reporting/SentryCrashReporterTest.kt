@@ -14,6 +14,7 @@ import java.net.InetSocketAddress
 import java.net.UnknownHostException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.zip.GZIPInputStream
+import javax.net.ssl.SSLHandshakeException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -144,6 +145,32 @@ internal class SentryCrashReporterTest {
         // Then
         Sentry.flush(flushTimeout.inWholeMilliseconds)
         assertFalse(envelopes.any { envelope -> envelope.contains("revenuecat") })
+    }
+
+    @Test
+    fun `GIVEN collection on WHEN no certificate is trusted THEN reports it once`() {
+        // Given
+        prepareScenario()
+        crashReporter.setCollectionEnabled(true)
+
+        // When
+        repeat(3) { crashReporter.recordException(SSLHandshakeException("PKIX path building failed")) }
+
+        // Then
+        assertEquals(listOf("PKIX path building failed"), getReportedEvent().getExceptionMessages())
+    }
+
+    @Test
+    fun `GIVEN collection on WHEN a network failure ends the bridge THEN reports it`() {
+        // Given
+        prepareScenario()
+        crashReporter.setCollectionEnabled(true)
+
+        // When
+        crashReporter.recordException(BridgeStoppedException(UnknownHostException("host")))
+
+        // Then
+        assertContains(getReportedEvent().getExceptionMessages(), "The bridge stopped")
     }
 
     @Test
