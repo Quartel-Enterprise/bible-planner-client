@@ -11,6 +11,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.model.PurchaseStore
 import com.quare.bibleplanner.core.provider.billing.mapper.FailedPaymentMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
+import com.quare.bibleplanner.core.provider.billing.mapper.StoreSubscriptionMapper
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -95,10 +96,12 @@ internal class IsProUserMacUseCaseTest {
         useCase = IsProUserMacUseCase(
             macStoreBilling = macStoreBilling,
             subscriptionStatusMapper = MacStoreSubscriptionStatusMapper(
-                proPlanTypeMapper = ProPlanTypeMapper(),
                 managementUrlMapper = ManagementUrlMapper(),
-                failedPaymentMapper = FailedPaymentMapper(),
-                currentTimestampProvider = { 0L },
+                storeSubscriptionMapper = StoreSubscriptionMapper(
+                    proPlanTypeMapper = ProPlanTypeMapper(),
+                    failedPaymentMapper = FailedPaymentMapper(),
+                    currentTimestampProvider = { 0L },
+                ),
             ),
         )
     }

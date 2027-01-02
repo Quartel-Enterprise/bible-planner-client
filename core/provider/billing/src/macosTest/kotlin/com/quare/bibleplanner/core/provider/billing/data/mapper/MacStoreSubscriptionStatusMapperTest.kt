@@ -12,6 +12,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionSta
 import com.quare.bibleplanner.core.provider.billing.mapper.FailedPaymentMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
+import com.quare.bibleplanner.core.provider.billing.mapper.StoreSubscriptionMapper
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -23,10 +24,12 @@ import kotlin.time.Instant
 internal class MacStoreSubscriptionStatusMapperTest {
     private val nowTimestamp = Instant.parse("2026-02-10T12:00:00Z").toEpochMilliseconds()
     private val mapper = MacStoreSubscriptionStatusMapper(
-        proPlanTypeMapper = ProPlanTypeMapper(),
         managementUrlMapper = ManagementUrlMapper(),
-        failedPaymentMapper = FailedPaymentMapper(),
-        currentTimestampProvider = { nowTimestamp },
+        storeSubscriptionMapper = StoreSubscriptionMapper(
+            proPlanTypeMapper = ProPlanTypeMapper(),
+            failedPaymentMapper = FailedPaymentMapper(),
+            currentTimestampProvider = { nowTimestamp },
+        ),
     )
 
     @Test

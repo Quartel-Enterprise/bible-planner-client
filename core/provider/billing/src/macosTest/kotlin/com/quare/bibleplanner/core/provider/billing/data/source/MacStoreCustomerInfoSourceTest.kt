@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.KeepFailedPay
 import com.quare.bibleplanner.core.provider.billing.mapper.FailedPaymentMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
+import com.quare.bibleplanner.core.provider.billing.mapper.StoreSubscriptionMapper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -413,10 +414,12 @@ internal class MacStoreCustomerInfoSourceTest {
             macStoreBilling = macStoreBilling,
             keepFailedPaymentCurrent = KeepFailedPaymentCurrentUseCase(appForegroundStateHolder),
             subscriptionStatusMapper = MacStoreSubscriptionStatusMapper(
-                proPlanTypeMapper = ProPlanTypeMapper(),
                 managementUrlMapper = ManagementUrlMapper(),
-                failedPaymentMapper = FailedPaymentMapper(),
-                currentTimestampProvider = { Clock.System.now().toEpochMilliseconds() },
+                storeSubscriptionMapper = StoreSubscriptionMapper(
+                    proPlanTypeMapper = ProPlanTypeMapper(),
+                    failedPaymentMapper = FailedPaymentMapper(),
+                    currentTimestampProvider = { Clock.System.now().toEpochMilliseconds() },
+                ),
             ),
         )
     }

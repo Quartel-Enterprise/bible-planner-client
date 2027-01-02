@@ -1,19 +1,16 @@
 package com.quare.bibleplanner.core.provider.billing.data.mapper
 
-import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreCustomerInfo
 import com.quare.bibleplanner.core.provider.billing.data.storekit.MacStoreEntitlement
 import com.quare.bibleplanner.core.provider.billing.domain.model.PRO_ENTITLEMENT_ID
+import com.quare.bibleplanner.core.provider.billing.domain.model.StoreSubscription
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
-import com.quare.bibleplanner.core.provider.billing.mapper.FailedPaymentMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
-import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
+import com.quare.bibleplanner.core.provider.billing.mapper.StoreSubscriptionMapper
 
 internal class MacStoreSubscriptionStatusMapper(
-    private val proPlanTypeMapper: ProPlanTypeMapper,
     private val managementUrlMapper: ManagementUrlMapper,
-    private val failedPaymentMapper: FailedPaymentMapper,
-    private val currentTimestampProvider: CurrentTimestampProvider,
+    private val storeSubscriptionMapper: StoreSubscriptionMapper,
 ) {
     fun map(customerInfo: MacStoreCustomerInfo): SubscriptionStatus {
         val entitlement = customerInfo.entitlements.firstOrNull(::isPro) ?: return SubscriptionStatus.Free
@@ -22,35 +19,20 @@ internal class MacStoreSubscriptionStatusMapper(
             subscriptionUrl = customerInfo.subscriptionManagementUrls[entitlement.productIdentifier],
             customerUrl = customerInfo.managementUrl,
         )
-        val failedPayment = failedPaymentMapper.mapOrNull(
-            billingIssueTimestamp = entitlement.billingIssueDetectedAtMillis,
-            expirationTimestamp = entitlement.expirationDateMillis,
-            gracePeriodEndTimestamp = customerInfo.gracePeriodEndsMillis[entitlement.productIdentifier],
-        )
-        return if (entitlement.isActive) {
-            SubscriptionStatus.Pro(
-                planType = proPlanTypeMapper.map(entitlement.productIdentifier),
+        return storeSubscriptionMapper.map(
+            StoreSubscription(
                 productIdentifier = entitlement.productIdentifier,
+                isActive = entitlement.isActive,
+                willRenew = entitlement.willRenew,
                 purchaseTimestamp = entitlement.latestPurchaseDateMillis,
                 expirationTimestamp = entitlement.expirationDateMillis,
-                willRenew = failedPaymentMapper.mapWillRenew(
-                    willRenew = entitlement.willRenew,
-                    billingIssueTimestamp = entitlement.billingIssueDetectedAtMillis,
-                    unsubscribeTimestamp = entitlement.unsubscribeDetectedAtMillis,
-                ),
+                gracePeriodEndTimestamp = customerInfo.gracePeriodEndsMillis[entitlement.productIdentifier],
+                unsubscribeTimestamp = entitlement.unsubscribeDetectedAtMillis,
+                billingIssueTimestamp = entitlement.billingIssueDetectedAtMillis,
                 store = entitlement.store,
                 managementUrl = managementUrl,
-                failedPayment = failedPayment,
-            )
-        } else {
-            failedPaymentMapper.mapEnded(
-                failedPayment = failedPayment,
-                productIdentifier = entitlement.productIdentifier,
-                store = entitlement.store,
-                managementUrl = managementUrl,
-                nowTimestamp = currentTimestampProvider.getCurrentTimestamp(),
-            )
-        }
+            ),
+        )
     }
 
     fun proEntitlementOrNull(customerInfo: MacStoreCustomerInfo): MacStoreEntitlement? =

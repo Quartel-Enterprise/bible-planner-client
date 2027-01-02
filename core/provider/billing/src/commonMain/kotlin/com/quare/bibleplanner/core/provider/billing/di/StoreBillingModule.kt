@@ -27,6 +27,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.UndoSubscript
 import com.quare.bibleplanner.core.provider.billing.mapper.FailedPaymentMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ManagementUrlMapper
 import com.quare.bibleplanner.core.provider.billing.mapper.ProPlanTypeMapper
+import com.quare.bibleplanner.core.provider.billing.mapper.StoreSubscriptionMapper
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
@@ -38,6 +39,7 @@ internal val storeBillingModule = module {
     factoryOf(::ProPlanTypeMapper)
     factoryOf(::ManagementUrlMapper)
     factoryOf(::FailedPaymentMapper)
+    factoryOf(::StoreSubscriptionMapper)
     factoryOf(::KeepFailedPaymentCurrentUseCase)
     factoryOf(::GetPaymentPageUrlUseCase).bind<GetPaymentPageUrl>()
     // Why: a store's own purchase sheet has no checkout to open again, so asking for one fails instead of passing.

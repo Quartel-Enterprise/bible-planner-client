@@ -1,18 +1,16 @@
 package com.quare.bibleplanner.core.provider.billing.mapper
 
-import com.quare.bibleplanner.core.date.CurrentTimestampProvider
 import com.quare.bibleplanner.core.provider.billing.domain.model.AppSubscriptionCatalog
 import com.quare.bibleplanner.core.provider.billing.domain.model.PRO_ENTITLEMENT_ID
+import com.quare.bibleplanner.core.provider.billing.domain.model.StoreSubscription
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.revenuecat.purchases.kmp.models.CustomerInfo
 import com.revenuecat.purchases.kmp.models.Store
 
 internal class StoreSubscriptionStatusMapper(
-    private val proPlanTypeMapper: ProPlanTypeMapper,
     private val managementUrlMapper: ManagementUrlMapper,
     private val appSubscriptionCatalog: AppSubscriptionCatalog,
-    private val failedPaymentMapper: FailedPaymentMapper,
-    private val currentTimestampProvider: CurrentTimestampProvider,
+    private val storeSubscriptionMapper: StoreSubscriptionMapper,
 ) {
     fun map(customerInfo: CustomerInfo): SubscriptionStatus {
         // Why: an entitlement that ended stays in RevenueCat's answer, with the failed payment that ended it.
@@ -29,34 +27,19 @@ internal class StoreSubscriptionStatusMapper(
             subscriptionUrl = subscription?.managementUrlString,
             customerUrl = customerInfo.managementUrlString,
         )
-        val failedPayment = failedPaymentMapper.mapOrNull(
-            billingIssueTimestamp = entitlement.billingIssueDetectedAtMillis,
-            expirationTimestamp = entitlement.expirationDateMillis,
-            gracePeriodEndTimestamp = subscription?.gracePeriodExpiresDateMillis,
-        )
-        return if (entitlement.isActive) {
-            SubscriptionStatus.Pro(
-                planType = proPlanTypeMapper.map(entitlement.productIdentifier),
+        return storeSubscriptionMapper.map(
+            StoreSubscription(
                 productIdentifier = entitlement.productIdentifier,
+                isActive = entitlement.isActive,
+                willRenew = entitlement.willRenew,
                 purchaseTimestamp = entitlement.latestPurchaseDateMillis,
                 expirationTimestamp = entitlement.expirationDateMillis,
-                willRenew = failedPaymentMapper.mapWillRenew(
-                    willRenew = entitlement.willRenew,
-                    billingIssueTimestamp = entitlement.billingIssueDetectedAtMillis,
-                    unsubscribeTimestamp = entitlement.unsubscribeDetectedAtMillis,
-                ),
+                gracePeriodEndTimestamp = subscription?.gracePeriodExpiresDateMillis,
+                unsubscribeTimestamp = entitlement.unsubscribeDetectedAtMillis,
+                billingIssueTimestamp = entitlement.billingIssueDetectedAtMillis,
                 store = store,
                 managementUrl = managementUrl,
-                failedPayment = failedPayment,
-            )
-        } else {
-            failedPaymentMapper.mapEnded(
-                failedPayment = failedPayment,
-                productIdentifier = entitlement.productIdentifier,
-                store = store,
-                managementUrl = managementUrl,
-                nowTimestamp = currentTimestampProvider.getCurrentTimestamp(),
-            )
-        }
+            ),
+        )
     }
 }
