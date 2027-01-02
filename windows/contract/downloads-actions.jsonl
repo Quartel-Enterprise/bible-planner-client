@@ -1,0 +1,4 @@
+{"type":"versionEnded","id":"version-nvi","name":"NVI","isSuccess":true}
+{"type":"episodeEnded","id":"episode-GEN-3-ENGLISH","bookId":"GEN","episode":3,"isSuccess":false}
+{"type":"dismiss","id":"version-nvi"}
+{"type":"dismissEpisodes"}

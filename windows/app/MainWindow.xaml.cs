@@ -3,6 +3,7 @@ using System.Text.Json;
 using BiblePlanner.App.Audio;
 using BiblePlanner.App.Connection;
 using BiblePlanner.App.Dialogs;
+using BiblePlanner.App.Downloads;
 using BiblePlanner.App.EditProfile;
 using BiblePlanner.App.Profile;
 using BiblePlanner.App.Reminders;
@@ -14,6 +15,7 @@ using BiblePlanner.Client.Episodes;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Dialogs;
+using BiblePlanner.Client.Downloads;
 using BiblePlanner.Client.Listening;
 using BiblePlanner.Client.Localization;
 using BiblePlanner.Client.Navigation;
@@ -67,13 +69,15 @@ public sealed partial class MainWindow : Window
     private Task<BridgeScreen>? _storeScreen;
     private readonly WindowsAudio _audio;
     private Task<BridgeScreen>? _remindersScreen;
+    private Task<BridgeScreen>? _downloadsScreen;
+    private readonly TaskbarProgress _taskbar;
     private Task<BridgeScreen>? _connectionScreen;
     // None in an automated run or on another data folder.
     private readonly ReminderNotifications? _notifications;
     private RemindersState? _reminders;
     private AppTexts? _texts;
     // What was pressed in the notifications, until there is a process to tell it to.
-    private readonly PressedReminders _pressed = new();
+    private readonly PressedNotifications _pressed = new();
     private Task _answering = Task.CompletedTask;
     private bool _wasAllowed;
     private Control? _focusedBeforePage;
@@ -126,6 +130,7 @@ public sealed partial class MainWindow : Window
             DispatcherQueue,
             isSilent: TestArea is not null);
         _notifications = ReminderNotifications.Current;
+        _taskbar = new TaskbarProgress(WindowNative.GetWindowHandle(this));
         Activated += OnActivated;
         AppWindow.Changed += OnWindowChanged;
         AppWindow.Closing += OnClosing;
@@ -252,6 +257,7 @@ public sealed partial class MainWindow : Window
                 _ => { },
                 request => _ = AnswerStoreAsync(request.Deserialize<StoreRequest>(BridgeJson.Options)!),
                 message => AppLog.Write($"The Microsoft Store can't be asked for anything: {message}"));
+            OpenDownloads(bridge);
             OpenReminders(bridge);
             await UpdateForegroundAsync();
         }
@@ -339,11 +345,29 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>Does what was pressed in a notification, now or once the shared code is there.</summary>
-    public void Press(ReminderLink link)
+    public void Press(NotificationLink link)
     {
         _pressed.Add(link);
         SendPressed();
     }
+
+    private void OpenDownloads(BridgeClient bridge) => _downloadsScreen = bridge.OpenAsync<DownloadsState>(
+        "downloads",
+        null,
+        state =>
+        {
+            // One left behind may still have a step on its way.
+            if (bridge == _bridge) _taskbar.Show(state.Progress);
+        },
+        json =>
+        {
+            var action = json.Deserialize<DownloadsAction>(BridgeJson.Options)!;
+            if (_texts is not { } texts) return;
+            // One closing has its window hidden already.
+            var isInView = !_wasBehind && !_isClosing && _routes.Shows(action, texts);
+            DownloadNotifications.Handle(action, texts, isInView);
+        },
+        message => AppLog.Write($"The downloads didn't open: {message}"));
 
     private void OpenReminders(BridgeClient bridge)
     {
@@ -366,7 +390,15 @@ public sealed partial class MainWindow : Window
     {
         // One closing has a process that no longer listens, so the next one is told.
         if (_remindersScreen is null || _isClosing) return;
-        foreach (var link in _pressed.Send()) _ = RouteHost.SendAsync(_remindersScreen, ReminderEvents.Press(link));
+        foreach (var link in _pressed.Send())
+        {
+            _ = link switch
+            {
+                ReminderLink reminder => RouteHost.SendAsync(_remindersScreen, ReminderEvents.Press(reminder)),
+                DownloadLink download => RouteHost.SendAsync(_downloadsScreen, DownloadsEvents.Open(download)),
+                _ => Task.CompletedTask,
+            };
+        }
     }
 
     // The buttons still to be answered when the window has no process to tell and is going away.
@@ -752,6 +784,7 @@ public sealed partial class MainWindow : Window
         await _lastSaves;
         // Or a plan cut halfway would leave days without their reminder, also after the process stopped by itself.
         if (_notifications is { } notifications) await notifications.WhenPlannedAsync();
+        await DownloadNotifications.WhenShownAsync();
         // A reminder's button pressed since, or with the process stopped, which needs no window.
         _pressed.TakeBack();
         await AnswerWithoutWindowAsync(() => !_isWantedAgain);
@@ -783,7 +816,9 @@ public sealed partial class MainWindow : Window
         (_booksScreen, _episodesScreen, _profileScreen) = (null, null, null);
         (_studiesScreen, _miniPlayerScreen, _episodeBarScreen) = (null, null, null);
         (_remindersScreen, _reminders, _audioScreen, _storeScreen) = (null, null, null, null);
-        _connectionScreen = null;
+        // Nothing downloads without the process.
+        _taskbar.Show(null);
+        (_connectionScreen, _downloadsScreen) = (null, null);
         Connections.Connect(null);
         ConnectionNotice.IsOpen = false;
         _audio.Stop();

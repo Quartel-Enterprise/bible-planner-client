@@ -26,7 +26,7 @@ public partial class App : Application
 
     /// <summary>The app was opened again while this one runs.</summary>
     /// <param name="link">What was pressed in a notification, null when it was opened by anything else.</param>
-    public void ShowAgain(ReminderLink? link)
+    public void ShowAgain(NotificationLink? link)
     {
         // A button that needs no window leaves it where it is.
         if (link is not { IsWindowless: true }) _window?.ShowAgain();

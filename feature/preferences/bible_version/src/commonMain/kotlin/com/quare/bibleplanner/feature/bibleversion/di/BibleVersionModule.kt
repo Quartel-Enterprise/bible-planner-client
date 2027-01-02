@@ -13,8 +13,10 @@ import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetPentateuchI
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetPrioritizedBookIdsUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.GetRemoteContentVersionUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.PauseBibleVersionDownloadUseCase
+import com.quare.bibleplanner.feature.bibleversion.domain.usecase.ResumeInterruptedBibleVersionDownloads
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.ShouldShowBibleUpdatePromptUseCase
 import com.quare.bibleplanner.feature.bibleversion.domain.usecase.UpdateBibleVersionUseCase
+import com.quare.bibleplanner.feature.bibleversion.domain.usecase.impl.ResumeInterruptedBibleVersionDownloadsUseCase
 import com.quare.bibleplanner.feature.bibleversion.presentation.BibleVersionViewModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.PendingBibleUpdatesPromptViewModel
 import com.quare.bibleplanner.feature.bibleversion.presentation.PendingBibleUpdatesViewModel
@@ -41,6 +43,7 @@ val bibleVersionModule = module {
     singleOf(::BibleUpdatePromptPreferencesImpl).bind<BibleUpdatePromptPreferences>()
     factoryOf(::PauseBibleVersionDownloadUseCase)
     factoryOf(::DeleteBibleVersionDownloadUseCase)
+    factoryOf(::ResumeInterruptedBibleVersionDownloadsUseCase).bind<ResumeInterruptedBibleVersionDownloads>()
     factoryOf(::BibleVersionMatcher)
     factoryOf(::BibleVersionsUiStateFactory)
 

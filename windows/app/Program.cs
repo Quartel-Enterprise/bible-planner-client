@@ -1,3 +1,4 @@
+using BiblePlanner.App.Notifications;
 using BiblePlanner.App.Reminders;
 using BiblePlanner.Client.Bridge;
 using BiblePlanner.Client.Reminders;
@@ -33,8 +34,8 @@ public static class Program
         }
 
         var launches = new Launches();
-        instance.Activated += (_, next) => launches.Add(ReminderNotifications.Read(next));
-        launches.Add(ReminderNotifications.Read(launch));
+        instance.Activated += (_, next) => launches.Add(Toasts.Read(next));
+        launches.Add(Toasts.Read(launch));
         // A reminder's button that needs no window ends here. Off this thread, which has no queue to come back to.
         while (!Task.Run(() => launches.AnswerAsync(WindowlessAnswers.SendAsync)).GetAwaiter().GetResult())
         {

@@ -147,6 +147,9 @@ public sealed class SeriesPageModel(Func<object, Task> send) : Observable
         if (!Downloads.SequenceEqual(rows)) Downloads = rows;
     }
 
+    /// <summary>The book it is about, null while it loads.</summary>
+    public string? BookId => _state?.Loaded?.BookId;
+
     private void Draw()
     {
         if (_state is not { } state || _texts is not { } texts) return;

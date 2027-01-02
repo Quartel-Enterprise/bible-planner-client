@@ -34,6 +34,7 @@ using BiblePlanner.Client.Connection;
 using BiblePlanner.Client.Days;
 using BiblePlanner.Client.Dialogs;
 using BiblePlanner.Client.Donation;
+using BiblePlanner.Client.Downloads;
 using BiblePlanner.Client.EditProfile;
 using BiblePlanner.Client.Episodes;
 using BiblePlanner.Client.Help;
@@ -145,6 +146,16 @@ public sealed class RouteHost(
 
     /// <summary>Whether the page in view is the player, which has all that its bar has.</summary>
     public bool IsPlayerInView => _pages.LastOrDefault()?.Page is PlayerPage;
+
+    /// <summary>Whether the page in view shows by itself how that download ended: an episode's is only on its book's pages.</summary>
+    public bool Shows(DownloadsAction download, AppTexts texts) => download.BookId is { } book
+        ? PageInView switch
+        {
+            SeriesPage series => series.Model.BookId == book,
+            EpisodePlayerPage player => player.Model.BookName == texts.BookName(book) && player.Model.EpisodeNumber == download.Episode,
+            _ => false,
+        }
+        : PageInView is VersionsPage;
 
     // One that still waits for its state, which may never come, has nothing on screen to answer.
     private bool CancelWaitingDialog()
