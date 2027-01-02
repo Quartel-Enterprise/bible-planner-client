@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "fixed",
+      "platforms": ["all"],
+      "text": {
+        "en": "Fixed a problem that left part of your progress out on a new device when your account had many chapters or verses marked as read.",
+        "pt": "Corrigimos um problema que deixava parte do seu progresso de fora em um aparelho novo quando a conta tinha muitos capítulos ou versículos lidos.",
+        "es": "Corregimos un problema que dejaba fuera parte de tu progreso en un dispositivo nuevo cuando la cuenta tenía muchos capítulos o versículos leídos."
+      }
+    }
+  ]
+}

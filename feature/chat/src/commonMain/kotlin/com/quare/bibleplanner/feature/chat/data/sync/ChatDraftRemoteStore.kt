@@ -1,6 +1,6 @@
 package com.quare.bibleplanner.feature.chat.data.sync
 
-import com.quare.bibleplanner.core.provider.supabase.USER_ID_COLUMN
+import com.quare.bibleplanner.core.provider.supabase.fetchAllUserRows
 import com.quare.bibleplanner.core.provider.supabase.observeUserUpserts
 import com.quare.bibleplanner.core.sync.domain.SyncRemoteStore
 import com.quare.bibleplanner.feature.chat.data.dto.ChatDraftDto
@@ -15,15 +15,15 @@ internal class ChatDraftRemoteStore(
 ) : SyncRemoteStore<ChatDraftDto> {
     override suspend fun upsert(dtos: List<ChatDraftDto>) {
         supabaseClient.from(TABLE).upsert(dtos) {
-            onConflict = "user_id,thread_key"
+            onConflict = PRIMARY_KEY
         }
     }
 
-    override suspend fun fetch(userId: String): List<ChatDraftDto> = supabaseClient
-        .from(TABLE)
-        .select {
-            filter { eq(USER_ID_COLUMN, userId) }
-        }.decodeList()
+    override suspend fun fetch(userId: String): List<ChatDraftDto> = supabaseClient.fetchAllUserRows(
+        table = TABLE,
+        userId = userId,
+        primaryKey = PRIMARY_KEY,
+    )
 
     override fun observeRemote(userId: String): Flow<ChatDraftDto> = realtime.observeUserUpserts(
         table = TABLE,
@@ -32,5 +32,6 @@ internal class ChatDraftRemoteStore(
 
     private companion object {
         const val TABLE = "ai_chat_drafts"
+        const val PRIMARY_KEY = "user_id,thread_key"
     }
 }

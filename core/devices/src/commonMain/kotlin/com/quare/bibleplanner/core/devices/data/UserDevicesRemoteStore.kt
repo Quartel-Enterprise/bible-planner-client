@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.devices.data.dto.UserDeviceDto
 import com.quare.bibleplanner.core.devices.data.model.DeviceChange
 import com.quare.bibleplanner.core.provider.supabase.USER_ID_COLUMN
 import com.quare.bibleplanner.core.provider.supabase.decodeUpsert
+import com.quare.bibleplanner.core.provider.supabase.fetchAllUserRows
 import com.quare.bibleplanner.core.provider.supabase.observeUserRows
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.functions.Functions
@@ -26,11 +27,11 @@ internal class UserDevicesRemoteStore(
     private val functions: Functions,
     private val json: Json,
 ) {
-    suspend fun fetch(userId: String): List<UserDeviceDto> = supabaseClient
-        .from(TABLE)
-        .select {
-            filter { eq(USER_ID_COLUMN, userId) }
-        }.decodeList()
+    suspend fun fetch(userId: String): List<UserDeviceDto> = supabaseClient.fetchAllUserRows(
+        table = TABLE,
+        userId = userId,
+        primaryKey = PRIMARY_KEY,
+    )
 
     fun observeChanges(userId: String): Flow<DeviceChange> = realtime.observeUserRows(
         table = TABLE,
@@ -80,6 +81,7 @@ internal class UserDevicesRemoteStore(
 
     private companion object {
         const val TABLE = "user_devices"
+        const val PRIMARY_KEY = "id"
         const val FUNCTION_REGISTER = "register-device"
         const val FUNCTION_REVOKE = "revoke-device-session"
     }
