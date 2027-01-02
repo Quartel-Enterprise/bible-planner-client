@@ -265,6 +265,12 @@ function tell(level, message) {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `**Microsoft Store:** ${message}\n`);
 }
 
+/** What went unsent, on the run and to the owner's message (tell-telegram.mjs), which would call Windows released: the job ends well. */
+function tellUnsent(message) {
+  tell("warning", message);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "unsubmitted=true\n");
+}
+
 async function main([version, folder]) {
   if (!/^\d+\.\d+\.\d+$/.test(version ?? "") || !folder) throw new StoreError("Usage: microsoft-store.mjs <X.Y.Z> <folder with its .msix>");
   const byHand = `Upload the windows-package artifact of this run by hand within a day (docs/microsoft-store.md).`;
@@ -272,11 +278,11 @@ async function main([version, folder]) {
   const texts = readTexts(version);
   const secrets = { tenantId: "MICROSOFT_STORE_TENANT_ID", clientId: "MICROSOFT_STORE_CLIENT_ID", clientSecret: "MICROSOFT_STORE_CLIENT_SECRET" };
   const missing = Object.values(secrets).filter((name) => !process.env[name]);
-  if (missing.length > 0) return tell("warning", `${version} wasn't sent: ${missing.join(", ")} missing. ${byHand}`);
+  if (missing.length > 0) return tellUnsent(`${version} wasn't sent: ${missing.join(", ")} missing. ${byHand}`);
 
   const credentials = Object.fromEntries(Object.entries(secrets).map(([field, name]) => [field, process.env[name]]));
   const outcome = await submit({ version, packagePath, texts, credentials });
-  if (outcome === "first") return tell("warning", `${version} wasn't sent: the Store takes the app's first version only by hand. ${byHand}`);
+  if (outcome === "first") return tellUnsent(`${version} wasn't sent: the Store takes the app's first version only by hand. ${byHand}`);
   tell("notice", outcome === "there" ? `The Store already has ${version}.` : `${version} is in certification.`);
 }
 
