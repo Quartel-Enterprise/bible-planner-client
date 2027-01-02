@@ -75,6 +75,7 @@ struct ReadVerseRow: View {
                         .fill(Color.accentColor.opacity(max(flashOpacity, isListening ? Self.listeningOpacity : 0)))
                         .animation(.easeInOut(duration: 0.3), value: isListening)
                 )
+                .modifier(VerseHoverTint())
         }
         // Another Bible version may have no heading here, and a heading that is gone tells no height.
         .onChange(of: verse.heading == nil, initial: true) { _, isMissing in
@@ -204,6 +205,34 @@ struct ReadVerseRow: View {
             ListeningWordStyle.apply(spokenWord.range(in: verse.text, isTextUntrimmed: true), to: &text)
         }
         return text
+    }
+}
+
+/// Counts the reader's scrolls: a verse that scrolls out from under a still pointer may not hear it leave.
+@Observable
+final class ReadHoverScrolls {
+    var count = 0
+}
+
+/// A light tint behind the verse under a pointer or a hovering Apple Pencil: a finger never hovers. Its own state, so
+/// the pointer crossing the verses redraws only the tint and not the verse's text.
+private struct VerseHoverTint: ViewModifier {
+    private static let opacity = 0.05
+
+    @State private var isHovered = false
+    @Environment(ReadHoverScrolls.self) private var scrolls: ReadHoverScrolls?
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color.primary.opacity(isHovered ? Self.opacity : 0))
+                    .animation(.easeInOut(duration: 0.3), value: isHovered)
+            )
+            .onHover { isHovered = $0 }
+            // A lazy row that scrolls away may never hear the pointer leave, and keeps its state.
+            .onDisappear { isHovered = false }
+            .onChange(of: scrolls?.count) { isHovered = false }
     }
 }
 

@@ -1,0 +1,22 @@
+{
+  "notes": [
+    {
+      "kind": "improved",
+      "platforms": ["ios"],
+      "text": {
+        "en": "On iPad, the verse under the pointer or a hovering Apple Pencil is now lightly highlighted in the reader.",
+        "pt": "No iPad, o versículo sob o ponteiro ou sob o Apple Pencil pairando agora ganha um leve destaque no leitor.",
+        "es": "En el iPad, el versículo bajo el puntero o bajo el Apple Pencil suspendido ahora se resalta suavemente en el lector."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": ["mac"],
+      "text": {
+        "en": "In the reader, the verse under the pointer is now lightly highlighted.",
+        "pt": "No leitor, o versículo sob o ponteiro agora ganha um leve destaque.",
+        "es": "En el lector, el versículo bajo el puntero ahora se resalta suavemente."
+      }
+    }
+  ]
+}
