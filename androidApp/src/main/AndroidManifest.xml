@@ -152,6 +152,30 @@
             android:name=".reminder.ReadingReminderMarkReadReceiver"
             android:exported="false" />
 
+        <!-- The home screen widget with the day's reading. -->
+        <receiver
+            android:name=".widget.TodayWidgetReceiver"
+            android:exported="true"
+            android:label="@string/today_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_widget_info" />
+        </receiver>
+
+        <!-- What changes the widget's day with nothing changing in the app: midnight, another time zone or clock. -->
+        <receiver
+            android:name=".widget.TodayWidgetDateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+
         <!-- WorkManager foreground service for Bible initialization -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

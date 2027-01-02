@@ -37,6 +37,7 @@ androidx-benchmark = "1.5.0"
 androidx-core = "1.20.0"
 androidx-core-splashscreen = "1.2.0"
 androidx-credentials = "1.6.0"
+androidx-glance = "1.2.0"
 androidx-ink = "1.0.0"
 androidx-lifecycle = "2.11.1"
 androidx-media3 = "1.11.2"
@@ -145,6 +146,9 @@ androidx-wear-ongoing = { module = "androidx.wear:wear-ongoing", version.ref = "
 androidx-wear-protolayout-material3 = { module = "androidx.wear.protolayout:protolayout-material3", version.ref = "androidx-wear-protolayout" }
 androidx-wear-tiles = { module = "androidx.wear.tiles:tiles", version.ref = "androidx-wear-tiles" }
 androidx-wear-tiles-renderer = { module = "androidx.wear.tiles:tiles-renderer", version.ref = "androidx-wear-tiles" }
+androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "androidx-glance" }
+androidx-glance-material3 = { module = "androidx.glance:glance-material3", version.ref = "androidx-glance" }
+androidx-glance-appwidgetTesting = { module = "androidx.glance:glance-appwidget-testing", version.ref = "androidx-glance" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 
 # Navigation 3

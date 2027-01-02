@@ -27,4 +27,25 @@
     <string name="connection_notice_saved">%1$s. O que você marcou está salvo neste aparelho.</string>
     <string name="connection_notice_session_lost">Sua sessão terminou. O que você marcou está salvo neste aparelho.</string>
     <string name="connection_notice_session_lost_login">Entrar</string>
+    <string name="today_widget_name">Leitura de hoje</string>
+    <string name="today_widget_description">Veja a leitura de hoje e marque como lida.</string>
+    <string name="today_widget_title_first">Sua primeira leitura</string>
+    <string name="today_widget_title_today">Leitura de hoje</string>
+    <string name="today_widget_title_late">Continue de onde parou</string>
+    <string name="today_widget_title_up_to_date">Você está em dia</string>
+    <string name="today_widget_title_ahead">Você está adiantado</string>
+    <string name="today_widget_title_plan_done">Plano concluído!</string>
+    <string name="today_widget_day">Dia %1$d de %2$d</string>
+    <string name="today_widget_day_late">Dia %1$d de %2$d · Atrasado</string>
+    <string name="today_widget_tomorrow">Amanhã · Dia %1$d</string>
+    <string name="today_widget_next_day">Próxima · Dia %1$d</string>
+    <string name="today_widget_progress">%1$s do plano</string>
+    <string name="today_widget_mark_as_read">Marcar como lido</string>
+    <string name="today_widget_preview_day">Dia 1 de 364</string>
+    <string name="today_widget_preview_headline">Gênesis 1-3</string>
+    <plurals name="today_widget_days_read">
+        <item quantity="one">%1$d dia lido</item>
+        <item quantity="many">%1$d dias lidos</item>
+        <item quantity="other">%1$d dias lidos</item>
+    </plurals>
 </resources>

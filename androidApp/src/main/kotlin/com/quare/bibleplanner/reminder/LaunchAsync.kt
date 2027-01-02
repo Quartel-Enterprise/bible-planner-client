@@ -12,7 +12,7 @@ internal fun BroadcastReceiver.launchAsync(work: suspend () -> Unit) {
     val pendingResult = goAsync()
     CoroutineScope(Dispatchers.Default).launch {
         try {
-            suspendRunCatching { work() }.onFailure { error -> Logger.e(error) { "The reading reminder failed" } }
+            suspendRunCatching { work() }.onFailure { error -> Logger.e(error) { "Failed to handle a broadcast" } }
         } finally {
             pendingResult.finish()
         }

@@ -4,6 +4,7 @@ object AnalyticsEventNames {
     const val SCREEN_VIEW = "screen_view"
 
     const val CHAPTER_READ_TOGGLED = "chapter_read_toggled"
+    const val TODAY_WIDGET_CLICKED = "today_widget_clicked"
     const val DAY_READ_TOGGLED = "day_read_toggled"
     const val BOOK_READ_TOGGLED = "book_read_toggled"
     const val BOOK_UNMARK_ALL_CONFIRMATION_SHOWN = "book_unmark_all_confirmation_shown"

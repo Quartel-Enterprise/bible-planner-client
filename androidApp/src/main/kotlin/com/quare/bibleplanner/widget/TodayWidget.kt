@@ -1,0 +1,38 @@
+package com.quare.bibleplanner.widget
+
+import android.content.Context
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.glance.GlanceId
+import androidx.glance.GlanceTheme
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.provideContent
+import com.quare.bibleplanner.core.todayreading.domain.usecase.PrepareReadingData
+import kotlinx.coroutines.flow.first
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+
+internal class TodayWidget :
+    GlanceAppWidget(),
+    KoinComponent {
+    private val prepareReadingData: PrepareReadingData by inject()
+    private val observeTodayWidgetUiState: ObserveTodayWidgetUiState by inject()
+
+    override val sizeMode: SizeMode = SizeMode.Responsive(TodayWidgetSize.entries.map { size -> size.minSize }.toSet())
+
+    override suspend fun provideGlance(
+        context: Context,
+        id: GlanceId,
+    ) {
+        prepareReadingData()
+        val uiStates = observeTodayWidgetUiState()
+        val firstUiState = uiStates.first()
+        provideContent {
+            val uiState by uiStates.collectAsState(initial = firstUiState)
+            GlanceTheme(colors = uiState.look.toColorProviders(context)) {
+                TodayWidgetLayout(content = uiState.content)
+            }
+        }
+    }
+}

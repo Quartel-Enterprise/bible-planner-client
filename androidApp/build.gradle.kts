@@ -218,6 +218,10 @@ dependencies {
     debugImplementation(libs.firebase.appcheck.debug)
     implementation(projects.core.plan)
     implementation(projects.core.readingReminder)
+    implementation(projects.core.todayReading)
+    implementation(projects.core.sync)
+    implementation(projects.core.preferences.themeSelection)
+    implementation(projects.core.preferences.materialYou)
     implementation(projects.core.provider.dataStore)
     implementation(projects.core.provider.platform)
 
@@ -235,6 +239,10 @@ dependencies {
 
     // Logging
     implementation(libs.kermit)
+
+    // The home screen widget
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
 
     // WorkManager
     implementation(libs.androidx.work.runtime.ktx)
@@ -256,6 +264,8 @@ dependencies {
     testImplementation(libs.kotlin.reflect)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+    testImplementation(libs.kotlinx.datetime)
+    testImplementation(libs.androidx.glance.appwidgetTesting)
 
     // The end-to-end flows on the native root, on a device (src/androidTest, docs/testing/end-to-end-tests.md)
     androidTestImplementation(projects.android.noteDrawing)

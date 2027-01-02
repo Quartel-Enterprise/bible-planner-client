@@ -106,7 +106,7 @@ ktlint_quare_named_arguments_ignored_callees = ForegroundInfo NotificationChanne
 
 # Android modules, the agent CLI and the Windows app's bridge
 [{src/main/**,**/src/main/**}]
-ktlint_quare_named_arguments_ignored_callees = Builder KeyboardShortcutInfo NotificationChannel PrintStream RemoteAction StackTraceElement addAction adjustStreamVolume compress createBitmap decodeByteArray drawBitmap formatDateTime fromParts getActivity getBroadcast getCapability getHistoricalAxisValue getQuantityString registerReceiver registerRouteCallback sendRequest set setAndAllowWhileIdle
+ktlint_quare_named_arguments_ignored_callees = actionParametersOf Builder KeyboardShortcutInfo NotificationChannel PrintStream RemoteAction StackTraceElement addAction adjustStreamVolume compress createBitmap decodeByteArray drawBitmap formatDateTime fromParts getActivity getBroadcast getCapability getHistoricalAxisValue getQuantityString registerReceiver registerRouteCallback sendRequest set setAndAllowWhileIdle setWindow
 
 [{src/jvmMain/**,**/src/jvmMain/**,src/jvmTest/**,**/src/jvmTest/**,src/test/**,**/src/test/**}]
 ktlint_quare_named_arguments_ignored_callees = AudioFormat BufferedImage PrintStream compress drawImage fillRect getPixels getSubimage inflateAsync write

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Why: the app's colors (android/designsystem's Color.kt) for the preview in the widget picker, which is no Compose. -->
+<resources>
+    <color name="today_widget_preview_surface">#39457E</color>
+    <color name="today_widget_preview_content">#A9B5F5</color>
+    <color name="today_widget_preview_button">#B8C3FF</color>
+    <color name="today_widget_preview_on_button">#002388</color>
+</resources>

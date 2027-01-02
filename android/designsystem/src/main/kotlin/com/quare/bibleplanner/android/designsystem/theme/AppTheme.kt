@@ -44,7 +44,8 @@ fun AppTheme(
     }
 }
 
-private fun getColorScheme(
+// Why: the home screen widget draws outside AppTheme, with the same colors.
+fun getColorScheme(
     isDarkTheme: Boolean,
     contrastType: ContrastType,
 ): ColorScheme = when (contrastType) {

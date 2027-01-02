@@ -9,6 +9,7 @@ object AnalyticsParams {
     const val BOOK_ID = "book_id"
     const val CHAPTER_NUMBER = "chapter_number"
     const val SOURCE = "source"
+    const val READING_STATE = "reading_state"
     const val REASON = "reason"
     const val METHOD = "method"
     const val DESTINATION = "destination"

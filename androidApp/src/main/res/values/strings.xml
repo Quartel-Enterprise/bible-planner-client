@@ -26,4 +26,24 @@
     <string name="connection_notice_saved">%1$s. What you marked is saved on this device.</string>
     <string name="connection_notice_session_lost">Your session ended. What you marked is saved on this device.</string>
     <string name="connection_notice_session_lost_login">Log in</string>
+    <string name="today_widget_name">Today\u2019s reading</string>
+    <string name="today_widget_description">See today\u2019s reading and mark it as read.</string>
+    <string name="today_widget_title_first">Your first reading</string>
+    <string name="today_widget_title_today">Today\u2019s reading</string>
+    <string name="today_widget_title_late">Pick up where you left off</string>
+    <string name="today_widget_title_up_to_date">You\u2019re up to date</string>
+    <string name="today_widget_title_ahead">You\u2019re ahead</string>
+    <string name="today_widget_title_plan_done">Plan complete!</string>
+    <string name="today_widget_day">Day %1$d of %2$d</string>
+    <string name="today_widget_day_late">Day %1$d of %2$d · Overdue</string>
+    <string name="today_widget_tomorrow">Tomorrow · Day %1$d</string>
+    <string name="today_widget_next_day">Next · Day %1$d</string>
+    <string name="today_widget_progress">%1$s of the plan</string>
+    <string name="today_widget_mark_as_read">Mark as read</string>
+    <string name="today_widget_preview_day">Day 1 of 364</string>
+    <string name="today_widget_preview_headline">Genesis 1-3</string>
+    <plurals name="today_widget_days_read">
+        <item quantity="one">%1$d day read</item>
+        <item quantity="other">%1$d days read</item>
+    </plurals>
 </resources>

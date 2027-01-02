@@ -14,6 +14,7 @@ This document describes the architecture conventions of this project. Follow the
 - [@docs/architecture/native-ui-migration.md](architecture/native-ui-migration.md)
 - [docs/architecture/wear-app.md](architecture/wear-app.md), for the Wear OS app
 - [docs/architecture/watchos-app.md](architecture/watchos-app.md), for the Apple Watch app
+- [docs/architecture/home-widgets.md](architecture/home-widgets.md), for the home screen widgets
 - [docs/architecture/windows-app.md](architecture/windows-app.md), for the Windows app and its bridge
 - [@docs/architecture/code-style.md](architecture/code-style.md)
 - [@docs/architecture/dry.md](architecture/dry.md)
