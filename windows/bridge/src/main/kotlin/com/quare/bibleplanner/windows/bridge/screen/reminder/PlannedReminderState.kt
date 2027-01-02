@@ -14,4 +14,7 @@ internal data class PlannedReminderState(
     val passages: List<PassageState>,
     val dayIndex: Int,
     val dayCount: Int,
+    val message: ReminderMessageKind,
+    // Why: null for every message but the streak's.
+    val streakDays: Int?,
 )

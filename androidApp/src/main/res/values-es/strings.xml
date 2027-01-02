@@ -14,6 +14,9 @@
     <string name="notification_episode_download_channel">Descargas de episodios</string>
     <string name="notification_reading_reminder_channel">Recordatorio de lectura</string>
     <string name="notification_reading_reminder_title">Lectura de hoy</string>
+    <string name="notification_reading_reminder_title_streak">Sigue con tu racha de %1$d días</string>
+    <string name="notification_reading_reminder_title_catch_up">Lectura de hoy, a tu ritmo</string>
+    <string name="notification_reading_reminder_title_come_back">¿Qué tal retomar la lectura hoy?</string>
     <string name="notification_reading_reminder_text">%1$s · Día %2$d de %3$d</string>
     <string name="notification_reading_reminder_mark_read">Marcar como leído</string>
     <string name="notification_reading_reminder_read_now">Leer ahora</string>

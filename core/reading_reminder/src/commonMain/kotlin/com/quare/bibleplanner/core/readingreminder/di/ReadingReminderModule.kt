@@ -2,6 +2,7 @@ package com.quare.bibleplanner.core.readingreminder.di
 
 import com.quare.bibleplanner.core.readingreminder.data.repository.ReadingReminderOfferRepositoryImpl
 import com.quare.bibleplanner.core.readingreminder.data.repository.ReadingReminderRepositoryImpl
+import com.quare.bibleplanner.core.readingreminder.domain.mapper.UnreadReadingRemindersMapper
 import com.quare.bibleplanner.core.readingreminder.domain.repository.ReadingReminderOfferRepository
 import com.quare.bibleplanner.core.readingreminder.domain.repository.ReadingReminderRepository
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.ReadingReminderScheduler
@@ -40,10 +41,18 @@ val readingReminderModule = module {
     factoryOf(::ObserveActiveReadingReminderUseCase).bind<ObserveActiveReadingReminder>()
     factoryOf(::SetReadingReminderEnabledUseCase).bind<SetReadingReminderEnabled>()
     factoryOf(::SetReadingReminderTimeUseCase).bind<SetReadingReminderTime>()
+    factoryOf(::UnreadReadingRemindersMapper)
     factoryOf(::ShouldOfferReadingReminderUseCase).bind<ShouldOfferReadingReminder>()
     factoryOf(::SettleReadingReminderOfferUseCase).bind<SettleReadingReminderOffer>()
     factoryOf(::GetTodayReadingReminderUseCase).bind<GetTodayReadingReminder>()
-    factoryOf(::ObserveUnreadReadingRemindersUseCase).bind<ObserveUnreadReadingReminders>()
+    factory<ObserveUnreadReadingReminders> {
+        ObserveUnreadReadingRemindersUseCase(
+            planRepository = get(),
+            booksRepository = get(),
+            getPlansByWeek = get(),
+            unreadReadingRemindersMapper = get(),
+        )
+    }
     factoryOf(::MarkReminderDayReadUseCase).bind<MarkReminderDayRead>()
     factoryOf(::OpenReminderDayUseCase).bind<OpenReminderDay>()
 }

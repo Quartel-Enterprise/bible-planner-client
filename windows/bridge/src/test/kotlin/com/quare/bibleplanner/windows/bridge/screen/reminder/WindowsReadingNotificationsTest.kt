@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.plan.PassageModel
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderMessage
 import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.windows.bridge.screen.readingplan.PassageState
@@ -69,11 +70,13 @@ internal class WindowsReadingNotificationsTest {
                         chapterRanges = null,
                     ),
                 ),
+                message = ReadingReminderMessage.KeepStreak(days = 29),
             ),
             reminder(
                 date = tomorrow,
                 dayNumber = 3,
                 passages = emptyList(),
+                message = ReadingReminderMessage.CatchUp,
             ),
         )
 
@@ -103,6 +106,8 @@ internal class WindowsReadingNotificationsTest {
                         ),
                         dayIndex = 30,
                         dayCount = 364,
+                        message = ReminderMessageKind.KEEP_STREAK,
+                        streakDays = 29,
                     ),
                     PlannedReminderState(
                         date = tomorrow,
@@ -112,6 +117,8 @@ internal class WindowsReadingNotificationsTest {
                         passages = emptyList(),
                         dayIndex = 31,
                         dayCount = 364,
+                        message = ReminderMessageKind.CATCH_UP,
+                        streakDays = null,
                     ),
                 ),
                 unreadDates = null,
@@ -222,6 +229,7 @@ internal class WindowsReadingNotificationsTest {
         date: LocalDate,
         dayNumber: Int = 1,
         passages: List<PassageModel> = emptyList(),
+        message: ReadingReminderMessage = ReadingReminderMessage.Today,
     ): PlannedReadingReminderModel = PlannedReadingReminderModel(
         date = date,
         reminder = ReadingReminderModel(
@@ -233,6 +241,7 @@ internal class WindowsReadingNotificationsTest {
             passages = passages,
             dayIndex = 28 + dayNumber,
             totalDays = 364,
+            message = message,
         ),
     )
 

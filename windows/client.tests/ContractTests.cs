@@ -1244,6 +1244,7 @@ public sealed class ContractTests
         Assert.Equal((new DateOnly(2026, 12, 27), ReadingPlanType.BOOKS), (planned.Date, planned.Plan));
         Assert.Equal((1, 3, 3, 364), (planned.WeekNumber, planned.DayNumber, planned.DayIndex, planned.DayCount));
         Assert.Equal([new PassageState("GEN", "7-9")], planned.Passages);
+        Assert.Equal((ReminderMessageKind.KEEP_STREAK, 2), (planned.Message, planned.StreakDays));
         AssertWrites(
             "reminders-events.jsonl",
             ReminderEvents.SetAllowed(true),

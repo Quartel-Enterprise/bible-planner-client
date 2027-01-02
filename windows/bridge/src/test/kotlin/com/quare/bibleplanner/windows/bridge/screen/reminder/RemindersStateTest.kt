@@ -29,6 +29,8 @@ internal class RemindersStateTest {
                     ),
                     dayIndex = 3,
                     dayCount = 364,
+                    message = ReminderMessageKind.KEEP_STREAK,
+                    streakDays = 2,
                 ),
             ),
             unreadDates = listOf(
