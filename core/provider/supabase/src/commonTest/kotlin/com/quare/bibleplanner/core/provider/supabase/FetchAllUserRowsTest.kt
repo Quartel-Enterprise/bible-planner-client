@@ -394,6 +394,44 @@ internal class FetchAllUserRowsTest {
         }
 
     @Test
+    fun `GIVEN every row still due deleted meanwhile WHEN fetching the next page THEN returns the others`() = runTest {
+        // Given
+        val verses = createVerses(count = 5)
+        prepareScenario(
+            rows = verses,
+            maxRows = 3,
+        )
+        server.beforeRequest = { request -> if (request == 1) server.rows = verses.take(3) }
+
+        // When
+        val fetched = fetchVerses()
+
+        // Then
+        assertSameRows(
+            expected = verses.take(3),
+            actual = fetched,
+        )
+    }
+
+    @Test
+    fun `GIVEN no counts and a session lost between pages WHEN fetching THEN fails instead of returning a part`() =
+        runTest {
+            // Given
+            prepareScenario(
+                rows = createVerses(count = 5),
+                maxRows = 3,
+            )
+            server.isCountSent = false
+            server.beforeRequest = { request -> if (request == 1) server.rows = emptyList() }
+
+            // When
+            val result = runCatching { fetchVerses() }
+
+            // Then
+            assertIs<IllegalStateException>(result.exceptionOrNull())
+        }
+
+    @Test
     fun `GIVEN a first page with a count but no rows WHEN fetching THEN fails instead of returning none`() = runTest {
         // Given
         prepareScenario(

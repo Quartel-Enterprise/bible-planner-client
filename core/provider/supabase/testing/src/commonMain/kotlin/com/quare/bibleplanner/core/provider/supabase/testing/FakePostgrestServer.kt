@@ -25,7 +25,7 @@ class FakePostgrestServer(
     var rows: List<JsonObject>,
     var maxRows: Int,
 ) {
-    private val notFilters = setOf("select", "order")
+    private val notFilters = setOf("select", "order", "limit")
     val requests = mutableListOf<Url>()
 
     // Runs before each request is answered, with its position from 0. What it throws fails that request.
@@ -57,7 +57,7 @@ class FakePostgrestServer(
                         )
                     }
                     val matching = findMatchingRows(request.url.parameters)
-                    val page = matching.take(maxRows)
+                    val page = matching.take(minOf(maxRows, request.url.parameters["limit"]?.toInt() ?: maxRows))
                     respond(
                         content = JsonArray(page).toString(),
                         status = if (page.size < matching.size) HttpStatusCode.PartialContent else HttpStatusCode.OK,

@@ -8,6 +8,7 @@ import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.result.PostgrestResult
 import io.ktor.http.HttpHeaders
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -21,28 +22,30 @@ suspend inline fun <reified T : Any> SupabaseClient.fetchAllUserRows(
     table = table,
     userId = userId,
     keyColumns = primaryKey.split(",") - USER_ID_COLUMN,
-).flatMap { page -> page.decodeList<T>() }
+    decode = { page -> page.decodeList<T>() },
+)
 
 /*
  * Why: the server cuts an answer at a limit of its own, without an error, so no size is asked for or assumed: the count
- * it sends along says whether rows are missing, and a table that fits one answer costs one request.
+ * it sends along says whether rows are missing, and with it a table that fits one answer costs one request. Without it,
+ * the only end is an empty page.
  *
  * Each page starts after the last key received, not at an offset: a row added or removed meanwhile would shift the
  * offsets, and a row nobody touched would be skipped.
  *
- * A page that fails throws, and so does an empty one while rows were still due (without the session, the server answers
- * with no rows instead of an error): a part of the table must not pass for all of it.
+ * A part of the table must not pass for all of it, so a page that fails throws. Without the session the server answers
+ * with no rows instead of an error, so an empty page after others is only the end if the user's rows can still be seen.
  */
 @PublishedApi
-internal suspend fun SupabaseClient.fetchUserRowPages(
+internal suspend fun <T> SupabaseClient.fetchUserRowPages(
     table: String,
     userId: String,
     keyColumns: List<String>,
-): List<PostgrestResult> {
+    decode: (PostgrestResult) -> List<T>,
+): List<T> {
     require(keyColumns.isNotEmpty()) { "The rows of $table need a key column besides $USER_ID_COLUMN" }
-    val pages = mutableListOf<PostgrestResult>()
+    val fetched = mutableListOf<T>()
     var lastKey: Map<String, String>? = null
-    var rowsDue = 0L
     while (true) {
         val page = fetchPage(
             table = table,
@@ -50,25 +53,42 @@ internal suspend fun SupabaseClient.fetchUserRowPages(
             keyColumns = keyColumns,
             afterKey = lastKey,
         )
-        pages += page
+        fetched += decode(page)
         val rowsLeft = page.countRowsLeft()
-        if (rowsLeft == 0L && rowsDue == 0L) return pages
-        val rows = Json.parseToJsonElement(page.data).jsonArray
+        if (rowsLeft == 0L && lastKey == null) return fetched
+        val rows = page.getRows()
         if (rows.isEmpty()) {
-            check((rowsLeft ?: 0L) == 0L && rowsDue == 0L) {
-                "The server stopped sending the rows of $table before the last one"
-            }
-            return pages
+            val isEnd = (rowsLeft ?: 0L) == 0L &&
+                (
+                    lastKey == null ||
+                        hasVisibleRows(
+                            table = table,
+                            userId = userId,
+                        )
+                )
+            check(isEnd) { "The server stopped sending the rows of $table before the last one" }
+            return fetched
         }
-        if (rowsLeft == 0L) return pages
+        if (rowsLeft == 0L) return fetched
         val pageLastKey = rows.last().jsonObject.let { row ->
             keyColumns.associateWith { column -> row.getValue(column).jsonPrimitive.content }
         }
         check(pageLastKey != lastKey) { "The server sent the same rows of $table twice" }
         lastKey = pageLastKey
-        rowsDue = rowsLeft ?: (rowsDue - rows.size).coerceAtLeast(0L)
     }
 }
+
+private suspend fun SupabaseClient.hasVisibleRows(
+    table: String,
+    userId: String,
+): Boolean = from(table)
+    .select {
+        filter { eq(USER_ID_COLUMN, userId) }
+        limit(1)
+    }.getRows()
+    .isNotEmpty()
+
+private fun PostgrestResult.getRows(): JsonArray = Json.parseToJsonElement(data).jsonArray
 
 @OptIn(SupabaseExperimental::class)
 private suspend fun SupabaseClient.fetchPage(
