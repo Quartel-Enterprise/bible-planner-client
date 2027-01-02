@@ -87,6 +87,26 @@ internal class ApplyAppLanguageLocaleTest {
     }
 
     @Test
+    @Config(qualifiers = "fr-rFR")
+    fun `GIVEN a phone in French WHEN English is the first one picked THEN the screens restart`() {
+        // Given
+        prepareScenario(storedLanguage = null)
+
+        // When
+        activity.applyAppLanguageLocale(Language.ENGLISH)
+
+        // Then
+        assertEquals(
+            expected = 1,
+            actual = activity.recreations,
+        )
+        assertEquals(
+            expected = "en",
+            actual = getNextScreenLanguageTag(),
+        )
+    }
+
+    @Test
     fun `GIVEN a language chosen before WHEN another one is picked THEN the screens are recreated`() {
         // Given
         prepareScenario(storedLanguage = Language.PORTUGUESE_BRAZIL)
