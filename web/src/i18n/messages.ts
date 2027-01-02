@@ -1550,7 +1550,7 @@ export const messages: Record<Locale, Messages> = {
       freeKicker: 'FREE PLAN',
       freeTitle: 'Become Pro',
       freeSubtitle: 'Go deeper in your study without limits.',
-      perkDayStudy: 'Unlimited day study',
+      perkDayStudy: 'Unlimited daily study',
       perkChat: 'Unlimited AI chat',
       perkListening: 'Unlimited chapter listening',
       perkAdFree: 'No ads',
