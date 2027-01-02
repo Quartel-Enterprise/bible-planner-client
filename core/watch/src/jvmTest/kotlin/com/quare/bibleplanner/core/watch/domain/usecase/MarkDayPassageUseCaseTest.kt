@@ -348,6 +348,7 @@ internal class MarkDayPassageUseCaseTest {
             planRepository = planRepository,
             getPlansByWeek = getPlansByWeek,
             resolvePlanStatus = ResolvePlanStatusUseCase(),
+            getToday = { LocalDate.parse("2026-01-01") },
         )
         trackedEvents = mutableListOf()
         markDayPassage = MarkDayPassageUseCase(

@@ -24,6 +24,15 @@ public sealed record ReminderNotification(string Tag, DateTimeOffset At, string 
             .Where(notification => notification.At > now),
     ];
 
+    private static string TitleOf(PlannedReminderState planned, AppTexts texts) => planned switch
+    {
+        { Message: ReminderMessageKind.KEEP_STREAK, StreakDays: { } days } =>
+            texts.Strings.Get("notification_reading_reminder_title_streak", days),
+        { Message: ReminderMessageKind.CATCH_UP } => texts.Strings.Get("notification_reading_reminder_title_catch_up"),
+        { Message: ReminderMessageKind.COME_BACK } => texts.Strings.Get("notification_reading_reminder_title_come_back"),
+        _ => texts.Strings.Get("notification_reading_reminder_title"),
+    };
+
     private static string ContentOf(PlannedReminderState planned, AppTexts texts) => new XElement(
         "toast",
         // An address, which opens the app closed too, and the same way once it comes from the Store.
@@ -34,7 +43,7 @@ public sealed record ReminderNotification(string Tag, DateTimeOffset At, string 
             new XElement(
                 "binding",
                 new XAttribute("template", "ToastGeneric"),
-                new XElement("text", texts.Strings.Get("notification_reading_reminder_title")),
+                new XElement("text", TitleOf(planned, texts)),
                 new XElement("text", texts.Strings.Get(
                     "notification_reading_reminder_text",
                     texts.Reading(planned.Passages),

@@ -3,6 +3,7 @@ package com.quare.bibleplanner.notification
 import bibleplanner.shared.generated.strings.BundledStrings
 import com.quare.bibleplanner.core.books.util.toReadingLabel
 import com.quare.bibleplanner.core.readingreminder.domain.model.PlannedReadingReminderModel
+import com.quare.bibleplanner.core.readingreminder.domain.model.ReadingReminderMessage
 import com.quare.bibleplanner.core.readingreminder.domain.scheduler.PlannedReadingNotifications
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.async
@@ -81,7 +82,7 @@ internal class AppleReadingReminderNotifications : PlannedReadingNotifications {
     ): UNNotificationRequest {
         val reminder = planned.reminder
         val content = UNMutableNotificationContent().apply {
-            setTitle(BundledStrings.notification_reading_reminder_title.get(language))
+            setTitle(reminder.message.getTitle(language))
             setBody(
                 BundledStrings.notification_reading_reminder_text.get(
                     language = language,
@@ -107,6 +108,19 @@ internal class AppleReadingReminderNotifications : PlannedReadingNotifications {
                 repeats = false,
             ),
         )
+    }
+
+    private fun ReadingReminderMessage.getTitle(language: Language): String = when (this) {
+        ReadingReminderMessage.Today -> BundledStrings.notification_reading_reminder_title.get(language)
+
+        is ReadingReminderMessage.KeepStreak -> BundledStrings.notification_reading_reminder_title_streak.get(
+            language = language,
+            arguments = arrayOf(days),
+        )
+
+        ReadingReminderMessage.CatchUp -> BundledStrings.notification_reading_reminder_title_catch_up.get(language)
+
+        ReadingReminderMessage.ComeBack -> BundledStrings.notification_reading_reminder_title_come_back.get(language)
     }
 
     /*

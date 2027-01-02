@@ -138,7 +138,10 @@ internal class TodayReadingDaysMapperTest {
         val plan = SelectedPlanModel(
             readingPlanType = ReadingPlanType.CHRONOLOGICAL,
             weeks = emptyList(),
-            status = resolvePlanStatus(emptyList()),
+            status = resolvePlanStatus(
+                weeks = emptyList(),
+                today = planStart,
+            ),
         )
 
         // When
@@ -186,7 +189,10 @@ internal class TodayReadingDaysMapperTest {
         return SelectedPlanModel(
             readingPlanType = ReadingPlanType.CHRONOLOGICAL,
             weeks = weeks,
-            status = resolvePlanStatus(weeks),
+            status = resolvePlanStatus(
+                weeks = weeks,
+                today = resolvedOn,
+            ),
         )
     }
 

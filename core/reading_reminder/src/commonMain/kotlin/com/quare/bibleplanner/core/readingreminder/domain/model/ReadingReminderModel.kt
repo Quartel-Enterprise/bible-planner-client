@@ -8,4 +8,5 @@ data class ReadingReminderModel(
     val passages: List<PassageModel>,
     val dayIndex: Int,
     val totalDays: Int,
+    val message: ReadingReminderMessage,
 )
