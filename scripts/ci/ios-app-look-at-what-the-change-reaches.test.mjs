@@ -6,33 +6,17 @@
 // GitHub's merge of the pull request and its first parent.
 
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readdirSync, readFileSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
+
+import { repository } from "./workflow-test-kit.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
 const SCRIPT = join(HERE, "ios-app-look-at-what-the-change-reaches.sh");
 const WORKFLOW = readFileSync(join(ROOT, ".github", "workflows", "ios-app.yml"), "utf8");
-// Why: the developer's own git settings (a signing key, hooks) stay out of the temporary repositories, and so does
-// the maintenance a commit may start in the background, which would still be writing when a test removes its folder.
-const GIT_ENV = {
-  PATH: process.env.PATH,
-  GIT_CONFIG_GLOBAL: "/dev/null",
-  GIT_CONFIG_NOSYSTEM: "1",
-  GIT_CONFIG_COUNT: "2",
-  GIT_CONFIG_KEY_0: "gc.auto",
-  GIT_CONFIG_VALUE_0: "0",
-  GIT_CONFIG_KEY_1: "maintenance.auto",
-  GIT_CONFIG_VALUE_1: "false",
-  GIT_AUTHOR_NAME: "test",
-  GIT_AUTHOR_EMAIL: "test@example.com",
-  GIT_COMMITTER_NAME: "test",
-  GIT_COMMITTER_EMAIL: "test@example.com",
-};
 const SWIFT = "iosApp/iosApp/NativeScreens/Login/LoginView.swift";
 const NOT_APPLE = ["androidMain", "androidHostTest", "jvmMain", "jvmTest", "jsMain", "jsTest", "webMain", "watchosMain"];
 // The build scripts of the modules no Apple target is built from, one for each folder the workflow leaves out.
@@ -52,49 +36,30 @@ const NO_KOTLIN = { apple: "true", kotlin: "false", tests: "false", watch: "fals
 const NOTHING = { apple: "false", kotlin: "false", tests: "false", watch: "false" };
 const WATCH_ALONE = { ...NOTHING, watch: "true" };
 
-let folder;
+let repo;
 beforeEach(() => {
-  folder = mkdtempSync(join(tmpdir(), "ios-app-changes-"));
-  git("init", "--quiet", "--initial-branch=main");
+  repo = repository();
 });
-afterEach(() => rmSync(folder, { recursive: true, force: true }));
-
-const git = (...args) => execFileSync("git", args, { cwd: folder, env: GIT_ENV, stdio: "pipe" });
-const write = (paths) => {
-  for (const path of paths) {
-    mkdirSync(dirname(join(folder, path)), { recursive: true });
-    writeFileSync(join(folder, path), `${path}\n`);
-  }
-};
-const commit = (message) => {
-  git("add", "--all");
-  git("commit", "--quiet", "--allow-empty", "--message", message);
-};
+afterEach(() => repo.remove());
 
 /** Runs the script in the repository as it is, and returns the answers it wrote for the job. */
-const answers = () => {
-  const output = join(folder, ".github-output");
-  writeFileSync(output, "");
-  const { status, stderr } = spawnSync("bash", [SCRIPT], { cwd: folder, encoding: "utf8", env: { ...GIT_ENV, GITHUB_OUTPUT: output } });
-  assert.equal(status, 0, stderr);
-  return Object.fromEntries(readFileSync(output, "utf8").trim().split("\n").map((line) => line.split("=")));
-};
+const answers = () => Object.fromEntries(repo.run(SCRIPT).split("\n").map((line) => line.split("=")));
 
 /** What the script answers for a pull request that changes these paths. */
 const reach = (changed) => {
-  commit("base");
-  write(changed);
-  commit("change");
+  repo.commit("base");
+  changed.forEach((path) => repo.write(path));
+  repo.commit("change");
   return answers();
 };
 
 /** What the script answers for a pull request that moves a file, which git reads as a rename. */
 const reachByMoving = (from, to) => {
-  write([from]);
-  commit("base");
-  mkdirSync(dirname(join(folder, to)), { recursive: true });
-  renameSync(join(folder, from), join(folder, to));
-  commit("change");
+  repo.write(from);
+  repo.commit("base");
+  mkdirSync(dirname(join(repo.folder, to)), { recursive: true });
+  renameSync(join(repo.folder, from), join(repo.folder, to));
+  repo.commit("change");
   return answers();
 };
 
@@ -304,7 +269,7 @@ test("a change with no file counts as a change to everything", () => {
 
 test("a diff that fails counts as a change to everything", () => {
   // One commit: the base the job compares with was not fetched.
-  commit("alone");
+  repo.commit("alone");
 
   assert.deepEqual(answers(), EVERYTHING);
 });

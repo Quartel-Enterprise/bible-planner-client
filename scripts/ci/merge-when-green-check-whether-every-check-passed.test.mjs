@@ -91,6 +91,12 @@ test("a labeled pull request whose change reaches no Apple app merges on the cha
   assert.equal(everyCheckPassed(checks, { labels: ["run-apple-builds"] }).pr, String(PR));
 });
 
+test("a pull request labeled run-ui-tests that doesn't reach Android merges on the changes job alone", () => {
+  const checks = [...REQUIRED, check("changes", "ui-tests"), check("android", "ui-tests", "skipping")];
+
+  assert.equal(everyCheckPassed(checks, { labels: ["run-ui-tests"] }).pr, String(PR));
+});
+
 test("a run of ios-app that has not completed holds the pull request, though its checks are green so far", () => {
   const runs = [{ id: 500, status: "in_progress", name: "ios-app", path: ".github/workflows/ios-app.yml" }];
   const handed = everyCheckPassed([...REQUIRED, check("changes", "ios-app")], { labels: ["run-apple-builds"], runs });

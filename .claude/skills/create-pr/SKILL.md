@@ -355,10 +355,11 @@ gh pr create \
 Take the label from the table in [`branch-types.md`](../branch-types.md). `chore` has no label:
 drop the `--label` flag for it.
 
-Also pass `--label run-ui-tests` when the branch changes a screen, the navigation, the end-to-end
-flows or the UI test infrastructure. The UI tests don't run on every pull request (see
-[docs/ci.md](../../../docs/ci.md#tests-off-the-pull-request-path)): with the label they run on every
-push, and `merge-when-green` waits for them.
+Also pass `--label run-ui-tests` when the branch changes a screen or the navigation of the Android
+app, the end-to-end flows or the UI test infrastructure. The flows drive the Android app alone, so a
+screen changed only on iOS, macOS, the web, Windows or a watch gets no label. The UI tests don't run
+on every pull request (see [docs/ci.md](../../../docs/ci.md#tests-off-the-pull-request-path)): with
+the label they run on every push, and `merge-when-green` waits for them.
 
 Pass `--label run-apple-builds` only when nothing but a Mac can check the change, and say in the
 final report that you did. The macOS jobs of `ios-app` (`xcode-build`, `macos-app`, `watch-app`)
