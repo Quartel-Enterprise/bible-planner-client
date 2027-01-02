@@ -22,4 +22,5 @@ enum class ProfileOptionItemType {
     ANNOTATIONS,
     GET_MOBILE_APP,
     CONNECT_WATCH,
+    CONNECTION,
 }

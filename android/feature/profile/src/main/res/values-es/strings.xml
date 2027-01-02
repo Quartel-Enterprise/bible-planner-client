@@ -23,6 +23,7 @@
     <string name="profile_account_data_section">Cuenta y datos</string>
     <string name="profile_social_section">Social</string>
     <string name="profile_support_comments_section">Soporte y comentarios</string>
+    <string name="profile_connection_option">Conexión</string>
     <string name="profile_contact_support_option">Contactar soporte</string>
     <string name="profile_rate_app_option">Valorar la app</string>
     <string name="profile_check_for_updates_option">Buscar actualizaciones</string>

@@ -377,6 +377,7 @@ export interface ProfileMessages {
   studySuggestionOption: string
   studySuggestion: { dialog: string; banner: string; disabled: string }
   supportSection: string
+  connectionOption: string
   contactSupportOption: string
   rateAppOption: string
   rateStore: { message: string; playStore: string; appStore: string; cancel: string }
@@ -1121,6 +1122,7 @@ export const messages: Record<Locale, Messages> = {
       studySuggestionOption: 'Study suggestion',
       studySuggestion: { dialog: 'Enabled · prominent notice', banner: 'Enabled · discreet banner', disabled: 'Disabled' },
       supportSection: 'Support & comments',
+      connectionOption: 'Connection',
       contactSupportOption: 'Contact support',
       rateAppOption: 'Rate the app',
       rateStore: {
@@ -2838,6 +2840,7 @@ export const messages: Record<Locale, Messages> = {
       studySuggestionOption: 'Sugestão de estudo',
       studySuggestion: { dialog: 'Ativada · aviso em destaque', banner: 'Ativada · banner discreto', disabled: 'Desativada' },
       supportSection: 'Suporte e comentários',
+      connectionOption: 'Conexão',
       contactSupportOption: 'Contatar suporte',
       rateAppOption: 'Avaliar o app',
       rateStore: {
@@ -4576,6 +4579,7 @@ export const messages: Record<Locale, Messages> = {
       studySuggestionOption: 'Sugerencia de estudio',
       studySuggestion: { dialog: 'Activada · aviso destacado', banner: 'Activada · banner discreto', disabled: 'Desactivada' },
       supportSection: 'Soporte y comentarios',
+      connectionOption: 'Conexión',
       contactSupportOption: 'Contactar soporte',
       rateAppOption: 'Valorar la app',
       rateStore: {

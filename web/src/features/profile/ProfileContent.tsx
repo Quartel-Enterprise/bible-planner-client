@@ -2,6 +2,7 @@ import {
   BookOpen,
   Bookmark,
   CircleArrowDown,
+  CloudOff,
   Crown,
   FileText,
   Heart,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react'
 
 import { CalendarEditIcon } from '@/components/CalendarEditIcon'
+import { connectionCauseText } from '@/components/connection/format'
 import { InstagramIcon } from '@/components/InstagramIcon'
 import { LoadingState } from '@/components/LoadingState'
 import { Button } from '@/components/ui/button'
@@ -157,10 +159,18 @@ function PreferencesSection({ state, events }: SectionProps) {
 }
 
 function SupportAndAppSections({ state, events }: SectionProps) {
-  const { profile: strings } = useMessages()
+  const { profile: strings, connection } = useMessages()
   return (
     <>
       <ProfileSection title={strings.supportSection}>
+        {state.connectionTrouble != null && (
+          <ProfileRow
+            icon={<CloudOff />}
+            title={strings.connectionOption}
+            subtitle={connectionCauseText(state.connectionTrouble, connection).title}
+            onClick={itemClick(events, 'CONNECTION')}
+          />
+        )}
         <ProfileRow icon={<Mail />} title={strings.contactSupportOption} onClick={itemClick(events, 'CONTACT_SUPPORT')} />
         <ProfileRow
           icon={<ThumbsUp />}

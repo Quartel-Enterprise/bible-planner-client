@@ -1,0 +1,28 @@
+package com.quare.bibleplanner.feature.episodes.presentation.mapper
+
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+internal class EpisodeFailureCauseTest {
+    @Test
+    fun `GIVEN every episode failure WHEN mapping THEN only the connection ones have a cause`() {
+        // Given
+        val expected = mapOf(
+            EpisodeFailureModel.NO_CONNECTION to ConnectionFailureCause.OFFLINE,
+            EpisodeFailureModel.NO_ANSWER to ConnectionFailureCause.UNCONFIRMED,
+            EpisodeFailureModel.LOGIN_REQUIRED to null,
+            EpisodeFailureModel.PRO_REQUIRED to null,
+            EpisodeFailureModel.NOT_FOUND to null,
+            EpisodeFailureModel.UNAVAILABLE to ConnectionFailureCause.SERVER,
+            EpisodeFailureModel.APP_CHECK_REJECTED to null,
+        )
+
+        // When
+        val causes = EpisodeFailureModel.entries.associateWith { failure -> failure.toConnectionFailureCauseOrNull() }
+
+        // Then
+        assertEquals(expected, causes)
+    }
+}

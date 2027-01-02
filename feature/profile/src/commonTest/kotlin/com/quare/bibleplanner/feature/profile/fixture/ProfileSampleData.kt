@@ -86,4 +86,5 @@ internal fun profileUiState(
     isRatingStoreChooserVisible = false,
     isMobileAppRowVisible = false,
     isTestSignInAvailable = isTestSignInAvailable,
+    connectionTrouble = null,
 )

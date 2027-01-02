@@ -7,7 +7,7 @@ enum ConnectionScreens {
         let model = ConnectionTroubleScreenModel(route: route)
         return SwiftUISheetScreen(
             rootView: ConnectionTroubleView(model: model),
-            style: .fittedSheet,
+            style: .contentSheet,
             onUserDismiss: viewModelDismissal(hasViewModel: model.hasViewModel, model.close),
             onDispose: model.clear
         )
@@ -55,6 +55,9 @@ final class ConnectionTroubleScreenModel {
 struct ConnectionTroubleView: View {
     let model: ConnectionTroubleScreenModel
     @State private var localization = NativeLocalization.current()
+    #if os(iOS)
+    @Environment(NativePresentation.self) private var presentation
+    #endif
 
     var body: some View {
         let strings = ConnectionText(localization: localization)
@@ -81,6 +84,11 @@ struct ConnectionTroubleView: View {
         #if os(iOS)
         ScrollView(content: content)
             .scrollBounceBehavior(.basedOnSize)
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                (geometry.contentSize.height + geometry.contentInsets.top).rounded(.up)
+            } action: { _, height in
+                presentation.contentHeight = height
+            }
         #else
         content().frame(width: 420)
         #endif

@@ -43,6 +43,7 @@ internal fun ProfileUiState.toJs(): JsProfileState = JsProfileState(
     isPrivacyOptionsVisible = isPrivacyOptionsVisible,
     isRatingStoreChooserVisible = isRatingStoreChooserVisible,
     isMobileAppRowVisible = isMobileAppRowVisible,
+    connectionTrouble = connectionTrouble?.toJsKey(),
 )
 
 // Why: the Copy action has no sender in the ViewModel today, so the web leaves it out with the links.

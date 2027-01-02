@@ -580,5 +580,6 @@ internal class ProfileMapperTest {
             isRatingStoreChooserVisible = false,
             isMobileAppRowVisible = false,
             isTestSignInAvailable = false,
+            connectionTrouble = null,
         )
 }

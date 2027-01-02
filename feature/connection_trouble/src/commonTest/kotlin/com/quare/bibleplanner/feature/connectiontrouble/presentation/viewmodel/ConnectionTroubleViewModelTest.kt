@@ -29,6 +29,8 @@ internal class ConnectionTroubleViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val trouble = MutableStateFlow<ConnectionTrouble?>(null)
     private val actions = mutableListOf<ConnectionTroubleUiAction>()
+    private val navigator = Navigator()
+    private val trackedEvents = mutableListOf<String>()
     private lateinit var checkResult: CompletableDeferred<Result<Unit>>
     private lateinit var viewModel: ConnectionTroubleViewModel
 
@@ -118,15 +120,30 @@ internal class ConnectionTroubleViewModelTest {
         )
     }
 
+    @Test
+    fun `GIVEN the page open WHEN dismissing it THEN closes it and tracks it`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario(cause = ConnectionFailureCause.SERVER)
+        val closed = mutableListOf<Any>()
+        backgroundScope.launch { navigator.commands.collect { command -> closed += command } }
+
+        // When
+        viewModel.onEvent(ConnectionTroubleUiEvent.OnDismiss)
+
+        // Then
+        assertEquals(1, closed.size)
+        assertEquals(listOf("connection_trouble_dismissed"), trackedEvents)
+    }
+
     private fun TestScope.prepareScenario(cause: ConnectionFailureCause) {
         checkResult = CompletableDeferred()
         viewModel = ConnectionTroubleViewModel(
             route = ConnectionTroubleNavRoute(causeName = cause.name),
             checkConnection = { checkResult.await() },
-            navigator = Navigator(),
+            navigator = navigator,
             isSignedOut = { false },
             observeConnectionTrouble = { trouble },
-            trackEvent = { _, _ -> },
+            trackEvent = { name, _ -> trackedEvents += name },
         )
         backgroundScope.launch { viewModel.uiAction.collect { actions += it } }
     }

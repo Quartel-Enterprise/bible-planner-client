@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.profile.presentation.model
 
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.model.theme.Theme
 import com.quare.bibleplanner.core.preferences.studysuggestion.domain.model.StudySuggestionSettingsModel
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
@@ -33,6 +34,8 @@ data class ProfileUiState(
     val isRatingStoreChooserVisible: Boolean,
     val isMobileAppRowVisible: Boolean,
     val isTestSignInAvailable: Boolean,
+    // Why: its row only exists while the trouble lasts.
+    val connectionTrouble: ConnectionFailureCause?,
 ) {
     // Why: the watch joins the account of this device, so there is nothing to connect it to while signed out.
     val isConnectWatchRowVisible: Boolean get() = accountStatusModel is AccountStatusModel.LoggedIn
