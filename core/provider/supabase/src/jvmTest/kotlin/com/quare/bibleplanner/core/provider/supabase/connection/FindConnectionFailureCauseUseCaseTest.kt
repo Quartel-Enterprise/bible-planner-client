@@ -92,7 +92,7 @@ internal class FindConnectionFailureCauseUseCaseTest {
     }
 
     @Test
-    fun `GIVEN requests nobody answered WHEN asking THEN the network's diagnosis is the cause`() = runTest {
+    fun `GIVEN requests nobody answered WHEN asking THEN the network diagnosis is the cause`() = runTest {
         // Given
         prepareScenario(diagnosis = ConnectionFailureCause.CAPTIVE_PORTAL)
 
@@ -167,12 +167,12 @@ internal class FindConnectionFailureCauseUseCaseTest {
         )
     }
 
-    private class SessionFailure :
-        IllegalStateException("The session could not be renewed"),
-        ServerTroubleFailure
-
     private companion object {
         const val URL = "https://project.example"
         const val UNAUTHORIZED = 401
     }
 }
+
+private class SessionFailure :
+    IllegalStateException("The session could not be renewed"),
+    ServerTroubleFailure

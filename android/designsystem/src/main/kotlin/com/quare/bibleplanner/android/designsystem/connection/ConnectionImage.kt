@@ -22,7 +22,7 @@ private const val DARK_LUMINANCE = 0.5f
 
 // Why: the title under it says the same, so a screen reader skips the picture.
 @Composable
-fun ConnectionAnimation(
+fun ConnectionImage(
     illustration: ConnectionIllustration,
     modifier: Modifier = Modifier,
 ) {

@@ -23,6 +23,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 
+private const val ANSWER = "answer"
+private const val SERVER_TROUBLE = "server_trouble"
+private const val NO_ANSWER = "no_answer"
+
 internal class ConnectionOutcomePluginTest {
     private val outcomes = mutableListOf<String>()
     private lateinit var client: HttpClient
@@ -48,7 +52,11 @@ internal class ConnectionOutcomePluginTest {
             client.get(REST_URL)
 
             // Then
-            assertEquals(listOf(SERVER_TROUBLE), outcomes, "status $status")
+            assertEquals(
+                expected = listOf(SERVER_TROUBLE),
+                actual = outcomes,
+                message = "status $status",
+            )
         }
     }
 
@@ -68,7 +76,11 @@ internal class ConnectionOutcomePluginTest {
             client.get(REST_URL)
 
             // Then
-            assertEquals(listOf(ANSWER), outcomes, "status $status")
+            assertEquals(
+                expected = listOf(ANSWER),
+                actual = outcomes,
+                message = "status $status",
+            )
         }
     }
 
@@ -136,33 +148,33 @@ internal class ConnectionOutcomePluginTest {
         }
     }
 
-    private class RecordingConnectionOutcomeRecorder(
-        private val outcomes: MutableList<String>,
-    ) : ConnectionOutcomeRecorder {
-        override fun recordAnswer(duration: Duration) {
-            outcomes += ANSWER
-        }
-
-        override fun recordServerTrouble() {
-            outcomes += SERVER_TROUBLE
-        }
-
-        override fun recordNoAnswer() {
-            outcomes += NO_ANSWER
-        }
-
-        override fun recordWrongClock() {
-            outcomes += WRONG_CLOCK
-        }
-    }
-
     private companion object {
         const val REST_URL = "https://project.example/rest/v1/chapter_reads"
         const val STORAGE_URL = "https://project.example/storage/v1/object/public/content/versions.json"
         const val FUNCTION_URL = "https://project.example/functions/v1/get-day-study-status"
-        const val ANSWER = "answer"
-        const val SERVER_TROUBLE = "server_trouble"
-        const val NO_ANSWER = "no_answer"
+    }
+}
+
+private class RecordingConnectionOutcomeRecorder(
+    private val outcomes: MutableList<String>,
+) : ConnectionOutcomeRecorder {
+    override fun recordAnswer(duration: Duration) {
+        outcomes += ANSWER
+    }
+
+    override fun recordServerTrouble() {
+        outcomes += SERVER_TROUBLE
+    }
+
+    override fun recordNoAnswer() {
+        outcomes += NO_ANSWER
+    }
+
+    override fun recordWrongClock() {
+        outcomes += WRONG_CLOCK
+    }
+
+    private companion object {
         const val WRONG_CLOCK = "wrong_clock"
     }
 }

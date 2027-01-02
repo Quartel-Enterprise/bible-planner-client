@@ -155,7 +155,7 @@ internal class ConnectionHealthTest {
     }
 
     @Test
-    fun `GIVEN a good network WHEN our server answers late THEN the person's network is not blamed`() = runTest {
+    fun `GIVEN a good network WHEN our server answers late THEN the network is not blamed`() = runTest {
         // Given
         prepareScenario(
             isConnected = true,

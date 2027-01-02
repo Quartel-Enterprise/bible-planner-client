@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.connection.ConnectionFailureShownEffect
 import com.quare.bibleplanner.android.designsystem.connection.LocalConnectionActions
 import com.quare.bibleplanner.android.designsystem.connection.messageRes
 import com.quare.bibleplanner.android.designsystem.connection.titleRes
@@ -46,6 +47,7 @@ internal fun ChatFailureCard(
     val isRateLimited = failure is ChatSendFailureModel.RateLimited
     val cause = (failure as? ChatSendFailureModel.Connection)?.cause
     val actions = LocalConnectionActions.current
+    if (cause != null) ConnectionFailureShownEffect()
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = cardShape,

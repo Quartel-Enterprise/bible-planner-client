@@ -13,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -47,10 +46,7 @@ fun ConnectionFailureContent(
     val context = LocalContext.current
     val actions = LocalConnectionActions.current
     val fixLabelRes = cause.fixLabelResOrNull
-    DisposableEffect(actions) {
-        actions?.onFailureShown()
-        onDispose { actions?.onFailureHidden() }
-    }
+    ConnectionFailureShownEffect()
     RetryWhenFixedEffect(
         cause = cause,
         onRetry = onRetryClick,
@@ -68,7 +64,7 @@ fun ConnectionFailureContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ConnectionAnimation(
+            ConnectionImage(
                 illustration = cause.toIllustration(),
                 modifier = Modifier.widthIn(max = pictureMaxWidth),
             )

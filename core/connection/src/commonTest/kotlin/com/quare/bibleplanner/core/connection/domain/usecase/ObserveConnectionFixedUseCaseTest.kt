@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import software.quare.connectivity.NetworkConnectivityObserver
 import kotlin.test.Test
@@ -20,39 +21,42 @@ internal class ObserveConnectionFixedUseCaseTest {
 
     @Test
     fun `GIVEN a server failure WHEN the trouble ends THEN tells it is fixed once`() = runTest {
-        // GIVEN
+        // Given
         prepareScenario(ConnectionFailureCause.SERVER)
 
-        // WHEN
+        // When
         trouble.value = ConnectionTrouble(
             cause = ConnectionFailureCause.SERVER,
             lastAttemptAtMillis = null,
         )
         trouble.value = null
 
-        // THEN
+        // Then
         assertEquals(1, fixedCount)
     }
 
     @Test
     fun `GIVEN a failure with no trouble seen WHEN nothing changes THEN tells nothing`() = runTest {
-        // GIVEN and WHEN
+        // Given
         prepareScenario(ConnectionFailureCause.SERVER)
 
-        // THEN
+        // When
+        runCurrent()
+
+        // Then
         assertEquals(0, fixedCount)
     }
 
     @Test
     fun `GIVEN an offline failure WHEN the network comes back THEN tells it is fixed`() = runTest {
-        // GIVEN
+        // Given
         isOnline.value = false
         prepareScenario(ConnectionFailureCause.OFFLINE)
 
-        // WHEN
+        // When
         isOnline.value = true
 
-        // THEN
+        // Then
         assertEquals(1, fixedCount)
     }
 

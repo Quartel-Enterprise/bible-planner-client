@@ -16,11 +16,10 @@ internal class ObserveConnectionFixedUseCase(
         .filter { isWorking -> isWorking }
         .map { }
 
-    private fun observeIsWorking(cause: ConnectionFailureCause): Flow<Boolean> = when (cause) {
-        ConnectionFailureCause.OFFLINE,
-        ConnectionFailureCause.CAPTIVE_PORTAL,
-        -> networkConnectivityObserver.observe()
-
-        else -> observeConnectionTrouble().map { trouble -> trouble == null }
-    }
+    private fun observeIsWorking(cause: ConnectionFailureCause): Flow<Boolean> =
+        if (cause == ConnectionFailureCause.OFFLINE || cause == ConnectionFailureCause.CAPTIVE_PORTAL) {
+            networkConnectivityObserver.observe()
+        } else {
+            observeConnectionTrouble().map { trouble -> trouble == null }
+        }
 }

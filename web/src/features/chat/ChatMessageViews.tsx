@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { ArrowUpRight, Clock, Hourglass, LoaderCircle, RefreshCw, CloudOff } from 'lucide-react'
 
 import { useConnectionActions } from '@/components/connection/connectionActions'
@@ -87,6 +88,7 @@ export function ChatFailureCard({ kind, cooldownSeconds, onRetry }: FailureProps
   const actions = useConnectionActions()
   const isRateLimited = kind === 'rate_limited'
   const isConnection = !isRateLimited && kind !== 'generic'
+  useEffect(() => (isConnection ? actions?.addShownFailure() : undefined), [actions, isConnection])
   const text = isRateLimited
     ? { title: strings.rateLimitTitle, message: strings.rateLimitMessage }
     : isConnection

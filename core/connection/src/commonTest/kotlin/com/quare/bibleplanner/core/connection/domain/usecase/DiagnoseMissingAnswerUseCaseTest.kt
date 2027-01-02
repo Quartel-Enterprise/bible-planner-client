@@ -37,7 +37,7 @@ internal class DiagnoseMissingAnswerUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a clock the server's certificate refuses WHEN diagnosing THEN the clock is the cause`() = runTest {
+    fun `GIVEN a clock the server certificate refuses WHEN diagnosing THEN the clock is the cause`() = runTest {
         // Given
         prepareScenario(isClockWrong = true)
 
@@ -57,14 +57,15 @@ internal class DiagnoseMissingAnswerUseCaseTest {
             NetworkProbeResult.UNREACHABLE to ConnectionFailureCause.OFFLINE,
         )
 
-        // When
-        val causes = expected.keys.associateWith { result ->
-            prepareScenario(probeResult = result)
-            diagnose()
-        }
+        expected.forEach { (probeResult, expectedCause) ->
+            prepareScenario(probeResult = probeResult)
 
-        // Then
-        assertEquals(expected, causes)
+            // When
+            val cause = diagnose()
+
+            // Then
+            assertEquals(expectedCause, cause)
+        }
     }
 
     private fun prepareScenario(

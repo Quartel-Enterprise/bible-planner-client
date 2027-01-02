@@ -123,15 +123,14 @@ internal class SupabaseClientProviderTest {
         }
 
     @Test
-    fun `GIVEN a rate limited server WHEN renewing the session THEN records a server trouble and not a missing answer`() =
-        runTest {
-            // When
-            assertFails { client.auth.refreshSession("refresh-token") }
+    fun `GIVEN a rate limited server WHEN renewing the session THEN records a server trouble`() = runTest {
+        // When
+        assertFails { client.auth.refreshSession("refresh-token") }
 
-            // Then
-            assertEquals(1, connectionOutcomeRecorder.serverTroubleCount)
-            assertEquals(0, connectionOutcomeRecorder.noAnswerCount)
-        }
+        // Then
+        assertEquals(1, connectionOutcomeRecorder.serverTroubleCount)
+        assertEquals(0, connectionOutcomeRecorder.noAnswerCount)
+    }
 
     private companion object {
         const val APP_VERSION = "2.16.0"

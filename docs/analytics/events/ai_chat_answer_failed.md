@@ -16,10 +16,11 @@ The answer stream ends in an error: no connection or a server failure, the free 
 
 | Name | Type | Example | Description |
 |---|---|---|---|
-| `reason` | string | `generic` | `generic` \| `limit_reached` \| `rate_limited` |
+| `reason` | string | `generic` | `generic` \| `limit_reached` \| `rate_limited` \| `conversation_gone` \| `server` \| `offline` \| `no_answer` \| `slow_network` \| `captive_portal` \| `wrong_clock` (the causes of [connection_trouble_shown](connection_trouble_shown.md)) |
 
 ## Notes
 
 - `limit_reached` (HTTP 402) locks the input and turns it into the paywall entry; `rate_limited` (HTTP 429) starts a countdown and re-enables the input at zero.
 - The question is dropped from the conversation on failure (the server deletes it too), so a retry re-asks rather than duplicating it.
 - Fires from the coordinator, which runs outside the screen: it is logged even if the user navigated away mid-answer.
+- Until 2.17.0 a failure of the connection or the server was a `generic`.

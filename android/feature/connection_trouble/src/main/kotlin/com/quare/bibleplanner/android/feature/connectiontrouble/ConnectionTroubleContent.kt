@@ -19,8 +19,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.quare.bibleplanner.android.designsystem.connection.ConnectionAnimation
 import com.quare.bibleplanner.android.designsystem.connection.ConnectionAutoRetryRow
+import com.quare.bibleplanner.android.designsystem.connection.ConnectionImage
 import com.quare.bibleplanner.android.designsystem.connection.fixLabelResOrNull
 import com.quare.bibleplanner.android.designsystem.connection.messageRes
 import com.quare.bibleplanner.android.designsystem.connection.titleRes
@@ -57,7 +57,7 @@ internal fun ConnectionTroubleContent(
                 onClick = { sheetCloseGuard.close { onEvent(ConnectionTroubleUiEvent.OnDismiss) } },
             )
         } else {
-            TroubleBody(
+            TroubleContent(
                 cause = cause,
                 uiState = uiState,
                 onEvent = onEvent,
@@ -67,14 +67,14 @@ internal fun ConnectionTroubleContent(
 }
 
 @Composable
-private fun ColumnScope.TroubleBody(
+private fun ColumnScope.TroubleContent(
     cause: ConnectionFailureCause,
     uiState: ConnectionTroubleUiState,
     onEvent: (ConnectionTroubleUiEvent) -> Unit,
 ) {
     val context = LocalContext.current
     val fixLabelRes = cause.fixLabelResOrNull
-    ConnectionAnimation(
+    ConnectionImage(
         illustration = cause.toIllustration(),
         modifier = Modifier
             .align(Alignment.CenterHorizontally)
@@ -90,22 +90,26 @@ private fun ColumnScope.TroubleBody(
         textAlign = TextAlign.Center,
     )
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Fact(
+        FactItem(
             title = stringResource(R.string.connection_trouble_works_title),
             text = stringResource(R.string.connection_trouble_works),
         )
-        Fact(
+        FactItem(
             title = stringResource(R.string.connection_trouble_saved_title),
             text = stringResource(
-                if (uiState.isSignedIn) R.string.connection_trouble_saved else R.string.connection_trouble_saved_signed_out,
+                if (uiState.isSignedIn) {
+                    R.string.connection_trouble_saved
+                } else {
+                    R.string.connection_trouble_saved_signed_out
+                },
             ),
         )
-        Fact(
+        FactItem(
             title = stringResource(R.string.connection_trouble_waits_title),
             text = stringResource(R.string.connection_trouble_waits),
         )
         if (cause == ConnectionFailureCause.UNCONFIRMED) {
-            Fact(
+            FactItem(
                 title = stringResource(R.string.connection_trouble_tips_title),
                 text = stringResource(R.string.connection_trouble_tips),
             )
@@ -152,7 +156,7 @@ private fun ColumnScope.TroubleBody(
 }
 
 @Composable
-private fun Fact(
+private fun FactItem(
     title: String,
     text: String,
 ) {

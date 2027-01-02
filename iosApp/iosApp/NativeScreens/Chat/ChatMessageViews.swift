@@ -150,6 +150,12 @@ struct ChatFailureCard: View {
         }
         .padding(16)
         .background(GroupedCard.background, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .onAppear {
+            if case .connection = kind { ConnectionFailurePresence.shared.appear() }
+        }
+        .onDisappear {
+            if case .connection = kind { ConnectionFailurePresence.shared.disappear() }
+        }
     }
 }
 

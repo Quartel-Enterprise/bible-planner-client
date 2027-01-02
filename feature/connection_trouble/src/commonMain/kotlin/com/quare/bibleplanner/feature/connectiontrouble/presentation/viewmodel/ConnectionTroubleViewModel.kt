@@ -27,7 +27,7 @@ class ConnectionTroubleViewModel internal constructor(
     private val route: ConnectionTroubleNavRoute,
     private val checkConnection: CheckConnection,
     private val navigator: Navigator,
-    private val isSignedOut: IsSignedOut,
+    isSignedOut: IsSignedOut,
     observeConnectionTrouble: ObserveConnectionTrouble,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<ConnectionTroubleUiEvent>(trackEvent) {
