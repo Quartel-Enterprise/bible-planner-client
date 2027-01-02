@@ -6,7 +6,6 @@ import com.quare.bibleplanner.core.provider.billing.domain.model.PRO_ENTITLEMENT
 import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.revenuecat.purchases.kmp.models.CustomerInfo
 import com.revenuecat.purchases.kmp.models.Store
-import kotlinx.coroutines.flow.map
 
 internal class StoreSubscriptionStatusMapper(
     private val proPlanTypeMapper: ProPlanTypeMapper,

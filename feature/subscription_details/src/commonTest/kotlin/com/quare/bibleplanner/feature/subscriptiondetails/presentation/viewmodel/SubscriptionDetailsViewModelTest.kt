@@ -26,6 +26,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsR
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetSubscriptionStatusFlowUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObservePendingPlanChange
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.UndoSubscriptionPlanChange
+import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PendingPlanChangeUiModel
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanChangeMessage
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanSwitchTiming
@@ -2137,6 +2138,7 @@ internal class SubscriptionDetailsViewModelTest {
                 Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(deviceTimeZone.value)
             },
             currentTimestampProvider = { purchaseDate.toTimestampIn(TimeZone.UTC) },
+            platform = Platform.Android,
             getPaymentPageUrl = { status -> PAYMENT_PAGE_URL.takeIf { status != SubscriptionStatus.Free } },
             rewardedAdService = FakeRewardedAdService(
                 isSupported = hasAds,

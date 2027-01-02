@@ -212,7 +212,8 @@ class ProfileViewModel internal constructor(
     }
 
     private fun trackFailedPaymentShown(state: ProfileUiState) {
-        if (state.isProCardVisible.valueOrNull() != true) return
+        // Why: the Windows app doesn't draw the warning yet.
+        if (state.isProCardVisible.valueOrNull() != true || platform == Platform.Desktop.Windows) return
         val status = state.subscriptionStatus.valueOrNull() ?: return
         val detectedTimestamp = status.failedPayment?.detectedTimestamp ?: return
         if (detectedTimestamp == shownFailedPaymentTimestamp) return

@@ -9,6 +9,7 @@ import com.quare.bibleplanner.core.presentation.bridge.FlowWatcher
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.billing.domain.model.PaymentFailedSource
+import com.quare.bibleplanner.core.provider.billing.domain.model.SubscriptionStatus
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetPaymentPageUrl
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetSubscriptionStatusFlowUseCase
 import com.quare.bibleplanner.core.provider.billing.mapper.toPaymentFailedParams
@@ -19,13 +20,14 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 class PaymentFailedViewModel(
     private val route: PaymentFailedNavRoute,
-    private val getSubscriptionStatusFlow: GetSubscriptionStatusFlowUseCase,
     private val getPaymentPageUrl: GetPaymentPageUrl,
     private val navigator: Navigator,
+    getSubscriptionStatusFlow: GetSubscriptionStatusFlowUseCase,
     trackEvent: TrackEvent,
 ) : TrackedViewModel<PaymentFailedUiEvent>(trackEvent) {
     val uiAction: SharedFlow<PaymentFailedUiAction>
@@ -37,6 +39,12 @@ class PaymentFailedViewModel(
     // Why: a second tap while the dialog closes would open the page twice, or pop the screen below.
     private var hasLeft = false
 
+    /*
+     * Why: read when the button is tapped, never asked again: on the web a browser blocks a page that opens after a
+     * request instead of in the click.
+     */
+    private var status: SubscriptionStatus? = null
+
     init {
         viewModelScope.launch {
             /*
@@ -45,6 +53,7 @@ class PaymentFailedViewModel(
              */
             getSubscriptionStatusFlow()
                 .filterNotNull()
+                .onEach { latestStatus -> status = latestStatus }
                 .dropWhile { status -> status.failedPayment == null }
                 .first { status -> status.failedPayment == null }
             if (!hasLeft) {
@@ -64,16 +73,20 @@ class PaymentFailedViewModel(
     }
 
     private fun updatePayment() {
-        viewModelScope.launch {
-            val status = getSubscriptionStatusFlow().filterNotNull().first()
-            val url = getPaymentPageUrl(status)
+        val latestStatus = status
+        if (latestStatus != null) {
             trackEvent(
                 name = AnalyticsEventNames.PAYMENT_FAILED_UPDATE_CLICKED,
-                params = status.toPaymentFailedParams(PaymentFailedSource.STARTUP),
+                params = latestStatus.toPaymentFailedParams(PaymentFailedSource.STARTUP),
             )
-            if (url == null) {
-                navigator.navigateReplacingTop(SubscriptionDetailsNavRoute)
-            } else {
+        }
+        val url = latestStatus?.let(getPaymentPageUrl::invoke)
+        if (url == null) {
+            // Why: the notice may be open over the subscription's page, which can't be in the back stack twice.
+            navigator.navigateBackFrom(route)
+            navigator.navigateOrPopTo(SubscriptionDetailsNavRoute)
+        } else {
+            viewModelScope.launch {
                 uiAction.emit(PaymentFailedUiAction.OpenLink(url))
                 navigator.navigateBackFrom(route)
             }

@@ -32,6 +32,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObservePendin
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.UndoSubscriptionPlanChange
 import com.quare.bibleplanner.core.provider.billing.mapper.buildPlaySubscriptionUrl
 import com.quare.bibleplanner.core.provider.billing.mapper.toPaymentFailedParams
+import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.FailedPaymentUiModel
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PendingPlanChangeUiModel
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.PlanChangeMessage
@@ -69,6 +70,7 @@ class SubscriptionDetailsViewModel(
     private val localDateTimeProvider: LocalDateTimeProvider,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val getPaymentPageUrl: GetPaymentPageUrl,
+    private val platform: Platform,
     getSubscriptionStatusFlow: GetSubscriptionStatusFlowUseCase?,
     getOfferings: GetOfferingsResultUseCase,
     observePendingPlanChange: ObservePendingPlanChange,
@@ -268,7 +270,9 @@ class SubscriptionDetailsViewModel(
         val failedPayment = status.failedPayment
         failedPaymentStatus = status.takeIf { failedPayment != null }
         if (failedPayment == null) return null
-        if (shownFailedPayment?.detectedTimestamp != failedPayment.detectedTimestamp) {
+        // Why: the Windows app doesn't draw the warning yet.
+        val isShown = platform != Platform.Desktop.Windows
+        if (isShown && shownFailedPayment?.detectedTimestamp != failedPayment.detectedTimestamp) {
             shownFailedPayment = failedPayment
             trackEvent(
                 name = AnalyticsEventNames.PAYMENT_FAILED_WARNING_SHOWN,

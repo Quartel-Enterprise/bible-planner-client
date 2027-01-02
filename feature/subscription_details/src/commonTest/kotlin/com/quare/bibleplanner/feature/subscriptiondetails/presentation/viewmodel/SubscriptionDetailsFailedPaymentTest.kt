@@ -20,6 +20,7 @@ import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetOfferingsR
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.GetSubscriptionStatusFlowUseCase
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.ObservePendingPlanChange
 import com.quare.bibleplanner.core.provider.billing.domain.usecase.UndoSubscriptionPlanChange
+import com.quare.bibleplanner.core.provider.platform.Platform
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.FailedPaymentUiModel
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.ProPerk
 import com.quare.bibleplanner.feature.subscriptiondetails.presentation.model.SubscriptionDetailsDialog
@@ -661,6 +662,22 @@ internal class SubscriptionDetailsFailedPaymentTest {
         }
 
     @Test
+    fun `GIVEN a failed payment on Windows WHEN observing THEN tracks no warning`() = runTest(testDispatcher) {
+        // Given
+        // Why: the Windows app doesn't draw the warning yet, so nobody there sees it.
+        prepareScenario(
+            status = ended,
+            platform = Platform.Desktop.Windows,
+        )
+
+        // When
+        val warnings = shownWarnings()
+
+        // Then
+        assertEquals(emptyList(), warnings)
+    }
+
+    @Test
     fun `GIVEN a warning shown WHEN a refresh moves the last day of the same failure THEN tracks it no more`() =
         runTest(testDispatcher) {
             // Given
@@ -795,6 +812,7 @@ internal class SubscriptionDetailsFailedPaymentTest {
         appStore: PurchaseStore = PurchaseStore.PLAY_STORE,
         hasPaymentPage: Boolean = true,
         hasPendingChange: Boolean = false,
+        platform: Platform = Platform.Android,
     ) {
         statusFlow = MutableStateFlow(status)
         val pendingChange = PendingPlanChange(
@@ -815,6 +833,7 @@ internal class SubscriptionDetailsFailedPaymentTest {
                 Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(deviceTimeZone.value)
             },
             currentTimestampProvider = { renewalDate.toTimestampIn(TimeZone.UTC) },
+            platform = platform,
             getPaymentPageUrl = { pageStatus -> createPaymentPageUrlOrNull(pageStatus).takeIf { hasPaymentPage } },
             rewardedAdService = FakeRewardedAdService(
                 isSupported = true,

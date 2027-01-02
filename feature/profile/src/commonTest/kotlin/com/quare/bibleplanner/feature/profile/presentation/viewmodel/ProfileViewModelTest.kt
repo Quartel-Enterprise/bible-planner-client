@@ -271,6 +271,28 @@ internal class ProfileViewModelTest {
         }
 
     @Test
+    fun `GIVEN a failed payment on Windows WHEN observing the profile THEN counts no warning`() =
+        runTest(testDispatcher) {
+            // Given
+            // Why: the Windows app doesn't draw the warning yet, so nobody there sees it.
+            val failedPayment = FailedPayment(
+                detectedTimestamp = 1L,
+                proEndTimestamp = null,
+            )
+            prepareScenario(
+                platform = Platform.Desktop.Windows,
+                subscriptionStatuses = flowOf(createPro(failedPayment)),
+            )
+
+            // When
+            observeStates()
+            runCurrent()
+
+            // Then
+            assertEquals(emptyList(), trackedEvents)
+        }
+
+    @Test
     fun `GIVEN the profile WHEN tapping the debug row THEN opens the debug screen without tracking it`() =
         runTest(testDispatcher) {
             // Given

@@ -91,7 +91,10 @@ internal class PaymentFailedViewModelTest {
 
             // Then
             assertTrue(actions.isEmpty())
-            assertCommands(NavigationCommand.NavigateReplacingTop(SubscriptionDetailsNavRoute))
+            assertCommands(
+                NavigationCommand.NavigateBackFrom(route),
+                NavigationCommand.NavigateOrPopTo(SubscriptionDetailsNavRoute),
+            )
         }
 
     @Test
@@ -310,21 +313,19 @@ internal class PaymentFailedViewModelTest {
         }
 
     @Test
-    fun `GIVEN an update tapped before the store answers WHEN it answers THEN opens the page and closes the notice`() =
+    fun `GIVEN a restored notice before the store answers WHEN updating THEN leads to the subscription at once`() =
         runTest(testDispatcher) {
             // Given
             prepareScenario(initialStatus = null)
-            viewModel.onEvent(PaymentFailedUiEvent.OnUpdatePaymentClick)
 
             // When
-            status.value = failedStatus
+            viewModel.onEvent(PaymentFailedUiEvent.OnUpdatePaymentClick)
 
             // Then
-            assertEquals(
-                expected = listOf<PaymentFailedUiAction>(PaymentFailedUiAction.OpenLink(PAYMENT_PAGE_URL)),
-                actual = actions,
+            assertCommands(
+                NavigationCommand.NavigateBackFrom(route),
+                NavigationCommand.NavigateOrPopTo(SubscriptionDetailsNavRoute),
             )
-            assertCommands(NavigationCommand.NavigateBackFrom(route))
         }
 
     @Test
@@ -351,7 +352,10 @@ internal class PaymentFailedViewModelTest {
             status.value = paidStatus
 
             // Then
-            assertCommands(NavigationCommand.NavigateReplacingTop(SubscriptionDetailsNavRoute))
+            assertCommands(
+                NavigationCommand.NavigateBackFrom(route),
+                NavigationCommand.NavigateOrPopTo(SubscriptionDetailsNavRoute),
+            )
         }
 
     private fun assertCommands(vararg expected: NavigationCommand) {

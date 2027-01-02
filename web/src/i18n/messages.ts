@@ -6717,6 +6717,14 @@ export interface LoginWarningMessages {
 }
 
 /** The login sync nudge, from android/feature/login_sync_nudge's strings.xml. */
+export interface LoginSyncNudgeMessages {
+  title: string
+  message: string
+  login: string
+  notNow: string
+  dontShowAgain: string
+}
+
 /** A renewal that couldn't be charged: the alert told once about it, whose texts the subscription's page says too. */
 export interface PaymentFailedMessages {
   title: string
@@ -6727,14 +6735,6 @@ export interface PaymentFailedMessages {
   updatePayment: string
   seeSubscription: string
   notNow: string
-}
-
-export interface LoginSyncNudgeMessages {
-  title: string
-  message: string
-  login: string
-  notNow: string
-  dontShowAgain: string
 }
 
 /** A FixedPremiumFeature key, as PaywallPresenter gives it; "unlimited_notes" has its own strings. */

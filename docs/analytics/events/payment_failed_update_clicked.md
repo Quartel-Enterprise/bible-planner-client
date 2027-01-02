@@ -6,7 +6,7 @@ Captures a subscriber whose renewal couldn't be charged going to fix it. Over [p
 
 ## When it fires
 
-The user taps "Update payment" and the page where the payment is changed opens: the subscription's page on Google Play, Apple's payment page (Apple's account page off Apple's devices) or the website's customer portal. The notice's button also fires it as "See subscription", when a website subscription has no portal to open. In the subscription details, a second tap within a second is ignored and not tracked.
+The user taps "Update payment" and the page where the payment is changed opens: the subscription's page on Google Play, Apple's payment page (Apple's account page off Apple's devices) or the website's customer portal. The notice's button also fires it as "See subscription", when a website subscription has no portal to open; a notice brought back before the store answers opens that page with no event. In the subscription details, a second tap within a second is ignored and not tracked.
 
 ## Trigger source
 

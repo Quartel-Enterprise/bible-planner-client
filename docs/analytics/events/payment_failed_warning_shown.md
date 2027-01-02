@@ -25,5 +25,5 @@ Once per failed renewal on each surface that says it: the notice shown once over
 
 - The notice is also visible as `screen_view` with `screen_name=payment_failed`.
 - A subscription that ended more than 60 days ago no longer counts as a failed payment, so nobody is told about it.
-- The Windows app shows none of these yet, though its Profile and subscription ViewModels, which it shares, still track `profile` and `subscription_details`.
+- The Windows app shows none of these yet, so it never sends the event.
 - Outcomes: [payment_failed_update_clicked](payment_failed_update_clicked.md), [payment_failed_notice_dismissed](payment_failed_notice_dismissed.md).
