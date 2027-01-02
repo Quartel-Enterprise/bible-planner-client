@@ -52,7 +52,7 @@ enum WatchBackgroundSync {
     }
 
     private static func hasWidgetsToUpdate() async -> Bool {
-        guard WatchGlanceStore.read().contains(where: \.isConnected) else { return false }
+        guard GlanceStore<WatchGlance>.read().contains(where: \.isConnected) else { return false }
         return await withCheckedContinuation { continuation in
             WidgetCenter.shared.getCurrentConfigurations { result in
                 continuation.resume(returning: (try? result.get())?.isEmpty == false)

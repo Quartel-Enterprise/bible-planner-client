@@ -19,8 +19,11 @@ struct NativeLocalization: Equatable {
     }
 
     static func current() -> NativeLocalization {
-        let languageTag = currentLanguageTag()
-        return NativeLocalization(
+        of(languageTag: currentLanguageTag())
+    }
+
+    static func of(languageTag: String) -> NativeLocalization {
+        NativeLocalization(
             languageTag: languageTag,
             locale: Locale(identifier: languageTag),
             bundle: resolveBundle(for: languageTag)

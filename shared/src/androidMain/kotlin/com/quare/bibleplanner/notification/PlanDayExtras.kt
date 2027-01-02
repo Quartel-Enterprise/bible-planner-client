@@ -2,7 +2,6 @@ package com.quare.bibleplanner.notification
 
 import android.content.Intent
 import com.quare.bibleplanner.core.model.plan.PlanDayLocationModel
-import com.quare.bibleplanner.core.model.plan.ReadingPlanType
 
 private const val WEEK_NUMBER = "week_number"
 private const val DAY_NUMBER = "day_number"
@@ -24,21 +23,3 @@ internal fun Intent.getPlanDayOrNull(owner: String): PlanDayLocationModel? = cre
     dayNumber = getIntExtra("${owner}_$DAY_NUMBER", NO_NUMBER).takeIf { number -> number != NO_NUMBER },
     planTypeName = getStringExtra("${owner}_$PLAN_TYPE"),
 )
-
-// Why: null for what an older version of the app wrote and this one no longer knows.
-fun createPlanDayOrNull(
-    weekNumber: Int?,
-    dayNumber: Int?,
-    planTypeName: String?,
-): PlanDayLocationModel? {
-    val readingPlanType = ReadingPlanType.entries.find { type -> type.name == planTypeName }
-    return if (weekNumber == null || dayNumber == null || readingPlanType == null) {
-        null
-    } else {
-        PlanDayLocationModel(
-            weekNumber = weekNumber,
-            dayNumber = dayNumber,
-            readingPlanType = readingPlanType,
-        )
-    }
-}

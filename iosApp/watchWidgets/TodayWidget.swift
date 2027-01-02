@@ -38,21 +38,10 @@ private struct TodayProvider: TimelineProvider {
         completion(Timeline(entries: createEntries(), policy: .never))
     }
 
-    /// Never empty: the day under way comes first, or the last one left, when the app hasn't run for longer than that.
     private func createEntries() -> [TodayEntry] {
-        let now = Date.now
-        let entries = WatchGlanceStore.read().compactMap { glance in
-            startOfDay(of: glance.date).map { TodayEntry(date: $0, glance: glance) }
-        }
-        let current = entries.last { $0.date <= now }?.glance ?? entries.first?.glance ?? .beforeFirstOpen
-        return [TodayEntry(date: now, glance: current)] + entries.filter { $0.date > now }
-    }
-
-    private func startOfDay(of isoDate: String) -> Date? {
-        let parts = isoDate.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3 else { return nil }
-        let calendar = Calendar(identifier: .gregorian)
-        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        WatchGlance
+            .timeline(of: GlanceStore.read(), beforeFirstOpen: .beforeFirstOpen)
+            .map { TodayEntry(date: $0.date, glance: $0.glance) }
     }
 }
 

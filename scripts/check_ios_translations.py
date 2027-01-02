@@ -3,7 +3,7 @@
 """
 Check that every iOS localized table exists in all supported languages with the same keys.
 
-For each `.strings` and `.stringsdict` table in the `en.lproj` of the iPhone app (`iosApp/iosApp`), of the Apple Watch
+For each `.strings` and `.stringsdict` table in the `en.lproj` of the iPhone app (`iosApp/iosApp`) and its widget (`iosApp/BibleDownloadWidget`), of the Apple Watch
 app (`iosApp/watchApp`) and of its widgets (`iosApp/watchWidgets`), the matching tables in `pt-BR.lproj` and `es.lproj`
 must declare exactly the same keys, and each key must use the same
 format specifiers (`%ld`, `%1$@`...) in every language, so a translation can't drop or swap an argument.
@@ -21,7 +21,12 @@ from pathlib import Path
 
 BASE_LANGUAGE = 'en'
 REQUIRED_LANGUAGES = ('pt-BR', 'es')
-APP_DIRS = (Path('iosApp/iosApp'), Path('iosApp/watchApp'), Path('iosApp/watchWidgets'))
+APP_DIRS = (
+    Path('iosApp/iosApp'),
+    Path('iosApp/BibleDownloadWidget'),
+    Path('iosApp/watchApp'),
+    Path('iosApp/watchWidgets'),
+)
 
 # `%%` is a literal percent sign; everything else that starts with `%` is an argument
 FORMAT_SPECIFIER = re.compile(r'%(?:\d+\$)?[-+ #0]*\d*(?:\.\d+)?(?:ll|l|h|hh|q|z|t|j)?[@dDuUxXoOfeEgGcCsSp]')

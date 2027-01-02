@@ -10,7 +10,7 @@ The person taps the widget and the app opens: on the day's first unread chapter 
 
 ## Trigger source
 
-- `core/today_reading/src/commonMain/kotlin/com/quare/bibleplanner/core/todayreading/domain/usecase/impl/OpenTodayWidgetUseCase.kt`, called on Android by `MainActivity.handleTodayWidget`
+- `core/today_reading/src/commonMain/kotlin/com/quare/bibleplanner/core/todayreading/domain/usecase/impl/OpenTodayWidgetUseCase.kt`, called on Android by `MainActivity.handleTodayWidget` and on iOS by `TodayWidgets.open` (`shared/src/iosMain/kotlin/com/quare/bibleplanner/widget/TodayWidgets.kt`), from the link of the widget on the Home Screen or the Lock Screen
 
 ## Parameters
 

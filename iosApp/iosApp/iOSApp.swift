@@ -58,6 +58,8 @@ struct iOSApp: App {
             appCheckTokenProvider: appCheckTokenProvider
         )
 
+        TodayWidgetPublisher.start()
+
         dlog("Koin initialized", tag: "INIT")
 
         #if DEBUG
@@ -83,6 +85,8 @@ struct iOSApp: App {
                 // An episode's share link (https://www.bibleplanner.app/e/...), a universal link: Kotlin opens it.
                 if url.scheme?.lowercased() == "https", EpisodeShareLinksKt.openEpisodeShareLink(url: url.absoluteString) { return }
                 guard url.scheme == "bibleplanner" else { return }
+                // A tap on the widget with the day's reading.
+                if TodayWidgetPublisher.open(url) { return }
                 // A tap on a download's Live Activity.
                 guard url.host == "navigate" else { return }
                 let path = url.pathComponents.filter { $0 != "/" }

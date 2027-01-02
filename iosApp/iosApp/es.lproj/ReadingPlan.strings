@@ -70,3 +70,4 @@
 "motivation_milestone_only_one_left" = "Solo queda %1$@.";
 "motivation_milestone_first_book_completed" = "¡Primer libro completado en el plan!";
 "motivation_milestone_book_completed" = "Terminaste %1$@. ¡Próximo capítulo!";
+"widget_progress" = "%@ del plan";
