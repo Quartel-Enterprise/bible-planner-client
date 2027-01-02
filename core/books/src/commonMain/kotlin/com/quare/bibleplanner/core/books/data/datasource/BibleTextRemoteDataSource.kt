@@ -6,9 +6,7 @@ import com.quare.bibleplanner.core.books.data.dto.SyncChapterDto
 import com.quare.bibleplanner.core.books.data.mapper.SupabaseBookAbbreviationMapper
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.suspendRunCatching
-import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.storage.BucketApi
-import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -29,8 +27,7 @@ class BibleTextRemoteDataSource(
     // Why: apart, so the chapter someone is waiting for doesn't queue behind the hundreds of a whole version.
     private val wholeVersionSemaphore = Semaphore(permits = MAX_WHOLE_VERSION_REQUESTS)
     private val singleChapterSemaphore = Semaphore(permits = MAX_SINGLE_CHAPTER_REQUESTS)
-    private val retryDelay: Duration = 2.seconds
-    private val clientErrorStatusCodes = 400..499
+    private val firstRetryDelay: Duration = 2.seconds
 
     // Why: the path carries the content version, which lets the CDN cache the file for good.
     suspend fun fetchBook(
@@ -64,30 +61,25 @@ class BibleTextRemoteDataSource(
 
     private fun getBookDirectory(bookId: BookId): String = supabaseBookAbbreviationMapper.map(bookId)
 
+    // Why: waits with its permit, so a server in trouble gets fewer requests instead of the ones queued behind.
     private suspend fun downloadBytes(
         fileName: String,
         semaphore: Semaphore,
-    ): ByteArray {
+    ): ByteArray = semaphore.withPermit {
+        var retryDelay = firstRetryDelay
         repeat(MAX_DOWNLOAD_ATTEMPTS - 1) {
-            suspendRunCatching {
-                semaphore.withPermit { bucketApi.downloadPublic(fileName) }
-            }.onSuccess { bytes -> return bytes }
+            suspendRunCatching { bucketApi.downloadPublic(fileName) }
+                .onSuccess { bytes -> return@withPermit bytes }
                 .onFailure { throwable ->
-                    if (!throwable.isRetryable()) throw throwable
+                    // Why: asking again for a missing file only delays the fallback to the chapter files.
+                    if (!throwable.isServerUnavailable()) throw throwable
                     Logger.e(throwable) { "Retrying $fileName after a failed attempt" }
                 }
             delay(retryDelay)
+            retryDelay *= RETRY_DELAY_FACTOR
         }
-        return semaphore.withPermit { bucketApi.downloadPublic(fileName) }
+        bucketApi.downloadPublic(fileName)
     }
-
-    /*
-     * Why: a missing file comes back as a client error (Storage answers a 400 carrying 404 "not_found"), and
-     * asking again only delays the fallback. A 429 is the exception, since it clears with time.
-     */
-    private fun Throwable.isRetryable(): Boolean = this !is RestException ||
-        statusCode !in clientErrorStatusCodes ||
-        statusCode == HttpStatusCode.TooManyRequests.value
 
     private companion object {
         /*
@@ -99,5 +91,6 @@ class BibleTextRemoteDataSource(
         const val MAX_WHOLE_VERSION_REQUESTS = 20
         const val MAX_SINGLE_CHAPTER_REQUESTS = 4
         const val MAX_DOWNLOAD_ATTEMPTS = 3
+        const val RETRY_DELAY_FACTOR = 2
     }
 }

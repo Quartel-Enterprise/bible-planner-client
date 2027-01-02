@@ -6,7 +6,7 @@ Captures the user tapping the update pill on a Bible version whose downloaded te
 
 ## When it fires
 
-A downloaded version has a pending content update, so its row in the Bible version manager shows an update pill; the user taps it. The version is then wiped and re-downloaded.
+A downloaded version has a pending content update, so its row in the Bible version manager shows an update pill; the user taps it. The version is then downloaded again: the stored text stays readable, and each chapter is replaced as its new text arrives.
 
 ## Trigger source
 

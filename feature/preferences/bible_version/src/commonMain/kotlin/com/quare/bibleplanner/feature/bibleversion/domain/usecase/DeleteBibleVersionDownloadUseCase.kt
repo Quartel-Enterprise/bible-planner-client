@@ -12,16 +12,13 @@ class DeleteBibleVersionDownloadUseCase(
     private val notifier: BibleVersionDownloadNotifier,
     private val deletedVersionRepository: DeletedVersionRepository,
 ) {
-    suspend operator fun invoke(
-        versionId: String,
-        statusAfter: DownloadStatus = DownloadStatus.NOT_STARTED,
-    ) {
+    suspend operator fun invoke(versionId: String) {
         notifier.dismiss(versionId)
         // Why: before the status, or for a moment it would look like a version nobody ever downloaded.
-        if (statusAfter == DownloadStatus.NOT_STARTED) deletedVersionRepository.setVersionDeleted()
+        deletedVersionRepository.setVersionDeleted()
         bibleVersionDao.updateStatus(
             id = versionId,
-            status = statusAfter,
+            status = DownloadStatus.NOT_STARTED,
         )
         verseDao.deleteVerseTextsByVersion(versionId)
     }

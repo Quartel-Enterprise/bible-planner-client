@@ -3,7 +3,11 @@ package com.quare.bibleplanner.core.books.data.repository
 import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.books.data.datasource.BibleTextLocalDataSource
 import com.quare.bibleplanner.core.books.data.datasource.BibleTextRemoteDataSource
+import com.quare.bibleplanner.core.books.data.datasource.isMissingFile
+import com.quare.bibleplanner.core.books.data.datasource.isServerUnavailable
+import com.quare.bibleplanner.core.books.data.dto.SyncBookDto
 import com.quare.bibleplanner.core.books.data.dto.SyncChapterDto
+import com.quare.bibleplanner.core.books.domain.exception.BibleServerUnavailableException
 import com.quare.bibleplanner.core.books.domain.repository.BibleTextRepository
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.utils.suspendRunCatching
@@ -35,12 +39,12 @@ class BibleTextRepositoryImpl(
         contentVersion: String,
         chapterIdsByNumber: Map<Int, Long>,
     ): Set<Int> {
-        val chaptersByNumber = remoteDataSource
-            .fetchBook(
-                versionId = versionId,
-                bookId = bookId,
-                contentVersion = contentVersion,
-            ).chapters
+        val book = fetchBookOrNull(
+            versionId = versionId,
+            bookId = bookId,
+            contentVersion = contentVersion,
+        ) ?: return emptySet()
+        val chaptersByNumber = book.chapters
             .filter { it.chapter in chapterIdsByNumber }
             .associateBy(SyncChapterDto::chapter)
         localDataSource.saveChapters(
@@ -50,12 +54,31 @@ class BibleTextRepositoryImpl(
         return chaptersByNumber.keys
     }
 
+    // Why: null only for a content version without book files; any other failure is not a reason to ask for its chapters.
+    private suspend fun fetchBookOrNull(
+        versionId: String,
+        bookId: BookId,
+        contentVersion: String,
+    ): SyncBookDto? = suspendRunCatching {
+        remoteDataSource.fetchBook(
+            versionId = versionId,
+            bookId = bookId,
+            contentVersion = contentVersion,
+        )
+    }.getOrElse { throwable ->
+        when {
+            throwable.isMissingFile() -> null
+            throwable.isServerUnavailable() -> throw BibleServerUnavailableException(throwable)
+            else -> throw throwable
+        }
+    }
+
     override suspend fun downloadChapters(
         versionId: String,
         bookId: BookId,
         chapterIdsByNumber: Map<Int, Long>,
     ): Set<Int> {
-        val chaptersByNumber = supervisorScope {
+        val results = supervisorScope {
             chapterIdsByNumber.keys
                 .map { number ->
                     async {
@@ -69,11 +92,16 @@ class BibleTextRepositoryImpl(
                         }.onFailure { Logger.e(it) { "Error syncing $bookId:$number" } }
                     }
                 }.awaitAll()
-        }.mapNotNull { it.getOrNull() }.toMap()
+        }
+        val chaptersByNumber = results.mapNotNull { it.getOrNull() }.toMap()
         localDataSource.saveChapters(
             versionId = versionId,
             chaptersById = chaptersByNumber.mapKeys { (number, _) -> chapterIdsByNumber.getValue(number) },
         )
+        // Why: after saving, so the chapters that did arrive before the server went down are kept.
+        results
+            .firstNotNullOfOrNull { result -> result.exceptionOrNull()?.takeIf(Throwable::isServerUnavailable) }
+            ?.let { throwable -> throw BibleServerUnavailableException(throwable) }
         return chaptersByNumber.keys
     }
 

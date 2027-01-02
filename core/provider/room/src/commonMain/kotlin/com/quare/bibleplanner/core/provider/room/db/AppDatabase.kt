@@ -48,6 +48,7 @@ import com.quare.bibleplanner.core.provider.room.entity.DayStudyTakeawayEntity
 import com.quare.bibleplanner.core.provider.room.entity.EpisodeDownloadEntity
 import com.quare.bibleplanner.core.provider.room.entity.EpisodeProgressEntity
 import com.quare.bibleplanner.core.provider.room.entity.HighlightPaletteColorEntity
+import com.quare.bibleplanner.core.provider.room.entity.OutdatedChapterEntity
 import com.quare.bibleplanner.core.provider.room.entity.ProfileEntity
 import com.quare.bibleplanner.core.provider.room.entity.ReleaseNotesNoteEntity
 import com.quare.bibleplanner.core.provider.room.entity.ReleaseNotesReleaseEntity
@@ -94,8 +95,9 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
         ReleaseNotesNoteEntity::class,
         EpisodeProgressEntity::class,
         EpisodeDownloadEntity::class,
+        OutdatedChapterEntity::class,
     ],
-    version = 27,
+    version = 28,
     autoMigrations = [
         AutoMigration(
             from = 5,
@@ -188,6 +190,10 @@ import com.quare.bibleplanner.core.provider.room.entity.VerseTextEntity
         AutoMigration(
             from = 26,
             to = 27,
+        ),
+        AutoMigration(
+            from = 27,
+            to = 28,
         ),
     ],
     exportSchema = true,

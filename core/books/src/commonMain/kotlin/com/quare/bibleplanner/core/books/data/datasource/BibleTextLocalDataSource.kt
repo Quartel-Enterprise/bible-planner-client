@@ -27,7 +27,8 @@ class BibleTextLocalDataSource(
     /*
      * Why: takes every chapter at hand in one write, because every write wakes every screen observing the
      * Bible tables and saving chapter by chapter made the app stutter during downloads. The verses the app
-     * doesn't know are left out, so it returns how many texts it stored.
+     * doesn't know are left out, so it returns how many texts it stored. A chapter with none of them keeps the text
+     * it had.
      */
     suspend fun saveChapters(
         versionId: String,
@@ -51,7 +52,17 @@ class BibleTextLocalDataSource(
                 }
             }
         }
-        if (verseTextEntities.isNotEmpty()) verseDao.upsertVerseTexts(verseTextEntities)
+        if (verseTextEntities.isNotEmpty()) {
+            val storedVerseIds = verseTextEntities.map { it.verseId }.toSet()
+            verseDao.replaceChapterTexts(
+                versionId = versionId,
+                chapterIds = versesByChapter
+                    .filterValues { verses -> verses.any { it.id in storedVerseIds } }
+                    .keys
+                    .toList(),
+                verseTexts = verseTextEntities,
+            )
+        }
         return verseTextEntities.size
     }
 }

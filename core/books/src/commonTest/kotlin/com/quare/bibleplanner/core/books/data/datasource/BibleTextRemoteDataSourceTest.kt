@@ -104,7 +104,11 @@ internal class BibleTextRemoteDataSourceTest {
             expected = 3,
             actual = server.requestedPaths.size,
         )
-        assertTrue(currentTime > 0)
+        // Two seconds, then twice as long.
+        assertEquals(
+            expected = 6_000L,
+            actual = currentTime,
+        )
     }
 
     @Test

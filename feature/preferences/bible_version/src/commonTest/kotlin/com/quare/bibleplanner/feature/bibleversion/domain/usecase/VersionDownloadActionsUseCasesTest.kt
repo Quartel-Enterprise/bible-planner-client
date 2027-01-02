@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.feature.bibleversion.domain.usecase
 
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionDownloaderFacade
-import com.quare.bibleplanner.core.books.testing.FakeDeletedVersionRepository
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
 import com.quare.bibleplanner.core.provider.room.entity.BibleVersionEntity
 import com.quare.bibleplanner.feature.bibleversion.fake.InMemoryBibleVersionDao
@@ -17,6 +16,7 @@ internal class VersionDownloadActionsUseCasesTest {
     private lateinit var notifier: RecordingDownloadNotifier
     private lateinit var downloaderFacade: FakeBibleVersionDownloaderFacade
     private lateinit var deletedVerseTexts: MutableList<String>
+    private lateinit var outdatedVersions: MutableList<String>
 
     @BeforeTest
     fun setUp() {
@@ -33,6 +33,7 @@ internal class VersionDownloadActionsUseCasesTest {
         notifier = RecordingDownloadNotifier()
         downloaderFacade = FakeBibleVersionDownloaderFacade()
         deletedVerseTexts = mutableListOf()
+        outdatedVersions = mutableListOf()
     }
 
     @Test
@@ -58,19 +59,19 @@ internal class VersionDownloadActionsUseCasesTest {
     }
 
     @Test
-    fun `GIVEN a downloaded version WHEN updating it THEN wipes its texts and marks it as downloading`() = runTest {
+    fun `GIVEN a downloaded version WHEN updating it THEN keeps its texts and marks it as downloading`() = runTest {
         // Given
         bibleVersionDao.updateStatus(
             id = VERSION_ID,
             status = DownloadStatus.DONE,
         )
         val useCase = UpdateBibleVersionUseCase(
-            deleteBibleVersionDownload = DeleteBibleVersionDownloadUseCase(
-                bibleVersionDao = bibleVersionDao,
-                verseDao = RecordingDeleteVerseDao(deletedVerseTexts),
-                notifier = notifier,
-                deletedVersionRepository = FakeDeletedVersionRepository(hasDeletedVersion = false),
+            bibleVersionDao = bibleVersionDao,
+            verseDao = RecordingUpdateVerseDao(
+                deletedVersions = deletedVerseTexts,
+                outdatedVersions = outdatedVersions,
             ),
+            notifier = notifier,
             downloaderFacade = downloaderFacade,
         )
 
@@ -79,8 +80,12 @@ internal class VersionDownloadActionsUseCasesTest {
 
         // Then
         assertEquals(
-            expected = listOf(VERSION_ID),
+            expected = emptyList(),
             actual = deletedVerseTexts,
+        )
+        assertEquals(
+            expected = listOf(VERSION_ID),
+            actual = outdatedVersions,
         )
         assertEquals(
             expected = DownloadStatus.IN_PROGRESS,
@@ -97,10 +102,15 @@ internal class VersionDownloadActionsUseCasesTest {
     }
 }
 
-private class RecordingDeleteVerseDao(
+private class RecordingUpdateVerseDao(
     private val deletedVersions: MutableList<String>,
+    private val outdatedVersions: MutableList<String>,
 ) : ThrowingVerseDao() {
     override suspend fun deleteVerseTextsByVersion(versionId: String) {
         deletedVersions += versionId
+    }
+
+    override suspend fun markChaptersOutdated(versionId: String) {
+        outdatedVersions += versionId
     }
 }

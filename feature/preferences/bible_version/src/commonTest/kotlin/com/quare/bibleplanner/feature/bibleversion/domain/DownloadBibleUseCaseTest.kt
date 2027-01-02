@@ -73,7 +73,7 @@ internal class DownloadBibleUseCaseTest {
         }
 
     @Test
-    fun `GIVEN an unknown remote content version WHEN downloading THEN keeps the local content version`() = runTest {
+    fun `GIVEN a version list that cannot be loaded WHEN downloading THEN fails without requesting files`() = runTest {
         // Given
         prepareScenario(
             status = DownloadStatus.IN_PROGRESS,
@@ -81,9 +81,11 @@ internal class DownloadBibleUseCaseTest {
         )
 
         // When
-        useCase(VERSION_ID)
+        val result = useCase(VERSION_ID)
 
         // Then
+        assertTrue(result.isFailure)
+        assertTrue(server.requestedPaths.isEmpty())
         assertEquals(
             expected = LOCAL_CONTENT_VERSION,
             actual = bibleVersionDao.versions[VERSION_ID]?.contentVersion,

@@ -6,7 +6,7 @@ Captures the user accepting the startup prompt that lists Bible versions with pe
 
 ## When it fires
 
-The app opens, at least one downloaded version has outdated content and the 4-hour dismissal cooldown has elapsed, so the pending-updates sheet is shown; the user taps its update action. The versions still checked are wiped and re-downloaded (all start checked; see [bible_update_prompt_version_toggled](bible_update_prompt_version_toggled.md)).
+The app opens, at least one downloaded version has outdated content and the 4-hour dismissal cooldown has elapsed, so the pending-updates sheet is shown; the user taps its update action. The versions still checked are downloaded again, each chapter replacing the stored one as it arrives (all start checked; see [bible_update_prompt_version_toggled](bible_update_prompt_version_toggled.md)).
 
 ## Trigger source
 

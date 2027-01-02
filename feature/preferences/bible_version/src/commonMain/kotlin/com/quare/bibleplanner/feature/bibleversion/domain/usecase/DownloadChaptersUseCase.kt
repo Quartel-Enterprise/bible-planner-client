@@ -25,8 +25,13 @@ class DownloadChaptersUseCase(
         val pendingChapters = chapters
             .filterNot { it.id in storedChapterIds }
             .associate { it.number to it.id }
+        /*
+         * Why: one request per book instead of one per chapter, so a version download stops flooding the Storage
+         * server. Only a book without a file (an older content version) falls back to the chapter files: with the
+         * server down, that would turn 66 failing requests into more than a thousand.
+         */
         val chaptersInBook = if (pendingChapters.isNotEmpty() && contentVersion.isNotEmpty()) {
-            downloadBookFile(
+            bibleTextRepository.downloadBook(
                 versionId = versionId,
                 bookId = bookId,
                 contentVersion = contentVersion,
@@ -49,26 +54,6 @@ class DownloadChaptersUseCase(
             }
         check(failedChapters == 0) { "$failedChapters chapters of $bookId failed to download" }
     }.onFailure { Logger.e(it) { "Error downloading chapters for $bookId" } }
-
-    /*
-     * Why: one request per book instead of one per chapter, so a version download stops flooding the
-     * Storage server. Any failure (an older content version without book files, a network error) falls back
-     * to the chapter files.
-     */
-    private suspend fun downloadBookFile(
-        versionId: String,
-        bookId: BookId,
-        contentVersion: String,
-        chapterIdsByNumber: Map<Int, Long>,
-    ): Set<Int> = suspendRunCatching {
-        bibleTextRepository.downloadBook(
-            versionId = versionId,
-            bookId = bookId,
-            contentVersion = contentVersion,
-            chapterIdsByNumber = chapterIdsByNumber,
-        )
-    }.onFailure { Logger.w(it) { "No book file for $bookId, downloading its chapters one by one" } }
-        .getOrDefault(emptySet())
 
     private companion object {
         const val DOWNLOAD_CHAPTERS_CHUNK_SIZE = 10
