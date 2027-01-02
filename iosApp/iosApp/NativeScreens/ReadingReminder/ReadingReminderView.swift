@@ -7,33 +7,6 @@ import UIKit
 import AppKit
 #endif
 
-/// An hour of the day, between the shared state and the system's time picker.
-struct ReadingReminderTime: Equatable {
-    let hour: Int
-    let minute: Int
-
-    init(_ time: Kotlinx_datetimeLocalTime) {
-        hour = Int(time.hour)
-        minute = Int(time.minute)
-    }
-
-    init(date: Date) {
-        let components = Calendar.current.dateComponents([.hour, .minute], from: date)
-        hour = components.hour ?? 0
-        minute = components.minute ?? 0
-    }
-
-    /// The hour on a day with no daylight saving change that could skip it, since only the hour matters.
-    var date: Date {
-        let components = DateComponents(year: 2026, month: 1, day: 15, hour: hour, minute: minute)
-        return Calendar(identifier: .gregorian).date(from: components) ?? Date()
-    }
-
-    func text(locale: Locale) -> String {
-        UserClock.timeText(date, locale: locale)
-    }
-}
-
 /// Maps the reading reminder sheet to text in the in-app language.
 struct ReadingReminderText: Equatable, LocalizedStringTable {
     static let table = "ReadingReminder"
@@ -142,17 +115,6 @@ final class ReadingReminderScreenModel {
             send(ReadingReminderUiEventOnTimePickerDismiss.shared)
         }
     }
-}
-
-/// The app's own notifications: SwiftUI's scenePhase doesn't change in a view that UIKit or AppKit presents.
-enum AppActivity {
-    #if os(iOS)
-    static let didBecomeActive = UIApplication.didBecomeActiveNotification
-    static let willResignActive = UIApplication.willResignActiveNotification
-    #else
-    static let didBecomeActive = NSApplication.didBecomeActiveNotification
-    static let willResignActive = NSApplication.willResignActiveNotification
-    #endif
 }
 
 /// The reading reminder sheet: whether the app reminds of the day's reading, and at what time.

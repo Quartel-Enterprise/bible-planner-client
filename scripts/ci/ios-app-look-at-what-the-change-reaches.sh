@@ -44,7 +44,7 @@ watch_app='^iosApp/(watchApp|watchWidgets)/'
 embedded='^iosApp/(watchApp|watchWidgets)/Info\.plist$'
 # What the watch app is built from beyond them: the project, its settings, the files it takes from
 # the iPhone app, and the Kotlin its Swift calls.
-watch_shared='^iosApp/(iosApp\.xcodeproj|Configuration)/|^iosApp/iosApp/(NativeScreens/(NativeLocalization|UserClock|Listening/ListeningSpeedNumber)\.swift|Services/(AppCheck/AppCheckConfiguration|Crashlytics/IosCrashReporter)\.swift|Fonts/lora\.ttf)$|^watchShared/|^shared/src/(storeScreenshotsReading|appleStoreScreenshotsStorage)/|^core/(watch|presentation|provider/(app_check|crashlytics))/'
+watch_shared='^iosApp/(iosApp\.xcodeproj|Configuration)/|^iosApp/iosApp/(NativeScreens/(NativeLocalization|UserClock|Shared/Listening/ListeningSpeedNumber)\.swift|Services/(AppCheck/AppCheckConfiguration|Crashlytics/IosCrashReporter)\.swift|Fonts/lora\.ttf)$|^watchShared/|^shared/src/(storeScreenshotsReading|appleStoreScreenshotsStorage)/|^core/(watch|presentation|provider/(app_check|crashlytics))/'
 # Markdown, and the source sets it isn't built from: the ones below, but for its own, and the tests, which its job doesn't compile.
 not_watch='\.md$|/src/(androidMain|androidHostTest|jvmMain|jvmTest|jsMain|jsTest|webMain|commonTest|appleTest|watchosTest)/'
 # Markdown, the folders of the modules no Apple target is built from, whose build scripts build-and-test configures on

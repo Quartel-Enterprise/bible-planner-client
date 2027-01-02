@@ -2,6 +2,14 @@ import Observation
 import Shared
 import SwiftUI
 
+/// The reader as the pane beside it drives it.
+protocol ReaderPaneReader: AnyObject {
+    /// The chapter at the top of the text.
+    var visibleChapter: ReadChapterKey? { get }
+    func sendListening(_ event: any ReadListeningUiEvent)
+    func listen(to chapter: ReadChapterKey, source: ListeningEntrySource)
+}
+
 /// The link between a wide reader and the pane beside it, which are separate screens: the pane shows the chapter's
 /// study or the listening player, as the reader's listening ViewModel says (it remembers the choice and turns the
 /// pane when listening starts), and the reader learns from here whether a pane is there to turn.
@@ -34,7 +42,7 @@ final class ReaderPaneCoordinator {
     /// How many panes show the selector; none on narrow windows, where listening opens the player's sheet instead.
     private var shownCount = 0
     /// The reader beside the pane: the one on screen, which takes the selector's choice and the listen button.
-    @ObservationIgnored weak var reader: ReadScreenModel?
+    @ObservationIgnored weak var reader: (any ReaderPaneReader)?
 
     private init() {}
 

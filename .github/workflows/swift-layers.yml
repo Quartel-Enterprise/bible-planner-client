@@ -1,0 +1,48 @@
+name: swift-layers
+
+# The layers of the Apple app's screen folders (docs/architecture/native-ui-migration.md, "The screen folders are
+# layered"). The script reads the Swift sources, so it runs on Linux, without one of the few macOS runners, and in
+# seconds: like duplication, it has no review-gate.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/swift-layers.yml'
+      - 'scripts/check_swift_screen_layers*'
+      - 'iosApp/iosApp/NativeScreens/**'
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/swift-layers.yml'
+      - 'scripts/check_swift_screen_layers*'
+      - 'iosApp/iosApp/NativeScreens/**'
+
+permissions:
+  contents: read
+
+# Cancels in-progress runs if a new commit is pushed to the same PR or branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  swift-layers:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      # The tests end by running the script on the app's own screens; the step after names what broke.
+      - name: Test the layer check
+        run: node --test scripts/check_swift_screen_layers.test.mjs
+
+      - name: Check the layers of the screen folders
+        if: ${{ !cancelled() }}
+        run: node scripts/check_swift_screen_layers.mjs

@@ -25,6 +25,7 @@ on:
       - static-analysis
       - duplication
       - module-graph
+      - swift-layers
       - web
       - windows
       - ios-app

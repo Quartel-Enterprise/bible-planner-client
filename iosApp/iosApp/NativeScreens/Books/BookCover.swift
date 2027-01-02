@@ -41,11 +41,6 @@ enum BookCoverPlace {
     }
 }
 
-extension EnvironmentValues {
-    /// The person's switch of the theme's sheet.
-    @Entry var areCoverAnimationsEnabled = false
-}
-
 extension BookPresentationModel {
     fileprivate var coverKey: CoverKey {
         CoverKey(book: id, kind: .book)

@@ -521,16 +521,6 @@ private struct AudioOnlyStageContent: View {
     }
 }
 
-/// The headphones where the picture would be, on the stage and in the mini player.
-struct EpisodeAudioOnlySymbol: View {
-    var body: some View {
-        Image(systemName: "headphones")
-            .font(.title)
-            .foregroundStyle(EpisodeStageColors.progress)
-            .accessibilityHidden(true)
-    }
-}
-
 /// Play or pause in a circle, a spinner while the episode loads: over the stage and in a transport of real buttons.
 struct EpisodePlayPauseButton: View {
     let state: EpisodePlayerUiStateLoaded

@@ -110,7 +110,7 @@ back as they were, and converts only what was drawn since.
 
 ## SwiftUI, read-only
 
-`NoteDrawingView` (`iosApp/iosApp/NativeScreens/NoteDrawing`) draws `NoteStroke.toSampledPoints()` itself, without
+`NoteDrawingView` (`iosApp/iosApp/NativeScreens/Shared/NoteDrawing`) draws `NoteStroke.toSampledPoints()` itself, without
 PencilKit: the Mac only shows drawings, and a list row or a margin needs no canvas.
 
 ## Web
