@@ -6,6 +6,7 @@ import { loadEnv, searchForWorkspaceRoot, type Connect, type Plugin } from 'vite
 import { defineConfig, type ViteUserConfig } from 'vitest/config'
 
 import { readAppVersion } from './app-version.mjs'
+import { devServerFileUrl } from './dev-server-url.mjs'
 
 const sqliteWorkerSpecifier = 'bibleplanner-sqlite-worker/worker.js'
 const sqliteWorkerDirectory = path.resolve(import.meta.dirname, '../core/provider/room/web-worker')
@@ -41,7 +42,7 @@ function sqliteWorker(): Plugin {
     configureServer(server) {
       server.middlewares.use((request, _response, next) => {
         const target = request.url === undefined ? null : redirect(request.url)
-        if (target !== null) request.url = `/@fs${target}`
+        if (target !== null) request.url = devServerFileUrl(target)
         next()
       })
     },
@@ -230,6 +231,10 @@ const config: ViteUserConfig = {
       {
         // Why: the ESLint rule's tests need no page, and the app's setup file, which reads `Element`, has none in Node.
         test: { name: 'eslint-rules', environment: 'node', include: ['eslint-rules/**/*.test.js'] },
+      },
+      {
+        // Why: the helpers of this config run in Node too.
+        test: { name: 'config', environment: 'node', include: ['*.test.js'] },
       },
     ],
   },
