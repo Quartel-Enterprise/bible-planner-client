@@ -153,7 +153,7 @@ private struct ReaderAppearanceForm: View {
                     set: { onEvent(ReaderAppearanceUiEventOnFontMenuToggle(isExpanded: $0)) }
                 )
             ) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 8)], spacing: 8) {
+                AdaptiveRowGrid(minimumColumnWidth: 92, spacing: 8).callAsFunction {
                     ForEach(NativeReaderFonts.shared.fonts, id: \.name) { font in
                         FontTile(
                             name: strings.fontName(ReaderFontKind(name: font.name)),
