@@ -181,7 +181,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
 
     /// Brings the app forward, with its window back if it was closed.
     static func showMainWindow() {
-        if !NSApp.windows.contains(where: { window in window.isVisible }) { openMainWindow?() }
+        if !NSApp.windows.contains(where: { window in window.isVisible && window.canBecomeMain }) { openMainWindow?() }
         NSApp.activate(ignoringOtherApps: true)
     }
 }

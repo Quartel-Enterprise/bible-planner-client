@@ -98,7 +98,9 @@ final class ReadingReminderScreenModel {
         connection.hasViewModel
     }
 
+    /// The Mac's window can close within the typing's pause, without closing the sheet first.
     func clear() {
+        savePickedTime()
         connection.clear()
     }
 
@@ -129,6 +131,7 @@ struct ReadingReminderView: View {
         SheetNavigation(
             title: strings.text("title"),
             closeTitle: strings.text("close"),
+            isClosedByReturn: false,
             onClose: model.dismiss
         ) {
             Form {
@@ -183,6 +186,8 @@ private struct ReadingReminderSections: View {
                     try? await Task.sleep(for: typingPause)
                     if !Task.isCancelled { model.savePickedTime() }
                 }
+                // A page opened from the profile covers it beside it without closing it.
+                .onDisappear { model.savePickedTime() }
             #endif
         } footer: {
             if !content.isBlockedBySystem {
