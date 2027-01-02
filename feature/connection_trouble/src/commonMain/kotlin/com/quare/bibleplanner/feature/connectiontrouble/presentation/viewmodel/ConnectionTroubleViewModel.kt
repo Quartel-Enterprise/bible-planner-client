@@ -17,6 +17,7 @@ import com.quare.bibleplanner.core.user.domain.usecase.IsSignedOut
 import com.quare.bibleplanner.feature.connectiontrouble.presentation.model.ConnectionTroubleUiAction
 import com.quare.bibleplanner.feature.connectiontrouble.presentation.model.ConnectionTroubleUiEvent
 import com.quare.bibleplanner.feature.connectiontrouble.presentation.model.ConnectionTroubleUiState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -53,6 +54,7 @@ class ConnectionTroubleViewModel internal constructor(
     val actionWatcher: FlowWatcher<ConnectionTroubleUiAction> by lazy { FlowWatcher(uiAction, viewModelScope) }
 
     private var hasSeenTrouble = false
+    private var fixWatch: Job? = null
 
     init {
         viewModelScope.launch {
@@ -60,9 +62,12 @@ class ConnectionTroubleViewModel internal constructor(
             uiState.update { it.copy(isSignedIn = isSignedIn) }
         }
         viewModelScope.launch { observeConnectionTrouble().collect(::onTroubleChanged) }
-        uiState.value.cause?.let { cause ->
+        fixWatch = uiState.value.cause?.let { cause ->
             viewModelScope.launch {
-                // Why: one function failing alone leaves the server answering, so the page waits to see it fail first.
+                /*
+                 * Why: one function failing alone leaves the server answering, so the page waits to see it fail first. What
+                 * it hears may be only the network, so the server confirms it.
+                 */
                 observeConnectionFixed(
                     cause = cause,
                     isRetryCostly = true,
@@ -104,6 +109,7 @@ class ConnectionTroubleViewModel internal constructor(
         uiState.update { it.copy(isRetrying = true) }
         viewModelScope.launch {
             val isWorking = checkConnection().isSuccess
+            if (isWorking) fixWatch?.cancel()
             uiState.update {
                 it.copy(
                     cause = it.cause.takeUnless { isWorking },

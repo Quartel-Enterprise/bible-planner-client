@@ -163,6 +163,26 @@ internal class ConnectionNoticeViewModelTest {
             assertFalse(recreated.uiState.value.isSessionLost)
         }
 
+    @Test
+    fun `GIVEN an outage a screen already tells WHEN the person leaves it THEN the notice tells it then`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            viewModel.onEvent(ConnectionNoticeUiEvent.OnFailureScreenChange(isShown = true))
+            trouble.value = createTrouble(ConnectionFailureCause.SERVER)
+            runCurrent()
+            val causeMeanwhile = viewModel.uiState.value.cause
+
+            // When
+            viewModel.onEvent(ConnectionNoticeUiEvent.OnFailureScreenChange(isShown = false))
+            runCurrent()
+
+            // Then
+            assertNull(causeMeanwhile)
+            assertEquals(ConnectionFailureCause.SERVER, viewModel.uiState.value.cause)
+            assertEquals(1, trackedEvents.size)
+        }
+
     private fun createTrouble(cause: ConnectionFailureCause): ConnectionTrouble = ConnectionTrouble(
         cause = cause,
         lastAttemptAtMillis = 0L,

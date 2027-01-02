@@ -13,6 +13,7 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -44,7 +45,8 @@ internal fun BoxScope.ConnectionNoticeOverlay(bottomInsetPx: () -> Float) {
     val uiState by viewModel.uiState.collectAsState()
     val cause = uiState.cause
     val isFailureShown = LocalConnectionActions.current?.isFailureShown == true
-    val isVisible = uiState.isSessionLost || (cause != null && !isFailureShown)
+    LaunchedEffect(isFailureShown) { viewModel.onEvent(ConnectionNoticeUiEvent.OnFailureScreenChange(isFailureShown)) }
+    val isVisible = uiState.isSessionLost || cause != null
     var lastState by remember { mutableStateOf(uiState) }
     SideEffect { if (isVisible) lastState = uiState }
     AnimatedVisibility(

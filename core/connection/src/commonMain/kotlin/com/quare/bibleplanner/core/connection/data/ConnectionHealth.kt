@@ -4,13 +4,16 @@ import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCaus
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionTrouble
 import com.quare.bibleplanner.core.connection.domain.usecase.DiagnoseMissingAnswer
 import com.quare.bibleplanner.core.connection.domain.usecase.ObserveConnectionTrouble
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.shareIn
 import software.quare.connectivity.NetworkConnectivityObserver
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -24,11 +27,21 @@ internal class ConnectionHealth(
     private val outcomes: ConnectionOutcomes,
     private val networkConnectivityObserver: NetworkConnectivityObserver,
     private val diagnoseMissingAnswer: DiagnoseMissingAnswer,
+    applicationScope: ApplicationScope,
 ) : ObserveConnectionTrouble {
     private val minTroubleDuration: Duration = 10.seconds
 
+    // Why: shared, since finding the cause may ask the network, which once is enough for every screen that wants it.
+    private val trouble: Flow<ConnectionTrouble?> = createTroubleFlow().shareIn(
+        scope = applicationScope,
+        started = SharingStarted.WhileSubscribed(replayExpirationMillis = 0),
+        replay = 1,
+    )
+
+    override fun invoke(): Flow<ConnectionTrouble?> = trouble
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun invoke(): Flow<ConnectionTrouble?> {
+    private fun createTroubleFlow(): Flow<ConnectionTrouble?> {
         val cause = combine(
             outcomes.streak.map { streak -> streak.toSuspicion() }.distinctUntilChanged(),
             observeNetwork(),

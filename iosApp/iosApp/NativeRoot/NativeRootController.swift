@@ -213,19 +213,20 @@ final class NativeRootController: PlatformViewController {
     /// Observation tells one change at a time, so each one asks for the next.
     private func observeConnectionFailures() {
         withObservationTracking {
-            _ = ConnectionFailurePresence.shared.isShown
+            let isShown = ConnectionFailurePresence.shared.isShown
+            connectionNotice?.viewModel?.onEvent(event: ConnectionNoticeUiEventOnFailureScreenChange(isShown: isShown))
         } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self, self.connectionNotice != nil else { return }
-                self.updateRootStatus()
                 self.observeConnectionFailures()
             }
         }
     }
 
     private func updateRootStatus() {
-        let cause = ConnectionFailurePresence.shared.isShown ? nil : shownConnectionCause
-        let notice: NativeRootSnackbarModel.SyncStatus? = isSessionLost ? .sessionLost : cause.map { .connection($0) }
+        let notice: NativeRootSnackbarModel.SyncStatus? = isSessionLost
+            ? .sessionLost
+            : shownConnectionCause.map { .connection($0) }
         snackbar.setSyncStatus(shownSyncStatus ?? notice)
     }
 

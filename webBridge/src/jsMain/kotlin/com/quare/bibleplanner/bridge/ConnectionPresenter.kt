@@ -30,6 +30,10 @@ class ConnectionPresenter {
         onChange(if (state.isSessionLost) SESSION_LOST_KEY else state.cause?.toJsKey())
     }
 
+    fun handleFailureScreenChange(isShown: Boolean) {
+        holder.viewModel.onEvent(ConnectionNoticeUiEvent.OnFailureScreenChange(isShown))
+    }
+
     fun handleNoticeLoginClick() {
         holder.viewModel.onEvent(ConnectionNoticeUiEvent.OnLoginClick)
     }

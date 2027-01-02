@@ -27,6 +27,7 @@ internal class ObserveConnectionFixedUseCaseTest {
     private val firstCheckDelay = 10.seconds
     private var checkResult: Result<Unit> = Result.failure(IllegalStateException("504"))
     private var fixedCount = 0
+    private var checkCount = 0
     private lateinit var observeConnectionFixed: ObserveConnectionFixed
 
     @Test
@@ -101,6 +102,7 @@ internal class ObserveConnectionFixedUseCaseTest {
 
         // Then
         assertEquals(0, fixedCount)
+        assertEquals(1, checkCount)
     }
 
     @Test
@@ -153,7 +155,10 @@ internal class ObserveConnectionFixedUseCaseTest {
         observeConnectionFixed = ObserveConnectionFixedUseCase(
             networkConnectivityObserver = NetworkConnectivityObserver { isOnline },
             observeConnectionTrouble = { trouble },
-            checkConnection = { checkResult },
+            checkConnection = {
+                checkCount++
+                checkResult
+            },
             timeSource = testTimeSource,
         )
         if (!isObserved) return

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 internal class BibleVersionsUiStateFactory(
     private val getBibleVersions: GetBibleVersionsByLanguageUseCase,
@@ -30,12 +31,11 @@ internal class BibleVersionsUiStateFactory(
 ) {
     // Why: the versions are already on the device, so the list follows every keystroke with no request to wait for.
     fun create(filters: Flow<BibleVersionFilters>): Flow<BibleVersionsUiState> = combine(
-        getBibleVersions(),
+        observeVersions(),
         filters,
         observeSyncEnabled(),
         observeAuthenticatedUserId(),
-        observeFailureOfEmptyList(),
-    ) { data, currentFilters, isSyncEnabled, userId, failureCause ->
+    ) { (data, failureCause), currentFilters, isSyncEnabled, userId ->
         if (data.isEmpty()) {
             BibleVersionsUiState.Error(cause = failureCause)
         } else {
@@ -48,12 +48,18 @@ internal class BibleVersionsUiStateFactory(
         }
     }
 
-    // Why: finding the cause may ask the network, which a list that is already here must not wait for.
+    // Why: finding the cause of an empty list may ask the network, and neither a list nor its absence waits for it.
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun observeFailureOfEmptyList(): Flow<ConnectionFailureCause?> = getBibleVersions()
-        .map { versions -> versions.isEmpty() }
-        .distinctUntilChanged()
-        .flatMapLatest { isEmpty -> if (isEmpty) observeBibleVersionsFailure() else flowOf(null) }
+    private fun observeVersions(): Flow<Pair<Map<Language, List<BibleModel>>, ConnectionFailureCause?>> =
+        getBibleVersions()
+            .distinctUntilChanged()
+            .flatMapLatest { versions ->
+                if (versions.isEmpty()) {
+                    observeBibleVersionsFailure().onStart { emit(null) }.map { cause -> versions to cause }
+                } else {
+                    flowOf(versions to null)
+                }
+            }
 
     private fun createSuccess(
         data: Map<Language, List<BibleModel>>,

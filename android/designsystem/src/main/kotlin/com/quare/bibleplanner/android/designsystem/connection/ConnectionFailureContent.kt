@@ -59,7 +59,8 @@ fun ConnectionFailureContent(
                 }
             }
         }
-        if (onFixed != null) {
+        // Why: an AI request that failed alone is not repeated, so only a fix the person makes is promised to be heard.
+        if (onFixed != null && (!isRetryCostly || fixLabelRes != null)) {
             ConnectionAutoRetryRow(
                 cause = cause,
                 onRetryClick = onRetryClick.takeIf { fixLabelRes != null },

@@ -3,9 +3,12 @@ package com.quare.bibleplanner.core.connection.data
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.connection.domain.model.ConnectionTrouble
 import com.quare.bibleplanner.core.date.CurrentTimestampProvider
+import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import software.quare.connectivity.NetworkConnectivityObserver
@@ -21,6 +24,7 @@ internal class ConnectionHealthTest {
     private val isOnline = MutableStateFlow(true)
     private lateinit var outcomes: ConnectionOutcomes
     private lateinit var health: ConnectionHealth
+    private var diagnosisCount = 0
 
     @Test
     fun `GIVEN a network WHEN the server keeps failing for a while THEN the server is the cause`() = runTest {
@@ -214,7 +218,7 @@ internal class ConnectionHealthTest {
     }
 
     @Test
-    fun `GIVEN a wrong clock set right WHEN any answer comes THEN the clock is no longer wrong`() {
+    fun `GIVEN a wrong clock set right WHEN any answer comes THEN the clock is no longer wrong`() = runTest {
         // Given
         prepareScenario(isConnected = true)
         outcomes.recordWrongClock()
@@ -249,7 +253,22 @@ internal class ConnectionHealthTest {
         assertNull(troubles.last())
     }
 
-    private fun prepareScenario(
+    @Test
+    fun `GIVEN several screens watching WHEN the network drops THEN the cause is found once for all`() = runTest {
+        // Given
+        prepareScenario(isConnected = true)
+        repeat(3) { health().launchIn(backgroundScope) }
+        runCurrent()
+
+        // When
+        isOnline.value = false
+        runCurrent()
+
+        // Then
+        assertEquals(1, diagnosisCount)
+    }
+
+    private fun TestScope.prepareScenario(
         isConnected: Boolean,
         diagnosis: ConnectionFailureCause = ConnectionFailureCause.UNCONFIRMED,
     ) {
@@ -259,8 +278,10 @@ internal class ConnectionHealthTest {
             outcomes = outcomes,
             networkConnectivityObserver = NetworkConnectivityObserver { isOnline },
             diagnoseMissingAnswer = {
+                diagnosisCount++
                 if (isOnline.value) diagnosis else ConnectionFailureCause.OFFLINE
             },
+            applicationScope = ApplicationScope(backgroundScope),
         )
     }
 }

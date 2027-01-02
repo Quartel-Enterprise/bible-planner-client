@@ -1,7 +1,7 @@
 package com.quare.bibleplanner.core.provider.supabase.connection
 
 import com.quare.bibleplanner.core.connection.domain.ConnectionOutcomeRecorder
-import com.quare.bibleplanner.core.utils.isTemporaryHttpFailure
+import com.quare.bibleplanner.core.utils.getCauses
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.api.ClientPlugin
 import io.ktor.client.plugins.api.Send
@@ -12,9 +12,6 @@ import kotlin.time.TimeSource
 
 private const val PLUGIN_NAME = "ConnectionOutcome"
 private const val UNAUTHORIZED_STATUS = 401
-private const val TOO_MANY_REQUESTS_STATUS = 429
-private const val FUNCTIONS_PATH_PREFIX = "/functions/"
-private const val MAX_CAUSES = 5
 private val databasePathPrefixes = listOf("/rest/", "/auth/")
 
 /*
@@ -53,19 +50,11 @@ internal fun createConnectionOutcomePlugin(recorder: ConnectionOutcomeRecorder):
         }
     }
 
-// Why: a function answers 429 to one person who asked too much, while elsewhere it is the project that is overloaded.
-private fun isServerTrouble(
-    url: Url,
-    status: Int,
-): Boolean = isTemporaryHttpFailure(status) &&
-    !(status == TOO_MANY_REQUESTS_STATUS && url.encodedPath.startsWith(FUNCTIONS_PATH_PREFIX))
-
 private fun isProofOfHealth(
     url: Url,
     status: Int,
 ): Boolean = status != UNAUTHORIZED_STATUS && databasePathPrefixes.any(url.encodedPath::startsWith)
 
 // Why: the timeout cancels the request, so it may arrive inside a cancellation; a request the app gave up on does not.
-private fun Throwable.isMissingAnswer(): Boolean = generateSequence(this) { it.cause }
-    .take(MAX_CAUSES)
+private fun Throwable.isMissingAnswer(): Boolean = getCauses()
     .any { it is HttpRequestTimeoutException || it is IOException }

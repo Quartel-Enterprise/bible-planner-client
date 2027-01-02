@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.books.domain.usecase
 import com.quare.bibleplanner.core.books.domain.model.BibleDownloadProblemModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleDownloadFailureRepository
 import com.quare.bibleplanner.core.connection.domain.usecase.FindConnectionFailureCause
+import com.quare.bibleplanner.core.utils.getCauses
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -31,12 +32,7 @@ internal class ObserveBibleDownloadProblemUseCase(
             findConnectionFailureCause(failure)?.let(BibleDownloadProblemModel::Connection)
         }
 
-    private fun Throwable.isFullStorage(): Boolean = generateSequence(this) { it.cause }
-        .take(MAX_CAUSES)
+    private fun Throwable.isFullStorage(): Boolean = getCauses()
         .mapNotNull { cause -> cause.message?.lowercase() }
         .any { message -> fullStorageMessages.any(message::contains) }
-
-    private companion object {
-        const val MAX_CAUSES = 5
-    }
 }

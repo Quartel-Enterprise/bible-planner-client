@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -37,6 +38,7 @@ class ConnectionNoticeViewModel internal constructor(
     trackEvent: TrackEvent,
 ) : TrackedViewModel<ConnectionNoticeUiEvent>(trackEvent) {
     private val shownDuration: Duration = 10.seconds
+    private val isFailureScreenShown = MutableStateFlow(false)
 
     val uiState: StateFlow<ConnectionNoticeUiState>
         field = MutableStateFlow<ConnectionNoticeUiState>(
@@ -50,10 +52,16 @@ class ConnectionNoticeViewModel internal constructor(
 
     init {
         viewModelScope.launch {
-            observeConnectionTrouble()
-                .map { trouble -> trouble?.cause }
-                .distinctUntilChanged()
-                .collectLatest(::onCauseChanged)
+            combine(
+                observeConnectionTrouble().map { trouble -> trouble?.cause }.distinctUntilChanged(),
+                isFailureScreenShown,
+                ::Pair,
+            ).collectLatest { (cause, isHidden) ->
+                tell(
+                    cause = cause,
+                    isHidden = isHidden,
+                )
+            }
         }
         viewModelScope.launch { sessionLossRecorder.isSessionLost.collectLatest(::onSessionLostChanged) }
     }
@@ -62,18 +70,29 @@ class ConnectionNoticeViewModel internal constructor(
         when (event) {
             ConnectionNoticeUiEvent.OnUnderstandClick -> openPage()
             ConnectionNoticeUiEvent.OnLoginClick -> openLogin()
+            is ConnectionNoticeUiEvent.OnFailureScreenChange -> isFailureScreenShown.value = event.isShown
         }
     }
 
-    private suspend fun onCauseChanged(cause: ConnectionFailureCause?) {
+    private suspend fun tell(
+        cause: ConnectionFailureCause?,
+        isHidden: Boolean,
+    ) {
         show(null)
-        if (cause == null) memory.hasToldTrouble = false
-        if (cause == null || cause == ConnectionFailureCause.OFFLINE || memory.hasToldTrouble) return
+        if (cause == null) {
+            memory.hasTrackedTrouble = false
+            memory.hasToldTrouble = false
+        }
+        if (cause == null || cause == ConnectionFailureCause.OFFLINE) return
+        if (!memory.hasTrackedTrouble) {
+            memory.hasTrackedTrouble = true
+            track(
+                name = AnalyticsEventNames.CONNECTION_TROUBLE_SHOWN,
+                cause = cause,
+            )
+        }
+        if (isHidden || memory.hasToldTrouble) return
         memory.hasToldTrouble = true
-        track(
-            name = AnalyticsEventNames.CONNECTION_TROUBLE_SHOWN,
-            cause = cause,
-        )
         show(cause)
         delay(shownDuration)
         show(null)

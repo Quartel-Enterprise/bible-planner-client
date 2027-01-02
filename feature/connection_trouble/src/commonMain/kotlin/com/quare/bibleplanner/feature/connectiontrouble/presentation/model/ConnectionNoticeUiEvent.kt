@@ -5,6 +5,13 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.EventAnalytics
 
 sealed interface ConnectionNoticeUiEvent : UiEvent {
+    // Why: a screen that already tells the failure hides the notice, which then waits for the person to leave it.
+    data class OnFailureScreenChange(
+        val isShown: Boolean,
+    ) : ConnectionNoticeUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
     data object OnLoginClick : ConnectionNoticeUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.SESSION_LOST_LOGIN_CLICKED,

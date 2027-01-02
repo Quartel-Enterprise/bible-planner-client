@@ -44,7 +44,8 @@ struct ConnectionFailureView: View {
                             }
                         }
                     }
-                    if retriesByItself {
+                    // An AI request that failed alone is not repeated, so the study promises it only for a lost network.
+                    if retriesByItself, subject != \.study || cause.fix != nil || cause == .offline {
                         ConnectionAutoRetryLabel(
                             cause: cause,
                             strings: strings,

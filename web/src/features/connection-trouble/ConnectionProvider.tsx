@@ -1,6 +1,6 @@
 import { ConnectionPresenter } from 'bibleplanner-shared'
 import { CircleUser, CloudOff } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { usePresenter, useWatch } from '@/bridge/usePresenter'
 import { ConnectionActionsContext, type ConnectionActions } from '@/components/connection/connectionActions'
@@ -39,6 +39,10 @@ export function ConnectionProvider({ syncStatus, children }: { syncStatus: SyncS
       },
     [presenter],
   )
+  const isFailureShown = shownFailures > 0
+  useEffect(() => {
+    presenter?.handleFailureScreenChange(isFailureShown)
+  }, [presenter, isFailureShown])
   const { connection: strings } = useMessages()
   const notice = useMemo(() => {
     if (!presenter || cause == null) return null
@@ -52,7 +56,6 @@ export function ConnectionProvider({ syncStatus, children }: { syncStatus: SyncS
         },
       }
     }
-    if (shownFailures > 0) return null
     return {
       Icon: CloudOff,
       text: connectionNoticeText(cause, strings),
@@ -61,7 +64,7 @@ export function ConnectionProvider({ syncStatus, children }: { syncStatus: SyncS
         presenter.handleNoticeUnderstandClick()
       },
     }
-  }, [presenter, cause, shownFailures, strings])
+  }, [presenter, cause, strings])
   return (
     <ConnectionActionsContext value={actions}>
       <RootSnackbarProvider syncStatus={syncStatus} connectionNotice={notice}>

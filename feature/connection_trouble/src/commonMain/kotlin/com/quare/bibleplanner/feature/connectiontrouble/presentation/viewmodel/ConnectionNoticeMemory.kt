@@ -5,6 +5,7 @@ package com.quare.bibleplanner.feature.connectiontrouble.presentation.viewmodel
  * would tell it again, so what was told outlives it.
  */
 internal class ConnectionNoticeMemory {
+    var hasTrackedTrouble: Boolean = false
     var hasToldTrouble: Boolean = false
     var hasToldSessionLoss: Boolean = false
 }

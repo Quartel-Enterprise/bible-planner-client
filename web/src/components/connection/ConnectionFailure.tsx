@@ -65,7 +65,8 @@ export function ConnectionFailure({
           {strings.understand}
         </Button>
       )}
-      {retriesByItself && (
+      {/* Why: an AI request that failed alone is not repeated, so the study promises it only for a lost network. */}
+      {retriesByItself && (subject !== 'study' || cause === 'offline') && (
         <p className="text-xs text-muted-foreground">{cause === 'offline' ? strings.autoRetry : strings.autoRetryAlone}</p>
       )}
     </section>

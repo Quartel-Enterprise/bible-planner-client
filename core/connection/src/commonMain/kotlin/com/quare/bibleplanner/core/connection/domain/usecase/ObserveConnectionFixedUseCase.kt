@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
 import software.quare.connectivity.NetworkConnectivityObserver
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -32,14 +33,18 @@ internal class ObserveConnectionFixedUseCase(
 
     // Why: a retry that fails again puts a new failure on screen, which goes on waiting longer instead of starting over.
     private val retryMemory: Duration = 2.minutes
-    private val lastRetry = MutableStateFlow<Retry?>(null)
+    private val lastRetries = MutableStateFlow<Map<RetryKey, Retry>>(emptyMap())
 
     override fun invoke(
         cause: ConnectionFailureCause,
         isRetryCostly: Boolean,
     ): Flow<Unit> = flow {
+        val key = RetryKey(
+            cause = cause,
+            isCostly = isRetryCostly,
+        )
         while (true) {
-            val checkDelay = getNextDelay()
+            val checkDelay = getNextDelay(key)
             merge(
                 observeRecovery(cause),
                 observeChecks(
@@ -47,15 +52,16 @@ internal class ObserveConnectionFixedUseCase(
                     isRetryCostly = isRetryCostly,
                 ),
             ).first()
-            lastRetry.value = Retry(
+            val retry = Retry(
                 nextDelay = calculateNextDelay(checkDelay),
                 mark = timeSource.markNow(),
             )
+            lastRetries.update { retries -> retries + (key to retry) }
             emit(Unit)
         }
     }
 
-    private fun getNextDelay(): Duration = lastRetry.value
+    private fun getNextDelay(key: RetryKey): Duration = lastRetries.value[key]
         ?.takeIf { retry -> retry.mark.elapsedNow() < retryMemory }
         ?.nextDelay ?: firstCheckDelay
 
@@ -79,16 +85,21 @@ internal class ObserveConnectionFixedUseCase(
         var hasSeenFailure = false
         while (true) {
             delay(checkDelay)
-            if (checkConnection().isFailure) {
-                hasSeenFailure = true
-            } else if (hasSeenFailure || !isRetryCostly) {
-                emit(Unit)
-            }
+            val isWorking = checkConnection().isSuccess
+            // Why: with the server answering all along, only that request failed, and no check will say it is fixed.
+            if (isWorking && isRetryCostly && !hasSeenFailure) return@flow
+            if (isWorking) emit(Unit)
+            hasSeenFailure = hasSeenFailure || !isWorking
             checkDelay = calculateNextDelay(checkDelay)
         }
     }
 
     private fun calculateNextDelay(current: Duration): Duration = (current * 2).coerceAtMost(maxCheckDelay)
+
+    private data class RetryKey(
+        val cause: ConnectionFailureCause,
+        val isCostly: Boolean,
+    )
 
     private class Retry(
         val nextDelay: Duration,
