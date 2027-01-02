@@ -29,10 +29,10 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 /*
- * Why: the reminder on a platform that shows a notification at its hour without waking the app (iOS, Windows), so the rule
- * can't be asked then. The days still unread are planned ahead instead, one notification each, and planned again
+ * Why: the reminder on a platform that shows a notification at its hour without waking the app (iOS, macOS, Windows), so
+ * the rule can't be asked then. The days still unread are planned ahead instead, one notification each, and planned again
  * whenever what they were made from changes: the read marks, the plan, its start date, the settings or the language.
- * On this phone those only change while the app runs, or in the button of the notification, which plans again by
+ * On this device those only change while the app runs, or in the button of the notification, which plans again by
  * itself; a day read on another device keeps its notification until the app opens and syncs.
  */
 class PlannedReadingReminderScheduler(
@@ -141,7 +141,7 @@ class PlannedReadingReminderScheduler(
     }
 
     /*
-     * Why: iOS doesn't tell the app that a notification was shown, so it is worked out from the hour that was planned:
+     * Why: no system tells the app that a notification was shown, so it is worked out from the hour that was planned:
      * once it goes by, today had its reminder, and moving the time to later today must not bring a second one.
      */
     private suspend fun settleToday(settings: ReadingReminderSettingsModel) {

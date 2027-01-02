@@ -175,9 +175,14 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     private static func openEpisodeShareLink(_ url: URL) -> Bool {
         guard url.scheme?.lowercased() == "https",
               EpisodeShareLinksKt.openEpisodeShareLink(url: url.absoluteString) else { return false }
+        showMainWindow()
+        return true
+    }
+
+    /// Brings the app forward, with its window back if it was closed.
+    static func showMainWindow() {
         if !NSApp.windows.contains(where: { window in window.isVisible }) { openMainWindow?() }
         NSApp.activate(ignoringOtherApps: true)
-        return true
     }
 }
 
@@ -192,7 +197,7 @@ private struct EpisodeShareLinkWindowReopener: ViewModifier {
 }
 
 private extension View {
-    /// Keeps the way to reopen the main window for a share link that arrives while it is closed.
+    /// Keeps the way to reopen the main window for a share link or a reading reminder pressed while it is closed.
     func reopeningForEpisodeShareLinks() -> some View {
         modifier(EpisodeShareLinkWindowReopener())
     }

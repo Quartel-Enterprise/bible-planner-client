@@ -16,9 +16,9 @@ struct ReadingReminderText: Equatable, LocalizedStringTable {
     /// Only an iPhone pairs with a watch.
     var description: String {
         #if os(iOS)
-        text(UIDevice.current.userInterfaceIdiom == .pad ? "description_ipad" : "description")
+        text(UIDevice.current.userInterfaceIdiom == .pad ? "description_no_watch" : "description")
         #else
-        text("description")
+        text("description_no_watch")
         #endif
     }
 
@@ -89,6 +89,8 @@ final class ReadingReminderScreenModel {
 
     func dismiss() {
         closePicker()
+        // The Mac's time field has no picker to close.
+        savePickedTime()
         send(ReadingReminderUiEventOnDismiss.shared)
     }
 
@@ -150,6 +152,9 @@ struct ReadingReminderView: View {
 
 private struct ReadingReminderSections: View {
     private let blockedOpacity = 0.45
+    #if os(macOS)
+    private let typingPause = Duration.seconds(1)
+    #endif
 
     let content: ReadingReminderContentModel
     let strings: ReadingReminderText
@@ -162,10 +167,23 @@ private struct ReadingReminderSections: View {
                 set: { model.send(ReadingReminderUiEventOnToggleClick(isNewValueOn: $0)) }
             ))
             .tint(.accentColor)
+            #if os(iOS)
             timeRow
             if model.isPickerOpen, !content.isBlockedBySystem {
                 timePicker
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity)
             }
+            #else
+            // A Mac types the time in its row, so there is nothing to close that would save it: it is saved once the
+            // typing pauses.
+            timePicker
+                .task(id: model.pickedTime) {
+                    try? await Task.sleep(for: typingPause)
+                    if !Task.isCancelled { model.savePickedTime() }
+                }
+            #endif
         } footer: {
             if !content.isBlockedBySystem {
                 Text(strings.description)
@@ -191,6 +209,7 @@ private struct ReadingReminderSections: View {
         model.pickedTime ?? ReadingReminderTime(content.time)
     }
 
+    #if os(iOS)
     private var timeRow: some View {
         Button {
             withAnimation { model.togglePicker() }
@@ -204,6 +223,7 @@ private struct ReadingReminderSections: View {
         .choiceRowButtonStyle()
         .foregroundStyle(.primary)
     }
+    #endif
 
     private var timePicker: some View {
         DatePicker(
@@ -214,11 +234,6 @@ private struct ReadingReminderSections: View {
             ),
             displayedComponents: .hourAndMinute
         )
-        #if os(iOS)
-        .datePickerStyle(.wheel)
-        #endif
-        .labelsHidden()
-        .frame(maxWidth: .infinity)
         .environment(\.locale, UserClock.locale(strings.locale))
     }
 }

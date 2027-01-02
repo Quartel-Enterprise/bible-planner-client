@@ -18,4 +18,5 @@ None beyond the standard context.
 
 ## Notes
 
+- Never on the Mac, whose time is typed in the row itself, with no picker to open.
 - Followed by [reading_reminder_time_changed](reading_reminder_time_changed.md) or [reading_reminder_time_dismissed](reading_reminder_time_dismissed.md).
