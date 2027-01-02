@@ -7,7 +7,7 @@ namespace BiblePlanner.App.Connection;
 /// <summary>
 /// What follows a failure an element tells, only while the person can see it: the notice stays away, the app tries again
 /// once what failed works, and when they come back from where they fixed it. Windows tells no element that it was hidden,
-/// so it asks again each time the views move.
+/// so it asks again after each layout of the window, which hiding anything takes, and when the process changes.
 /// </summary>
 internal sealed class FailurePresence
 {
@@ -31,6 +31,7 @@ internal sealed class FailurePresence
             if (!_isListening)
             {
                 Connections.ViewsMoved += Check;
+                element.LayoutUpdated += OnLayoutUpdated;
                 Connections.Returned += OnReturned;
                 _isListening = true;
             }
@@ -40,6 +41,7 @@ internal sealed class FailurePresence
         {
             if (element.IsLoaded) return;
             Connections.ViewsMoved -= Check;
+            element.LayoutUpdated -= OnLayoutUpdated;
             Connections.Returned -= OnReturned;
             _isListening = false;
             Release();
@@ -54,6 +56,12 @@ internal sealed class FailurePresence
         (_cause, _isCostly, _retries, _isRetriedOnReturn) = (cause, isCostly, retries, isRetriedOnReturn);
         // What was just drawn has its place in the window only after this turn.
         _element.DispatcherQueue.TryEnqueue(Check);
+    }
+
+    private void OnLayoutUpdated(object? sender, object e)
+    {
+        // Most layouts find nothing to tell, nor to let go.
+        if (_cause is not null || _shown is not null) Check();
     }
 
     private void OnReturned()

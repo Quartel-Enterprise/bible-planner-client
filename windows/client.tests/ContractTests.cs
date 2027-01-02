@@ -1377,5 +1377,9 @@ public sealed class ContractTests
     private static T Read<T>(string file) =>
         JsonSerializer.Deserialize<T>(File.ReadAllText(PathOf(file)), BridgeJson.Options)!;
 
+    [Fact]
+    public void Knows_every_login_error_the_bridge_writes() =>
+        Assert.Equal(Enum.GetValues<LoginError>(), ReadLines<LoginError>("login-errors.jsonl"));
+
     internal static string PathOf(string file) => Path.Combine(AppContext.BaseDirectory, "contract", file);
 }

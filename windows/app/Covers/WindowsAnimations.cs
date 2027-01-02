@@ -25,17 +25,22 @@ internal sealed class WindowsAnimations
         _onChanged = onChanged;
         _hear = Hear;
         IsOn = _settings.AnimationsEnabled;
-        page.Loaded += (_, _) => Listen(Win32Interop.GetWindowFromWindowId(page.XamlRoot.ContentIslandEnvironment.AppWindowId));
+        page.Loaded += (_, _) => Listen(WindowOf(page));
         page.Unloaded += (_, _) =>
         {
             // Told late when the page is already back.
             if (!page.IsLoaded) Listen(0);
         };
+        // One made once the page is in the window heard no Loaded.
+        if (page.IsLoaded) Listen(WindowOf(page));
     }
 
     private delegate nint WindowProcedure(nint window, uint message, nint first, nint second, nuint id, nuint data);
 
     public bool IsOn { get; private set; }
+
+    private static nint WindowOf(FrameworkElement page) =>
+        Win32Interop.GetWindowFromWindowId(page.XamlRoot.ContentIslandEnvironment.AppWindowId);
 
     private void Listen(nint window)
     {

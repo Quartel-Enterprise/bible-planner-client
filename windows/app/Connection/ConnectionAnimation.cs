@@ -21,7 +21,8 @@ internal sealed partial class ConnectionAnimation : Grid
     private const double Ratio = 320.0 / 220.0;
 
     private readonly AnimatedVisualPlayer _player = new() { AutoPlay = false, Stretch = Stretch.Uniform };
-    private readonly WindowsAnimations _animations;
+    // Only where something is drawn: it hears every message of the window.
+    private WindowsAnimations? _animations;
     private string _drawing = "";
     private (string, bool) _shown;
     private double _firstFrame;
@@ -34,7 +35,6 @@ internal sealed partial class ConnectionAnimation : Grid
         Height = width / Ratio;
         Children.Add(_player);
         AutomationProperties.SetAccessibilityView(_player, AccessibilityView.Raw);
-        _animations = new WindowsAnimations(this, Play);
         ActualThemeChanged += (_, _) => _ = ShowAsync();
         Loaded += (_, _) => _ = ShowAsync();
     }
@@ -59,6 +59,7 @@ internal sealed partial class ConnectionAnimation : Grid
             _player.Stop();
             return;
         }
+        _animations ??= new WindowsAnimations(this, Play);
         var wanted = (_drawing, ActualTheme == ElementTheme.Dark);
         if (wanted == _shown && _player.Source is not null)
         {
@@ -96,7 +97,7 @@ internal sealed partial class ConnectionAnimation : Grid
     private void Play()
     {
         if (!_player.IsAnimatedVisualLoaded || _drawing == "") return;
-        if (_animations.IsOn)
+        if (_animations?.IsOn == true)
         {
             _ = _player.PlayAsync(0, 1, looped: true);
             return;

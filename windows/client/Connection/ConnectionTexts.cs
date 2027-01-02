@@ -13,7 +13,8 @@ public static class ConnectionTexts
         ConnectionCause.Unconfirmed => "connection_unconfirmed_title",
         ConnectionCause.SlowNetwork => "connection_slow_title",
         ConnectionCause.CaptivePortal => "connection_portal_title",
-        _ => "windows_connection_clock_title",
+        ConnectionCause.WrongClock => "windows_connection_clock_title",
+        _ => throw Unknown(cause),
     });
 
     public static string Message(ConnectionCause cause, AppStrings strings) => strings.Get(cause switch
@@ -23,7 +24,8 @@ public static class ConnectionTexts
         ConnectionCause.Unconfirmed => "connection_unconfirmed_message",
         ConnectionCause.SlowNetwork => "connection_slow_message",
         ConnectionCause.CaptivePortal => "connection_portal_message",
-        _ => "connection_clock_message",
+        ConnectionCause.WrongClock => "connection_clock_message",
+        _ => throw Unknown(cause),
     });
 
     /// <summary>Null for what the person can't fix in Windows, whose button tries again.</summary>
@@ -58,7 +60,8 @@ public static class ConnectionTexts
         ConnectionCause.Unconfirmed => "unconfirmed",
         ConnectionCause.SlowNetwork => "slow_network",
         ConnectionCause.CaptivePortal => "captive_portal",
-        _ => "wrong_clock",
+        ConnectionCause.WrongClock => "wrong_clock",
+        _ => throw Unknown(cause),
     };
 
     /// <summary>When the app says it tries again by itself.</summary>
@@ -66,6 +69,10 @@ public static class ConnectionTexts
     {
         ConnectionCause.WrongClock => "connection_auto_retry_on_return",
         ConnectionCause.Offline or ConnectionCause.CaptivePortal => "connection_auto_retry",
-        _ => "connection_auto_retry_alone",
+        ConnectionCause.Server or ConnectionCause.Unconfirmed or ConnectionCause.SlowNetwork => "connection_auto_retry_alone",
+        _ => throw Unknown(cause),
     });
+
+    // A cause added later must not pass for another one.
+    private static ArgumentOutOfRangeException Unknown(ConnectionCause cause) => new(nameof(cause), cause, null);
 }

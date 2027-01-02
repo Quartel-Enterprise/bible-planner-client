@@ -10,6 +10,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import java.io.IOException
@@ -19,12 +21,29 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 internal class WindowsIsBehindCaptivePortalTest {
     private val expectedText = "Microsoft Connect Test"
     private val answerDelay: Duration = 1.minutes
     private lateinit var isBehindCaptivePortal: WindowsIsBehindCaptivePortal
     private val requests = mutableListOf<HttpRequestData>()
+
+    @Test
+    fun `GIVEN several asking at once WHEN checking THEN asks the network once`() = runTest {
+        // Given
+        prepareScenario {
+            delay(1.seconds)
+            respond(expectedText)
+        }
+
+        // When
+        List(3) { async { isBehindCaptivePortal() } }.awaitAll()
+
+        // Then
+        assertEquals(1, requests.size)
+    }
 
     @Test
     fun `GIVEN a network WHEN checking it THEN gets the plain address Windows checks`() = runTest {
@@ -110,7 +129,7 @@ internal class WindowsIsBehindCaptivePortalTest {
         prepareScenario {
             respond(
                 content = "<html>Sign in to this Wi-Fi</html>",
-                status = HttpStatusCode.NetworkAuthenticationRequired,
+                status = HttpStatusCode(511, "Network Authentication Required"),
             )
         }
 
@@ -179,7 +198,7 @@ internal class WindowsIsBehindCaptivePortalTest {
     )
 
     private fun prepareScenario(answer: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) {
-        isBehindCaptivePortal = WindowsIsBehindCaptivePortal {
+        isBehindCaptivePortal = WindowsIsBehindCaptivePortal(timeSource = TimeSource.Monotonic) {
             HttpClient(
                 MockEngine { request ->
                     requests += request
