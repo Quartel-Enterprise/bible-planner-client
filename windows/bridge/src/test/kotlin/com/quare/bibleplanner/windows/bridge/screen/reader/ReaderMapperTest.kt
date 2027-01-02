@@ -83,6 +83,9 @@ internal class ReaderMapperTest {
         downloadStatus = DownloadStatusModel.InProgress.Paused(progress = 0.5f),
         versionSizeInBytes = 4_300_000,
         isDownloadStalled = true,
+        problem = null,
+        readableVersionId = null,
+        isResumedWhenFixed = false,
     )
 
     @Test

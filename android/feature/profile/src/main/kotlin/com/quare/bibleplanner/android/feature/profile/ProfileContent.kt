@@ -247,7 +247,12 @@ private fun LazyListScope.profileSingleColumnItems(
             onEvent = onEvent,
         )
     }
-    item(key = SUPPORT_KEY) { ProfileSupportSection(onEvent = onEvent) }
+    item(key = SUPPORT_KEY) {
+        ProfileSupportSection(
+            state = state,
+            onEvent = onEvent,
+        )
+    }
     item(key = APP_KEY) {
         ProfileAppSection(
             state = state,
@@ -329,7 +334,12 @@ private fun LazyListScope.profileTwoColumnItems(
         },
     )
     val endSections = listOfNotNull(
-        ProfileColumnSection(key = SUPPORT_KEY) { ProfileSupportSection(onEvent = onEvent) },
+        ProfileColumnSection(key = SUPPORT_KEY) {
+            ProfileSupportSection(
+                state = state,
+                onEvent = onEvent,
+            )
+        },
         ProfileColumnSection(key = APP_KEY) {
             ProfileAppSection(
                 state = state,

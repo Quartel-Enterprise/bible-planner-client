@@ -31,6 +31,7 @@ import kotlin.time.Duration.Companion.seconds
 internal class SupabaseClientProviderTest {
     private lateinit var sessionManager: MemorySessionManager
     private lateinit var client: SupabaseClient
+    private val connectionOutcomeRecorder = FakeConnectionOutcomeRecorder()
 
     @BeforeTest
     fun setUp() {
@@ -46,6 +47,7 @@ internal class SupabaseClientProviderTest {
                 appCheckTokenProvider = { null },
                 applicationScope = ApplicationScope(),
             ),
+            connectionOutcomeRecorder = connectionOutcomeRecorder,
             engine = MockEngine {
                 respond(
                     content = RATE_LIMITED,
@@ -119,6 +121,16 @@ internal class SupabaseClientProviderTest {
             assertIs<HttpRequestException>(failure)
             assertContains(failure.message.orEmpty(), "could not renew the session for now (status code 429)")
         }
+
+    @Test
+    fun `GIVEN a rate limited server WHEN renewing the session THEN records a server trouble`() = runTest {
+        // When
+        assertFails { client.auth.refreshSession("refresh-token") }
+
+        // Then
+        assertEquals(1, connectionOutcomeRecorder.serverTroubleCount)
+        assertEquals(0, connectionOutcomeRecorder.noAnswerCount)
+    }
 
     private companion object {
         const val APP_VERSION = "2.16.0"

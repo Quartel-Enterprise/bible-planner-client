@@ -30,6 +30,7 @@ internal class ReadVersionDownloaderTest {
     private val trackedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
     private var notificationPermissionRequests = 0
     private lateinit var downloaderFacade: FakeBibleVersionDownloaderFacade
+    private val selectedVersions = mutableSetOf<String>()
     private lateinit var downloader: ReadVersionDownloader
 
     @Test
@@ -450,24 +451,106 @@ internal class ReadVersionDownloaderTest {
         assertTrue(trackedEvents.isEmpty())
     }
 
+    @Test
+    fun `GIVEN a failed download WHEN the connection is fixed THEN downloads again`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        downloader.resumeWhenFixed(missingChapter(isResumedWhenFixed = true))
+
+        // Then
+        assertEquals(1, trackedEvents.size)
+    }
+
+    @Test
+    fun `GIVEN no list of versions WHEN the connection is fixed THEN only loads the list`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        downloader.resumeWhenFixed(
+            missingChapter(
+                versionName = "",
+                isResumedWhenFixed = true,
+            ),
+        )
+
+        // Then
+        assertEquals(listOf("load versions"), downloaderFacade.calls)
+        assertTrue(trackedEvents.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN a download nobody asked for WHEN the connection is fixed THEN starts nothing`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        downloader.resumeWhenFixed(missingChapter())
+
+        // Then
+        assertTrue(downloaderFacade.calls.isEmpty())
+    }
+
+    @Test
+    fun `GIVEN another version downloaded WHEN reading in it THEN selects it and tracks it`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        downloader.readInDownloadedVersion(missingChapter(readableVersionId = "ACF"))
+
+        // Then
+        assertEquals(setOf("ACF"), selectedVersions)
+        assertEquals(
+            listOf<Pair<String, Map<String, Any>>>(
+                "bible_version_selected" to mapOf(
+                    "version_id" to "ACF",
+                    "source" to "reader",
+                ),
+            ),
+            trackedEvents,
+        )
+    }
+
+    @Test
+    fun `GIVEN no other version downloaded WHEN reading in one THEN changes nothing`() = runTest {
+        // Given
+        prepareScenario()
+
+        // When
+        downloader.readInDownloadedVersion(missingChapter())
+
+        // Then
+        assertTrue(selectedVersions.isEmpty())
+        assertTrue(trackedEvents.isEmpty())
+    }
+
     private fun readingBible(
         isFirstReading: Boolean,
         hasVersions: Boolean = true,
     ): ReadingBibleModel = ReadingBibleModel(
         bible = bibleModel(id = versionId).takeIf { hasVersions },
         isFirstReadingDownload = isFirstReading,
+        readableVersionId = null,
     )
 
     private fun missingChapter(
         versionName: String = "Almeida",
         downloadStatus: DownloadStatusModel = DownloadStatusModel.NotStarted,
         isDownloadStalled: Boolean = false,
+        readableVersionId: String? = null,
+        isResumedWhenFixed: Boolean = false,
     ): ReadContentUiState = ReadContentUiState.Error.ChapterNotFound(
         errorUiEvent = ReadUiEvent.ManageBibleVersions,
         selectedBibleVersionName = versionName,
         downloadStatus = downloadStatus,
         versionSizeInBytes = null,
         isDownloadStalled = isDownloadStalled,
+        problem = null,
+        readableVersionId = readableVersionId,
+        isResumedWhenFixed = isResumedWhenFixed,
     )
 
     private fun stalledChapter(): ReadContentUiState = missingChapter(
@@ -513,6 +596,7 @@ internal class ReadVersionDownloaderTest {
             observeReadingBible = observeReadingBible,
             observeInitialSyncStatus = { syncStatus },
             requestDownloadNotificationPermission = { notificationPermissionRequests++ },
+            setSelectedVersion = { versionId -> selectedVersions.add(versionId) },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
     }

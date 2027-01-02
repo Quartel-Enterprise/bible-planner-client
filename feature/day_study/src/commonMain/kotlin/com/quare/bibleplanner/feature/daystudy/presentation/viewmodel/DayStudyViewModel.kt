@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.daystudy.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.coordinator.DayStudyGenerationCoordinator
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationJob
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationStatus
@@ -184,7 +185,7 @@ class DayStudyViewModel internal constructor(
 
             is DayStudyGenerationStatus.Failed -> onJobFailed(
                 isLimitReached = status.isLimitReached,
-                isOffline = status.isOffline,
+                cause = status.cause,
             )
         }
     }
@@ -197,14 +198,14 @@ class DayStudyViewModel internal constructor(
 
     private suspend fun onJobFailed(
         isLimitReached: Boolean,
-        isOffline: Boolean,
+        cause: ConnectionFailureCause?,
     ) {
         jobKey ?: return
         uiState.update { it.copy(generation = null) }
         if (isLimitReached) {
             lockCard()
         }
-        if (isOffline) uiAction.emit(DayStudyUiAction.ShowOffline)
+        if (cause == ConnectionFailureCause.OFFLINE) uiAction.emit(DayStudyUiAction.ShowOffline)
     }
 
     private fun onCardClick() {

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.mapper.LanguageCodeMapper
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationJob
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationStatus
@@ -585,7 +586,7 @@ internal class DayStudyViewModelTest {
             job(
                 status = DayStudyGenerationStatus.Failed(
                     isLimitReached = true,
-                    isOffline = false,
+                    cause = null,
                 ),
                 phase = null,
             ),
@@ -624,7 +625,7 @@ internal class DayStudyViewModelTest {
             job(
                 status = DayStudyGenerationStatus.Failed(
                     isLimitReached = false,
-                    isOffline = true,
+                    cause = ConnectionFailureCause.OFFLINE,
                 ),
                 phase = null,
             ),

@@ -14,6 +14,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Core
+            api(projects.core.connection)
             implementation(projects.core.books)
             api(projects.core.search)
             implementation(projects.core.chapterListening)

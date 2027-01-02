@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.chapterstudy.domain.model.KeyVerseModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.OutlineSectionModel
 import com.quare.bibleplanner.core.chapterstudy.domain.model.PendingVerseFocusModel
 import com.quare.bibleplanner.core.chapterstudy.domain.store.PendingVerseFocusStore
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.aicontent.AiContentSource
 import com.quare.bibleplanner.core.model.book.BookId
@@ -323,7 +324,7 @@ class ChapterStudyViewModel internal constructor(
                 navigateToUnlockOrTeaser(replacingTop = true)
             }
         } else {
-            showContent(ChapterStudyContentUiState.Failed(isOffline = status.isOffline))
+            showContent(ChapterStudyContentUiState.Failed(cause = status.cause))
         }
     }
 
@@ -337,7 +338,7 @@ class ChapterStudyViewModel internal constructor(
                     AnalyticsParams.IS_PRO to isPro,
                 ),
             )
-            showContent(ChapterStudyContentUiState.Failed(isOffline = true))
+            showContent(ChapterStudyContentUiState.Failed(cause = ConnectionFailureCause.OFFLINE))
             return
         }
         trackEvent(

@@ -14,13 +14,15 @@ import org.koin.mp.KoinPlatform
 /*
  * Why: TypeScript can't use the sealed EpisodesUiState, a BookId or a Kotlin List, so the tab crosses as plain values:
  * status is "loading", "failed", "app_check_failed" (App Check refused the app) or "loaded", and the other fields are
- * only filled while it is "loaded".
+ * only filled while it is "loaded". failureCause is the connection's problem behind a
+ * failure ("server", "offline", "unconfirmed", "slow_network"), null when it was something else.
  * continueListening is null while searching, and hasFailedSeries asks for a row to try again the series that didn't
  * load. searchEpisodes, searchNotice and searchCorrection are the Books tab's reference, notice and typo correction,
  * and voiceSearch, voiceTranscript and microphonePicker its voice search sheet, with the same values.
  */
 class JsEpisodesState internal constructor(
     val status: String,
+    val failureCause: String?,
     val searchQuery: String,
     val continueListening: JsEpisodesContinue?,
     val groups: Array<JsEpisodeBookGroup>,

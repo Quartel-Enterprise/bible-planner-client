@@ -1,9 +1,14 @@
-import { ArrowUpRight, Clock, Hourglass, LoaderCircle, RefreshCw, WifiOff } from 'lucide-react'
+import { useEffect } from 'react'
+import { ArrowUpRight, CircleAlert, Clock, Hourglass, LoaderCircle, RefreshCw, CloudOff } from 'lucide-react'
 
+import { useConnectionActions } from '@/components/connection/connectionActions'
+import { connectionCauseText } from '@/components/connection/format'
+import { useRetryWhenFixed } from '@/components/connection/useRetryWhenFixed'
 import { Button } from '@/components/ui/button'
 import { displayFont, readerFontFamily } from '@/lib/readerFonts'
 import { useMessages } from '@/i18n/I18nProvider'
 import { cn } from '@/lib/utils'
+import { useIsTopScreen } from '@/navigation/screenVisibility'
 import type { ChatQuote } from './model'
 import { splitByQuotes } from './quotePieces'
 
@@ -73,40 +78,66 @@ export function ChatThinkingRow() {
 }
 
 interface FailureProps {
-  /** "offline" or "rate_limited". */
+  /** "rate_limited", the cause of a connection's failure ("server", "offline"…) or "generic". */
   kind: string
   cooldownSeconds: number
   onRetry: () => void
 }
 
-/** A send that failed: offline with a retry, or rate limited with the seconds left before the retry comes back. */
+/** A send that failed: what happened with a retry, or rate limited with the seconds left before the retry comes back. */
 export function ChatFailureCard({ kind, cooldownSeconds, onRetry }: FailureProps) {
-  const strings = useMessages().chat
+  const { chat: strings, connection } = useMessages()
+  const actions = useConnectionActions()
   const isRateLimited = kind === 'rate_limited'
+  const isConnection = !isRateLimited && kind !== 'generic'
+  const isTop = useIsTopScreen()
+  const isTold = isConnection && isTop
+  useEffect(() => (isTold ? actions?.addShownFailure() : undefined), [actions, isTold])
+  useRetryWhenFixed(isTold ? kind : null, true, onRetry)
+  const text = isRateLimited
+    ? { title: strings.rateLimitTitle, message: strings.rateLimitMessage }
+    : isConnection
+      ? connectionCauseText(kind, connection)
+      : { title: strings.failedTitle, message: strings.failedMessage }
   return (
     <section
-      aria-label={isRateLimited ? strings.rateLimitTitle : strings.offlineTitle}
+      aria-label={text.title}
       className="flex flex-col items-start gap-2 rounded-xl border bg-card p-4"
     >
       <h2 className="flex items-center gap-2 text-[15px] leading-6 font-bold">
         {isRateLimited ? (
           <Clock aria-hidden className="size-4.5 text-muted-foreground" />
+        ) : isConnection ? (
+          <CloudOff aria-hidden className="size-4.5 text-muted-foreground" />
         ) : (
-          <WifiOff aria-hidden className="size-4.5 text-muted-foreground" />
+          <CircleAlert aria-hidden className="size-4.5 text-muted-foreground" />
         )}
-        {isRateLimited ? strings.rateLimitTitle : strings.offlineTitle}
+        {text.title}
       </h2>
-      <p className="text-sm text-muted-foreground">{isRateLimited ? strings.rateLimitMessage : strings.offlineMessage}</p>
+      <p className="text-sm text-muted-foreground">{text.message}</p>
       {isRateLimited && cooldownSeconds > 0 ? (
         <p className="flex items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
           <Hourglass aria-hidden className="size-4" />
           {strings.rateLimitCountdown(cooldownSeconds)}
         </p>
       ) : (
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          <RefreshCw aria-hidden />
-          {strings.retry}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            <RefreshCw aria-hidden />
+            {strings.retry}
+          </Button>
+          {isConnection && actions && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                actions.openTrouble(kind)
+              }}
+            >
+              {connection.understand}
+            </Button>
+          )}
+        </div>
       )}
     </section>
   )

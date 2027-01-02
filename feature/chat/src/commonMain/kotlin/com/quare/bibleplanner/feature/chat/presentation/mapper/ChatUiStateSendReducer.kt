@@ -18,6 +18,10 @@ internal fun ChatUiState.applySend(
         pendingQuestion = pending,
         isThinking = isThinking || pending != null,
         isAnswering = send?.isStreaming == true,
-        failure = threadSend?.failure?.takeUnless { threadSend.isAccepted && it is ChatSendFailureModel.Generic },
+        failure = threadSend?.failure?.takeUnless { threadSend.isAccepted && it.isOfTheAnswer() },
     )
 }
+
+// Why: once the server took the question, its own "failed" message tells these, with the retry that doesn't ask twice.
+private fun ChatSendFailureModel.isOfTheAnswer(): Boolean =
+    this is ChatSendFailureModel.Generic || this is ChatSendFailureModel.Connection

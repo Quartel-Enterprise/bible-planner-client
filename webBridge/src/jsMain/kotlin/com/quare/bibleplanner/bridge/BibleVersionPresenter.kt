@@ -25,6 +25,7 @@ class JsBibleVersionsState internal constructor(
     val hasNoResults: Boolean,
     val isSyncEnabled: Boolean,
     val isLoggedIn: Boolean,
+    val failureCause: String?,
 )
 
 // Why: language is the Language's locale tag ("en", "pt-BR", "es"), as the other presenters give it; the web names it.

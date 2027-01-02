@@ -2,6 +2,7 @@ package com.quare.bibleplanner.feature.profile.presentation.factory
 
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedBibleFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlow
+import com.quare.bibleplanner.core.connection.domain.usecase.ObserveConnectionTrouble
 import com.quare.bibleplanner.core.date.GetToday
 import com.quare.bibleplanner.core.date.ObserveToday
 import com.quare.bibleplanner.core.devsignin.domain.usecase.IsTestSignInAvailable
@@ -69,6 +70,7 @@ internal class ProfileUiStateFactory(
     private val getToday: GetToday,
     private val observeToday: ObserveToday,
     private val isTestSignInAvailable: IsTestSignInAvailable,
+    private val observeConnectionTrouble: ObserveConnectionTrouble,
 ) {
     private val settledStatuses = setOf(DownloadStatus.DONE, DownloadStatus.NOT_STARTED)
 
@@ -101,6 +103,7 @@ internal class ProfileUiStateFactory(
         isMobileAppRowVisible = platform.isMobileAppOffered(),
         // Why: the debug screen changes a test account on the server, which only a build that signs in to one can do.
         isTestSignInAvailable = isTestSignInAvailable(),
+        connectionTrouble = null,
     )
 
     fun create(initialState: ProfileUiState): Flow<ProfileUiState> = merge(
@@ -146,6 +149,9 @@ internal class ProfileUiStateFactory(
         },
         adsConsentService.isPrivacyOptionsRequired.map { isRequired ->
             { state: ProfileUiState -> state.copy(isPrivacyOptionsVisible = isRequired) }
+        },
+        observeConnectionTrouble().map { trouble ->
+            { state: ProfileUiState -> state.copy(connectionTrouble = trouble?.cause) }
         },
         getBibleRowFlow().map { bibleRow ->
             { state: ProfileUiState ->

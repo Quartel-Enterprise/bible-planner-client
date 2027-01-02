@@ -20,7 +20,7 @@ internal class VersionsMapper {
             status = when (state) {
                 BibleVersionsUiState.Loading -> VersionsStatus.Loading
                 is BibleVersionsUiState.Success -> VersionsStatus.Loaded
-                BibleVersionsUiState.Error -> VersionsStatus.Failed
+                is BibleVersionsUiState.Error -> VersionsStatus.Failed
             },
             groups = success?.groups.orEmpty().map { group ->
                 VersionGroupState(

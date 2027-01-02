@@ -15,9 +15,15 @@ private const val DOWNLOADED_FILTER_KEY = "downloaded"
  * library's exports (and their names can't clash there).
  */
 internal fun BibleVersionsUiState.toJs(): JsBibleVersionsState = when (this) {
-    BibleVersionsUiState.Loading -> createEmptyJsState(status = "loading")
+    BibleVersionsUiState.Loading -> createEmptyJsState(
+        status = "loading",
+        failureCause = null,
+    )
 
-    BibleVersionsUiState.Error -> createEmptyJsState(status = "error")
+    is BibleVersionsUiState.Error -> createEmptyJsState(
+        status = "error",
+        failureCause = cause?.toJsKey(),
+    )
 
     is BibleVersionsUiState.Success -> JsBibleVersionsState(
         status = "success",
@@ -42,10 +48,14 @@ internal fun BibleVersionsUiState.toJs(): JsBibleVersionsState = when (this) {
         hasNoResults = hasNoResults,
         isSyncEnabled = isSyncEnabled,
         isLoggedIn = isLoggedIn,
+        failureCause = null,
     )
 }
 
-private fun createEmptyJsState(status: String): JsBibleVersionsState = JsBibleVersionsState(
+private fun createEmptyJsState(
+    status: String,
+    failureCause: String?,
+): JsBibleVersionsState = JsBibleVersionsState(
     status = status,
     groups = emptyArray(),
     searchQuery = "",
@@ -55,6 +65,7 @@ private fun createEmptyJsState(status: String): JsBibleVersionsState = JsBibleVe
     hasNoResults = false,
     isSyncEnabled = false,
     isLoggedIn = false,
+    failureCause = failureCause,
 )
 
 private fun BibleVersionFilterType.toJsKey(): String = when (this) {

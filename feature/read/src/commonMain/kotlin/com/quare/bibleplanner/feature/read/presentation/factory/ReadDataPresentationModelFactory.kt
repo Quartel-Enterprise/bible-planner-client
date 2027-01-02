@@ -1,8 +1,12 @@
 package com.quare.bibleplanner.feature.read.presentation.factory
 
+import com.quare.bibleplanner.core.books.domain.model.BibleDownloadProblemModel
 import com.quare.bibleplanner.core.books.domain.usecase.GetChapterIdUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedVersionIdFlowUseCase
 import com.quare.bibleplanner.core.books.domain.usecase.GetVersesWithTextsByChapterIdFlowUseCase
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleDownloadProblem
+import com.quare.bibleplanner.core.books.domain.usecase.ObserveBibleVersionsFailure
+import com.quare.bibleplanner.core.connection.domain.usecase.ObserveConnectionTrouble
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
@@ -43,6 +47,9 @@ internal class ReadDataPresentationModelFactory(
     private val getReadNavigationSuggestionsModelFlow: GetReadNavigationSuggestionsModelUseCase,
     private val observeChapterAnnotations: ObserveChapterAnnotations,
     private val observeReadingBible: ObserveReadingBible,
+    private val observeBibleDownloadProblem: ObserveBibleDownloadProblem,
+    private val observeConnectionTrouble: ObserveConnectionTrouble,
+    private val observeBibleVersionsFailure: ObserveBibleVersionsFailure,
     private val chapterVersesUiModelMapper: ChapterVersesUiModelMapper,
 ) : ObserveReadData {
     private val downloadStallTimeout: Duration = 8.seconds
@@ -74,7 +81,8 @@ internal class ReadDataPresentationModelFactory(
                     combine(chapterFlows) { results -> results.toList() },
                     getSelectedVersionIdFlow(),
                     observeReadingDownload(),
-                ) { chapterResults, versionId, readingDownload ->
+                    observeProblem(),
+                ) { chapterResults, versionId, readingDownload, problem ->
                     val chapterResult = chapterResults[prependedChapters.size]
                     val chapter = (chapterResult as? ChapterLoadResult.Loaded)?.chapter
                     ReadDataUiModel(
@@ -94,6 +102,7 @@ internal class ReadDataPresentationModelFactory(
                                 .drop(prependedChapters.size + 1)
                                 .mapNotNull { (it as? ChapterLoadResult.Loaded)?.chapter },
                             readingDownload = readingDownload,
+                            problem = problem,
                         ),
                     )
                 },
@@ -122,11 +131,24 @@ internal class ReadDataPresentationModelFactory(
             }
         }.onStart<Loadable<ReadingDownload>> { emit(Loadable.Loading) }
 
+    private fun observeProblem(): Flow<ReadingProblem> = combine(
+        getSelectedVersionIdFlow().flatMapLatest(observeBibleDownloadProblem::invoke),
+        observeConnectionTrouble().onStart { emit(null) },
+        observeBibleVersionsFailure().onStart { emit(null) },
+    ) { ofDownload, trouble, versionsFailure ->
+        ReadingProblem(
+            ofDownload = ofDownload,
+            ofConnection = trouble?.cause?.let(BibleDownloadProblemModel::Connection),
+            ofVersions = versionsFailure?.let(BibleDownloadProblemModel::Connection),
+        )
+    }.distinctUntilChanged()
+
     private fun toContent(
         chapterResult: ChapterLoadResult,
         precedingChapters: List<ReadChapterUiModel>,
         followingChapters: List<ReadChapterUiModel>,
         readingDownload: Loadable<ReadingDownload>,
+        problem: ReadingProblem,
     ): ReadContentUiState = when (chapterResult) {
         ChapterLoadResult.ChapterMissing -> ReadContentUiState.Error.Unknown(
             errorUiEvent = ReadUiEvent.OnRetryClick,
@@ -134,7 +156,8 @@ internal class ReadDataPresentationModelFactory(
 
         ChapterLoadResult.TextMissing -> readingDownload.loadedOrNull()?.let { loaded ->
             val (reading, isDownloadStalled) = loaded.value
-            val (bible, isFirstReadingDownload) = reading
+            val (bible, isFirstReadingDownload, readableVersionId) = reading
+            val isMoving = !isDownloadStalled && bible?.downloadStatus is DownloadStatusModel.InProgress.Downloading
             ReadContentUiState.Error.ChapterNotFound(
                 errorUiEvent = ReadUiEvent.ManageBibleVersions,
                 selectedBibleVersionName = bible?.version?.name.orEmpty(),
@@ -146,6 +169,13 @@ internal class ReadDataPresentationModelFactory(
                 },
                 versionSizeInBytes = bible?.version?.size,
                 isDownloadStalled = isDownloadStalled,
+                // Why: a download that moves proves the connection works, whatever other requests say.
+                problem = problem.ofDownload
+                    ?: problem.ofConnection.takeUnless { isMoving }
+                    // Why: without the list of versions there is nothing to download, nor a version to name.
+                    ?: problem.ofVersions.takeIf { bible == null },
+                readableVersionId = readableVersionId,
+                isResumedWhenFixed = problem.ofDownload != null || bible == null,
             )
         } ?: ReadContentUiState.Loading
 
@@ -212,6 +242,12 @@ internal class ReadDataPresentationModelFactory(
             },
         )
     }
+
+    private data class ReadingProblem(
+        val ofDownload: BibleDownloadProblemModel?,
+        val ofConnection: BibleDownloadProblemModel?,
+        val ofVersions: BibleDownloadProblemModel?,
+    )
 
     private data class ReadingDownload(
         val reading: ReadingBibleModel,

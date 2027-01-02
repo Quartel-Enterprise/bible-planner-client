@@ -13,8 +13,8 @@
     <string name="chat_input_placeholder_with_context">Pregunta sobre %1$s…</string>
     <string name="chat_input_placeholder_generic">Pregunta sobre tus lecturas…</string>
     <string name="chat_send">Enviar</string>
-    <string name="chat_offline_title">Sin conexión</string>
-    <string name="chat_offline_message">No fue posible obtener la respuesta. Revisa tu internet e inténtalo de nuevo.</string>
+    <string name="chat_failed_title">La respuesta no llegó</string>
+    <string name="chat_failed_message">Algo salió mal. Inténtalo de nuevo.</string>
     <string name="chat_retry">Intentar de nuevo</string>
     <string name="chat_rate_limit_title">Espera un momento</string>
     <string name="chat_rate_limit_message">Enviaste muchas preguntas seguidas. Esto ayuda a mantener el servicio estable — en instantes podrás continuar.</string>

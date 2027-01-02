@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.episodes.data.repository
 
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeCatalogStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeMediaOrigin
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeOfflineSource
@@ -37,6 +38,7 @@ import io.github.jan.supabase.auth.MemoryCodeVerifierCache
 import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.functions.functions
 import io.ktor.client.HttpClient
@@ -2216,7 +2218,7 @@ internal class EpisodesRepositoryImplTest {
                 timelineMapper = TimelineMapper(json),
             ),
             urlBuilder = urlBuilder,
-            failureMapper = EpisodeFailureMapper(),
+            failureMapper = EpisodeFailureMapper(findConnectionFailureCause = ::findOfflineCause),
             json = json,
         )
     }
@@ -2277,3 +2279,6 @@ private object NoOfflineSource : EpisodeOfflineSource {
 
     override suspend fun findSeriesOrNull(bookSlug: String): SeriesDto? = null
 }
+
+private fun findOfflineCause(throwable: Throwable): ConnectionFailureCause? =
+    ConnectionFailureCause.OFFLINE.takeUnless { throwable is RestException }

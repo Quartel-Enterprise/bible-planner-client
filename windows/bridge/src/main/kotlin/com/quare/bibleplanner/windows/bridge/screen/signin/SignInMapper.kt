@@ -2,6 +2,7 @@ package com.quare.bibleplanner.windows.bridge.screen.signin
 
 import com.quare.bibleplanner.core.model.legal.LegalUrl
 import com.quare.bibleplanner.core.model.loginwarning.LoginWarningReason
+import com.quare.bibleplanner.feature.login.presentation.model.LoginError
 import com.quare.bibleplanner.feature.login.presentation.model.LoginUiEvent
 import com.quare.bibleplanner.feature.login.presentation.model.LoginUiState
 import com.quare.bibleplanner.feature.loginsyncnudge.presentation.model.LoginSyncNudgeUiEvent
@@ -18,7 +19,7 @@ internal class SignInMapper {
         loadingProvider = state.loadingProvider,
         testAccounts = state.testAccounts,
         loadingTestAccount = state.loadingTestAccount,
-        error = state.error,
+        error = state.error?.toWindowsError(),
         privacyUrl = LegalUrl.PRIVACY_POLICY,
         termsUrl = LegalUrl.TERMS_OF_SERVICE,
     )
@@ -67,4 +68,19 @@ internal class SignInMapper {
         is LogoutUiAction.ShowError -> LogoutAction.Failed
         LogoutUiAction.NotifySuccess -> LogoutAction.SignedOut
     }
+}
+
+// Why: the Windows app only knows these three, and a name it doesn't know would fail to read the whole state.
+private fun LoginError.toWindowsError(): LoginError = when (this) {
+    LoginError.CONNECTION -> LoginError.CONNECTION
+
+    LoginError.EMAIL_REQUIRED -> LoginError.EMAIL_REQUIRED
+
+    LoginError.GENERIC,
+    LoginError.SERVER,
+    LoginError.UNCONFIRMED,
+    LoginError.SLOW_NETWORK,
+    LoginError.CAPTIVE_PORTAL,
+    LoginError.WRONG_CLOCK,
+    -> LoginError.GENERIC
 }

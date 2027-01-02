@@ -714,6 +714,36 @@ describe('ReadContent', () => {
       expect(events.handleBibleVersionClick).toHaveBeenCalledOnce()
     })
 
+    it('tells why a missing chapter cannot download, and offers it in a version already here', () => {
+      const { events } = renderContent(
+        aState({
+          content: 'chapter_not_found',
+          chapters: [],
+          missingChapter: aMissingChapter({ problem: 'server', isReadableInAnotherVersion: true }),
+        }),
+      )
+
+      expect(screen.getByRole('heading', { name: 'Our server is having trouble' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Read in a downloaded version' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(events.handleReadInDownloadedVersionClick).toHaveBeenCalledOnce()
+      expect(events.handleDownloadClick).toHaveBeenCalledOnce()
+    })
+
+    it('offers the versions to free up space from when the chapter did not fit', () => {
+      const { events } = renderContent(
+        aState({
+          content: 'chapter_not_found',
+          chapters: [],
+          missingChapter: aMissingChapter({ problem: 'no_storage' }),
+        }),
+      )
+
+      expect(screen.getByRole('heading', { name: 'This browser is out of space' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Manage downloaded versions' }))
+      expect(events.handleBibleVersionClick).toHaveBeenCalledOnce()
+    })
+
     it('shows a download in progress without a button, and a paused one with resume', () => {
       const downloading = aMissingChapter({ downloadStatus: 'downloading', progress: 0.42 })
       const { rerender } = renderContent(

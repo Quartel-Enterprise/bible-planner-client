@@ -50,7 +50,8 @@ private fun ChatMessageUiModel.toJs(): JsChatMessage = JsChatMessage(
 private fun ChatSendFailureModel.toJsKey(): String? = when (this) {
     ChatSendFailureModel.LimitReached -> null
     is ChatSendFailureModel.RateLimited -> "rate_limited"
-    ChatSendFailureModel.Generic, ChatSendFailureModel.ConversationGone -> "offline"
+    is ChatSendFailureModel.Connection -> cause.toJsKey()
+    ChatSendFailureModel.Generic, ChatSendFailureModel.ConversationGone -> "generic"
 }
 
 internal fun ChatHistoryUiState.toJs(): JsChatHistory = JsChatHistory(

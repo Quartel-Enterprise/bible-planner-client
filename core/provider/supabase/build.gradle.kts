@@ -19,6 +19,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Core
+            implementation(projects.core.connection)
             implementation(projects.core.date)
             implementation(projects.core.network)
             implementation(projects.core.provider.appCheck)
@@ -63,7 +64,12 @@ kotlin {
             implementation(projects.core.provider.supabase.testing)
         }
 
+        // Why: Android and the JVM tell a certificate's dates with the same classes of Java.
+        val jvmAndAndroidMain = create("jvmAndAndroidMain") {
+            dependsOn(commonMain.get())
+        }
         androidMain {
+            dependsOn(jvmAndAndroidMain)
             dependencies {
                 implementation(libs.ktor.client.okhttp)
                 // Why: only Android signs in with compose-auth's native Google and Apple sheets (installNativeSignIn).
@@ -106,6 +112,7 @@ kotlin {
             dependsOn(macosMain.get())
         }
         jvmMain {
+            dependsOn(jvmAndAndroidMain)
             dependsOn(nonAndroidMain)
             dependencies {
                 implementation(libs.ktor.client.cio)

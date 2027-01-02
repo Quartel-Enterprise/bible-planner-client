@@ -92,7 +92,7 @@ public sealed class PendingStudyModel(StudyWording wording) : Observable
 
     private static string ErrorText(StudyError? error, AppStrings strings) => error switch
     {
-        StudyError.Offline => strings.Get("study_error_offline"),
+        StudyError.Offline => $"{strings.Get("connection_study_subject")} {strings.Get("connection_offline_message")}",
         StudyError.Generic => strings.Get("study_error"),
         _ => "",
     };

@@ -34,6 +34,8 @@ export interface BibleVersionGroup {
 export interface BibleVersionsState {
   /** "loading", "error" or "success". */
   readonly status: string
+  /** The connection's problem behind an error, null for another reason. */
+  readonly failureCause?: string | null
   /** Only the versions the search and the filters keep; empty while loading, on an error or when nothing matches. */
   readonly groups: readonly BibleVersionGroup[]
   readonly searchQuery: string

@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.core.daystudy.domain.coordinator
 
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.exception.LimitReachedException
 import com.quare.bibleplanner.core.daystudy.domain.mapper.LanguageCodeMapper
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationEventModel
@@ -27,6 +28,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 internal class DayStudyGenerationCoordinatorImplTest {
+    private var failureCause: ConnectionFailureCause? = null
+
     @Test
     fun `GIVEN a stream WHEN start THEN a generating job appears before the stream is driven`() = runTest {
         // Given
@@ -217,12 +220,45 @@ internal class DayStudyGenerationCoordinatorImplTest {
         assertEquals(
             DayStudyGenerationStatus.Failed(
                 isLimitReached = false,
-                isOffline = false,
+                cause = null,
             ),
             coordinator.jobs.value
                 .single()
                 .status,
         )
+    }
+
+    @Test
+    fun `GIVEN a server in trouble WHEN the stream fails THEN the job and its event say so`() = runTest {
+        // Given
+        failureCause = ConnectionFailureCause.SERVER
+        val coordinator = coordinator(
+            dayStudyRepository(
+                events = emptyList(),
+                eventsError = IllegalStateException("boom"),
+            ),
+        )
+
+        // When
+        coordinator.start(
+            passages = passages,
+            dayRoute = dayRoute,
+            label = LABEL,
+            isRewarded = false,
+        )
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(
+            DayStudyGenerationStatus.Failed(
+                isLimitReached = false,
+                cause = ConnectionFailureCause.SERVER,
+            ),
+            coordinator.jobs.value
+                .single()
+                .status,
+        )
+        assertEquals("server", trackedEvents.first().second["reason"])
     }
 
     @Test
@@ -463,7 +499,7 @@ internal class DayStudyGenerationCoordinatorImplTest {
         assertEquals(
             DayStudyGenerationStatus.Failed(
                 isLimitReached = false,
-                isOffline = true,
+                cause = ConnectionFailureCause.OFFLINE,
             ),
             coordinator.jobs.value
                 .single()
@@ -581,6 +617,7 @@ internal class DayStudyGenerationCoordinatorImplTest {
             observeIsProUser = { flowOf(false) },
             networkConnectivityObserver = { isConnectedFlow },
             isConnected = { isConnectedFlow.value },
+            findConnectionFailureCause = { failureCause },
             trackEvent = { name, params -> trackedEvents += name to params },
         )
 

@@ -14,6 +14,7 @@ import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectionTroubleNavRoute
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
@@ -168,6 +169,8 @@ class ProfileViewModel internal constructor(
                     ProfileOptionItemType.GET_MOBILE_APP -> goToRoute(MobileAppNavRoute)
 
                     ProfileOptionItemType.CONNECT_WATCH -> goToRoute(ConnectWatchNavRoute)
+
+                    ProfileOptionItemType.CONNECTION -> connectionClick()
                 }
             }
 
@@ -283,6 +286,12 @@ class ProfileViewModel internal constructor(
                 uiAction.emit(ProfileUiAction.ShowSnackbar(offlineMessage))
             }
         }
+    }
+
+    // Why: the trouble may end as the row is tapped, and then there is nothing to explain.
+    private fun connectionClick() {
+        val cause = uiState.value.connectionTrouble ?: return
+        goToRoute(ConnectionTroubleNavRoute(causeName = cause.name))
     }
 
     private fun goToRoute(route: NavKey) {

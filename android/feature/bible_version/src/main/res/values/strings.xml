@@ -16,7 +16,7 @@
     <string name="bible_version_waiting_for_download">Chosen on another device. Used here once downloaded.</string>
     <string name="bible_version_status_with_size">%1$s · %2$s</string>
     <string name="bible_version_size_progress">%1$s of %2$s</string>
-    <string name="bible_version_load_error">We were unable to download the Bible versions to your device. Please check your internet connection and try again.</string>
+    <string name="bible_version_load_error">Couldn\'t load the Bible versions. Try again.</string>
     <string name="bible_version_try_again">Try Again</string>
     <string name="bible_version_updates_available">Updates available</string>
     <string name="bible_version_updates_description">New revisions for versions you downloaded. Choose which to update.</string>
@@ -32,4 +32,5 @@
     <string name="bible_version_no_results_query">Nothing matches “%1$s”.</string>
     <string name="bible_version_no_results_filters">No version matches the filters you picked.</string>
     <string name="bible_version_clear_filters">Clear filters</string>
+    <string name="bible_version_connection_subject">The Bible versions didn\'t load.</string>
 </resources>

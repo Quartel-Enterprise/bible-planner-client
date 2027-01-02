@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.bibleversion.presentation.model
 
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.search.presentation.model.SearchCorrectionModel
 
@@ -27,5 +28,7 @@ sealed interface BibleVersionsUiState {
         val hasNoResults: Boolean = groups.isEmpty()
     }
 
-    data object Error : BibleVersionsUiState
+    data class Error(
+        val cause: ConnectionFailureCause?,
+    ) : BibleVersionsUiState
 }

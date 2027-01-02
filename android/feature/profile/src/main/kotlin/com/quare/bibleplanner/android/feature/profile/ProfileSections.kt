@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.EditCalendar
@@ -41,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.connection.titleRes
 import com.quare.bibleplanner.android.designsystem.transition.TransitionScopes
 import com.quare.bibleplanner.android.designsystem.transition.sharedElementOf
 import com.quare.bibleplanner.android.navigation.LocalProfilePanelRoute
@@ -124,8 +126,19 @@ internal fun ProfilePreferencesSection(
 }
 
 @Composable
-internal fun ProfileSupportSection(onEvent: (ProfileUiEvent) -> Unit) {
+internal fun ProfileSupportSection(
+    state: ProfileUiState,
+    onEvent: (ProfileUiEvent) -> Unit,
+) {
     ProfileMenuSection(title = stringResource(R.string.profile_support_comments_section)) {
+        state.connectionTrouble?.let { cause ->
+            ProfileMenuItem(
+                title = stringResource(R.string.profile_connection_option),
+                icon = rememberVectorPainter(Icons.Default.CloudOff),
+                subtitle = stringResource(cause.titleRes),
+                onClick = { onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.CONNECTION)) },
+            )
+        }
         ProfileMenuItem(
             title = stringResource(R.string.profile_contact_support_option),
             icon = rememberVectorPainter(Icons.Default.SupportAgent),

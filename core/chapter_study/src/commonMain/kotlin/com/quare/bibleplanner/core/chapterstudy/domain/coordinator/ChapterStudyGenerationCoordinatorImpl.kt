@@ -6,6 +6,8 @@ import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyGenerat
 import com.quare.bibleplanner.core.chapterstudy.domain.model.ChapterStudyTargetModel
 import com.quare.bibleplanner.core.chapterstudy.domain.store.ChapterStudyStatusPrefetchStore
 import com.quare.bibleplanner.core.chapterstudy.domain.usecase.GenerateChapterStudy
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+import com.quare.bibleplanner.core.connection.domain.usecase.FindConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.exception.LimitReachedException
 import com.quare.bibleplanner.core.prostatus.domain.usecase.ObserveIsProUser
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -36,6 +38,7 @@ internal class ChapterStudyGenerationCoordinatorImpl(
     private val observeIsProUser: ObserveIsProUser,
     private val networkConnectivityObserver: NetworkConnectivityObserver,
     private val isConnected: IsConnected,
+    private val findConnectionFailureCause: FindConnectionFailureCause,
     private val trackEvent: TrackEvent,
     private val statusPrefetchStore: ChapterStudyStatusPrefetchStore,
 ) : ChapterStudyGenerationCoordinator {
@@ -78,7 +81,7 @@ internal class ChapterStudyGenerationCoordinatorImpl(
                     target = target,
                     isRewarded = isRewarded,
                     isLimitReached = false,
-                    isOffline = true,
+                    cause = ConnectionFailureCause.OFFLINE,
                 )
             }
         }
@@ -118,7 +121,7 @@ internal class ChapterStudyGenerationCoordinatorImpl(
                 target = target,
                 isRewarded = isRewarded,
                 isLimitReached = throwable is LimitReachedException,
-                isOffline = false,
+                cause = findConnectionFailureCause(throwable),
             )
         }
     }
@@ -154,7 +157,7 @@ internal class ChapterStudyGenerationCoordinatorImpl(
         target: ChapterStudyTargetModel,
         isRewarded: Boolean,
         isLimitReached: Boolean,
-        isOffline: Boolean,
+        cause: ConnectionFailureCause?,
     ) {
         if (isLimitReached) {
             unservedRewardTargets.update { it - target }
@@ -164,7 +167,7 @@ internal class ChapterStudyGenerationCoordinatorImpl(
             it.copy(
                 status = ChapterStudyGenerationStatus.Failed(
                     isLimitReached = isLimitReached,
-                    isOffline = isOffline,
+                    cause = cause,
                 ),
             )
         }
@@ -174,7 +177,7 @@ internal class ChapterStudyGenerationCoordinatorImpl(
             isRewarded = isRewarded,
             reason = when {
                 isLimitReached -> LIMIT_REACHED_REASON
-                isOffline -> OFFLINE_REASON
+                cause != null -> cause.analyticsValue
                 else -> ERROR_REASON
             },
         )
@@ -217,6 +220,5 @@ internal class ChapterStudyGenerationCoordinatorImpl(
     private companion object {
         const val LIMIT_REACHED_REASON = "limit_reached"
         const val ERROR_REASON = "error"
-        const val OFFLINE_REASON = "offline"
     }
 }

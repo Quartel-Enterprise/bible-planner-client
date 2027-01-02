@@ -177,7 +177,13 @@ internal class EpisodeLinkViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodeLinkUiState.Failed(isAppCheckRejected = false), state)
+            assertEquals(
+                EpisodeLinkUiState.Failed(
+                    isAppCheckRejected = false,
+                    cause = null,
+                ),
+                state,
+            )
             assertTrue(commands.isEmpty())
         }
 
@@ -191,7 +197,13 @@ internal class EpisodeLinkViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodeLinkUiState.Failed(isAppCheckRejected = true), state)
+            assertEquals(
+                EpisodeLinkUiState.Failed(
+                    isAppCheckRejected = true,
+                    cause = null,
+                ),
+                state,
+            )
         }
 
     @Test
@@ -389,7 +401,13 @@ internal class EpisodeLinkViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodeLinkUiState.Failed(isAppCheckRejected = false), state)
+            assertEquals(
+                EpisodeLinkUiState.Failed(
+                    isAppCheckRejected = false,
+                    cause = null,
+                ),
+                state,
+            )
         }
 
     @Test

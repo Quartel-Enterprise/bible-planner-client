@@ -35,10 +35,12 @@ internal fun EpisodesUiState.toJs(): JsEpisodesState = when (this) {
     // Why: App Check refusing the app has its own status, so the page shows its own message.
     is EpisodesUiState.Failed -> createEmptyEpisodesState(
         status = if (isAppCheckRejected) APP_CHECK_FAILED_STATUS else "failed",
+        failureCause = cause?.toJsKey(),
     )
 
     is EpisodesUiState.Loaded -> JsEpisodesState(
         status = "loaded",
+        failureCause = null,
         searchQuery = searchQuery,
         continueListening = continueListening?.toJs(),
         groups = groups.map { it.toJs() }.toTypedArray(),
@@ -72,8 +74,12 @@ internal fun EpisodesUiState.toJs(): JsEpisodesState = when (this) {
     )
 }
 
-private fun createEmptyEpisodesState(status: String): JsEpisodesState = JsEpisodesState(
+private fun createEmptyEpisodesState(
+    status: String,
+    failureCause: String? = null,
+): JsEpisodesState = JsEpisodesState(
     status = status,
+    failureCause = failureCause,
     searchQuery = "",
     continueListening = null,
     groups = emptyArray(),
@@ -149,21 +155,25 @@ private fun EpisodeBookUiModel.toJs(): JsEpisodeBook = JsEpisodeBook(
 internal fun EpisodeSeriesUiState.toJs(): JsEpisodeSeriesState = when (this) {
     EpisodeSeriesUiState.Loading -> JsEpisodeSeriesState(
         status = "loading",
+        failureCause = null,
         series = null,
     )
 
     EpisodeSeriesUiState.NotPublished -> JsEpisodeSeriesState(
         status = "not_published",
+        failureCause = null,
         series = null,
     )
 
     is EpisodeSeriesUiState.Failed -> JsEpisodeSeriesState(
         status = if (isAppCheckRejected) APP_CHECK_FAILED_STATUS else "failed",
+        failureCause = cause?.toJsKey(),
         series = null,
     )
 
     is EpisodeSeriesUiState.Loaded -> JsEpisodeSeriesState(
         status = "loaded",
+        failureCause = null,
         series = JsEpisodeSeries(
             bookId = bookId.name,
             bookName = bookName,

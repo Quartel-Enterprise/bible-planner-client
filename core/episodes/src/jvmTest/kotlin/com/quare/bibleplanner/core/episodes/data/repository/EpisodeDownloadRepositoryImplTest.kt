@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.episodes.data.repository
 
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStore
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeDownloadFileStoreImpl
 import com.quare.bibleplanner.core.episodes.data.datasource.EpisodeFilesDownloader
@@ -37,6 +38,7 @@ import io.github.jan.supabase.auth.MemoryCodeVerifierCache
 import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.functions.functions
 import io.ktor.client.HttpClient
@@ -849,7 +851,7 @@ internal class EpisodeDownloadRepositoryImplTest {
             val result = repository.download(key) {}
 
             // Then
-            assertEquals(EpisodeDownloadResultModel.Failed(EpisodeFailureModel.UNAVAILABLE), result)
+            assertEquals(EpisodeDownloadResultModel.Failed(EpisodeFailureModel.SERVER_TROUBLE), result)
             assertFalse(File(root, "$BASE_PATH_ON_DISK/pt-BR").exists())
             assertTrue(File(root, "$BASE_PATH_ON_DISK/images/lamp.webp").exists())
             assertTrue(File(root, "$BASE_PATH_ON_DISK/en/audio.m4a").exists())
@@ -885,7 +887,7 @@ internal class EpisodeDownloadRepositoryImplTest {
             val result = repository.download(key) {}
 
             // Then
-            assertEquals(EpisodeDownloadResultModel.Failed(EpisodeFailureModel.UNAVAILABLE), result)
+            assertEquals(EpisodeDownloadResultModel.Failed(EpisodeFailureModel.SERVER_TROUBLE), result)
             assertTrue(File(root, "$BASE_PATH_ON_DISK/images/lamp.webp").exists())
             englishAudioGate.complete(Unit)
             english.join()
@@ -926,7 +928,7 @@ internal class EpisodeDownloadRepositoryImplTest {
         val result = repository.download(key) {}
 
         // Then
-        assertEquals(EpisodeDownloadResultModel.Failed(EpisodeFailureModel.UNAVAILABLE), result)
+        assertEquals(EpisodeDownloadResultModel.Failed(EpisodeFailureModel.SERVER_TROUBLE), result)
         assertEquals("kept", fileStore.readTextOrNull("$BASE_PATH_ON_DISK/pt-BR/audio.m4a"))
         assertEquals(listOf(row), dao.rows.value)
     }
@@ -2316,7 +2318,7 @@ internal class EpisodeDownloadRepositoryImplTest {
             urlBuilder = urlBuilder,
             bookSlugMapper = bookSlugMapper,
             languageMapper = languageMapper,
-            failureMapper = EpisodeFailureMapper(),
+            failureMapper = EpisodeFailureMapper(findConnectionFailureCause = ::findOfflineCause),
             currentTimestampProvider = { NOW },
             json = json,
         )
@@ -2352,3 +2354,6 @@ private class DiskFullForAudioStore(
         )
     }
 }
+
+private fun findOfflineCause(throwable: Throwable): ConnectionFailureCause? =
+    ConnectionFailureCause.OFFLINE.takeUnless { throwable is RestException }

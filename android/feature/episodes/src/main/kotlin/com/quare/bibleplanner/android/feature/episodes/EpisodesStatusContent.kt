@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.connection.ConnectionFailureContent
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 
 private val messageTopPadding = 72.dp
 private val messageSidePadding = 24.dp
@@ -30,9 +32,19 @@ private val messageIconSize = 48.dp
 @Composable
 internal fun EpisodesFailedContent(
     isAppCheckRejected: Boolean,
+    cause: ConnectionFailureCause?,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (cause != null) {
+        ConnectionFailureContent(
+            cause = cause,
+            subject = stringResource(R.string.episodes_connection_subject),
+            onRetryClick = onRetryClick,
+            modifier = modifier,
+        )
+        return
+    }
     EpisodesMessageContent(
         icon = if (isAppCheckRejected) Icons.Default.GppBad else Icons.Default.CloudOff,
         message = stringResource(

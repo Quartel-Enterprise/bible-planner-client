@@ -4,6 +4,8 @@ import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.model.VersionModel
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedBibleFlowUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionTrouble
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.book.ChapterRef
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
@@ -101,6 +103,7 @@ internal class ProfileUiStateFactoryTest {
 
     private val today = MutableStateFlow(LocalDate.parse("2026-01-10"))
 
+    private val connectionTrouble = MutableStateFlow<ConnectionTrouble?>(null)
     private lateinit var factory: ProfileUiStateFactory
     private lateinit var states: List<ProfileUiState>
 
@@ -117,6 +120,27 @@ internal class ProfileUiStateFactoryTest {
         // Then
         assertEquals(LocalDate.parse("2026-01-10"), states.first().currentDate)
         assertEquals(LocalDate.parse("2026-01-11"), states.last().currentDate)
+    }
+
+    @Test
+    fun `GIVEN an outage WHEN it starts and ends THEN the profile has its cause only meanwhile`() = runTest {
+        // Given
+        prepareScenario()
+        runCurrent()
+
+        // When
+        connectionTrouble.value = ConnectionTrouble(
+            cause = ConnectionFailureCause.SERVER,
+            lastAttemptAtMillis = null,
+        )
+        runCurrent()
+        val causeMeanwhile = states.last().connectionTrouble
+        connectionTrouble.value = null
+        runCurrent()
+
+        // Then
+        assertEquals(ConnectionFailureCause.SERVER, causeMeanwhile)
+        assertNull(states.last().connectionTrouble)
     }
 
     @Test
@@ -849,6 +873,7 @@ internal class ProfileUiStateFactoryTest {
             getToday = { today.value },
             observeToday = { today },
             isTestSignInAvailable = { isTestSignInAvailable },
+            observeConnectionTrouble = { connectionTrouble },
         )
         states = mutableListOf<ProfileUiState>().also { collected ->
             backgroundScope.launch {

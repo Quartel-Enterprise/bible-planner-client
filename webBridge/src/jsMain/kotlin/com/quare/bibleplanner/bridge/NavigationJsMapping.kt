@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
 import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectionTroubleNavRoute
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
@@ -82,6 +83,7 @@ private fun NavKey.toJsRoute(id: String): JsRoute = JsRoute(
         ThemeNavRoute -> "theme"
         AppLanguageNavRoute -> "app_language"
         ContactSupportNavRoute -> "contact_support"
+        is ConnectionTroubleNavRoute -> "connection_trouble"
         ReleaseNotesNavRoute -> "release_notes"
         BibleVersionSelectorRoute -> "bible_version"
         EditPlanStartDateNavRoute -> "edit_plan_start_date"
@@ -142,6 +144,7 @@ private fun NavKey.toJsRoute(id: String): JsRoute = JsRoute(
     dayStudy = (this as? DayStudyNavRoute)?.let(::JsDayStudyRoute),
     chat = (this as? ChatNavRoute)?.let(::JsChatRoute),
     login = (this as? LoginNavRoute)?.let(::JsLoginRoute),
+    connectionTrouble = (this as? ConnectionTroubleNavRoute)?.let(::JsConnectionTroubleRoute),
     loginWarning = (this as? LoginWarningNavRoute)?.let(::JsLoginWarningRoute),
     paywall = (this as? PaywallNavRoute)?.let(::JsPaywallRoute),
     paywallTeaser = (this as? PaywallTeaserNavRoute)?.let(::JsPaywallTeaserRoute),

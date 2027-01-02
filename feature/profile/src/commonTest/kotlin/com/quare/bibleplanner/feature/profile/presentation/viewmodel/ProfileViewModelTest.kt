@@ -4,6 +4,8 @@ import com.quare.bibleplanner.core.books.domain.usecase.CalculateBibleProgressUs
 import com.quare.bibleplanner.core.books.domain.usecase.GetSelectedBibleFlowUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionTrouble
 import com.quare.bibleplanner.core.inappupdate.domain.UpdatePromptSource
 import com.quare.bibleplanner.core.inappupdate.domain.model.UpdateAvailability
 import com.quare.bibleplanner.core.model.NavigationCommand
@@ -20,6 +22,7 @@ import com.quare.bibleplanner.core.model.route.AnnotationsNavRoute
 import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BibleVersionSelectorRoute
 import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectionTroubleNavRoute
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
@@ -97,6 +100,7 @@ internal class ProfileViewModelTest {
         canRequestAds = true,
     )
     private val testDispatcher = UnconfinedTestDispatcher()
+    private val connectionTrouble = MutableStateFlow<ConnectionTrouble?>(null)
     private lateinit var viewModel: ProfileViewModel
     private lateinit var navigator: Navigator
     private lateinit var commands: List<NavigationCommand>
@@ -143,6 +147,46 @@ internal class ProfileViewModelTest {
             expected = expectedRoutes.map { (_, route) -> NavigationCommand.Navigate(route) },
             actual = commands,
         )
+    }
+
+    @Test
+    fun `GIVEN an outage WHEN tapping the connection row THEN opens the page about its cause`() =
+        runTest(testDispatcher) {
+            // Given
+            connectionTrouble.value = ConnectionTrouble(
+                cause = ConnectionFailureCause.SERVER,
+                lastAttemptAtMillis = null,
+            )
+            prepareScenario()
+            observeStates()
+            runCurrent()
+
+            // When
+            viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.CONNECTION))
+            runCurrent()
+
+            // Then
+            assertEquals(
+                listOf<NavigationCommand>(
+                    NavigationCommand.Navigate(
+                        ConnectionTroubleNavRoute(causeName = ConnectionFailureCause.SERVER.name),
+                    ),
+                ),
+                commands,
+            )
+        }
+
+    @Test
+    fun `GIVEN everything working WHEN tapping the connection row THEN opens nothing`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        viewModel.onEvent(ProfileUiEvent.OnItemClick(ProfileOptionItemType.CONNECTION))
+        runCurrent()
+
+        // Then
+        assertEquals(emptyList(), commands)
     }
 
     @Test
@@ -1109,6 +1153,7 @@ internal class ProfileViewModelTest {
                 getToday = { LocalDate.parse("2026-01-01") },
                 observeToday = { flowOf(LocalDate.parse("2026-01-01")) },
                 isTestSignInAvailable = { false },
+                observeConnectionTrouble = { connectionTrouble },
             ),
             trackEvent = { name, params -> collectedEvents += name to params },
         )

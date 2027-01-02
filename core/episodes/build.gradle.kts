@@ -16,6 +16,7 @@ kotlin {
         commonMain.dependencies {
             // Core
             implementation(projects.core.clear)
+            implementation(projects.core.connection)
             implementation(projects.core.date)
             implementation(projects.core.model)
             implementation(projects.core.proStatus)

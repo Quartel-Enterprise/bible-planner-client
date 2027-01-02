@@ -76,7 +76,7 @@ describe('ChapterStudyContent', () => {
   })
 
   it('retries a failed generation', () => {
-    const { events } = renderContent(aChapterStudyState({ content: 'failed', isOffline: true, study: null }))
+    const { events } = renderContent(aChapterStudyState({ content: 'failed', failureCause: 'offline', study: null }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(events.handleRetryClick).toHaveBeenCalledOnce()

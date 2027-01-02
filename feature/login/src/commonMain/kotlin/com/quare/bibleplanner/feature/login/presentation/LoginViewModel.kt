@@ -24,6 +24,7 @@ import com.quare.bibleplanner.feature.login.presentation.model.LoginUiAction
 import com.quare.bibleplanner.feature.login.presentation.model.LoginUiEvent
 import com.quare.bibleplanner.feature.login.presentation.model.LoginUiState
 import com.quare.bibleplanner.feature.login.presentation.model.SocialSignInResult
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -62,6 +63,9 @@ class LoginViewModel internal constructor(
      */
     private var browserProvider: LoginProvider? = pendingRedirectSignIn.take()
 
+    // Why: finding why a sign-in failed may ask the network, and by then the person may be trying another provider.
+    private var signInJob: Job? = null
+
     init {
         observe(observeAuthenticatedUserId()) { userId ->
             if (userId != null) {
@@ -86,7 +90,8 @@ class LoginViewModel internal constructor(
                     )
                 }
                 browserProvider = uiEvent.provider
-                viewModelScope.launch {
+                signInJob?.cancel()
+                signInJob = viewModelScope.launch {
                     signInStarter(uiEvent.provider)
                         .onSuccess { start ->
                             when (start) {
@@ -123,22 +128,7 @@ class LoginViewModel internal constructor(
                 }
             }
 
-            is LoginUiEvent.SocialAuthResult -> {
-                trackAuthResult(uiEvent)
-                state.update {
-                    val result = uiEvent.result
-                    if (result is SocialSignInResult.Success) {
-                        it
-                    } else {
-                        it.copy(
-                            loadingProvider = null,
-                            error = findLoginErrorOrNull(result),
-                            showGoogleSignInUnavailableDialog = result.hasNoGoogleCredential(),
-                        )
-                    }
-                }
-                notifyLoginResult(uiEvent.result)
-            }
+            is LoginUiEvent.SocialAuthResult -> onSocialAuthResult(uiEvent)
 
             LoginUiEvent.NotNowClick -> close()
 
@@ -194,8 +184,35 @@ class LoginViewModel internal constructor(
         )
     }
 
-    private fun trackAuthResult(uiEvent: LoginUiEvent.SocialAuthResult) {
-        when (val result = uiEvent.result) {
+    private fun onSocialAuthResult(uiEvent: LoginUiEvent.SocialAuthResult) {
+        signInJob = viewModelScope.launch {
+            val result = uiEvent.result
+            val error = findLoginErrorOrNull(result)
+            trackAuthResult(
+                uiEvent = uiEvent,
+                error = error,
+            )
+            if (result !is SocialSignInResult.Success) {
+                state.update {
+                    it.copy(
+                        loadingProvider = null,
+                        error = error,
+                        showGoogleSignInUnavailableDialog = result.hasNoGoogleCredential(),
+                    )
+                }
+            }
+            notifyLoginResult(
+                result = result,
+                error = error,
+            )
+        }
+    }
+
+    private fun trackAuthResult(
+        uiEvent: LoginUiEvent.SocialAuthResult,
+        error: LoginError?,
+    ) {
+        when (uiEvent.result) {
             is SocialSignInResult.Success -> trackSignInSuccess(uiEvent.provider)
 
             is SocialSignInResult.ClosedByUser -> trackLoginEvent(
@@ -205,7 +222,7 @@ class LoginViewModel internal constructor(
 
             else -> trackLoginFailed(
                 provider = uiEvent.provider,
-                reason = findLoginErrorOrNull(result)?.reasonParam ?: GOOGLE_UNAVAILABLE_REASON,
+                reason = error?.reasonParam ?: GOOGLE_UNAVAILABLE_REASON,
             )
         }
     }
@@ -219,10 +236,10 @@ class LoginViewModel internal constructor(
         }
     }
 
-    private fun findLoginErrorOrNull(result: SocialSignInResult): LoginError? = when (result) {
+    private suspend fun findLoginErrorOrNull(result: SocialSignInResult): LoginError? = when (result) {
         is SocialSignInResult.Success, is SocialSignInResult.ClosedByUser -> null
 
-        is SocialSignInResult.NetworkError -> LoginError.CONNECTION
+        is SocialSignInResult.NetworkError -> throwableToLoginErrorMapper.findMissingAnswerError()
 
         is SocialSignInResult.Error -> if (isGoogleCredentialUnavailable(result.exception)) {
             null
@@ -263,15 +280,16 @@ class LoginViewModel internal constructor(
     private val LoginError.reasonParam: String
         get() = name.lowercase()
 
-    private fun notifyLoginResult(result: SocialSignInResult) {
+    private suspend fun notifyLoginResult(
+        result: SocialSignInResult,
+        error: LoginError?,
+    ) {
         val message = when {
             result is SocialSignInResult.Success -> LoginResultMessage.SUCCESS
-            findLoginErrorOrNull(result) != null -> LoginResultMessage.ERROR
+            error != null -> LoginResultMessage.ERROR
             else -> null
         } ?: return
-        viewModelScope.launch {
-            uiAction.emit(LoginUiAction.NotifyLoginResult(message))
-        }
+        uiAction.emit(LoginUiAction.NotifyLoginResult(message))
     }
 
     // Why: a session that arrives as the person gives up already closed the sheet, and going back would close what is under it.

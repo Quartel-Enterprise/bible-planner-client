@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.books.data.repository.BibleTextRepositoryImpl
 import com.quare.bibleplanner.core.books.domain.model.VersionModel
 import com.quare.bibleplanner.core.books.domain.repository.BooksRepository
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBooksIfNeededUseCase
+import com.quare.bibleplanner.core.books.testing.FakeBibleDownloadFailureRepository
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionRepository
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.model.book.BookId
@@ -37,6 +38,7 @@ import kotlin.test.assertTrue
 internal class DownloadBibleUseCaseTest {
     private val otherBooksChapters = chaptersOfOtherBooks(setOf(BookId.GEN))
     private val totalChapters = BookId.entries.size
+    private val failureRepository = FakeBibleDownloadFailureRepository()
     private lateinit var useCase: DownloadBibleUseCase
     private lateinit var bibleVersionDao: InMemoryBibleVersionDao
     private lateinit var server: StorageServer
@@ -172,6 +174,7 @@ internal class DownloadBibleUseCaseTest {
             ),
             actual = trackedEvents,
         )
+        assertEquals("Version not found", failureRepository.failures.value["missing"]?.message)
     }
 
     @Test
@@ -307,6 +310,7 @@ internal class DownloadBibleUseCaseTest {
             verseDao = verseDao,
             initializeBooksIfNeeded = InitializeBooksIfNeededUseCase(booksRepository),
             getRemoteContentVersion = GetRemoteContentVersionUseCase(FakeBibleVersionRepository(remoteVersions)),
+            failureRepository = failureRepository,
             downloadBooksInParallel = DownloadBooksInParallelUseCase(
                 getPrioritizedBookIds = GetPrioritizedBookIdsUseCase(
                     getPentateuchIds = GetPentateuchIdsUseCase(),

@@ -26,6 +26,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -451,6 +452,8 @@ private class ListedVersionsRepository(
     private val versions: Result<List<VersionModel>>,
 ) : BibleVersionRepository {
     override suspend fun getVersions(forceRefresh: Boolean): Result<List<VersionModel>> = versions
+
+    override fun observeLastFailure(): Flow<Throwable?> = flowOf(null)
 
     override fun observeVersions(): Flow<List<VersionModel>> = error("Unexpected call")
 }

@@ -21,6 +21,7 @@ import com.quare.bibleplanner.feature.episodes.domain.model.BookSeriesModel
 import com.quare.bibleplanner.feature.episodes.domain.usecase.ObserveBookSeries
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeAccessGate
 import com.quare.bibleplanner.feature.episodes.presentation.helper.EpisodeLocaleObserver
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.toConnectionFailureCauseOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkInputModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeLinkModel
@@ -103,6 +104,7 @@ class EpisodeLinkViewModel internal constructor(
 
             latestInput.bookSeries is BookSeriesModel.Failed -> uiState.value = EpisodeLinkUiState.Failed(
                 isAppCheckRejected = latestInput.bookSeries.failure == EpisodeFailureModel.APP_CHECK_REJECTED,
+                cause = latestInput.bookSeries.failure.toConnectionFailureCauseOrNull(),
             )
 
             episode == null -> uiState.value = EpisodeLinkUiState.Unavailable

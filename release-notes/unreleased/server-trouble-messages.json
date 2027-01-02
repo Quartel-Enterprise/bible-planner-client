@@ -1,0 +1,26 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "When something fails to load, the app now tells whether it is your connection or our server, what still works and what to do.",
+        "pt": "Quando algo não carrega, o app agora diz se é a sua conexão ou o nosso servidor, o que continua funcionando e o que fazer.",
+        "es": "Cuando algo no carga, la app ahora dice si es tu conexión o nuestro servidor, qué sigue funcionando y qué hacer."
+      }
+    },
+    {
+      "kind": "improved",
+      "platforms": [
+        "all"
+      ],
+      "text": {
+        "en": "Studies, episodes and Bible versions that failed to load try again by themselves once the connection is back.",
+        "pt": "Estudos, episódios e versões da Bíblia que não carregaram tentam de novo sozinhos quando a conexão volta.",
+        "es": "Los estudios, los episodios y las versiones de la Biblia que no cargaron lo intentan de nuevo por sí solos cuando vuelve la conexión."
+      }
+    }
+  ]
+}

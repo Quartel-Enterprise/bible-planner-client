@@ -2,10 +2,12 @@ package com.quare.bibleplanner.core.user.di
 
 import com.quare.bibleplanner.core.user.data.mapper.SessionUserMapper
 import com.quare.bibleplanner.core.user.data.service.IntentionalLogoutMarkerImpl
+import com.quare.bibleplanner.core.user.data.service.SessionLossRecorderImpl
 import com.quare.bibleplanner.core.user.data.session.BackgroundSessionImpl
 import com.quare.bibleplanner.core.user.data.session.FreshSessionRunner
 import com.quare.bibleplanner.core.user.domain.BackgroundSession
 import com.quare.bibleplanner.core.user.domain.service.IntentionalLogoutMarker
+import com.quare.bibleplanner.core.user.domain.service.SessionLossRecorder
 import com.quare.bibleplanner.core.user.domain.usecase.AwaitSessionRestored
 import com.quare.bibleplanner.core.user.domain.usecase.AwaitSessionRestoredUseCase
 import com.quare.bibleplanner.core.user.domain.usecase.CheckRemoteSessionState
@@ -32,6 +34,7 @@ import org.koin.dsl.module
 val userModule = module {
     factoryOf(::SessionUserMapper)
     singleOf(::IntentionalLogoutMarkerImpl).bind<IntentionalLogoutMarker>()
+    singleOf(::SessionLossRecorderImpl).bind<SessionLossRecorder>()
     factoryOf(::ObserveAuthenticatedUserIdUseCase).bind<ObserveAuthenticatedUserId>()
     factoryOf(::ObserveAuthenticatedSessionUseCase).bind<ObserveAuthenticatedSession>()
     factoryOf(::AwaitSessionRestoredUseCase).bind<AwaitSessionRestored>()

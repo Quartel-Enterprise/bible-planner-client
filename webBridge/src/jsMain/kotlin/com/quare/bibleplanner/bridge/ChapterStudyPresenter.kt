@@ -24,7 +24,7 @@ class JsChapterStudyRoute internal constructor(
 /*
  * Why: TypeScript can't use the sealed ChapterStudyContentUiState, so the study crosses as plain values. content is
  * "loading", "not_generated" (hero holds the quota and lock), "generating" (currentPhaseIndex is the ChapterStudyPhase
- * being worked on, its count once every phase is done), "failed" (isOffline says why) or "loaded" (study holds it).
+ * being worked on, its count once every phase is done), "failed" (failureCause says why) or "loaded" (study holds it).
  */
 class JsChapterStudyState internal constructor(
     val bookId: String,
@@ -32,7 +32,7 @@ class JsChapterStudyState internal constructor(
     val content: String,
     val hero: JsStudyHero?,
     val currentPhaseIndex: Int,
-    val isOffline: Boolean,
+    val failureCause: String?,
     val study: JsChapterStudy?,
 )
 

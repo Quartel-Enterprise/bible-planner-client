@@ -441,6 +441,7 @@ export function EpisodesContent({ state, titles, events, openSeries, renderCover
       {isFailedStatus(state.status) && (
         <EpisodesFailed
           isAppCheckRejected={isAppCheckFailedStatus(state.status)}
+          cause={state.failureCause}
           onRetry={() => {
             events.handleRetryClick()
           }}

@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.core.provider.supabase
 
+import com.quare.bibleplanner.core.connection.domain.ConnectionOutcomeRecorder
 import com.quare.bibleplanner.core.network.data.utils.FetchFailurePlugin
+import com.quare.bibleplanner.core.provider.supabase.connection.createConnectionOutcomePlugin
 import com.quare.bibleplanner.core.provider.supabase.functions.EdgeFunctionHeaders
 import com.quare.bibleplanner.core.provider.supabase.functions.createEdgeFunctionHeadersPlugin
 import com.quare.bibleplanner.core.provider.supabase.session.TemporaryRefreshFailurePlugin
@@ -29,6 +31,7 @@ internal fun getSupabaseClient(
     googleWebClientId: String,
     monitoredSessionManager: SessionManager,
     edgeFunctionHeaders: EdgeFunctionHeaders,
+    connectionOutcomeRecorder: ConnectionOutcomeRecorder,
     engine: HttpClientEngine,
 ): SupabaseClient = createSupabaseClient(
     supabaseUrl = supabaseUrl,
@@ -38,8 +41,14 @@ internal fun getSupabaseClient(
     requestTimeout = supabaseRequestTimeout
     defaultLoggingFactory = ::KermitSupabaseLoggingProcessor
     httpConfig {
-        install(FetchFailurePlugin)
+        /*
+         * Why: the first one wraps the others. It turns a renewal's server error into a failed request, so the observer
+         * goes inside it and still sees the server's answer.
+         */
         install(TemporaryRefreshFailurePlugin)
+        // Why: outside the next one, so it sees the web's failed fetch as the IOException that one turns it into.
+        install(createConnectionOutcomePlugin(connectionOutcomeRecorder))
+        install(FetchFailurePlugin)
         install(createEdgeFunctionHeadersPlugin(edgeFunctionHeaders))
     }
     install(Auth) {

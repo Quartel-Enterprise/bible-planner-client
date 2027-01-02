@@ -74,6 +74,12 @@ export interface ReadMissingChapter {
   /** From 0 to 1. */
   readonly progress: number
   readonly versionSizeInBytes: number | null | undefined
+  /** What keeps it from downloading: the connection's cause, "no_storage", or null. */
+  readonly problem?: string | null
+  /** Whether another version already downloaded has the chapter. */
+  readonly isReadableInAnotherVersion?: boolean
+  /** Whether its failed download goes on by itself; one the person paused or never asked for waits. */
+  readonly isResumedWhenFixed?: boolean
 }
 
 export interface ReaderSettings {
@@ -153,6 +159,8 @@ export interface ReadEvents {
   handleRulerLinesStep(delta: number): void
   handleRulerDismissClick(): void
   handleDownloadClick(): void
+  handleReadInDownloadedVersionClick(): void
+  handleConnectionFixed(): void
   handleChapterStudyClick(bookId: string, chapterNumber: number, isFromChapterEnd: boolean): void
   handleNoteClick(bookId: string, chapterNumber: number, verseNumber: number): void
   handleVisibleChapterChange(bookId: string, chapterNumber: number): void

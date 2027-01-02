@@ -16,7 +16,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Core
-            implementation(projects.core.books)
+            api(projects.core.books)
+            api(projects.core.connection)
             implementation(projects.core.covers)
             implementation(projects.core.model)
             api(projects.core.presentation)

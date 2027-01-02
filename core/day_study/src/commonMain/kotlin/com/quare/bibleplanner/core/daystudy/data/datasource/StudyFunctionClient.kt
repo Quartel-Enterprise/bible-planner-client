@@ -42,7 +42,7 @@ class StudyFunctionClient(
             }.timeout(streamIdleTimeout)
             .catch { throwable ->
                 if (throwable is TimeoutCancellationException) {
-                    throw StudyStreamStalledException()
+                    throw StudyStreamStalledException(throwable)
                 } else {
                     throw throwable
                 }

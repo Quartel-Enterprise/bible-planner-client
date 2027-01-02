@@ -60,12 +60,12 @@ import com.quare.bibleplanner.android.designsystem.study.AiStudyTitleText
 import com.quare.bibleplanner.android.designsystem.study.AiStudyTopAppBar
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyCardMode
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyCardUiModel
-import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyGenerationError
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyGenerationPhase
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyGenerationUiModel
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiEvent
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyRouteUiState
 import com.quare.bibleplanner.feature.daystudy.presentation.model.DayStudyTab
+import com.quare.bibleplanner.feature.daystudy.presentation.model.toConnectionFailureCause
 import software.quare.loadable.Loadable
 import software.quare.loadable.isLoading
 import software.quare.loadable.valueOrNull
@@ -190,7 +190,7 @@ private fun DayStudyPane(
             generation != null -> DayStudyGeneratingContent(generation = generation)
 
             generationError != null -> AiStudyErrorContent(
-                isOffline = generationError == DayStudyGenerationError.OFFLINE,
+                cause = generationError.toConnectionFailureCause(),
                 onRetryClick = { onEvent(DayStudyRouteUiEvent.OnRetryClick) },
                 modifier = Modifier.fillMaxSize(),
             )

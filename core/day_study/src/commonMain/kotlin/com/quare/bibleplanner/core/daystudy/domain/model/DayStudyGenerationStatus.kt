@@ -1,5 +1,7 @@
 package com.quare.bibleplanner.core.daystudy.domain.model
 
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+
 sealed interface DayStudyGenerationStatus {
     data object Generating : DayStudyGenerationStatus
 
@@ -9,6 +11,6 @@ sealed interface DayStudyGenerationStatus {
 
     data class Failed(
         val isLimitReached: Boolean,
-        val isOffline: Boolean,
+        val cause: ConnectionFailureCause?,
     ) : DayStudyGenerationStatus
 }

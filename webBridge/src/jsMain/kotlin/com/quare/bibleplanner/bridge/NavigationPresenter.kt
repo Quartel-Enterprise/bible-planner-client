@@ -4,6 +4,7 @@ package com.quare.bibleplanner.bridge
 
 import com.quare.bibleplanner.core.model.Navigator
 import com.quare.bibleplanner.core.model.navigation.AppBackStack
+import com.quare.bibleplanner.core.model.route.ConnectionTroubleNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteNotesRoute
 import com.quare.bibleplanner.core.model.route.LoginNavRoute
@@ -50,6 +51,7 @@ class JsRoute internal constructor(
     val dayStudy: JsDayStudyRoute?,
     val chat: JsChatRoute?,
     val login: JsLoginRoute?,
+    val connectionTrouble: JsConnectionTroubleRoute?,
     val loginWarning: JsLoginWarningRoute?,
     val paywall: JsPaywallRoute?,
     val paywallTeaser: JsPaywallTeaserRoute?,
@@ -83,6 +85,10 @@ class JsDeleteNotesRoute internal constructor(
 // Why: the presenters of these routes take them back; their arguments only pick what the ViewModel shows.
 class JsLoginRoute internal constructor(
     internal val route: LoginNavRoute,
+)
+
+class JsConnectionTroubleRoute internal constructor(
+    internal val route: ConnectionTroubleNavRoute,
 )
 
 class JsLoginWarningRoute internal constructor(

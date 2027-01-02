@@ -69,8 +69,14 @@ internal class EpisodeSeriesMapperTest {
         val states = listOf(
             EpisodeSeriesUiState.Loading,
             EpisodeSeriesUiState.NotPublished,
-            EpisodeSeriesUiState.Failed(isAppCheckRejected = false),
-            EpisodeSeriesUiState.Failed(isAppCheckRejected = true),
+            EpisodeSeriesUiState.Failed(
+                isAppCheckRejected = false,
+                cause = null,
+            ),
+            EpisodeSeriesUiState.Failed(
+                isAppCheckRejected = true,
+                cause = null,
+            ),
         )
 
         // When

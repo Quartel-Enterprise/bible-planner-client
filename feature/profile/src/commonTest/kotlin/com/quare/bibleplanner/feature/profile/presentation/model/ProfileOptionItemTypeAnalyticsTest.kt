@@ -29,6 +29,7 @@ internal class ProfileOptionItemTypeAnalyticsTest {
             ProfileOptionItemType.ANNOTATIONS to "annotations",
             ProfileOptionItemType.GET_MOBILE_APP to "get_mobile_app",
             ProfileOptionItemType.CONNECT_WATCH to "connect_watch",
+            ProfileOptionItemType.CONNECTION to "connection",
         )
 
         // When

@@ -1,6 +1,7 @@
 package com.quare.bibleplanner.feature.bibleversion.domain.usecase
 
 import com.quare.bibleplanner.core.books.domain.BibleVersionDownloadNotifier
+import com.quare.bibleplanner.core.books.testing.FakeBibleDownloadFailureRepository
 import com.quare.bibleplanner.core.books.testing.FakeDeletedVersionRepository
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
 import com.quare.bibleplanner.core.provider.room.testing.ThrowingVerseDao
@@ -15,6 +16,7 @@ internal class DeleteBibleVersionDownloadUseCaseTest {
     private val versionId = "acf"
     private lateinit var useCase: DeleteBibleVersionDownloadUseCase
     private lateinit var calls: MutableList<String>
+    private val failureRepository = FakeBibleDownloadFailureRepository()
     private lateinit var deletedVersionRepository: FakeDeletedVersionRepository
 
     @BeforeTest
@@ -26,6 +28,7 @@ internal class DeleteBibleVersionDownloadUseCaseTest {
             verseDao = RecordingVerseDao(calls),
             notifier = RecordingNotifier(calls),
             deletedVersionRepository = deletedVersionRepository,
+            failureRepository = failureRepository,
         )
     }
 
@@ -51,6 +54,21 @@ internal class DeleteBibleVersionDownloadUseCaseTest {
             ),
             calls.drop(1),
         )
+    }
+
+    @Test
+    fun `GIVEN a failed download WHEN deleting it THEN forgets the failure`() = runTest {
+        // Given
+        failureRepository.record(
+            versionId = versionId,
+            failure = IllegalStateException("504"),
+        )
+
+        // When
+        useCase(versionId)
+
+        // Then
+        assertEquals(emptyMap(), failureRepository.failures.value)
     }
 
     @Test

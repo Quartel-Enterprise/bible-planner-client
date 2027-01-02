@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.model.route.AppLanguageNavRoute
 import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
 import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectionTroubleNavRoute
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAccountNavRoute
 import com.quare.bibleplanner.core.model.route.DeleteAllProgressNavRoute
@@ -87,6 +88,8 @@ internal class NativeSheetEntries(
 
     private fun findRouteScreenFactoryOrNull(key: NavKey): (() -> NativeSheetScreen)? = when (key) {
         is RenameDeviceNavRoute -> { -> screenFactory.createRenameDeviceScreen(key) }
+
+        is ConnectionTroubleNavRoute -> { -> screenFactory.createConnectionTroubleScreen(key) }
 
         is LoginWarningNavRoute -> { -> screenFactory.createLoginWarningScreen(key) }
 

@@ -77,7 +77,7 @@ internal class DismissReadyNoticeTest {
         prepareScenario(
             dayRoute to DayStudyGenerationStatus.Failed(
                 isLimitReached = false,
-                isOffline = false,
+                cause = null,
             ),
         )
 

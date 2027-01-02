@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.books.di.booksModule
 import com.quare.bibleplanner.core.chapterlistening.di.chapterListeningModule
 import com.quare.bibleplanner.core.chapterstudy.di.chapterStudyModule
 import com.quare.bibleplanner.core.clear.impl.di.clearModule
+import com.quare.bibleplanner.core.connection.di.connectionModule
 import com.quare.bibleplanner.core.covers.di.coversModule
 import com.quare.bibleplanner.core.datastore.di.dataStoreProviderModule
 import com.quare.bibleplanner.core.date.di.dateModule
@@ -54,6 +55,7 @@ import com.quare.bibleplanner.feature.books.di.featureBooksModule
 import com.quare.bibleplanner.feature.chapterstudy.di.featureChapterStudyModule
 import com.quare.bibleplanner.feature.chat.di.chatModule
 import com.quare.bibleplanner.feature.congrats.di.congratsModule
+import com.quare.bibleplanner.feature.connectiontrouble.di.connectionTroubleModule
 import com.quare.bibleplanner.feature.connectwatch.di.connectWatchModule
 import com.quare.bibleplanner.feature.contactsupport.di.contactSupportModule
 import com.quare.bibleplanner.feature.day.di.dayModule
@@ -182,11 +184,13 @@ object CommonKoinUtils {
         devSignInModule,
         loginModule,
         loginWarningModule,
+        connectionTroubleModule,
         loginSyncNudgeModule,
         loginNudgeModule,
         reviewModule,
         logoutModule,
         appCheckModule,
+        connectionModule,
         supabaseModule,
         userModule,
         bibleVersionModule,

@@ -102,7 +102,7 @@ internal class VersionsMapperTest {
     @Test
     fun `GIVEN versions that load and that failed WHEN mapping the state THEN only the status tells them apart`() {
         // Given
-        val states = listOf(BibleVersionsUiState.Loading, BibleVersionsUiState.Error)
+        val states = listOf(BibleVersionsUiState.Loading, BibleVersionsUiState.Error(cause = null))
 
         // When
         val versionsStates = states.map(mapper::mapState)
@@ -267,7 +267,7 @@ internal class VersionsMapperTest {
             success(searchCorrection = correction.copy(suggestions = emptyList())),
             success(searchCorrection = null),
             BibleVersionsUiState.Loading,
-            BibleVersionsUiState.Error,
+            BibleVersionsUiState.Error(cause = null),
         )
 
         // When
@@ -441,7 +441,7 @@ internal class VersionsMapperTest {
     @Test
     fun `GIVEN versions that load and that failed WHEN switching the sync THEN there is no event`() {
         // Given
-        val states = listOf(BibleVersionsUiState.Loading, BibleVersionsUiState.Error)
+        val states = listOf(BibleVersionsUiState.Loading, BibleVersionsUiState.Error(cause = null))
 
         // When
         val events = states.flatMap { state ->

@@ -9,4 +9,6 @@ import com.quare.bibleplanner.core.books.domain.model.BibleModel
 data class ReadingBibleModel(
     val bible: BibleModel?,
     val isFirstReadingDownload: Boolean,
+    // Why: another version whose text is all here, to read a chapter the selected one is still missing.
+    val readableVersionId: String?,
 )

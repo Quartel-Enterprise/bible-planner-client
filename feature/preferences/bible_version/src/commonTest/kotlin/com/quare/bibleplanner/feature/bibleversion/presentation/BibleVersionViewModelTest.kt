@@ -511,6 +511,7 @@ internal class BibleVersionViewModelTest {
                 matcher = BibleVersionMatcher(MatchNamesUseCase()),
                 observeSyncEnabled = { bibleRepository.isSyncEnabled },
                 observeAuthenticatedUserId = { authenticatedUserId },
+                observeBibleVersionsFailure = { flowOf(null) },
             ),
         )
         backgroundScope.launch { navigator.commands.collect { commands += it } }

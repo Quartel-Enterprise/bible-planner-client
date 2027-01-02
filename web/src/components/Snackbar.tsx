@@ -1,4 +1,4 @@
-import { CircleCheck, CloudOff, Loader2 } from 'lucide-react'
+import { CircleCheck, CloudOff, Loader2, type LucideIcon } from 'lucide-react'
 import { useEffect } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -17,6 +17,14 @@ export interface SnackbarMessage {
 /** The first sync after a sign-in, which the app's snackbar shows between messages. */
 export type SyncStatus = 'bringingData' | 'allSet' | 'failed'
 
+/** An outage or a session that ended by itself, told once in the same room while there is no sync to tell about. */
+export interface ConnectionNotice {
+  readonly Icon: LucideIcon
+  readonly text: string
+  readonly actionLabel: string
+  readonly onAction: () => void
+}
+
 interface Props {
   /** The message shown, null when there is none. */
   message: SnackbarMessage | null
@@ -24,6 +32,8 @@ interface Props {
   onDismiss: () => void
   /** Shown while no message is; it has no button and goes away by itself. */
   syncStatus?: SyncStatus | null
+  /** Left out where no notice ever shows, so its live region isn't there either. */
+  connectionNotice?: ConnectionNotice | null
 }
 
 /*
@@ -32,7 +42,7 @@ interface Props {
  * each message replaces the shown one's node, so a repeated text restarts its time and is announced again. It stands
  * where FLOATING_BOTTOM_LAYER puts it, so it hides none of what is fixed at the page's bottom.
  */
-export function Snackbar({ message, dismissLabel, onDismiss, syncStatus = null }: Props) {
+export function Snackbar({ message, dismissLabel, onDismiss, syncStatus = null, connectionNotice }: Props) {
   useEffect(() => {
     if (message === null) return
     const timeout = window.setTimeout(onDismiss, SNACKBAR_DURATION_MS)
@@ -42,38 +52,71 @@ export function Snackbar({ message, dismissLabel, onDismiss, syncStatus = null }
   }, [message, onDismiss])
 
   return (
-    <div className={`${FLOATING_BOTTOM_LAYER} z-40 grid justify-items-center`}>
-      <div role="status" aria-live="polite" className="flex justify-center [grid-area:1/1] self-end">
-        {message !== null && (
-          <div
-            key={message.id}
-            className="pointer-events-auto flex max-w-lg items-center gap-3 rounded-lg bg-foreground py-2 pr-2 pl-4 text-sm text-background shadow-lg"
-          >
-            <span>{message.text}</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-background hover:bg-background/15 hover:text-background"
-              onClick={onDismiss}
+    <>
+      <div className={`${FLOATING_BOTTOM_LAYER} z-40 grid justify-items-center`}>
+        <div role="status" aria-live="polite" className="flex justify-center [grid-area:1/1] self-end">
+          {message !== null && (
+            <div
+              key={message.id}
+              className="pointer-events-auto flex max-w-lg items-center gap-3 rounded-lg bg-foreground py-2 pr-2 pl-4 text-sm text-background shadow-lg"
             >
-              {dismissLabel}
-            </Button>
+              <span>{message.text}</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-background hover:bg-background/15 hover:text-background"
+                onClick={onDismiss}
+              >
+                {dismissLabel}
+              </Button>
+            </div>
+          )}
+        </div>
+        {/*
+         * Why: a live region of its own that stays while the sync lasts, only faded under a message, so a message
+         * coming and going never makes a screen reader say the status again.
+         */}
+        {syncStatus !== null && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`flex justify-center [grid-area:1/1] self-end transition-opacity ${message === null ? '' : 'opacity-0'}`}
+          >
+            <SyncStatusBar status={syncStatus} />
           </div>
         )}
       </div>
       {/*
-       * Why: a live region of its own that stays while the sync lasts, only faded under a message, so a message
-       * coming and going never makes a screen reader say the status again.
+       * Why: under every snackbar, the screens' own too, so it never covers one or its button. The live region stays in
+       * the page, since a screen reader may miss what comes with its region.
        */}
-      {syncStatus !== null && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`flex justify-center [grid-area:1/1] self-end transition-opacity ${message === null ? '' : 'opacity-0'}`}
-        >
-          <SyncStatusBar status={syncStatus} />
+      {connectionNotice !== undefined && (
+        <div className={`${FLOATING_BOTTOM_LAYER} z-35 flex justify-center`}>
+          <div role="status" aria-live="polite">
+            {connectionNotice !== null && syncStatus === null && message === null && (
+              <ConnectionNoticeBar notice={connectionNotice} />
+            )}
+          </div>
         </div>
       )}
+    </>
+  )
+}
+
+function ConnectionNoticeBar({ notice }: { notice: ConnectionNotice }) {
+  const { Icon } = notice
+  return (
+    <div className="pointer-events-auto flex max-w-lg items-center gap-3 rounded-lg bg-foreground py-2 pr-2 pl-4 text-sm text-background shadow-lg">
+      <Icon aria-hidden className="size-4 shrink-0" />
+      <span>{notice.text}</span>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-background hover:bg-background/15 hover:text-background"
+        onClick={notice.onAction}
+      >
+        {notice.actionLabel}
+      </Button>
     </div>
   )
 }

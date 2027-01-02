@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.core.episodes.data.mapper
 
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.episodes.data.exception.EpisodeDownloadException
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import io.github.jan.supabase.exceptions.HttpRequestException
@@ -18,7 +19,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 internal class EpisodeFailureMapperTest {
-    private val mapper = EpisodeFailureMapper()
+    private var cause: ConnectionFailureCause? = null
+    private val mapper = EpisodeFailureMapper(findConnectionFailureCause = { cause })
 
     @Test
     fun `GIVEN the function asks for a login WHEN mapping THEN login is required`() = runTest {
@@ -81,8 +83,9 @@ internal class EpisodeFailureMapperTest {
     }
 
     @Test
-    fun `GIVEN a request that could not reach the server WHEN mapping THEN there is no connection`() {
+    fun `GIVEN a device with no network WHEN a request fails THEN there is no connection`() = runTest {
         // Given
+        cause = ConnectionFailureCause.OFFLINE
         val exception = HttpRequestException(
             message = "Unable to resolve host",
             request = HttpRequestBuilder(),
@@ -96,20 +99,22 @@ internal class EpisodeFailureMapperTest {
     }
 
     @Test
-    fun `GIVEN a broken connection WHEN mapping THEN there is no connection`() {
+    fun `GIVEN a network WHEN the connection breaks THEN nobody answered`() = runTest {
         // Given
+        cause = ConnectionFailureCause.UNCONFIRMED
         val exception = IOException("Connection reset")
 
         // When
         val failure = mapper.toFailure(exception)
 
         // Then
-        assertEquals(EpisodeFailureModel.NO_CONNECTION, failure)
+        assertEquals(EpisodeFailureModel.NO_ANSWER, failure)
     }
 
     @Test
-    fun `GIVEN a request that timed out WHEN mapping THEN it is unavailable`() {
+    fun `GIVEN a network WHEN the request times out THEN nobody answered`() = runTest {
         // Given
+        cause = ConnectionFailureCause.UNCONFIRMED
         val exception = HttpRequestTimeoutException(
             url = "https://media.test/timeline.json",
             timeoutMillis = 10_000L,
@@ -119,11 +124,11 @@ internal class EpisodeFailureMapperTest {
         val failure = mapper.toFailure(exception)
 
         // Then
-        assertEquals(EpisodeFailureModel.UNAVAILABLE, failure)
+        assertEquals(EpisodeFailureModel.NO_ANSWER, failure)
     }
 
     @Test
-    fun `GIVEN a file the Worker does not have WHEN mapping THEN it is not found`() {
+    fun `GIVEN a file the Worker does not have WHEN mapping THEN it is not found`() = runTest {
         // Given
         val exception = EpisodeDownloadException(404)
 
@@ -135,7 +140,7 @@ internal class EpisodeFailureMapperTest {
     }
 
     @Test
-    fun `GIVEN a Worker server error WHEN mapping THEN it is unavailable`() {
+    fun `GIVEN a Worker server error WHEN mapping THEN the server is in trouble`() = runTest {
         // Given
         val exception = EpisodeDownloadException(500)
 
@@ -143,11 +148,33 @@ internal class EpisodeFailureMapperTest {
         val failure = mapper.toFailure(exception)
 
         // Then
-        assertEquals(EpisodeFailureModel.UNAVAILABLE, failure)
+        assertEquals(EpisodeFailureModel.SERVER_TROUBLE, failure)
     }
 
     @Test
-    fun `GIVEN an unexpected error WHEN mapping THEN it is unavailable`() {
+    fun `GIVEN every cause of the connection WHEN a request fails THEN each has its own failure`() = runTest {
+        // Given
+        val expected = mapOf(
+            ConnectionFailureCause.SERVER to EpisodeFailureModel.SERVER_TROUBLE,
+            ConnectionFailureCause.OFFLINE to EpisodeFailureModel.NO_CONNECTION,
+            ConnectionFailureCause.UNCONFIRMED to EpisodeFailureModel.NO_ANSWER,
+            ConnectionFailureCause.SLOW_NETWORK to EpisodeFailureModel.SLOW_NETWORK,
+            ConnectionFailureCause.CAPTIVE_PORTAL to EpisodeFailureModel.CAPTIVE_PORTAL,
+            ConnectionFailureCause.WRONG_CLOCK to EpisodeFailureModel.WRONG_CLOCK,
+        )
+
+        // When
+        val failures = ConnectionFailureCause.entries.associateWith { current ->
+            cause = current
+            mapper.toFailure(IOException("Connection reset"))
+        }
+
+        // Then
+        assertEquals(expected, failures)
+    }
+
+    @Test
+    fun `GIVEN an unexpected error WHEN mapping THEN it is unavailable`() = runTest {
         // Given
         val exception = IllegalStateException("boom")
 

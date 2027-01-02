@@ -177,6 +177,7 @@ logged once for the whole flow by `WearAccountRoot` and `WatchConnectScreen`, `w
 | `EpisodePlayerNavRoute` | `episode_player` | `screen` | `book_id` (the `BookId` name, e.g. `GEN`), `episode_number` |
 | `CongratsNavRoute` | `congrats` | `bottom_sheet` | — |
 | `ConnectWatchNavRoute` | `connect_watch` | `responsive` | — |
+| `ConnectionTroubleNavRoute` | `connection_trouble` | `responsive` | — |
 | `ContactSupportNavRoute` | `contact_support` | `responsive` | — |
 | `ReportAiContentNavRoute` | `report_ai_content` | `responsive` | `source` |
 | `CropPhotoNavRoute` | `crop_profile_photo` | `screen` | — |
@@ -668,6 +669,7 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [sync_failed](events/sync_failed.md) | P2 | Auth |
 | [initial_sync_completed](events/initial_sync_completed.md) | P2 | Auth |
 | [session_lost](events/session_lost.md) | P1 | Auth |
+| [session_lost_login_clicked](events/session_lost_login_clicked.md) | P1 | Auth |
 | [current_device_revoked](events/current_device_revoked.md) | P1 | Auth |
 | [rename_device_clicked](events/rename_device_clicked.md) | P2 | Auth |
 | [device_signed_out](events/device_signed_out.md) | P1 | Auth |
@@ -684,6 +686,16 @@ Setting `user_id` to the Supabase user id would allow cross-referencing with Rev
 | [watch_link_dismissed](events/watch_link_dismissed.md) | P2 | Account |
 | [watch_session_ended](events/watch_session_ended.md) | P1 | Account |
 | [open_on_phone_clicked](events/open_on_phone_clicked.md) | P2 | Account |
+
+### Connection
+
+| Event | Tier | Domain |
+|---|---|---|
+| [connection_trouble_shown](events/connection_trouble_shown.md) | P1 | Connection |
+| [connection_trouble_opened](events/connection_trouble_opened.md) | P2 | Connection |
+| [connection_retry_clicked](events/connection_retry_clicked.md) | P2 | Connection |
+| [connection_fix_clicked](events/connection_fix_clicked.md) | P2 | Connection |
+| [connection_trouble_dismissed](events/connection_trouble_dismissed.md) | P2 | Connection |
 
 ### Settings & shell
 

@@ -163,9 +163,16 @@ struct BibleVersionView: View {
         #endif
     }
 
+    @ViewBuilder
     private func list(strings: BibleVersionText) -> some View {
-        List {
-            content(strings: strings)
+        if let cause = (model.state as? BibleVersionsUiStateError)?.cause {
+            ConnectionFailureView(cause: cause, subject: \.versions) {
+                model.send(BibleVersionUiEventTryToDownloadBibleVersionsAgain.shared)
+            }
+        } else {
+            List {
+                content(strings: strings)
+            }
         }
     }
 

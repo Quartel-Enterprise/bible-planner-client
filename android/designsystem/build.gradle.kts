@@ -12,6 +12,7 @@ android {
 dependencies {
     // Why: AppTheme takes the app's Theme and ContrastType, and the font families map its ReaderFont and ShareCardFont.
     api(projects.core.model)
+    api(projects.core.connection)
     implementation(projects.core.utils)
     implementation(projects.core.books)
     // Why: the sort button lists the name orders every searchable list shares.

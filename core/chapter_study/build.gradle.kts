@@ -18,6 +18,7 @@ kotlin {
             implementation(projects.core.books)
             implementation(projects.core.clear)
             implementation(projects.core.dayStudy)
+            api(projects.core.connection)
             implementation(projects.core.model)
             implementation(projects.core.proStatus)
             implementation(projects.core.user)

@@ -30,7 +30,7 @@
     <string name="episodes_state_playing">Playing</string>
     <string name="episodes_state_paused">Paused</string>
     <string name="episodes_empty_search">No series found</string>
-    <string name="episodes_failed">Couldn\'t load the episodes. Check your connection.</string>
+    <string name="episodes_failed">Couldn\'t load the episodes. Try again.</string>
     <string name="episodes_app_check_failed">Couldn\'t verify this copy of the app, so the episodes can\'t load. Update the app and try again.</string>
     <string name="episodes_partial_failed">Some series couldn\'t load.</string>
     <string name="episodes_retry">Retry</string>
@@ -193,4 +193,5 @@
     <string name="episode_player_shortcut_conflict">%1$s is already used by “%2$s”.</string>
     <string name="episode_player_shortcut_replace">Replace</string>
     <string name="episode_player_shortcuts_restore">Restore default keys</string>
+    <string name="episodes_connection_subject">The episodes didn\'t load.</string>
 </resources>

@@ -12,7 +12,6 @@
 "generating_title" = "Preparando tu estudio";
 "generation_error_title" = "La generación falló";
 "error" = "No se pudo cargar el estudio. Inténtalo de nuevo.";
-"connection_error_message" = "Se perdió la conexión mientras se generaba el estudio. Verifica tu internet e inténtalo de nuevo.";
 "retry" = "Intentar de nuevo";
 "disclaimer" = "Contenido generado por IA para apoyar la comprensión. No sustituye la lectura del texto completo.";
 "show_more" = "Ver más";

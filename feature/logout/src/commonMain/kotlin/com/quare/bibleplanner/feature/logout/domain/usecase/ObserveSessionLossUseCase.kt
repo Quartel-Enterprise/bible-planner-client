@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEven
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsParams
 import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.user.domain.service.IntentionalLogoutMarker
+import com.quare.bibleplanner.core.user.domain.service.SessionLossRecorder
 import io.github.jan.supabase.auth.status.SessionSource
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.flow.StateFlow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 internal class ObserveSessionLossUseCase(
     private val sessionStatus: StateFlow<SessionStatus>,
     private val intentionalLogoutMarker: IntentionalLogoutMarker,
+    private val sessionLossRecorder: SessionLossRecorder,
     private val currentTimestampProvider: CurrentTimestampProvider,
     private val trackEvent: TrackEvent,
 ) : ObserveSessionLoss {
@@ -22,7 +24,10 @@ internal class ObserveSessionLossUseCase(
         var lastAuthenticated: SessionStatus.Authenticated? = null
         sessionStatus.collect { status ->
             when (status) {
-                is SessionStatus.Authenticated -> lastAuthenticated = status
+                is SessionStatus.Authenticated -> {
+                    lastAuthenticated = status
+                    sessionLossRecorder.recordSignedIn()
+                }
 
                 is SessionStatus.NotAuthenticated -> {
                     lastAuthenticated?.let(::reportIfSpontaneous)
@@ -38,6 +43,7 @@ internal class ObserveSessionLossUseCase(
 
     private fun reportIfSpontaneous(previous: SessionStatus.Authenticated) {
         if (intentionalLogoutMarker.consume()) return
+        sessionLossRecorder.recordLost()
         val source = previous.source.toAnalyticsValue()
         val isAccessTokenExpired =
             previous.session.expiresAt.toEpochMilliseconds() <= currentTimestampProvider.getCurrentTimestamp()

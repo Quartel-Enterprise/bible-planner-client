@@ -61,6 +61,8 @@ export interface ProfileState {
   readonly isRatingStoreChooserVisible: boolean
   /** Whether the row to get the phone app shows: on the web and the Mac, never on a phone's app. */
   readonly isMobileAppRowVisible: boolean
+  /** The cause of the connection's trouble, whose row only shows while it lasts. */
+  readonly connectionTrouble?: string | null
 }
 
 /** The rows the ViewModel opens, by their ProfileOptionItemType name. */
@@ -81,6 +83,7 @@ export type ProfileItemType =
   | 'RELEASE_NOTES'
   | 'BIBLE_VERSION'
   | 'CONTACT_SUPPORT'
+  | 'CONNECTION'
   | 'RATE_APP'
   | 'CHECK_FOR_UPDATE'
   | 'ANNOTATIONS'

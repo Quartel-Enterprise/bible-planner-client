@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.bibleversion.domain
 
+import com.quare.bibleplanner.core.books.domain.repository.BibleDownloadFailureRepository
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBooksIfNeededUseCase
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatus
 import com.quare.bibleplanner.core.provider.analytics.domain.model.AnalyticsEventNames
@@ -18,9 +19,11 @@ class DownloadBibleUseCase(
     private val initializeBooksIfNeeded: InitializeBooksIfNeededUseCase,
     private val getRemoteContentVersion: GetRemoteContentVersionUseCase,
     private val downloadBooksInParallel: DownloadBooksInParallelUseCase,
+    private val failureRepository: BibleDownloadFailureRepository,
     private val trackEvent: TrackEvent,
 ) {
     suspend operator fun invoke(versionId: String): Result<Unit> = suspendRunCatching {
+        failureRepository.clear(versionId)
         // Why: the chapters to download come from the book rows, which a first launch may still be inserting.
         initializeBooksIfNeeded()
         val version = bibleVersionDao.getVersionById(versionId) ?: error("Version not found")
@@ -62,6 +65,10 @@ class DownloadBibleUseCase(
             params = mapOf(AnalyticsParams.VERSION_ID to versionId),
         )
     }.onFailure { throwable ->
+        failureRepository.record(
+            versionId = versionId,
+            failure = throwable,
+        )
         trackDownloadFailed(
             versionId = versionId,
             throwable = throwable,

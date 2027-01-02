@@ -54,6 +54,17 @@ sealed interface ReadUiEvent : UiEvent {
         )
     }
 
+    // Why: the app tries again alone here, so it is no click.
+    data object OnConnectionFixed : ReadUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.NotTracked
+    }
+
+    data object OnReadInDownloadedVersionClick : ReadUiEvent {
+        override val analytics: EventAnalytics = EventAnalytics.Track.Manual(
+            AnalyticsEventNames.BIBLE_VERSION_SELECTED,
+        )
+    }
+
     data object ManageBibleVersions : ReadUiEvent {
         override val analytics: EventAnalytics = EventAnalytics.Track.Automatic(
             name = AnalyticsEventNames.BIBLE_VERSION_MANAGE_CLICKED,

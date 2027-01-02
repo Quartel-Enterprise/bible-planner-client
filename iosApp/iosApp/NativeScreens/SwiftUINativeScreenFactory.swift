@@ -58,6 +58,10 @@ final class SwiftUINativeScreenFactory: NativeScreenFactory {
         LoginScreens.loginWarning(route: route)
     }
 
+    func createConnectionTroubleScreen(route: ConnectionTroubleNavRoute) -> any NativeSheetScreen {
+        ConnectionScreens.trouble(route: route)
+    }
+
     func createLoginSyncNudgeScreen() -> any NativeSheetScreen {
         LoginScreens.loginSyncNudge()
     }

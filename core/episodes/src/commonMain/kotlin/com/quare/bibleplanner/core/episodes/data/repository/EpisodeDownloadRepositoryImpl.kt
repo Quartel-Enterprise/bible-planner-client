@@ -121,7 +121,8 @@ internal class EpisodeDownloadRepositoryImpl(
                  * Why: a download that failed must not leave files no row lets the person delete, so it gives up what
                  * it kept; one that lost the connection keeps them and resumes once it's back, as a stopped one does.
                  */
-                if (result != EpisodeDownloadResultModel.Failed(EpisodeFailureModel.NO_CONNECTION)) {
+                val isConnectionLost = result is EpisodeDownloadResultModel.Failed && result.failure.isConnectionLost
+                if (!isConnectionLost) {
                     withContext(NonCancellable) { discardInterrupted(key) }
                 }
                 result

@@ -1,5 +1,6 @@
 import { CloudOff, ShieldAlert, type LucideIcon } from 'lucide-react'
 
+import { ConnectionFailure } from '@/components/connection/ConnectionFailure'
 import { Button } from '@/components/ui/button'
 import { useMessages } from '@/i18n/I18nProvider'
 
@@ -28,10 +29,21 @@ export function EpisodesMessage({ Icon, message, onRetry }: MessageProps) {
 
 /**
  * The episodes could not load. isAppCheckRejected says App Check refused the app, which has its own message, since
- * checking the connection won't help.
+ * checking the connection won't help; cause is the connection's problem, when that is what failed.
  */
-export function EpisodesFailed({ isAppCheckRejected, onRetry }: { isAppCheckRejected: boolean; onRetry: () => void }) {
+export function EpisodesFailed({
+  isAppCheckRejected,
+  cause,
+  onRetry,
+}: {
+  isAppCheckRejected: boolean
+  cause: string | null | undefined
+  onRetry: () => void
+}) {
   const { episodes: strings } = useMessages()
+  if (!isAppCheckRejected && cause != null) {
+    return <ConnectionFailure cause={cause} subject="episodes" onRetry={onRetry} />
+  }
   return isAppCheckRejected ? (
     <EpisodesMessage Icon={ShieldAlert} message={strings.appCheckFailed} onRetry={onRetry} />
   ) : (

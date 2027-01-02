@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_trouble_works_title">Continua funcionando</string>
+    <string name="connection_trouble_works">Ler as versões baixadas, marcar leituras e escrever notas.</string>
+    <string name="connection_trouble_saved_title">Salvo neste aparelho</string>
+    <string name="connection_trouble_saved">O que você marca e escreve vai para a sua conta quando a conexão voltar.</string>
+    <string name="connection_trouble_saved_signed_out">O que você marca e escreve fica aqui. Quando você entrar na conta, vai para ela.</string>
+    <string name="connection_trouble_waits_title">Precisa da conexão</string>
+    <string name="connection_trouble_waits">Entrar na conta, baixar versões, estudos, chat e áudio não baixado.</string>
+    <string name="connection_trouble_tips_title">Você pode tentar</string>
+    <string name="connection_trouble_tips">Trocar entre Wi-Fi e dados móveis, pausar a VPN ou o bloqueador de anúncios e atualizar o app.</string>
+    <string name="connection_trouble_last_attempt">Última tentativa: %1$s</string>
+    <string name="connection_trouble_resolved_title">A conexão voltou a funcionar</string>
+    <string name="connection_trouble_resolved_message">A conexão voltou.</string>
+    <string name="connection_trouble_close">Fechar</string>
+</resources>

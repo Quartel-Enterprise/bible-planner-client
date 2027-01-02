@@ -136,12 +136,16 @@ class JsReadPhraseSpan internal constructor(
 /*
  * Why: the chapter isn't in the selected version on this device. downloadStatus is "not_started", "downloading",
  * "paused" or "downloaded", progress the download's share from 0 to 1, and versionSizeInBytes null when unknown.
+ * problem is what keeps it from downloading: the connection's cause ("server", "offline"...), "no_storage", or null.
  */
 class JsReadMissingChapter internal constructor(
     val versionName: String,
     val downloadStatus: String,
     val progress: Double,
     val versionSizeInBytes: Double?,
+    val problem: String?,
+    val isReadableInAnotherVersion: Boolean,
+    val isResumedWhenFixed: Boolean,
 )
 
 // Why: fontSize is in sp, which the web draws as CSS pixels; font is the ReaderFont name ("LORA").
@@ -269,6 +273,14 @@ class ReadPresenter(
                 chapterNumber = chapterNumber,
             ),
         )
+    }
+
+    fun handleConnectionFixed() {
+        send(ReadUiEvent.OnConnectionFixed)
+    }
+
+    fun handleReadInDownloadedVersionClick() {
+        send(ReadUiEvent.OnReadInDownloadedVersionClick)
     }
 
     fun handleDownloadClick() {

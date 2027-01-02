@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.daystudy.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.quare.bibleplanner.core.aicontentreport.domain.usecase.ObserveReportedAiContent
 import com.quare.bibleplanner.core.books.util.getReadingLabel
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.coordinator.DayStudyGenerationCoordinator
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationEventModel
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationJob
@@ -256,7 +257,7 @@ class DayStudyRouteViewModel internal constructor(
 
             is DayStudyGenerationStatus.Failed -> onJobFailed(
                 isLimitReached = status.isLimitReached,
-                isOffline = status.isOffline,
+                cause = status.cause,
             )
         }
     }
@@ -276,13 +277,9 @@ class DayStudyRouteViewModel internal constructor(
 
     private suspend fun onJobFailed(
         isLimitReached: Boolean,
-        isOffline: Boolean,
+        cause: ConnectionFailureCause?,
     ) {
-        val error = when {
-            isLimitReached -> null
-            isOffline -> DayStudyGenerationError.OFFLINE
-            else -> DayStudyGenerationError.GENERIC
-        }
+        val error = if (isLimitReached) null else cause.toGenerationError()
         uiState.update {
             it.copy(
                 generation = null,
@@ -294,6 +291,16 @@ class DayStudyRouteViewModel internal constructor(
             uiAction.emit(DayStudyRouteUiAction.ShowLimitReached)
         }
         generationCoordinator.acknowledge(jobKey)
+    }
+
+    private fun ConnectionFailureCause?.toGenerationError(): DayStudyGenerationError = when (this) {
+        null -> DayStudyGenerationError.GENERIC
+        ConnectionFailureCause.OFFLINE -> DayStudyGenerationError.OFFLINE
+        ConnectionFailureCause.SERVER -> DayStudyGenerationError.SERVER
+        ConnectionFailureCause.UNCONFIRMED -> DayStudyGenerationError.UNCONFIRMED
+        ConnectionFailureCause.SLOW_NETWORK -> DayStudyGenerationError.SLOW_NETWORK
+        ConnectionFailureCause.CAPTIVE_PORTAL -> DayStudyGenerationError.CAPTIVE_PORTAL
+        ConnectionFailureCause.WRONG_CLOCK -> DayStudyGenerationError.WRONG_CLOCK
     }
 
     private fun onCardClick() {

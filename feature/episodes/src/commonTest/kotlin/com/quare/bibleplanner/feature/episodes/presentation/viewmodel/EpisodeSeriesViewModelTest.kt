@@ -199,7 +199,13 @@ internal class EpisodeSeriesViewModelTest {
         val state = viewModel.uiState.value
 
         // Then
-        assertEquals(EpisodeSeriesUiState.Failed(isAppCheckRejected = false), state)
+        assertEquals(
+            EpisodeSeriesUiState.Failed(
+                isAppCheckRejected = false,
+                cause = null,
+            ),
+            state,
+        )
     }
 
     @Test
@@ -213,7 +219,13 @@ internal class EpisodeSeriesViewModelTest {
             val state = viewModel.uiState.value
 
             // Then
-            assertEquals(EpisodeSeriesUiState.Failed(isAppCheckRejected = true), state)
+            assertEquals(
+                EpisodeSeriesUiState.Failed(
+                    isAppCheckRejected = true,
+                    cause = null,
+                ),
+                state,
+            )
         }
 
     @Test

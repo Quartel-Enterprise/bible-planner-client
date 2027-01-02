@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.daystudy.presentation.viewmodel
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.books.util.getReadingLabel
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.daystudy.domain.mapper.LanguageCodeMapper
 import com.quare.bibleplanner.core.daystudy.domain.model.ChapterSummaryModel
 import com.quare.bibleplanner.core.daystudy.domain.model.DayStudyGenerationEventModel
@@ -729,7 +730,7 @@ internal class DayStudyRouteViewModelTest {
             job(
                 status = DayStudyGenerationStatus.Failed(
                     isLimitReached = true,
-                    isOffline = false,
+                    cause = null,
                 ),
                 phase = null,
             ),
@@ -769,7 +770,7 @@ internal class DayStudyRouteViewModelTest {
                 job(
                     status = DayStudyGenerationStatus.Failed(
                         isLimitReached = false,
-                        isOffline = true,
+                        cause = ConnectionFailureCause.OFFLINE,
                     ),
                     phase = null,
                 ),
@@ -780,7 +781,7 @@ internal class DayStudyRouteViewModelTest {
                 job(
                     status = DayStudyGenerationStatus.Failed(
                         isLimitReached = false,
-                        isOffline = false,
+                        cause = null,
                     ),
                     phase = null,
                 ),

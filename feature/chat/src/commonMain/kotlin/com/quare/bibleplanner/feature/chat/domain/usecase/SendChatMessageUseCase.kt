@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.chat.domain.usecase
 
+import com.quare.bibleplanner.core.connection.domain.usecase.FindConnectionFailureCause
 import com.quare.bibleplanner.feature.chat.data.exception.ChatConversationGoneException
 import com.quare.bibleplanner.feature.chat.data.exception.ChatLimitReachedException
 import com.quare.bibleplanner.feature.chat.data.exception.ChatRateLimitedException
@@ -11,13 +12,18 @@ import kotlinx.coroutines.flow.Flow
 
 class SendChatMessageUseCase(
     private val repository: ChatRepository,
+    private val findConnectionFailureCause: FindConnectionFailureCause,
 ) {
     operator fun invoke(request: ChatSendRequestModel): Flow<ChatSendEventModel> = repository.sendMessage(request)
 
-    fun mapFailure(throwable: Throwable): ChatSendFailureModel = when (throwable) {
+    suspend fun mapFailure(throwable: Throwable): ChatSendFailureModel = when (throwable) {
         is ChatLimitReachedException -> ChatSendFailureModel.LimitReached
+
         is ChatRateLimitedException -> ChatSendFailureModel.RateLimited(throwable.retryAfterSeconds)
+
         is ChatConversationGoneException -> ChatSendFailureModel.ConversationGone
-        else -> ChatSendFailureModel.Generic
+
+        else -> findConnectionFailureCause(throwable)?.let(ChatSendFailureModel::Connection)
+            ?: ChatSendFailureModel.Generic
     }
 }

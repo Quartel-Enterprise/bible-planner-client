@@ -363,7 +363,14 @@ class ReadViewModel internal constructor(
 
             is ReadUiEvent.OnListeningMarkReadClick -> markListenedChapterRead(event)
 
-            ReadUiEvent.OnDownloadSelectedVersionClick -> downloadSelectedVersion()
+            ReadUiEvent.OnDownloadSelectedVersionClick -> onMissingChapter { content ->
+                val wasStalled = versionDownloader.download(content)
+                if (wasStalled) retryCount.update { it + 1 }
+            }
+
+            ReadUiEvent.OnReadInDownloadedVersionClick -> onMissingChapter(versionDownloader::readInDownloadedVersion)
+
+            ReadUiEvent.OnConnectionFixed -> onMissingChapter(versionDownloader::resumeWhenFixed)
 
             ReadUiEvent.ManageBibleVersions -> navigator.navigate(BibleVersionSelectorRoute)
 
@@ -577,15 +584,8 @@ class ReadViewModel internal constructor(
         if (uiState.value.settings.isVerticalReadingEnabled) verticalChapters.prependPreviousChapter()
     }
 
-    private fun downloadSelectedVersion() {
-        viewModelScope.launch {
-            val content = uiState.value.content
-            versionDownloader.download(content)
-            // Why: the new attempt starts from the same progress, so only reading again gives it its own time to move.
-            if ((content as? ReadContentUiState.Error.ChapterNotFound)?.isDownloadStalled == true) {
-                retryCount.update { it + 1 }
-            }
-        }
+    private fun onMissingChapter(action: suspend (ReadContentUiState) -> Unit) {
+        viewModelScope.launch { action(uiState.value.content) }
     }
 
     private fun ReadNavigationSuggestionModel.toDirection(): String =

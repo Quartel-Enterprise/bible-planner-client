@@ -115,7 +115,7 @@ private struct EpisodesContent: View {
         case let loaded as EpisodesUiStateLoaded:
             list(loaded)
         case let failed as EpisodesUiStateFailed:
-            EpisodesFailureView(strings: strings, isAppCheckRejected: failed.isAppCheckRejected) {
+            EpisodesFailureView(strings: strings, isAppCheckRejected: failed.isAppCheckRejected, cause: failed.cause) {
                 onEvent(EpisodesUiEventOnRetryClick.shared)
             }
         default:
@@ -477,9 +477,19 @@ private struct EpisodesPartialFailureRow: View {
 struct EpisodesFailureView: View {
     let strings: EpisodesText
     let isAppCheckRejected: Bool
+    let cause: ConnectionFailureCause?
     let onRetry: () -> Void
 
     var body: some View {
+        if let cause {
+            ConnectionFailureView(cause: cause, subject: \.episodes, onRetry: onRetry)
+                .background(Color(uiColor: .systemGroupedBackground))
+        } else {
+            unavailable
+        }
+    }
+
+    private var unavailable: some View {
         ContentUnavailableView {
             Label(
                 strings.text(isAppCheckRejected ? "app_check_failed" : "failed"),

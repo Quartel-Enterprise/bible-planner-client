@@ -37,6 +37,7 @@ import com.quare.bibleplanner.feature.episodes.presentation.helper.SeriesComplet
 import com.quare.bibleplanner.feature.episodes.presentation.helper.ShownEpisodePlayers
 import com.quare.bibleplanner.feature.episodes.presentation.helper.observeFailures
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.EpisodeRowMapper
+import com.quare.bibleplanner.feature.episodes.presentation.mapper.toConnectionFailureCauseOrNull
 import com.quare.bibleplanner.feature.episodes.presentation.mapper.toSeriesContinueUiModel
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeAnalyticsSources
 import com.quare.bibleplanner.feature.episodes.presentation.model.EpisodeDownloadItemUiModel
@@ -297,6 +298,7 @@ class EpisodeSeriesViewModel internal constructor(
 
         is BookSeriesModel.Failed -> EpisodeSeriesUiState.Failed(
             isAppCheckRejected = series.failure == EpisodeFailureModel.APP_CHECK_REJECTED,
+            cause = series.failure.toConnectionFailureCauseOrNull(),
         )
 
         is BookSeriesModel.Loaded -> {

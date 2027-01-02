@@ -3,6 +3,7 @@ package com.quare.bibleplanner.feature.episodes.presentation.model
 import com.quare.bibleplanner.core.books.presentation.model.BookMicrophonePickerModel
 import com.quare.bibleplanner.core.books.presentation.model.BookReferenceNoticeModel
 import com.quare.bibleplanner.core.books.presentation.model.BookVoiceSearchState
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
 import com.quare.bibleplanner.core.search.presentation.model.NameSortOrder
@@ -43,5 +44,6 @@ sealed interface EpisodesUiState {
     // Why: App Check refusing the app needs its own message, since checking the connection won't help.
     data class Failed(
         val isAppCheckRejected: Boolean,
+        val cause: ConnectionFailureCause?,
     ) : EpisodesUiState
 }

@@ -71,7 +71,7 @@ private struct DayStudyContent: View {
                 onReportClick: { tab in onEvent(DayStudyRouteUiEventOnReportClick(tab: tab)) }
             )
         } else if let error = state.generationError {
-            StudyErrorView(strings: strings, isOffline: error == .offline) {
+            StudyErrorView(strings: strings, cause: error.toConnectionFailureCause()) {
                 onEvent(DayStudyRouteUiEventOnRetryClick.shared)
             }
         } else if let card {

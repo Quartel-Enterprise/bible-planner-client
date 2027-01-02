@@ -72,6 +72,18 @@ internal class ObserveReadingBibleUseCaseTest {
     }
 
     @Test
+    fun `GIVEN another version downloaded WHEN observing THEN the chapter can be read in it`() = runTest {
+        // Given
+        prepareScenario(bibles = biblesWithOther(DownloadStatusModel.Downloaded))
+
+        // When
+        val readableVersionId = useCase().first().readableVersionId
+
+        // Then
+        assertEquals(neverDownloaded.first { !it.isSelected }.version.id, readableVersionId)
+    }
+
+    @Test
     fun `GIVEN another version downloading WHEN observing THEN downloads nothing by itself`() = runTest {
         // Given
         prepareScenario(bibles = biblesWithOther(DownloadStatusModel.InProgress.Downloading(progress = 0f)))

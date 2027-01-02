@@ -75,7 +75,10 @@ internal fun ProfileTabletopLayout(
                     transitionScopes = transitionScopes,
                     onEvent = onEvent,
                 )
-                ProfileSupportSection(onEvent = onEvent)
+                ProfileSupportSection(
+                    state = state,
+                    onEvent = onEvent,
+                )
             },
         )
         Spacer(modifier = Modifier.height((foldBottom - foldTop).coerceAtLeast(0.dp)))

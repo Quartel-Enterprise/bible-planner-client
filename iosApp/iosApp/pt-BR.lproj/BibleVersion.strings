@@ -16,7 +16,7 @@
 "waiting_for_download" = "Escolhida em outro aparelho. Será usada aqui depois de baixada.";
 "status_with_size" = "%1$@ · %2$@";
 "size_progress" = "%1$@ de %2$@";
-"load_error" = "Não foi possível baixar as versões da Bíblia para o seu dispositivo. Verifique sua conexão com a internet e tente novamente.";
+"load_error" = "Não foi possível carregar as versões da Bíblia. Tente novamente.";
 "try_again" = "Tentar Novamente";
 "updates_available" = "Atualizações disponíveis";
 "updates_description" = "Novas revisões para versões que você baixou. Escolha quais atualizar.";

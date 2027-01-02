@@ -41,6 +41,7 @@ class JsProfileState internal constructor(
     val isPrivacyOptionsVisible: Boolean,
     val isRatingStoreChooserVisible: Boolean,
     val isMobileAppRowVisible: Boolean,
+    val connectionTrouble: String?,
 )
 
 /*

@@ -85,5 +85,7 @@ private class FakeObservingBibleVersionRepository(
 ) : BibleVersionRepository {
     override suspend fun getVersions(forceRefresh: Boolean): Result<List<VersionModel>> = error("Unexpected call")
 
+    override fun observeLastFailure(): Flow<Throwable?> = flowOf(null)
+
     override fun observeVersions(): Flow<List<VersionModel>> = versions
 }

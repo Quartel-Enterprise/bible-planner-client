@@ -1,6 +1,6 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import { Snackbar, type SnackbarMessage, type SyncStatus } from '@/components/Snackbar'
+import { Snackbar, type ConnectionNotice, type SnackbarMessage, type SyncStatus } from '@/components/Snackbar'
 import { useMessages } from '@/i18n/I18nProvider'
 import { useSnackbarMessage } from '@/lib/useSnackbarMessage'
 
@@ -27,10 +27,13 @@ const ShowMessageContext = createContext<((text: string) => void) | null>(null)
 export function RootSnackbarProvider({
   children,
   syncStatus = null,
+  connectionNotice,
 }: {
   children: ReactNode
   /** The first sync after a sign-in, shown at the root between messages (never inside a dialog). */
   syncStatus?: SyncStatus | null
+  /** An outage, shown at the root when there is no sync to tell about. */
+  connectionNotice?: ConnectionNotice | null
 }) {
   const { account: strings } = useMessages()
   const [message, show, dismiss] = useSnackbarMessage()
@@ -51,6 +54,7 @@ export function RootSnackbarProvider({
           dismissLabel={strings.ok}
           onDismiss={dismiss}
           syncStatus={syncStatus}
+          connectionNotice={connectionNotice}
         />
       </RootSnackbarContext>
     </ShowMessageContext>

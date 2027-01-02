@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.windows.bridge.reporting
 
+import com.quare.bibleplanner.core.utils.getCauses
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
@@ -12,8 +13,6 @@ import java.security.cert.CertificateException
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLHandshakeException
 
-// Why: a cause may lead back to its own start.
-private const val MAX_CAUSES = 10
 private val networkFailures = listOf(
     ClosedChannelException::class,
     ConnectTimeoutException::class,
@@ -32,6 +31,3 @@ internal fun Throwable.isNetworkFailure(): Boolean = this !is BridgeStoppedExcep
 
 internal fun Throwable.isCertificateFailure(): Boolean = this !is BridgeStoppedException &&
     getCauses().any { throwable -> throwable is CertificateException || throwable is SSLHandshakeException }
-
-private fun Throwable.getCauses(): Sequence<Throwable> = generateSequence(this) { throwable -> throwable.cause }
-    .take(MAX_CAUSES)

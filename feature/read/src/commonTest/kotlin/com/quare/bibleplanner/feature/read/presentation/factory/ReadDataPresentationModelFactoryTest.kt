@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.read.presentation.factory
 
+import com.quare.bibleplanner.core.books.domain.model.BibleDownloadProblemModel
 import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.model.VersionModel
 import com.quare.bibleplanner.core.books.domain.repository.BibleRepository
@@ -10,6 +11,8 @@ import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.books.testing.FakeDeletedVersionRepository
 import com.quare.bibleplanner.core.books.testing.bibleModel
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionTrouble
 import com.quare.bibleplanner.core.model.book.BookId
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.model.plan.ReadingPlanType
@@ -38,8 +41,11 @@ import com.quare.bibleplanner.feature.read.presentation.model.ReadUiEvent
 import com.quare.bibleplanner.feature.read.presentation.model.VerseUiModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -75,6 +81,9 @@ internal class ReadDataPresentationModelFactoryTest {
     )
     private val stallTimeout = 8.seconds
     private val startStallTimeout = 20.seconds
+    private val downloadProblem = MutableStateFlow<BibleDownloadProblemModel?>(null)
+    private val versionsFailure = MutableStateFlow<ConnectionFailureCause?>(null)
+    private val connectionTrouble = MutableStateFlow<ConnectionTrouble?>(null)
     private lateinit var factory: ReadDataPresentationModelFactory
 
     @Test
@@ -187,10 +196,71 @@ internal class ReadDataPresentationModelFactoryTest {
                 downloadStatus = DownloadStatusModel.InProgress.Paused(progress = 0.4f),
                 versionSizeInBytes = 4_000_000L,
                 isDownloadStalled = false,
+                problem = null,
+                readableVersionId = null,
+                isResumedWhenFixed = false,
             ),
             actual = data.content,
         )
     }
+
+    @Test
+    fun `GIVEN a download that failed WHEN observing the missing chapter THEN tells why`() = runTest {
+        // Given
+        prepareScenario()
+        downloadProblem.value = BibleDownloadProblemModel.NoStorage
+
+        // When
+        val content = observe(chapterNumber = 3).first { it.content != ReadContentUiState.Loading }.content
+
+        // Then
+        assertEquals(
+            BibleDownloadProblemModel.NoStorage,
+            assertIs<ReadContentUiState.Error.ChapterNotFound>(content).problem,
+        )
+    }
+
+    @Test
+    fun `GIVEN an outage WHEN observing the missing chapter THEN tells its cause`() = runTest {
+        // Given
+        prepareScenario()
+        connectionTrouble.value = ConnectionTrouble(
+            cause = ConnectionFailureCause.SERVER,
+            lastAttemptAtMillis = null,
+        )
+
+        // When
+        val content = observe(chapterNumber = 3)
+            .map { it.content }
+            .filterIsInstance<ReadContentUiState.Error.ChapterNotFound>()
+            .first { it.problem != null }
+
+        // Then
+        assertEquals(BibleDownloadProblemModel.Connection(ConnectionFailureCause.SERVER), content.problem)
+    }
+
+    @Test
+    fun `GIVEN a first run whose list of versions failed WHEN observing THEN tells why instead of a download`() =
+        runTest {
+            // Given
+            prepareScenario(
+                bibleRepository = FakeBibleRepository(
+                    bibles = emptyList(),
+                    selectedVersionId = versionId,
+                ),
+            )
+            versionsFailure.value = ConnectionFailureCause.SERVER
+
+            // When
+            val content = observe(chapterNumber = 3)
+                .map { it.content }
+                .filterIsInstance<ReadContentUiState.Error.ChapterNotFound>()
+                .first { it.problem != null }
+
+            // Then
+            assertEquals(BibleDownloadProblemModel.Connection(ConnectionFailureCause.SERVER), content.problem)
+            assertTrue(content.isResumedWhenFixed)
+        }
 
     @Test
     fun `GIVEN no selected version and no text WHEN observing THEN asks to download without a version name`() =
@@ -214,6 +284,9 @@ internal class ReadDataPresentationModelFactoryTest {
                     downloadStatus = DownloadStatusModel.NotStarted,
                     versionSizeInBytes = null,
                     isDownloadStalled = false,
+                    problem = null,
+                    readableVersionId = null,
+                    isResumedWhenFixed = true,
                 ),
                 actual = data.content,
             )
@@ -687,6 +760,9 @@ internal class ReadDataPresentationModelFactoryTest {
                 bibleRepository = bibleRepository,
                 deletedVersionRepository = FakeDeletedVersionRepository(hasDeletedVersion = false),
             ),
+            observeBibleDownloadProblem = { downloadProblem },
+            observeConnectionTrouble = { connectionTrouble },
+            observeBibleVersionsFailure = { versionsFailure },
             observeChapterAnnotations = {
                 flowOf(
                     ChapterAnnotations(

@@ -31,7 +31,7 @@
 "empty_search" = "No se encontró ninguna serie";
 "search_episodes" = "Episodios";
 "search_episode" = "%1$@ · Ep. %2$ld";
-"failed" = "No se pudieron cargar los episodios. Revisa tu conexión.";
+"failed" = "No se pudieron cargar los episodios. Inténtalo de nuevo.";
 "app_check_failed" = "No se pudo verificar esta copia de la app, así que los episodios no pueden cargarse. Actualiza la app e inténtalo de nuevo.";
 "partial_failed" = "Algunas series no se pudieron cargar.";
 "retry" = "Reintentar";

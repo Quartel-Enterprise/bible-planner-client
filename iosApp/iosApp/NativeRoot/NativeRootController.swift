@@ -70,6 +70,11 @@ final class NativeRootController: PlatformViewController {
     private let snackbar = NativeRootSnackbarModel()
     /// The first sync after a sign-in, which the snackbar shows between messages.
     private var syncStatus: ViewModelConnection<SyncStatusViewModel>?
+    /// The connection's trouble, which takes the sync status's room while there is no sync to tell about.
+    private var connectionNotice: ViewModelConnection<ConnectionNoticeViewModel>?
+    private var shownSyncStatus: NativeRootSnackbarModel.SyncStatus?
+    private var shownConnectionCause: ConnectionFailureCause?
+    private var isSessionLost = false
     private var snackbarController: PlatformViewController?
     /// Built with the main page, so a root torn down before its first page never builds the main ViewModel nor
     /// tracks a tab.
@@ -172,16 +177,57 @@ final class NativeRootController: PlatformViewController {
             watches.append(overlays.snackbarWatcher.observe { [weak self] message in self?.snackbar.enqueue(message) })
         }
         observeSyncStatus()
+        observeConnectionNotice()
     }
 
     private func observeSyncStatus() {
         let connection = ViewModelConnection { try NativeViewModels.shared.createSyncStatus() }
         connection.watch { viewModel in
             [viewModel.stateWatcher.observe { [weak self] state in
-                self?.snackbar.setSyncStatus(NativeRootSnackbarModel.SyncStatus(state.phase))
+                self?.shownSyncStatus = NativeRootSnackbarModel.SyncStatus(state.phase)
+                self?.updateRootStatus()
             }]
         }
         syncStatus = connection
+    }
+
+    private func observeConnectionNotice() {
+        let connection = ViewModelConnection { try NativeViewModels.shared.createConnectionNotice() }
+        connection.watch { viewModel in
+            [viewModel.stateWatcher.observe { [weak self] state in
+                self?.shownConnectionCause = state.cause
+                self?.isSessionLost = state.isSessionLost
+                self?.updateRootStatus()
+            }]
+        }
+        snackbar.onStatusAction = { status in
+            let event: any ConnectionNoticeUiEvent = status == .sessionLost
+                ? ConnectionNoticeUiEventOnLoginClick.shared
+                : ConnectionNoticeUiEventOnUnderstandClick.shared
+            connection.viewModel?.onEvent(event: event)
+        }
+        connectionNotice = connection
+        observeConnectionFailures()
+    }
+
+    /// Observation tells one change at a time, so each one asks for the next.
+    private func observeConnectionFailures() {
+        withObservationTracking {
+            let isShown = ConnectionFailurePresence.shared.isShown
+            connectionNotice?.viewModel?.onEvent(event: ConnectionNoticeUiEventOnFailureScreenChange(isShown: isShown))
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.connectionNotice != nil else { return }
+                self.observeConnectionFailures()
+            }
+        }
+    }
+
+    private func updateRootStatus() {
+        let notice: NativeRootSnackbarModel.SyncStatus? = isSessionLost
+            ? .sessionLost
+            : shownConnectionCause.map { .connection($0) }
+        snackbar.setSyncStatus(shownSyncStatus ?? notice)
     }
 
     #if os(iOS)
@@ -321,6 +367,8 @@ final class NativeRootController: PlatformViewController {
         snackbar.clear()
         syncStatus?.clear()
         syncStatus = nil
+        connectionNotice?.clear()
+        connectionNotice = nil
         overlays?.dispose()
         overlays = nil
         ListSidePane.shared.closeOpenItem = nil

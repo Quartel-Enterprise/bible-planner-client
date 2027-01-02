@@ -157,7 +157,7 @@ private struct EpisodeSeriesContent: View {
         case let loaded as EpisodeSeriesUiStateLoaded:
             list(loaded)
         case let failed as EpisodeSeriesUiStateFailed:
-            EpisodesFailureView(strings: strings, isAppCheckRejected: failed.isAppCheckRejected) {
+            EpisodesFailureView(strings: strings, isAppCheckRejected: failed.isAppCheckRejected, cause: failed.cause) {
                 onEvent(EpisodeSeriesUiEventOnRetryClick.shared)
             }
         case is EpisodeSeriesUiStateNotPublished:

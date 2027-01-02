@@ -7,6 +7,7 @@ import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectionTroubleNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
@@ -43,6 +44,8 @@ import com.quare.bibleplanner.feature.books.presentation.viewmodel.BooksViewMode
 import com.quare.bibleplanner.feature.chapterstudy.presentation.viewmodel.ChapterStudyViewModel
 import com.quare.bibleplanner.feature.chat.presentation.viewmodel.ChatViewModel
 import com.quare.bibleplanner.feature.congrats.presentation.viewmodel.CongratsViewModel
+import com.quare.bibleplanner.feature.connectiontrouble.presentation.viewmodel.ConnectionNoticeViewModel
+import com.quare.bibleplanner.feature.connectiontrouble.presentation.viewmodel.ConnectionTroubleViewModel
 import com.quare.bibleplanner.feature.connectwatch.presentation.viewmodel.ConnectWatchViewModel
 import com.quare.bibleplanner.feature.contactsupport.presentation.viewmodel.ContactSupportViewModel
 import com.quare.bibleplanner.feature.day.presentation.viewmodel.DayViewModel
@@ -373,6 +376,18 @@ object NativeViewModels {
     fun createLoginWarning(route: LoginWarningNavRoute): ViewModelHolder<LoginWarningViewModel> =
         ViewModelHolder(LoginWarningViewModel::class) {
             KoinPlatform.getKoin().get { parametersOf(route) }
+        }
+
+    @Throws(Exception::class)
+    fun createConnectionTrouble(route: ConnectionTroubleNavRoute): ViewModelHolder<ConnectionTroubleViewModel> =
+        ViewModelHolder(ConnectionTroubleViewModel::class) {
+            KoinPlatform.getKoin().get { parametersOf(route) }
+        }
+
+    @Throws(Exception::class)
+    fun createConnectionNotice(): ViewModelHolder<ConnectionNoticeViewModel> =
+        ViewModelHolder(ConnectionNoticeViewModel::class) {
+            KoinPlatform.getKoin().get()
         }
 
     @Throws(Exception::class)

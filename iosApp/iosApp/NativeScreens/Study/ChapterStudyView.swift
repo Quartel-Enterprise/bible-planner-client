@@ -63,7 +63,7 @@ private struct ChapterStudyContent: View {
                 currentPhaseIndex: Int(generating.currentPhaseIndex)
             )
         } else if let failed = content as? ChapterStudyContentUiStateFailed {
-            StudyErrorView(strings: strings, isOffline: failed.isOffline) {
+            StudyErrorView(strings: strings, cause: failed.cause) {
                 onEvent(ChapterStudyUiEventOnRetryClick.shared)
             }
         } else if let loaded = content as? ChapterStudyContentUiStateLoaded {

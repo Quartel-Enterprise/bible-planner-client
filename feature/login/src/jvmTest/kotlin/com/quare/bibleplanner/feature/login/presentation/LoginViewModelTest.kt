@@ -1,5 +1,6 @@
 package com.quare.bibleplanner.feature.login.presentation
 
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.devsignin.domain.model.TestAccount
 import com.quare.bibleplanner.core.model.NavigationCommand
 import com.quare.bibleplanner.core.model.Navigator
@@ -39,6 +40,7 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class LoginViewModelTest {
+    private var failureCause: ConnectionFailureCause? = null
     private val testDispatcher = UnconfinedTestDispatcher()
     private val credentialUnavailableException = IllegalStateException("no credential")
     private val route = LoginNavRoute(notifyResultViaSnackbar = true)
@@ -361,7 +363,7 @@ internal class LoginViewModelTest {
         }
 
     @Test
-    fun `GIVEN no network WHEN the native sign in fails THEN shows a connection error`() = runTest(testDispatcher) {
+    fun `GIVEN a request with no answer WHEN the native sign in fails THEN blames no side`() = runTest(testDispatcher) {
         // Given
         prepareScenario()
 
@@ -374,13 +376,13 @@ internal class LoginViewModelTest {
         )
 
         // Then
-        assertEquals(LoginError.CONNECTION, viewModel.state.value.error)
+        assertEquals(LoginError.UNCONFIRMED, viewModel.state.value.error)
         assertFalse(viewModel.state.value.showGoogleSignInUnavailableDialog)
         assertEquals(listOf<LoginUiAction>(LoginUiAction.NotifyLoginResult(LoginResultMessage.ERROR)), actions)
         assertEquals(
             AnalyticsEventNames.LOGIN_FAILED to mapOf<String, Any>(
                 AnalyticsParams.METHOD to "google",
-                AnalyticsParams.REASON to "connection",
+                AnalyticsParams.REASON to "unconfirmed",
             ),
             trackedEvents.single(),
         )
@@ -715,9 +717,10 @@ internal class LoginViewModelTest {
         }
 
     @Test
-    fun `GIVEN a test sign in that times out WHEN clicking the account THEN stops loading with a connection error`() =
+    fun `GIVEN a test sign in that times out WHEN clicking the account THEN stops loading and blames no side`() =
         runTest(testDispatcher) {
             // Given
+            failureCause = ConnectionFailureCause.UNCONFIRMED
             prepareScenario(
                 isTestSignInAvailable = true,
                 testSignInResult = Result.failure(
@@ -733,7 +736,7 @@ internal class LoginViewModelTest {
 
             // Then
             assertNull(viewModel.state.value.loadingTestAccount)
-            assertEquals(LoginError.CONNECTION, viewModel.state.value.error)
+            assertEquals(LoginError.UNCONFIRMED, viewModel.state.value.error)
         }
 
     @Test
@@ -838,7 +841,10 @@ internal class LoginViewModelTest {
         }
         viewModel = LoginViewModel(
             signInStarter = { signInResult },
-            throwableToLoginErrorMapper = ThrowableToLoginErrorMapper(),
+            throwableToLoginErrorMapper = ThrowableToLoginErrorMapper(
+                findConnectionFailureCause = { failureCause },
+                diagnoseMissingAnswer = { ConnectionFailureCause.UNCONFIRMED },
+            ),
             isGoogleCredentialUnavailable = { error -> error === credentialUnavailableException },
             addGoogleAccountLauncher = { addGoogleAccountLaunches++ },
             isNewAccount = { isNewAccount },

@@ -204,7 +204,7 @@ internal class EpisodeDownloadCoordinatorImpl(
             }
             // Why: a download the app resumed on its own waits for the connection quietly, keeping its bytes.
             val isWaitingForConnection =
-                isResumed && result == EpisodeDownloadResultModel.Failed(EpisodeFailureModel.NO_CONNECTION)
+                isResumed && result is EpisodeDownloadResultModel.Failed && result.failure.isConnectionLost
             if (jobs.value[key] === ownJob && !isWaitingForConnection) {
                 report(
                     key = key,

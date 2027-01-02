@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.books.data.datasource.BibleTextRemoteDataSour
 import com.quare.bibleplanner.core.books.data.mapper.SupabaseBookAbbreviationMapper
 import com.quare.bibleplanner.core.books.data.repository.BibleTextRepositoryImpl
 import com.quare.bibleplanner.core.books.domain.usecase.InitializeBooksIfNeededUseCase
+import com.quare.bibleplanner.core.books.testing.FakeBibleDownloadFailureRepository
 import com.quare.bibleplanner.core.books.testing.FakeBibleVersionRepository
 import com.quare.bibleplanner.core.books.testing.FakeBooksRepository
 import com.quare.bibleplanner.core.books.testing.FakeDeletedVersionRepository
@@ -61,6 +62,7 @@ internal class InProcessBibleVersionDownloaderFacadeTest {
                 getRemoteContentVersion = GetRemoteContentVersionUseCase(
                     FakeBibleVersionRepository(Result.success(emptyList())),
                 ),
+                failureRepository = FakeBibleDownloadFailureRepository(),
                 downloadBooksInParallel = DownloadBooksInParallelUseCase(
                     getPrioritizedBookIds = GetPrioritizedBookIdsUseCase(
                         getPentateuchIds = GetPentateuchIdsUseCase(),
@@ -94,6 +96,7 @@ internal class InProcessBibleVersionDownloaderFacadeTest {
                 verseDao = verseDao,
                 notifier = notifier,
                 deletedVersionRepository = FakeDeletedVersionRepository(hasDeletedVersion = false),
+                failureRepository = FakeBibleDownloadFailureRepository(),
             ),
         )
     }

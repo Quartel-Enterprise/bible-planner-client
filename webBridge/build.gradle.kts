@@ -71,6 +71,8 @@ kotlin {
                 implementation(projects.feature.chat)
                 // Why: the login warning and the login sync nudge.
                 implementation(projects.feature.loginWarning)
+                implementation(projects.core.connection)
+                implementation(projects.feature.connectionTrouble)
                 implementation(projects.feature.loginSyncNudge)
                 // Why: the back stack a web sign-in saves before the page leaves for the provider (SignInReturnStack).
                 implementation(libs.kotlinx.serialization.json)

@@ -94,7 +94,7 @@ internal class DayStudyBackgroundGenerationViewModelTest {
         val failedJob = generatingJob(dayRoute).copy(
             status = DayStudyGenerationStatus.Failed(
                 isLimitReached = false,
-                isOffline = false,
+                cause = null,
             ),
         )
 

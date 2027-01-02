@@ -4,6 +4,7 @@ import com.quare.bibleplanner.core.books.domain.model.BibleModel
 import com.quare.bibleplanner.core.books.domain.usecase.GetBibleVersionsByLanguageUseCase
 import com.quare.bibleplanner.core.books.testing.FakeBibleRepository
 import com.quare.bibleplanner.core.books.testing.bibleModel
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.core.model.downloadstatus.DownloadStatusModel
 import com.quare.bibleplanner.core.search.domain.usecase.impl.MatchNamesUseCase
 import com.quare.bibleplanner.core.search.presentation.model.FilterOptionModel
@@ -29,6 +30,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class BibleVersionsUiStateFactoryTest {
+    private var failureCause: ConnectionFailureCause? = null
     private val acf = bibleModel(
         id = "ACF",
         name = "Almeida Corrigida Fiel",
@@ -118,7 +120,7 @@ internal class BibleVersionsUiStateFactoryTest {
 
         // Then
         assertEquals(
-            expected = BibleVersionsUiState.Error,
+            expected = BibleVersionsUiState.Error(cause = failureCause),
             actual = state,
         )
     }
@@ -486,6 +488,7 @@ internal class BibleVersionsUiStateFactoryTest {
             matcher = BibleVersionMatcher(MatchNamesUseCase()),
             observeSyncEnabled = { isSyncEnabled },
             observeAuthenticatedUserId = { authenticatedUserId },
+            observeBibleVersionsFailure = { flowOf(failureCause) },
         )
     }
 }

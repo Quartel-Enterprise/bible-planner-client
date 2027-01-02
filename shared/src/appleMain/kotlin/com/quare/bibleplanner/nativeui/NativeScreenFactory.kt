@@ -5,6 +5,7 @@ import com.quare.bibleplanner.core.model.route.BookDetailsNavRoute
 import com.quare.bibleplanner.core.model.route.BookFinaleNavRoute
 import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectionTroubleNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
 import com.quare.bibleplanner.core.model.route.DayReadingCompleteNavRoute
@@ -64,6 +65,8 @@ interface NativeScreenFactory {
     fun createLoginWarningScreen(route: LoginWarningNavRoute): NativeSheetScreen
 
     fun createLoginSyncNudgeScreen(): NativeSheetScreen
+
+    fun createConnectionTroubleScreen(route: ConnectionTroubleNavRoute): NativeSheetScreen
 
     fun createNotificationPermissionScreen(): NativeSheetScreen
 
