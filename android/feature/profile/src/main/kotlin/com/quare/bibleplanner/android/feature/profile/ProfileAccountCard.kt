@@ -78,9 +78,12 @@ internal fun ProfileAccountCard(
                 }
             }
             if (accountStatusModel == AccountStatusModel.LoggedOut) {
+                // Why: on a wider window the card is too wide for a stretched button.
                 Button(
                     onClick = { onEvent(ProfileUiEvent.OnLoginClick) },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .then(if (isWindowExpanded()) Modifier else Modifier.fillMaxWidth())
+                        .heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 20.dp),
                 ) {
                     LoginButtonText()

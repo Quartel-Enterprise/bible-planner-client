@@ -91,7 +91,7 @@ export function ProfileAccountCard({ account, events }: { account: ProfileAccoun
       </div>
       {account.status !== 'error' && (
         <Button
-          className="self-start"
+          className="sm:self-start"
           onClick={() => {
             events.handleLoginClick()
           }}
