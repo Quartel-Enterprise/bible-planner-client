@@ -10,6 +10,7 @@ import com.quare.bibleplanner.core.provider.analytics.domain.usecase.TrackEvent
 import com.quare.bibleplanner.core.provider.language.domain.usecase.GetAppLanguageFlow
 import com.quare.bibleplanner.feature.dayreadingcomplete.domain.usecase.ResolveStudyCtaStateUseCase
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiState
+import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.ReadingReminderOfferUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
@@ -51,6 +52,7 @@ internal class DayReadingCompleteStateLoader(
             chapterCount = scheduledDay.passages.sumOf { it.chapters.size },
             ctaState = Loadable.Loading,
             language = getAppLanguageFlow().first(),
+            reminderOffer = ReadingReminderOfferUiState.Hidden,
         )
         emit(loaded)
         var hasTrackedShown = false

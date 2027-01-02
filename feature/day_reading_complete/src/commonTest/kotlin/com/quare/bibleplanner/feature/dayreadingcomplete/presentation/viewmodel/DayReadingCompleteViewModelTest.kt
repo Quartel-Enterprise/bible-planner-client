@@ -39,6 +39,8 @@ import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayR
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiAction
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiEvent
 import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.DayReadingCompleteUiState
+import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.model.ReadingReminderOfferUiState
+import com.quare.bibleplanner.feature.dayreadingcomplete.presentation.reminder.FakeReadingReminder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,6 +61,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -104,6 +107,7 @@ internal class DayReadingCompleteViewModelTest {
     private val navigator = Navigator()
     private val studyUnlockResultStore = StudyUnlockResultStore()
     private var isRewardedUnlockOffered = false
+    private val reminder = FakeReadingReminder()
     private lateinit var commands: List<NavigationCommand>
     private lateinit var trackedEvents: MutableList<Pair<String, Map<String, Any>>>
     private lateinit var coordinator: FakeDayStudyGenerationCoordinator
@@ -627,6 +631,276 @@ internal class DayReadingCompleteViewModelTest {
         assertTrue(coordinator.startedJobs.isEmpty())
     }
 
+    @Test
+    fun `GIVEN a reminder worth offering WHEN loading THEN offers it at its time next to the study cta`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = viewModel(
+                isPro = false,
+                freeLimit = 3,
+                usedCount = 1,
+                isReminderOffered = true,
+            )
+
+            // When
+            runCurrent()
+
+            // Then
+            val state = viewModel.uiState.value
+            assertIs<DayReadingCompleteUiState.Loaded>(state)
+            assertEquals(ReadingReminderOfferUiState.Offered(reminder.settings.value.time), state.reminderOffer)
+            assertEquals(
+                expected = StudyCtaState.FreeWithQuota(
+                    remaining = 2,
+                    limit = 3,
+                ),
+                actual = state.ctaState.valueOrNull(),
+            )
+            assertEquals(1, trackedEvents.count { (name, _) -> name == "reading_reminder_offer_shown" })
+            assertFalse(reviewSession.isInterrupted)
+        }
+
+    @Test
+    fun `GIVEN a reminder not to offer WHEN loading THEN hides the offer and never tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = viewModel(
+                isPro = false,
+                freeLimit = 3,
+                usedCount = 1,
+            )
+
+            // When
+            runCurrent()
+
+            // Then
+            val state = viewModel.uiState.value
+            assertIs<DayReadingCompleteUiState.Loaded>(state)
+            assertEquals(ReadingReminderOfferUiState.Hidden, state.reminderOffer)
+            assertEquals(0, trackedEvents.count { (name, _) -> name == "reading_reminder_offer_shown" })
+        }
+
+    @Test
+    fun `GIVEN the offer still being decided WHEN loading THEN shows the celebration without it`() =
+        runTest(testDispatcher) {
+            // Given
+            reminder.decisionGate = CompletableDeferred()
+            val viewModel = viewModel(
+                isPro = false,
+                freeLimit = 3,
+                usedCount = 1,
+                isReminderOffered = true,
+            )
+
+            // When
+            runCurrent()
+
+            // Then
+            val state = viewModel.uiState.value
+            assertIs<DayReadingCompleteUiState.Loaded>(state)
+            assertEquals(ReadingReminderOfferUiState.Hidden, state.reminderOffer)
+            assertEquals(
+                expected = StudyCtaState.FreeWithQuota(
+                    remaining = 2,
+                    limit = 3,
+                ),
+                actual = state.ctaState.valueOrNull(),
+            )
+        }
+
+    @Test
+    fun `GIVEN a missing day and a reminder worth offering WHEN loading THEN neither shows nor tracks it`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = viewModel(
+                isPro = false,
+                freeLimit = 3,
+                usedCount = 1,
+                day = null,
+                isReminderOffered = true,
+            )
+
+            // When
+            runCurrent()
+
+            // Then
+            assertEquals(DayReadingCompleteUiState.Loading, viewModel.uiState.value)
+            assertTrue(trackedEvents.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN an offer shown while the quota loads WHEN the quota answers THEN keeps the offer and tracks it once`() =
+        runTest(testDispatcher) {
+            // Given
+            val quotaGate = CompletableDeferred<Unit>()
+            val viewModel = viewModel(
+                isPro = false,
+                freeLimit = 3,
+                usedCount = 1,
+                quotaGate = quotaGate,
+                isReminderOffered = true,
+            )
+            runCurrent()
+
+            // When
+            quotaGate.complete(Unit)
+            runCurrent()
+
+            // Then
+            val state = viewModel.uiState.value
+            assertIs<DayReadingCompleteUiState.Loaded>(state)
+            assertEquals(ReadingReminderOfferUiState.Offered(reminder.settings.value.time), state.reminderOffer)
+            assertEquals(
+                expected = StudyCtaState.FreeWithQuota(
+                    remaining = 2,
+                    limit = 3,
+                ),
+                actual = state.ctaState.valueOrNull(),
+            )
+            assertEquals(1, trackedEvents.count { (name, _) -> name == "reading_reminder_offer_shown" })
+        }
+
+    @Test
+    fun `GIVEN the study cta shown WHEN the offer is decided later THEN keeps the cta`() = runTest(testDispatcher) {
+        // Given
+        val decisionGate = CompletableDeferred<Unit>()
+        reminder.decisionGate = decisionGate
+        val viewModel = viewModel(
+            isPro = false,
+            freeLimit = 3,
+            usedCount = 1,
+            isReminderOffered = true,
+        )
+        runCurrent()
+
+        // When
+        decisionGate.complete(Unit)
+        runCurrent()
+
+        // Then
+        val state = viewModel.uiState.value
+        assertIs<DayReadingCompleteUiState.Loaded>(state)
+        assertEquals(ReadingReminderOfferUiState.Offered(reminder.settings.value.time), state.reminderOffer)
+        assertEquals(
+            expected = StudyCtaState.FreeWithQuota(
+                remaining = 2,
+                limit = 3,
+            ),
+            actual = state.ctaState.valueOrNull(),
+        )
+    }
+
+    @Test
+    fun `GIVEN an offer WHEN accepting it THEN confirms the reminder and keeps the sheet open`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = viewModel(
+                isPro = false,
+                freeLimit = 3,
+                usedCount = 1,
+                isReminderOffered = true,
+            )
+            runCurrent()
+
+            // When
+            viewModel.onEvent(DayReadingCompleteUiEvent.OnReminderAcceptClick)
+            runCurrent()
+
+            // Then
+            val state = viewModel.uiState.value
+            assertIs<DayReadingCompleteUiState.Loaded>(state)
+            assertEquals(ReadingReminderOfferUiState.TurnedOn(reminder.settings.value.time), state.reminderOffer)
+            assertTrue(reminder.settings.value.isEnabled)
+            assertEquals(
+                expected = listOf<Pair<String, Map<String, Any>>>(
+                    "reading_reminder_offer_accepted" to mapOf("is_enabled" to true),
+                ),
+                actual = trackedEvents.filter { (name, _) -> name == "reading_reminder_offer_accepted" },
+            )
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN an offer accepted while the quota loads WHEN the quota answers THEN keeps the confirmation`() =
+        runTest(testDispatcher) {
+            // Given
+            val quotaGate = CompletableDeferred<Unit>()
+            val viewModel = viewModel(
+                isPro = false,
+                freeLimit = 3,
+                usedCount = 1,
+                quotaGate = quotaGate,
+                isReminderOffered = true,
+            )
+            runCurrent()
+            viewModel.onEvent(DayReadingCompleteUiEvent.OnReminderAcceptClick)
+            runCurrent()
+
+            // When
+            quotaGate.complete(Unit)
+            runCurrent()
+
+            // Then
+            val state = viewModel.uiState.value
+            assertIs<DayReadingCompleteUiState.Loaded>(state)
+            assertEquals(ReadingReminderOfferUiState.TurnedOn(reminder.settings.value.time), state.reminderOffer)
+            assertEquals(
+                expected = StudyCtaState.FreeWithQuota(
+                    remaining = 2,
+                    limit = 3,
+                ),
+                actual = state.ctaState.valueOrNull(),
+            )
+        }
+
+    @Test
+    fun `GIVEN an offer WHEN declining it THEN hides and tracks it and keeps the sheet open`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = viewModel(
+                isPro = false,
+                freeLimit = 3,
+                usedCount = 1,
+                isReminderOffered = true,
+            )
+            runCurrent()
+
+            // When
+            viewModel.onEvent(DayReadingCompleteUiEvent.OnReminderDeclineClick)
+            runCurrent()
+
+            // Then
+            val state = viewModel.uiState.value
+            assertIs<DayReadingCompleteUiState.Loaded>(state)
+            assertEquals(ReadingReminderOfferUiState.Hidden, state.reminderOffer)
+            assertEquals(1, trackedEvents.count { (name, _) -> name == "reading_reminder_offer_declined" })
+            assertEquals(1, reminder.settleCount)
+            assertFalse(reminder.settings.value.isEnabled)
+            assertTrue(commands.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN an unanswered offer WHEN dismissing the sheet THEN leaves the offer unsettled`() =
+        runTest(testDispatcher) {
+            // Given
+            val viewModel = viewModel(
+                isPro = false,
+                freeLimit = 3,
+                usedCount = 1,
+                isReminderOffered = true,
+            )
+            runCurrent()
+
+            // When
+            viewModel.onEvent(DayReadingCompleteUiEvent.OnDismiss)
+            runCurrent()
+
+            // Then
+            assertEquals(listOf<NavigationCommand>(NavigationCommand.NavigateBack), commands)
+            assertEquals(0, reminder.settleCount)
+            assertFalse(reviewSession.isInterrupted)
+        }
+
     private fun TestScope.viewModel(
         isPro: Boolean,
         freeLimit: Int,
@@ -636,7 +910,9 @@ internal class DayReadingCompleteViewModelTest {
         isConnected: Boolean = true,
         quotaGate: CompletableDeferred<Unit>? = null,
         prefetchedQuota: DayStudyQuotaModel? = null,
+        isReminderOffered: Boolean = false,
     ): DayReadingCompleteViewModel {
+        reminder.shouldOffer = isReminderOffered
         trackedEvents = mutableListOf()
         disabledSuggestions = mutableListOf()
         coordinator = FakeDayStudyGenerationCoordinator(pendingOpenKey = null)
@@ -708,6 +984,10 @@ internal class DayReadingCompleteViewModelTest {
             navigator = navigator,
             studyUnlockResultStore = studyUnlockResultStore,
             reviewSession = reviewSession,
+            reminderOffer = reminder.createOffer(
+                reviewSession = reviewSession,
+                trackEvent = trackEvent,
+            ),
             trackEvent = trackEvent,
         )
         actions = mutableListOf<DayReadingCompleteUiAction>().also { collected ->

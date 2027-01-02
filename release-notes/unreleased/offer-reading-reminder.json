@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {
+      "kind": "new",
+      "platforms": ["android", "ios"],
+      "text": {
+        "en": "When you finish the day's reading, you can now turn on the daily reminder right there.",
+        "pt": "Ao concluir a leitura do dia, agora você pode ativar o lembrete diário ali mesmo.",
+        "es": "Al completar la lectura del día, ahora puedes activar el recordatorio diario ahí mismo."
+      }
+    }
+  ]
+}
