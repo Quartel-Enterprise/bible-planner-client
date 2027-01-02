@@ -14,7 +14,8 @@ import kotlin.test.assertTrue
 
 internal class WindowsCertificatesTest {
     private val originalAlgorithm = TrustManagerFactory.getDefaultAlgorithm()
-    private val ownPem = """
+    private val ownPem =
+        """
         -----BEGIN CERTIFICATE-----
         MIIBcDCCARagAwIBAgIUfHjXNxn1UgIUKgqLRXWhc5GY7YkwCgYIKoZIzj0EAwIw
         HTEbMBkGA1UEAwwSQmlibGUgUGxhbm5lciB0ZXN0MCAXDTI3MDEwMjAwNTkxMVoY
@@ -25,7 +26,7 @@ internal class WindowsCertificatesTest {
         BggqhkjOPQQDAgNIADBFAiEAyyyOUn5fxwfbP1lhotwycdnJStgvH9uNfngeTZc1
         3kICIE02QF1yO/lxjMtV4dhmUvkuxzEAul3n/GvytT10NYMm
         -----END CERTIFICATE-----
-    """.trimIndent()
+        """.trimIndent()
 
     @AfterTest
     fun tearDown() {
