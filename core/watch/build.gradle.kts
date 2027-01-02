@@ -27,6 +27,7 @@ kotlin {
             implementation(projects.core.episodes)
             implementation(projects.core.proStatus)
             api(projects.core.sync)
+            implementation(projects.core.todayReading)
             implementation(projects.core.user)
             implementation(projects.core.utils)
             implementation(projects.core.watchLink)

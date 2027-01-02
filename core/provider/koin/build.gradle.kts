@@ -79,6 +79,7 @@ kotlin {
             implementation(projects.core.preferences.themeSelection)
             implementation(projects.core.preferences.studySuggestion)
             implementation(projects.core.readingReminder)
+            implementation(projects.core.todayReading)
             implementation(projects.feature.day)
             implementation(projects.feature.dayStudy)
             implementation(projects.core.dayStudy)
