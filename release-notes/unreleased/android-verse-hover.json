@@ -4,9 +4,9 @@
       "kind": "improved",
       "platforms": ["android"],
       "text": {
-        "en": "In the reader, the cursor of a mouse or a stylus now shows that a verse's words can be selected.",
-        "pt": "No leitor, o cursor do mouse ou da caneta agora mostra que as palavras do versículo podem ser selecionadas.",
-        "es": "En el lector, el cursor del ratón o del lápiz ahora indica que las palabras del versículo se pueden seleccionar."
+        "en": "In the reader, a mouse or stylus now shows a text cursor over a verse's words, where you can drag to mark just a phrase.",
+        "pt": "No leitor, o mouse ou a caneta agora mostra o cursor de texto sobre as palavras do versículo, onde dá para arrastar e marcar só um trecho.",
+        "es": "En el lector, el ratón o el lápiz ahora muestra el cursor de texto sobre las palabras del versículo, donde puedes arrastrar para marcar solo una frase."
       }
     }
   ]
