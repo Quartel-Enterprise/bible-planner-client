@@ -111,7 +111,13 @@ fun initializeKoinForIos(
                     singleOf(::InProcessBibleVersionDownloaderFacade)
                     singleOf(::IosDownloadBackgroundTask)
                     singleOf(::IosEpisodeDownloadKeeper).bind<EpisodeDownloadKeeper>()
-                    singleOf(::IosEpisodeDownloadNotifier).bind<EpisodeDownloadNotifier>()
+                    single<EpisodeDownloadNotifier> {
+                        IosEpisodeDownloadNotifier(
+                            liveActivity = get(),
+                            episodesRepository = inject(),
+                            appForegroundStateHolder = get(),
+                        )
+                    }
                     singleOf(::IosBibleVersionDownloaderFacade).bind<BibleVersionDownloaderFacade>()
                 },
             ) + createStoreScreenshotsModules(),

@@ -12,9 +12,12 @@ import kotlinx.coroutines.flow.update
 
 internal class IosEpisodeDownloadNotifier(
     private val liveActivity: IosEpisodeDownloadLiveActivity,
-    private val episodesRepository: EpisodesRepository,
+    episodesRepository: Lazy<EpisodesRepository>,
     private val appForegroundStateHolder: AppForegroundStateHolder,
 ) : EpisodeDownloadNotifier {
+    // Why: lazy, since the repository needs the signed in person, whose logout deletes the downloads this notifies of.
+    private val episodesRepository: EpisodesRepository by episodesRepository
+
     // Why: read once per download rather than at each progress update, which can't wait for the disk.
     private val titles = MutableStateFlow<Map<EpisodeDownloadKeyModel, String>>(emptyMap())
 

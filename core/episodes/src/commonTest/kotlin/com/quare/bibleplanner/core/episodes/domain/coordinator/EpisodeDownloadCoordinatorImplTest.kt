@@ -6,6 +6,7 @@ import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeDownloadResultModel
 import com.quare.bibleplanner.core.episodes.domain.model.EpisodeFailureModel
 import com.quare.bibleplanner.core.episodes.domain.repository.EpisodeDownloadRepository
+import com.quare.bibleplanner.core.episodes.fake.FakeEpisodeDownloadKeeper
 import com.quare.bibleplanner.core.episodes.fake.FakeEpisodeDownloadNotifier
 import com.quare.bibleplanner.core.episodes.fake.FakeEpisodeDownloadRepository
 import com.quare.bibleplanner.core.model.book.BookId
@@ -13,7 +14,6 @@ import com.quare.bibleplanner.core.utils.coroutines.ApplicationScope
 import com.quare.bibleplanner.core.utils.locale.Language
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -1035,32 +1035,5 @@ internal class EpisodeDownloadCoordinatorImplTest {
 
     private companion object {
         const val FIVE_AND_A_HALF_MEGABYTES = 5L * 1024 * 1024 + 512 * 1024
-    }
-}
-
-private class FakeEpisodeDownloadKeeper : EpisodeDownloadKeeper {
-    val kept = mutableListOf<Pair<EpisodeDownloadKeyModel, Job>>()
-    val forgotten = mutableListOf<EpisodeDownloadKeyModel>()
-    private val expirations = mutableListOf<suspend () -> Unit>()
-
-    override fun keep(
-        key: EpisodeDownloadKeyModel,
-        download: Job,
-        onExpired: suspend () -> Unit,
-    ) {
-        kept += key to download
-        expirations += onExpired
-    }
-
-    override fun forget(key: EpisodeDownloadKeyModel) {
-        forgotten += key
-    }
-
-    suspend fun expire(key: EpisodeDownloadKeyModel) {
-        expireAt(kept.indexOfLast { (keptKey, _) -> keptKey == key })
-    }
-
-    suspend fun expireAt(index: Int) {
-        expirations[index]()
     }
 }
