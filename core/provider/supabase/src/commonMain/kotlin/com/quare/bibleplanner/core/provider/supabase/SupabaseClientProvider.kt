@@ -3,6 +3,7 @@ package com.quare.bibleplanner.core.provider.supabase
 import com.quare.bibleplanner.core.network.data.utils.FetchFailurePlugin
 import com.quare.bibleplanner.core.provider.supabase.functions.EdgeFunctionHeaders
 import com.quare.bibleplanner.core.provider.supabase.functions.createEdgeFunctionHeadersPlugin
+import com.quare.bibleplanner.core.provider.supabase.session.TemporaryRefreshFailurePlugin
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.Auth
@@ -12,6 +13,7 @@ import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.storage.Storage
+import io.ktor.client.engine.HttpClientEngine
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -27,15 +29,17 @@ internal fun getSupabaseClient(
     googleWebClientId: String,
     monitoredSessionManager: SessionManager,
     edgeFunctionHeaders: EdgeFunctionHeaders,
+    engine: HttpClientEngine,
 ): SupabaseClient = createSupabaseClient(
     supabaseUrl = supabaseUrl,
     supabaseKey = supabaseKey,
 ) {
-    httpEngine = createPlatformHttpEngine()
+    httpEngine = engine
     requestTimeout = supabaseRequestTimeout
     defaultLoggingFactory = ::KermitSupabaseLoggingProcessor
     httpConfig {
         install(FetchFailurePlugin)
+        install(TemporaryRefreshFailurePlugin)
         install(createEdgeFunctionHeadersPlugin(edgeFunctionHeaders))
     }
     install(Auth) {

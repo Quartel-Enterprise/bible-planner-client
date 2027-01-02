@@ -6,7 +6,7 @@ Captures a session that ended locally without the app asking for it: the Supabas
 
 ## When it fires
 
-`ObserveSessionLossUseCase` sees a transition from an `Authenticated` status (possibly with a `RefreshFailure` in between) to `NotAuthenticated`, and `IntentionalLogoutMarker` was not marked by `EndSessionUseCase`. Known supabase-kt paths that clear the session locally: a refresh rejected with any 4xx, a `signOut()` answered with 401/403/404 (local clear without server revocation), and a `session_not_found` error code on any auth response.
+`ObserveSessionLossUseCase` sees a transition from an `Authenticated` status (possibly with a `RefreshFailure` in between) to `NotAuthenticated`, and `IntentionalLogoutMarker` was not marked by `EndSessionUseCase`. Known supabase-kt paths that clear the session locally: a refresh rejected with a 4xx other than 408 and 429 (`TemporaryRefreshFailurePlugin` keeps the session on those two and on every 5xx), a `signOut()` answered with any error status (local clear without server revocation), and a `session_not_found` error code on any auth response.
 
 ## Trigger source
 
@@ -22,5 +22,5 @@ Captures a session that ended locally without the app asking for it: the Supabas
 ## Notes
 
 - Also reported to Crashlytics as a non-fatal (`SessionLostException`) so it can be correlated on the device timeline with the forwarded supabase-kt logs ("Clearing session (Status code X)").
-- An intentional logout whose `signOut` fails un-marks the intent, so a session cleared right after a failed logout may still count here; that corner is rare and worth seeing.
+- An intentional logout that fails (the server can't be reached, or the local data can't be cleared) un-marks the intent, so a session cleared right after it may still count here; that corner is rare and worth seeing. A `signOut` the server answers with an error has cleared the session, so it counts as a completed logout and not here.
 - Cold starts that already begin logged out are not counted — there is no previous `Authenticated` status to compare against, so a session lost while the app was dead is invisible to this event.
