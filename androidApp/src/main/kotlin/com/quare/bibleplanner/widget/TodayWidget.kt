@@ -8,7 +8,9 @@ import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
+import co.touchlab.kermit.Logger
 import com.quare.bibleplanner.core.todayreading.domain.usecase.PrepareReadingData
+import com.quare.bibleplanner.core.utils.suspendRunCatching
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.stateIn
 import org.koin.core.component.KoinComponent
@@ -26,7 +28,9 @@ internal class TodayWidget :
         context: Context,
         id: GlanceId,
     ) {
-        prepareReadingData()
+        // Why: what an earlier opening of the app or of the widget wrote is still there to draw when this fails.
+        suspendRunCatching { prepareReadingData() }
+            .onFailure { throwable -> Logger.e(throwable) { "Failed to prepare the widget's reading data" } }
         coroutineScope {
             // Why: read once for the whole drawing, since each reading scores the plan against the whole Bible.
             val uiStates = observeTodayWidgetUiState().stateIn(this)

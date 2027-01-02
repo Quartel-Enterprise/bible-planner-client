@@ -1,7 +1,6 @@
 package com.quare.bibleplanner.widget
 
 import android.content.Context
-import android.content.res.Configuration
 import android.content.res.Resources
 import com.quare.bibleplanner.R
 import com.quare.bibleplanner.core.books.util.toReadingLabel
@@ -11,6 +10,7 @@ import com.quare.bibleplanner.core.todayreading.domain.model.TodayReadingDayMode
 import com.quare.bibleplanner.core.todayreading.domain.model.TodayReadingModel
 import com.quare.bibleplanner.core.utils.locale.Language
 import com.quare.bibleplanner.core.utils.locale.toLocaleTag
+import com.quare.bibleplanner.withLocale
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
@@ -27,9 +27,7 @@ internal class TodayWidgetContentMapper(
         language: Language,
     ): TodayWidgetContent {
         val locale = Locale.forLanguageTag(language.toLocaleTag())
-        val resources = context
-            .createConfigurationContext(Configuration().apply { setLocale(locale) })
-            .resources
+        val resources = context.withLocale(locale).resources
         val reading = day.reading
         return TodayWidgetContent(
             state = reading.toState(),
