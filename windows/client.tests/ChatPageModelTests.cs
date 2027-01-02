@@ -211,7 +211,7 @@ public sealed class ChatPageModelTests
         _model.Update(Empty with { Messages = [Question, failed, Question with { Id = "m3" }] });
         Assert.Equal("", _model.FailureTitle);
         Assert.False(_model.Messages[1].IsHidden);
-        Assert.StartsWith("The answer could not", Assert.Single(_model.Messages[1].Segments).Text, StringComparison.Ordinal);
+        Assert.Equal("Something went wrong. Try again.", Assert.Single(_model.Messages[1].Segments).Text);
     }
 
     [Fact]

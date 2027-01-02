@@ -11,7 +11,6 @@ internal class CheckConnectionUseCase(
 ) : CheckConnection {
     override suspend fun invoke(): Result<Unit> = suspendRunCatching {
         supabaseClient.from(TABLE).select(Columns.list(COLUMN)) { limit(count = 1) }
-        Unit
     }
 
     private companion object {
