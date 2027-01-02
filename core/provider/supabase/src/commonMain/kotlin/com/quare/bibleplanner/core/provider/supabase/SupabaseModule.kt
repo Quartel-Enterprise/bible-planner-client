@@ -1,6 +1,8 @@
 package com.quare.bibleplanner.core.provider.supabase
 
+import com.quare.bibleplanner.core.connection.domain.usecase.CheckConnection
 import com.quare.bibleplanner.core.connection.domain.usecase.FindConnectionFailureCause
+import com.quare.bibleplanner.core.provider.supabase.connection.CheckConnectionUseCase
 import com.quare.bibleplanner.core.provider.supabase.connection.FindConnectionFailureCauseUseCase
 import com.quare.bibleplanner.core.provider.supabase.functions.EdgeFunctionHeaders
 import com.quare.bibleplanner.core.provider.supabase.functions.getCurrentAppPlatform
@@ -65,6 +67,7 @@ val supabaseModule = module {
             connectionOutcomeRecorder = get(),
         )
     }
+    factory<CheckConnection> { CheckConnectionUseCase(supabaseClient = get()) }
     factory<FindConnectionFailureCause> {
         FindConnectionFailureCauseUseCase(
             diagnoseMissingAnswer = get(),

@@ -21,4 +21,7 @@
     <string name="sync_status_all_set">All set</string>
     <string name="sync_status_failed">Couldn\u2019t bring all your data yet. We\u2019ll keep trying.</string>
     <string name="notification_watch_channel">Watch</string>
+    <string name="connection_notice_understand">Learn more</string>
+    <string name="connection_notice_slow">%1$s. Some screens may take a while.</string>
+    <string name="connection_notice_saved">%1$s. What you marked is saved on this device.</string>
 </resources>

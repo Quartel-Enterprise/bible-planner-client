@@ -12,7 +12,6 @@
     <string name="study_generating_title">Preparando seu estudo</string>
     <string name="study_error_title">A geração falhou</string>
     <string name="study_error">Não foi possível carregar o estudo. Tente novamente.</string>
-    <string name="study_error_offline">A conexão caiu durante a geração do estudo. Verifique sua internet e tente novamente.</string>
     <string name="study_retry">Tentar novamente</string>
     <string name="study_ai_disclaimer">Conteúdo gerado por IA para apoiar o entendimento. Não substitui a leitura do texto completo.</string>
     <string name="study_report">Denunciar</string>
@@ -87,4 +86,26 @@
     <string name="cover_passages_one">Inspirada em %1$s</string>
     <string name="cover_passages_two">Inspirada em %1$s e %2$s</string>
     <string name="cover_passages_three">Inspirada em %1$s, %2$s e %3$s</string>
+    <string name="connection_server_title">Nosso servidor está com problema</string>
+    <string name="connection_server_message">Não é a sua internet. Tente de novo em alguns minutos. Você pode continuar lendo.</string>
+    <string name="connection_offline_title">Você está sem internet</string>
+    <string name="connection_offline_message">Conecte-se para continuar.</string>
+    <string name="connection_unconfirmed_title">Não conseguimos falar com o servidor</string>
+    <string name="connection_unconfirmed_message">Pode ser a sua conexão ou um problema nosso.</string>
+    <string name="connection_slow_title">Sua internet está lenta</string>
+    <string name="connection_slow_message">Aproxime-se do Wi-Fi ou use outra rede e tente de novo.</string>
+    <string name="connection_portal_title">Esta rede pede login</string>
+    <string name="connection_portal_message">O Wi-Fi está conectado, mas só libera a internet depois do login, como em hotéis e aeroportos.</string>
+    <string name="connection_clock_title">A data e a hora deste aparelho estão erradas</string>
+    <string name="connection_clock_message">Por segurança, a conexão só funciona com a hora certa. Ligue o ajuste automático de data e hora.</string>
+    <string name="connection_connect">Conectar à internet</string>
+    <string name="connection_open_portal">Abrir login da rede</string>
+    <string name="connection_open_clock">Abrir data e hora</string>
+    <string name="connection_retry">Tentar novamente</string>
+    <string name="connection_retrying">Tentando…</string>
+    <string name="connection_retry_now">Tentar agora</string>
+    <string name="connection_auto_retry">O app tenta de novo quando a internet voltar.</string>
+    <string name="connection_auto_retry_on_return">O app tenta de novo quando você voltar.</string>
+    <string name="connection_understand">Entenda o que está acontecendo</string>
+    <string name="connection_study_subject">O estudo não abriu.</string>
 </resources>

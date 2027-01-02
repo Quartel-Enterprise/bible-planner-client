@@ -198,7 +198,10 @@ dependencies {
     implementation(projects.feature.preferences.editPlanStartDate)
     implementation(projects.feature.login)
     implementation(projects.feature.dayStudy)
+    implementation(projects.core.connection)
+    implementation(projects.feature.connectionTrouble)
     implementation(projects.feature.syncStatus)
+    implementation(libs.quare.connectivity)
 
     // Core
     implementation(projects.core.books)

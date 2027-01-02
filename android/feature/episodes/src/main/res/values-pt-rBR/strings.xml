@@ -30,7 +30,7 @@
     <string name="episodes_state_playing">Tocando</string>
     <string name="episodes_state_paused">Pausado</string>
     <string name="episodes_empty_search">Nenhuma série encontrada</string>
-    <string name="episodes_failed">Não foi possível carregar os episódios. Verifique sua conexão.</string>
+    <string name="episodes_failed">Não foi possível carregar os episódios. Tente novamente.</string>
     <string name="episodes_app_check_failed">Não foi possível verificar esta cópia do app, então os episódios não podem carregar. Atualize o app e tente novamente.</string>
     <string name="episodes_partial_failed">Algumas séries não puderam ser carregadas.</string>
     <string name="episodes_retry">Tentar novamente</string>
@@ -193,4 +193,5 @@
     <string name="episode_player_shortcut_conflict">A tecla %1$s já é usada em “%2$s”.</string>
     <string name="episode_player_shortcut_replace">Substituir</string>
     <string name="episode_player_shortcuts_restore">Restaurar teclas padrão</string>
+    <string name="episodes_connection_subject">Os episódios não carregaram.</string>
 </resources>

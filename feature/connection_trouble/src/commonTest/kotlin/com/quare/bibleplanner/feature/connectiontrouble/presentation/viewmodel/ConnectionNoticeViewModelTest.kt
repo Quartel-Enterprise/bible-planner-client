@@ -1,0 +1,136 @@
+package com.quare.bibleplanner.feature.connectiontrouble.presentation.viewmodel
+
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionTrouble
+import com.quare.bibleplanner.core.model.Navigator
+import com.quare.bibleplanner.feature.connectiontrouble.presentation.model.ConnectionNoticeUiEvent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class ConnectionNoticeViewModelTest {
+    private val testDispatcher = UnconfinedTestDispatcher()
+    private val trouble = MutableStateFlow<ConnectionTrouble?>(null)
+    private val memory = ConnectionNoticeMemory()
+    private val trackedEvents = mutableListOf<Pair<String, Map<String, Any>>>()
+    private val commands = mutableListOf<Any>()
+    private lateinit var navigator: Navigator
+    private lateinit var viewModel: ConnectionNoticeViewModel
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `GIVEN a server in trouble WHEN it starts THEN tells it for a while and hides`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        trouble.value = createTrouble(ConnectionFailureCause.SERVER)
+        val shown = viewModel.uiState.value.cause
+        advanceTimeBy(11.seconds)
+
+        // Then
+        assertEquals(ConnectionFailureCause.SERVER, shown)
+        assertNull(viewModel.uiState.value.cause)
+        assertEquals(listOf("connection_trouble_shown" to mapOf<String, Any>("reason" to "server")), trackedEvents)
+    }
+
+    @Test
+    fun `GIVEN a trouble already told WHEN its cause changes THEN stays quiet`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        trouble.value = createTrouble(ConnectionFailureCause.UNCONFIRMED)
+        advanceTimeBy(11.seconds)
+
+        // When
+        trouble.value = createTrouble(ConnectionFailureCause.SERVER)
+        runCurrent()
+
+        // Then
+        assertNull(viewModel.uiState.value.cause)
+    }
+
+    @Test
+    fun `GIVEN a trouble that ended WHEN another starts THEN tells the new one`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+        trouble.value = createTrouble(ConnectionFailureCause.SERVER)
+        trouble.value = null
+
+        // When
+        trouble.value = createTrouble(ConnectionFailureCause.SERVER)
+
+        // Then
+        assertEquals(ConnectionFailureCause.SERVER, viewModel.uiState.value.cause)
+    }
+
+    @Test
+    fun `GIVEN no internet WHEN it is the trouble THEN stays quiet`() = runTest(testDispatcher) {
+        // Given
+        prepareScenario()
+
+        // When
+        trouble.value = createTrouble(ConnectionFailureCause.OFFLINE)
+        runCurrent()
+
+        // Then
+        assertNull(viewModel.uiState.value.cause)
+        assertEquals(emptyList(), trackedEvents)
+    }
+
+    @Test
+    fun `GIVEN the notice on screen WHEN asking about it THEN opens the page with its cause`() =
+        runTest(testDispatcher) {
+            // Given
+            prepareScenario()
+            trouble.value = createTrouble(ConnectionFailureCause.SERVER)
+
+            // When
+            viewModel.onEvent(ConnectionNoticeUiEvent.OnUnderstandClick)
+            runCurrent()
+
+            // Then
+            assertEquals("connection_trouble_opened", trackedEvents.last().first)
+            assertNull(viewModel.uiState.value.cause)
+            assertEquals(1, commands.size)
+        }
+
+    private fun createTrouble(cause: ConnectionFailureCause): ConnectionTrouble = ConnectionTrouble(
+        cause = cause,
+        lastAttemptAtMillis = 0L,
+    )
+
+    private fun TestScope.prepareScenario() {
+        navigator = Navigator()
+        backgroundScope.launch { navigator.commands.collect { commands += it } }
+        viewModel = ConnectionNoticeViewModel(
+            memory = memory,
+            navigator = navigator,
+            observeConnectionTrouble = { trouble },
+            trackEvent = { name, params -> trackedEvents += name to params },
+        )
+    }
+}

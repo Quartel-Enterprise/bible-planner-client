@@ -5,7 +5,7 @@
     <string name="login_continue_with_apple">Continuar con Apple</string>
     <string name="login_not_now">Ahora no</string>
     <string name="login_error_try_again_later">Algo salió mal. Por favor, inténtalo de nuevo más tarde.</string>
-    <string name="login_error_connection">Se agotó el tiempo de conexión. Verifica tu internet e inténtalo de nuevo.</string>
+    <string name="login_error_connection">No tienes internet. Conéctate e inténtalo de nuevo.</string>
     <string name="login_error_email_required">Necesitas compartir tu correo electrónico para iniciar sesión. Inténtalo de nuevo y elige compartirlo.</string>
     <string name="login_google_sign_in_unavailable_title">No se pudo iniciar sesión con Google</string>
     <string name="login_google_sign_in_unavailable_message">Este dispositivo no proporcionó una cuenta de Google. Agrega una si aún no la tienes o inténtalo más tarde; también puedes iniciar sesión con otra opción.</string>
@@ -20,4 +20,9 @@
     <string name="login_terms_agreement_part_3">.</string>
     <string name="login_test_account_free">Cuenta de prueba: Free</string>
     <string name="login_test_account_pro">Cuenta de prueba: Pro</string>
+    <string name="login_error_server">Nuestro servidor tiene un problema. No es tu internet. Inténtalo de nuevo en unos minutos.</string>
+    <string name="login_error_unconfirmed">No pudimos comunicarnos con el servidor. Puede ser tu conexión o un problema nuestro.</string>
+    <string name="login_error_slow_network">Tu internet está lento. Si puedes, usa otra red e inténtalo de nuevo.</string>
+    <string name="login_error_captive_portal">Esta red pide iniciar sesión. Ábrela en el navegador e inténtalo de nuevo.</string>
+    <string name="login_error_wrong_clock">La fecha y la hora de este dispositivo son incorrectas. Activa el ajuste automático e inténtalo de nuevo.</string>
 </resources>

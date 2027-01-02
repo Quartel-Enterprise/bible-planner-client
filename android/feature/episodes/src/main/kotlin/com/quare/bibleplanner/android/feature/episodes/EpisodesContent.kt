@@ -116,6 +116,7 @@ internal fun EpisodesContent(
                 ) {
                     EpisodesFailedContent(
                         isAppCheckRejected = state.isAppCheckRejected,
+                        cause = state.cause,
                         onRetryClick = { onEvent(EpisodesUiEvent.OnRetryClick) },
                     )
                 }

@@ -21,4 +21,7 @@
     <string name="sync_status_all_set">Todo listo</string>
     <string name="sync_status_failed">Aún no pudimos traer todos tus datos. Seguiremos intentándolo.</string>
     <string name="notification_watch_channel">Reloj</string>
+    <string name="connection_notice_understand">Saber más</string>
+    <string name="connection_notice_slow">%1$s. Algunas pantallas pueden tardar.</string>
+    <string name="connection_notice_saved">%1$s. Lo que marcaste está guardado en este dispositivo.</string>
 </resources>

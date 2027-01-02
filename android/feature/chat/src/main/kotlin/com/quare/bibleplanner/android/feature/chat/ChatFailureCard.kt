@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Icon
@@ -18,11 +19,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.R as DesignSystemR
+import com.quare.bibleplanner.android.designsystem.connection.LocalConnectionActions
+import com.quare.bibleplanner.android.designsystem.connection.messageRes
+import com.quare.bibleplanner.android.designsystem.connection.titleRes
 import com.quare.bibleplanner.feature.chat.domain.model.ChatSendFailureModel
 
 private val cardShape = RoundedCornerShape(16.dp)
@@ -38,6 +44,8 @@ internal fun ChatFailureCard(
 ) {
     if (failure is ChatSendFailureModel.LimitReached) return
     val isRateLimited = failure is ChatSendFailureModel.RateLimited
+    val cause = (failure as? ChatSendFailureModel.Connection)?.cause
+    val actions = LocalConnectionActions.current
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = cardShape,
@@ -48,7 +56,11 @@ internal fun ChatFailureCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(
-                imageVector = if (isRateLimited) Icons.Rounded.Schedule else Icons.Rounded.CloudOff,
+                imageVector = when {
+                    isRateLimited -> Icons.Rounded.Schedule
+                    cause == null -> Icons.Rounded.ErrorOutline
+                    else -> Icons.Rounded.CloudOff
+                },
                 contentDescription = null,
                 modifier = Modifier.size(failureIconSize),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -59,14 +71,22 @@ internal fun ChatFailureCard(
             ) {
                 Text(
                     text = stringResource(
-                        if (isRateLimited) R.string.chat_rate_limit_title else R.string.chat_offline_title,
+                        when {
+                            isRateLimited -> R.string.chat_rate_limit_title
+                            cause != null -> cause.titleRes
+                            else -> R.string.chat_failed_title
+                        },
                     ),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
                     text = stringResource(
-                        if (isRateLimited) R.string.chat_rate_limit_message else R.string.chat_offline_message,
+                        when {
+                            isRateLimited -> R.string.chat_rate_limit_message
+                            cause != null -> cause.messageRes
+                            else -> R.string.chat_failed_message
+                        },
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -98,6 +118,11 @@ internal fun ChatFailureCard(
                             text = stringResource(R.string.chat_retry),
                             modifier = Modifier.padding(start = 8.dp),
                         )
+                    }
+                    if (cause != null && actions != null) {
+                        TextButton(onClick = { actions.openTrouble(cause) }) {
+                            Text(text = stringResource(DesignSystemR.string.connection_understand))
+                        }
                     }
                 }
             }

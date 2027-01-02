@@ -182,7 +182,7 @@ internal fun ChapterStudyStateContent(
         )
 
         is ChapterStudyContentUiState.Failed -> AiStudyErrorContent(
-            isOffline = content.isOffline,
+            cause = content.cause,
             onRetryClick = { onEvent(ChapterStudyUiEvent.OnRetryClick) },
             modifier = Modifier.fillMaxSize(),
         )

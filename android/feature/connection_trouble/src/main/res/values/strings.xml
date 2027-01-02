@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_trouble_works_title">Still working</string>
+    <string name="connection_trouble_works">Reading the versions you downloaded, marking readings and writing notes.</string>
+    <string name="connection_trouble_saved_title">Saved on this device</string>
+    <string name="connection_trouble_saved">What you mark and write goes to your account when the connection is back.</string>
+    <string name="connection_trouble_saved_signed_out">What you mark and write stays here. When you sign in, it goes to your account.</string>
+    <string name="connection_trouble_waits_title">Needs the connection</string>
+    <string name="connection_trouble_waits">Signing in, downloading versions, studies, chat and audio you have not downloaded.</string>
+    <string name="connection_trouble_tips_title">What you can try</string>
+    <string name="connection_trouble_tips">Switch between Wi-Fi and mobile data, pause your VPN or ad blocker and update the app.</string>
+    <string name="connection_trouble_last_attempt">Last try: %1$s</string>
+    <string name="connection_trouble_resolved_title">Everything is working again</string>
+    <string name="connection_trouble_resolved_message">The connection is back.</string>
+    <string name="connection_trouble_close">Close</string>
+</resources>

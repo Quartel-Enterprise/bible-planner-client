@@ -22,12 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.quare.bibleplanner.android.designsystem.connection.ConnectionFailureContent
 import com.quare.bibleplanner.android.designsystem.language.toNameRes
 import com.quare.bibleplanner.android.designsystem.list.SegmentedListTitle
 import com.quare.bibleplanner.android.designsystem.list.createSegmentedListItemShape
 import com.quare.bibleplanner.android.designsystem.list.segmentedListGap
 import com.quare.bibleplanner.android.designsystem.search.SearchCorrectionSection
 import com.quare.bibleplanner.android.designsystem.sync.SyncAcrossDevicesRow
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionUiEvent
 import com.quare.bibleplanner.feature.bibleversion.presentation.model.BibleVersionsUiState
 
@@ -61,7 +63,8 @@ internal fun BibleVersionBodyContent(
             when (uiState) {
                 BibleVersionsUiState.Loading -> BibleVersionsLoadingIndicator()
 
-                BibleVersionsUiState.Error -> BibleVersionsErrorContent(
+                is BibleVersionsUiState.Error -> BibleVersionsErrorContent(
+                    cause = uiState.cause,
                     onRetry = { onEvent(BibleVersionUiEvent.TryToDownloadBibleVersionsAgain) },
                 )
 
@@ -95,7 +98,19 @@ private fun BibleVersionsLoadingIndicator() {
 }
 
 @Composable
-private fun BibleVersionsErrorContent(onRetry: () -> Unit) {
+private fun BibleVersionsErrorContent(
+    cause: ConnectionFailureCause?,
+    onRetry: () -> Unit,
+) {
+    if (cause != null) {
+        ConnectionFailureContent(
+            cause = cause,
+            subject = stringResource(R.string.bible_version_connection_subject),
+            onRetryClick = onRetry,
+            modifier = Modifier.fillMaxSize(),
+        )
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()

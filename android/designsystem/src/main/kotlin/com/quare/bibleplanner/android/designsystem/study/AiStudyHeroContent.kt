@@ -20,7 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -39,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.quare.bibleplanner.android.designsystem.R
+import com.quare.bibleplanner.android.designsystem.connection.ConnectionFailureContent
+import com.quare.bibleplanner.core.connection.domain.model.ConnectionFailureCause
 
 private val descriptionMaxWidth = 300.dp
 private val heroButtonHeight = 56.dp
@@ -107,14 +109,23 @@ fun AiStudyHeroContent(
 
 @Composable
 fun AiStudyErrorContent(
-    isOffline: Boolean,
+    cause: ConnectionFailureCause?,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (cause != null) {
+        ConnectionFailureContent(
+            cause = cause,
+            subject = stringResource(R.string.connection_study_subject),
+            onRetryClick = onRetryClick,
+            modifier = modifier,
+        )
+        return
+    }
     AiStudyHeroContent(
-        icon = Icons.Rounded.CloudOff,
+        icon = Icons.Rounded.ErrorOutline,
         title = stringResource(R.string.study_error_title),
-        subtitle = stringResource(if (isOffline) R.string.study_error_offline else R.string.study_error),
+        subtitle = stringResource(R.string.study_error),
         buttonIcon = Icons.Rounded.Refresh,
         buttonLabel = stringResource(R.string.study_retry),
         isLoading = false,

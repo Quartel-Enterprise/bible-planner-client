@@ -102,6 +102,7 @@ internal fun EpisodeSeriesContent(
 
             is EpisodeSeriesUiState.Failed -> EpisodesFailedContent(
                 isAppCheckRejected = state.isAppCheckRejected,
+                cause = state.cause,
                 onRetryClick = { onEvent(EpisodeSeriesUiEvent.OnRetryClick) },
                 modifier = bodyModifier,
             )

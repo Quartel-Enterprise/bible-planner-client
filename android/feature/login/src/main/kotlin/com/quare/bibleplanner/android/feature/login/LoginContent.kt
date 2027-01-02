@@ -410,4 +410,9 @@ private fun LoginError.toMessage(): Int = when (this) {
     LoginError.CONNECTION -> R.string.login_error_connection
     LoginError.EMAIL_REQUIRED -> R.string.login_error_email_required
     LoginError.GENERIC -> R.string.login_error_try_again_later
+    LoginError.SERVER -> R.string.login_error_server
+    LoginError.UNCONFIRMED -> R.string.login_error_unconfirmed
+    LoginError.SLOW_NETWORK -> R.string.login_error_slow_network
+    LoginError.CAPTIVE_PORTAL -> R.string.login_error_captive_portal
+    LoginError.WRONG_CLOCK -> R.string.login_error_wrong_clock
 }

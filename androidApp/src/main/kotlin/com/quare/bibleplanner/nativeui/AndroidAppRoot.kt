@@ -23,6 +23,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.quare.bibleplanner.AppViewModel
 import com.quare.bibleplanner.NativeAppRoot
+import com.quare.bibleplanner.android.designsystem.connection.LocalConnectionActions
 import com.quare.bibleplanner.android.designsystem.cover.CoverCompositionStore
 import com.quare.bibleplanner.android.designsystem.cover.LocalCoverCompositionStore
 import com.quare.bibleplanner.android.designsystem.layout.LocalMainBottomBarState
@@ -82,6 +83,7 @@ internal class AndroidAppRoot(
             LocalMainFabVisibilityState provides mainFabVisibilityState,
             LocalRootMiniPlayerState provides rootMiniPlayerState,
             LocalCoverCompositionStore provides koinInject<CoverCompositionStore>(),
+            LocalConnectionActions provides rememberConnectionActions(),
         ) {
             AppTheme(
                 theme = theme,
@@ -128,6 +130,7 @@ internal class AndroidAppRoot(
                         bottomInsetPx = bottomInsetPx,
                     )
                     SyncStatusOverlay(bottomInsetPx = bottomInsetPx)
+                    ConnectionNoticeOverlay(bottomInsetPx = bottomInsetPx)
                 }
             },
             overlaysAboveSnackbar = { _, bottomInsetPx ->

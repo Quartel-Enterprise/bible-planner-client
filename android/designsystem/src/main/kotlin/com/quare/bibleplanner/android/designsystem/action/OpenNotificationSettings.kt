@@ -1,6 +1,5 @@
 package com.quare.bibleplanner.android.designsystem.action
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -16,17 +15,4 @@ fun Context.openNotificationSettings() {
     )
     // Why: some OEM builds and work profiles have no app notification settings screen, or neither screen.
     startFirstAvailableActivity(notificationSettings, appDetails)
-}
-
-private fun Context.startFirstAvailableActivity(vararg intents: Intent) {
-    for (intent in intents) {
-        try {
-            startActivity(intent)
-            return
-        } catch (_: ActivityNotFoundException) {
-            continue
-        } catch (_: SecurityException) {
-            continue
-        }
-    }
 }

@@ -13,6 +13,7 @@ import com.quare.bibleplanner.core.model.route.ChapterStudyNavRoute
 import com.quare.bibleplanner.core.model.route.ChatNavRoute
 import com.quare.bibleplanner.core.model.route.CongratsNavRoute
 import com.quare.bibleplanner.core.model.route.ConnectWatchNavRoute
+import com.quare.bibleplanner.core.model.route.ConnectionTroubleNavRoute
 import com.quare.bibleplanner.core.model.route.ContactSupportNavRoute
 import com.quare.bibleplanner.core.model.route.CropPhotoNavRoute
 import com.quare.bibleplanner.core.model.route.DayNavRoute
@@ -82,6 +83,7 @@ private fun NavKey.toJsRoute(id: String): JsRoute = JsRoute(
         ThemeNavRoute -> "theme"
         AppLanguageNavRoute -> "app_language"
         ContactSupportNavRoute -> "contact_support"
+        is ConnectionTroubleNavRoute -> "connection_trouble"
         ReleaseNotesNavRoute -> "release_notes"
         BibleVersionSelectorRoute -> "bible_version"
         EditPlanStartDateNavRoute -> "edit_plan_start_date"
